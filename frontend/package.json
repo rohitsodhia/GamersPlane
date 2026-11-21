@@ -13,7 +13,8 @@
         "test": "vitest run",
         "format": "biome format",
         "lint": "biome lint",
-        "check": "biome check"
+        "check": "biome check",
+        "screenshots": "node screenshots/run.mjs"
     },
     "dependencies": {
         "@codemirror/commands": "^6.11.1",
@@ -104,6 +105,7 @@
         "babel-plugin-react-compiler": "^1.0.0",
         "class-variance-authority": "^0.7.1",
         "jsdom": "^28.1.0",
+        "playwright": "^1.65.1",
         "sass-embedded": "^1.100.0",
         "typescript": "^6.0.2",
         "vite": "^8.0.0",

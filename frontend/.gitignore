@@ -15,3 +15,5 @@ todos.json
 
 src/routes/characters/sheets/-test-design.tsx
 public/demo/*
+screenshots/out
+screenshots/.auth.json
