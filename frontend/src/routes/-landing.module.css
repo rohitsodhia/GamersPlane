@@ -1,6 +1,6 @@
 .landing-page {
 	font-family: "OpenSans", "LucidaGrande", sans-serif;
-	color: #000;
+	color: var(--text);
 	line-height: 1.3em;
 }
 
@@ -20,8 +20,7 @@
 	h1,
 	h2 {
 		margin: 0;
-		font-family: "OpenSans", "LucidaGrande", sans-serif;
-		color: #fff;
+		color: var(--text-on-accent);
 		text-align: left;
 		line-height: 1em;
 	}
@@ -40,27 +39,27 @@
 
 .landing-top-content {
 	padding-bottom: 30px;
-}
 
-.white-box {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	padding: 20px 10px;
-	background: #fff;
-	margin: 0 auto;
+	& > div {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		padding: 20px 10px;
+		background: var(--bg);
+		margin: 0 auto;
 
-	h2 {
-		margin-bottom: 0;
+		h2 {
+			margin-bottom: 0;
 
-		&::before {
-			background-color: var(--gp-orange);
+			&::before {
+				background-color: var(--gp-orange);
+			}
 		}
-	}
 
-	& > * {
-		width: 50%;
-		padding: 0 20px;
+		& > * {
+			width: 50%;
+			padding: 0 20px;
+		}
 	}
 }
 
@@ -72,7 +71,7 @@
 
 .system-search {
 	padding: 6px 12px;
-	border: 2px solid #bbb;
+	border: 2px solid var(--border-strong);
 	border-top: 0;
 
 	:global(.autocomplete) {
@@ -101,7 +100,7 @@
 
 .game {
 	padding: 8px 30px;
-	border-top: 1px solid #ccc;
+	border-top: 1px solid var(--border-subtle);
 
 	&.first {
 		border-top: none;
@@ -234,8 +233,8 @@
 .features {
 	display: grid;
 	grid-template-columns: subgrid;
-	padding-block: 60px;
-	background-color: #ddd;
+	padding-block: 4rem 2.5rem;
+	background-color: light-dark(#ddd, #222);
 }
 
 .features-list {
@@ -250,8 +249,8 @@
 		height: 100%;
 		padding: 50px 30px 30px;
 		box-sizing: border-box;
-		border: 1px solid #dbb;
-		background-color: #fff;
+		border: 1px solid light-dark(#dbb, #633);
+		background-color: var(--bg);
 	}
 }
 
@@ -262,7 +261,7 @@
 	transform: translateX(-50%);
 	width: 72px;
 	height: 72px;
-	background-color: #c31d29;
+	background-color: var(--gp-red);
 	border-radius: 36px;
 	text-align: center;
 	line-height: 68px;
@@ -270,13 +269,12 @@
 	i {
 		display: inline-block;
 		vertical-align: middle;
-		color: #fff;
+		color: var(--text-on-accent);
 		font-size: 3rem;
 	}
 }
 
 .features-list h3 {
-	font-family: "OpenSans", "LucidaGrande", sans-serif;
 	font-size: 20px;
 	text-transform: uppercase;
 	font-weight: bold;
@@ -290,19 +288,27 @@
 	text-align: center;
 }
 
-@media only screen and (max-width: 600px) {
-	.white-box {
+@media only screen and (max-width: 900px) {
+	.landing-top-content > div {
 		flex-wrap: wrap;
+
+		& > div {
+			width: 100%;
+		}
 
 		.signup {
 			order: 1;
-			width: 100%;
 		}
 
 		.latest-games {
 			order: 2;
-			width: 100%;
 		}
+	}
+}
+
+@media only screen and (max-width: 600px) {
+	.landing-top-content > div {
+		padding-inline: 0;
 	}
 
 	.hero {

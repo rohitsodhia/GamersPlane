@@ -32,7 +32,7 @@
 	a,
 	a:active,
 	a:visited {
-		color: #fff;
+		color: var(--text-on-accent);
 		text-transform: uppercase;
 	}
 }

@@ -7,6 +7,7 @@
 	box-shadow: 0 1px 20px 1px #777;
 	height: 70px;
 	grid-template-rows: 100%;
+	--nav-control-height: 2.5em;
 
 	&.landing {
 		height: 120px;
@@ -48,12 +49,12 @@
 		button {
 			display: block;
 			font-size: 1.2em;
-			height: 2.5em;
+			height: var(--nav-control-height);
 			padding: 0 10px;
 			font-family: "OpenSans";
 			font-weight: bold;
 			color: var(--text);
-			line-height: 2.5em;
+			line-height: var(--nav-control-height);
 
 			&:hover {
 				text-decoration: underline;
@@ -92,7 +93,7 @@
 				position: absolute;
 				top: 100%;
 				left: 0;
-				animation: dropdown-slide 0.15s ease-out;
+				animation: dropdown-slide var(--transition-fast) ease-out;
 			}
 		}
 
@@ -116,10 +117,9 @@
 				position: absolute;
 			}
 
-			--triangle-size: 12px;
 			--triangle-size-inner: calc(var(--triangle-size) - var(--border-radius));
 			&::before {
-				left: 10px;
+				left: var(--menu-inset);
 				top: calc(-1 * var(--triangle-size));
 				border-left: var(--triangle-size) solid transparent;
 				border-right: var(--triangle-size) solid transparent;
@@ -127,7 +127,7 @@
 			}
 
 			&::after {
-				left: calc(10px + var(--border-radius));
+				left: calc(var(--menu-inset) + var(--border-radius));
 				top: calc(-1 * var(--triangle-size) + var(--border-radius));
 				border-left: var(--triangle-size-inner) solid transparent;
 				border-right: var(--triangle-size-inner) solid transparent;
@@ -135,7 +135,7 @@
 			}
 
 			li:not(:last-child) {
-				border-bottom: 1px solid #ddd;
+				border-bottom: 1px solid var(--border-subtle);
 			}
 
 			a:hover {
@@ -161,16 +161,16 @@
 	.header-theme-toggle,
 	.header-bell {
 		position: relative;
-		padding-left: calc(10px * 2 + 2px);
+		padding-left: calc(var(--menu-inset) * 2 + 2px);
 
 		&::before {
 			content: "";
 			position: absolute;
-			left: 10px;
+			left: var(--menu-inset);
 			top: 50%;
 			transform: translateY(-50%);
 			width: 2px;
-			height: 2.5em;
+			height: var(--nav-control-height);
 			background: #999;
 		}
 	}
@@ -197,7 +197,7 @@
 		padding: 0 0.3em;
 		border-radius: 1em;
 		background: var(--gp-red);
-		color: #fff;
+		color: var(--text-on-accent);
 		font-size: 0.6em;
 		font-weight: bold;
 		line-height: 1.4em;
@@ -213,12 +213,12 @@
 		/* --arrow-right is set from the bell's position when the panel opens. */
 		&::before {
 			left: auto;
-			right: var(--arrow-right, 10px);
+			right: var(--arrow-right, var(--menu-inset));
 		}
 
 		&::after {
 			left: auto;
-			right: calc(var(--arrow-right, 10px) + var(--border-radius));
+			right: calc(var(--arrow-right, var(--menu-inset)) + var(--border-radius));
 		}
 
 		/* A mention row is its link plus a dismiss button; the link takes the rest. */
@@ -257,7 +257,7 @@
 		margin-left: 1em;
 
 		& > button {
-			height: 2.5em;
+			height: var(--nav-control-height);
 			border: 1px solid var(--gp-red);
 			background: var(--bg);
 			padding: 0;
@@ -294,12 +294,12 @@
 
 		&::before {
 			left: auto;
-			right: 10px;
+			right: var(--menu-inset);
 		}
 
 		&::after {
 			left: auto;
-			right: calc(10px + var(--border-radius));
+			right: calc(var(--menu-inset) + var(--border-radius));
 		}
 
 		& > li > * {
@@ -318,7 +318,7 @@
 	}
 
 	:global(#header_main-menu) {
-		animation: dropdown-slide 0.15s ease-out;
+		animation: dropdown-slide var(--transition-fast) ease-out;
 
 		.menu-toggle {
 			display: flex;
@@ -329,7 +329,7 @@
 			cursor: pointer;
 
 			svg {
-				transition: transform 0.15s ease-out;
+				transition: transform var(--transition-fast) ease-out;
 				transform: rotate(-90deg);
 			}
 
@@ -341,7 +341,7 @@
 		.menu-sublist {
 			display: grid;
 			grid-template-rows: 0fr;
-			transition: grid-template-rows 0.15s ease-out;
+			transition: grid-template-rows var(--transition-fast) ease-out;
 
 			&[data-open="true"] {
 				grid-template-rows: 1fr;

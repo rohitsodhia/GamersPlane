@@ -24,6 +24,12 @@ type PopoverPosition = {
 	arrowRight?: number;
 };
 
+function triangleSize() {
+	return Number.parseFloat(
+		getComputedStyle(document.documentElement).getPropertyValue("--triangle-size"),
+	);
+}
+
 function usePopoverAnchor(position: (rect: DOMRect) => PopoverPosition) {
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	const positionRef = useRef(position);
@@ -128,23 +134,27 @@ function Header() {
 			// The triangle is 24px wide and sits inside the panel's 1px border. Put
 			// the panel's edge so the triangle's tip is under the bell's center with
 			// the usual 10px inset, then clamp the panel into the viewport.
+			const arrow = triangleSize();
 			const panelRight = Math.max(
 				16,
-				Math.min(bellCenterFromRight - 10 - 1 - 12, viewportWidth - 16 - width),
+				Math.min(bellCenterFromRight - 10 - 1 - arrow, viewportWidth - 16 - width),
 			);
 			return {
 				top: rect.bottom + 4,
 				right: panelRight,
-				arrowRight: Math.max(10, bellCenterFromRight - panelRight - 1 - 12),
+				arrowRight: Math.max(10, bellCenterFromRight - panelRight - 1 - arrow),
 			};
 		},
 	);
 	const { buttonRef: userButtonRef, popoverRef: userPopoverRef } = usePopoverAnchor(
-		(rect) => ({ top: rect.bottom + 12, right: window.innerWidth - rect.right }),
+		(rect) => ({
+			top: rect.bottom + triangleSize(),
+			right: window.innerWidth - rect.right,
+		}),
 	);
 	const { buttonRef: menuButtonRef, popoverRef: menuPopoverRef } = usePopoverAnchor(
 		(rect) => ({
-			top: rect.bottom + 12,
+			top: rect.bottom + triangleSize(),
 			right: document.documentElement.clientWidth - rect.right,
 		}),
 	);

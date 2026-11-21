@@ -5,6 +5,7 @@
 
 @import "./styles/_variables.scss";
 @import "./styles/_keyframe-animations.scss";
+
 :root {
 	--bg-light: oklch(1 0 0);
 	--bg-dark: oklch(0.32 0 0);
@@ -37,8 +38,19 @@
 
 	/* The page's column tracks: the body's grid, and anything fixed (e.g. the game
 	   bar) that must line up with it without being a grid child. */
-	--page-columns: [full-width-start] 1fr [content-start] 1080px [content-end] 1fr
+	--content-width: 1080px;
+	--gutter: 2rem;
+	--page-columns: [full-width-start] minmax(var(--gutter), 1fr) [content-start]
+		minmax(0, var(--content-width)) [content-end] minmax(var(--gutter), 1fr)
 		[full-width-end];
+
+	--text-on-accent: #fff;
+	--border-subtle: light-dark(#ccc, #555);
+	--border-strong: light-dark(#bbb, #666);
+
+	--transition-fast: 0.15s;
+	--menu-inset: 10px;
+	--triangle-size: 12px;
 
 	accent-color: var(--gp-red);
 }
@@ -71,10 +83,9 @@ body {
 	}
 }
 
-@media only screen and (max-width: calc(1080px + 2rem)) {
+@media only screen and (max-width: 600px) {
 	:root {
-		--page-columns: [full-width-start] 2rem [content-start] 1fr [content-end] 2rem
-			[full-width-end];
+		--gutter: 1rem;
 	}
 }
 

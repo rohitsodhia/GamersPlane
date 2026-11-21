@@ -88,7 +88,7 @@ function Landing() {
 					</h2>
 				</header>
 				<div className={styles["landing-top-content"]}>
-					<div className={styles["white-box"]}>
+					<div>
 						<div className={styles["latest-games"]}>
 							<h2
 								className={`headerbar ${styles["games-header"]}`}
