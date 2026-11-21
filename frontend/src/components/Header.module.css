@@ -60,7 +60,7 @@
 			}
 		}
 
-		:global(.theme-toggle-icon-auto) :global(#theme-toggle-icon-layer-light) {
+		:global(.theme-toggle-icon-auto) :global(.theme-toggle-icon-layer-light) {
 			stroke: light-dark(transparent, #fff);
 			stroke-width: 4px;
 		}
@@ -271,7 +271,25 @@
 		}
 	}
 
-	:global(#header_user-menu) {
+	.header-menu {
+		display: none;
+
+		& > button {
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 44px;
+			height: 44px;
+			padding: 0;
+			border: 0;
+			background: none;
+			cursor: pointer;
+		}
+	}
+
+	:global(#header_user-menu),
+	:global(#header_main-menu) {
 		width: max-content;
 
 		&::before {
@@ -296,6 +314,100 @@
 
 		:global(.theme-toggle) svg {
 			margin-left: 0.5em;
+		}
+	}
+
+	:global(#header_main-menu) {
+		animation: dropdown-slide 0.15s ease-out;
+
+		.menu-toggle {
+			display: flex;
+			align-items: center;
+			gap: 0.5em;
+			border: 0;
+			background: none;
+			cursor: pointer;
+
+			svg {
+				transition: transform 0.15s ease-out;
+				transform: rotate(-90deg);
+			}
+
+			&[aria-expanded="true"] svg {
+				transform: none;
+			}
+		}
+
+		.menu-sublist {
+			display: grid;
+			grid-template-rows: 0fr;
+			transition: grid-template-rows 0.15s ease-out;
+
+			&[data-open="true"] {
+				grid-template-rows: 1fr;
+			}
+
+			& > ul {
+				min-height: 0;
+				overflow: hidden;
+			}
+
+			li {
+				border-bottom: 0;
+			}
+
+			a {
+				padding-left: 28px;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+
+			.menu-toggle svg,
+			.menu-sublist {
+				transition: none;
+			}
+		}
+	}
+}
+
+@media (max-width: 880px) {
+	#site-header.landing {
+		.header-bell {
+			padding-left: 0;
+
+			&::before {
+				display: none;
+			}
+		}
+
+		.collapsible {
+			display: none;
+		}
+
+		.header-menu {
+			display: block;
+		}
+	}
+}
+
+@media (max-width: 740px) {
+	#site-header:not(.landing) {
+		.header-bell {
+			padding-left: 0;
+
+			&::before {
+				display: none;
+			}
+		}
+
+		.collapsible {
+			display: none;
+		}
+
+		.header-menu {
+			display: block;
 		}
 	}
 }

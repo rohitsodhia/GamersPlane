@@ -23,7 +23,7 @@ function LightDarkIcon({ current }: { current: ThemeMode }) {
 			<g className="light-layer">
 				<g>
 					<path
-						id="theme-toggle-icon-layer-light"
+						className="theme-toggle-icon-layer-light"
 						fill="#FFFFFF"
 						d="M15,26C8.935,26,4,21.065,4,15S8.935,4,15,4s11,4.935,11,11S21.065,26,15,26z"
 					/>

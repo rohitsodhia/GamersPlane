@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { NotificationEntry } from "#/components/NotificationEntry";
 import { dropdownItems } from "#/components/notificationText";
 import ThemeToggle from "#/components/ThemeToggle";
@@ -49,6 +49,48 @@ function usePopoverAnchor(position: (rect: DOMRect) => PopoverPosition) {
 	}, []);
 
 	return { buttonRef, popoverRef };
+}
+
+function ToolsLinks() {
+	return (
+		<>
+			<li>
+				<Link to="/tools/dice">Dice</Link>
+			</li>
+			<li>
+				<Link to="/tools/cards">Cards</Link>
+			</li>
+		</>
+	);
+}
+
+function MainLinks({
+	showCharacters,
+	className,
+}: {
+	showCharacters: boolean;
+	className?: string;
+}) {
+	return (
+		<>
+			<li className={className}>
+				<Link to="/systems">Systems</Link>
+			</li>
+			{showCharacters && (
+				<li className={className}>
+					<Link to="/characters">Characters</Link>
+				</li>
+			)}
+			<li className={className}>
+				<Link to="/games">Games</Link>
+			</li>
+			<li className={className}>
+				<Link to="/forums/{-$forumId}" params={{ forumId: 0 }}>
+					Forums
+				</Link>
+			</li>
+		</>
+	);
 }
 
 function Header() {
@@ -100,6 +142,12 @@ function Header() {
 	const { buttonRef: userButtonRef, popoverRef: userPopoverRef } = usePopoverAnchor(
 		(rect) => ({ top: rect.bottom + 12, right: window.innerWidth - rect.right }),
 	);
+	const { buttonRef: menuButtonRef, popoverRef: menuPopoverRef } = usePopoverAnchor(
+		(rect) => ({
+			top: rect.bottom + 12,
+			right: document.documentElement.clientWidth - rect.right,
+		}),
+	);
 
 	const navigate = useNavigate();
 	const setToken = useAuthStore((state) => state.setToken);
@@ -116,6 +164,28 @@ function Header() {
 		navigate({ to: "/" });
 	};
 
+	const [toolsOpen, setToolsOpen] = useState(false);
+
+	const accountActions = me && (
+		<>
+			{me.gameModerate && (
+				<li>
+					<button type="button" className="non-button" onClick={toggleModeratorMode}>
+						{moderatorMode ? "Switch to player mode" : "Switch to moderator mode"}
+					</button>
+				</li>
+			)}
+			<li>
+				<ThemeToggle showLabel />
+			</li>
+			<li>
+				<button type="button" className="non-button" onClick={logout}>
+					Logout
+				</button>
+			</li>
+		</>
+	);
+
 	return (
 		<header
 			id={styles["site-header"]}
@@ -130,7 +200,7 @@ function Header() {
 				</Link>
 				<nav>
 					<ul>
-						<li className={styles["has-dropdown"]}>
+						<li className={clsx(styles["has-dropdown"], styles["collapsible"])}>
 							<button type="button" ref={toolsButtonRef} popoverTarget="tools-menu">
 								Tools
 							</button>
@@ -146,30 +216,10 @@ function Header() {
 									}
 								}}
 							>
-								<li>
-									<Link to="/tools/dice">Dice</Link>
-								</li>
-								<li>
-									<Link to="/tools/cards">Cards</Link>
-								</li>
+								<ToolsLinks />
 							</ul>
 						</li>
-						<li>
-							<Link to="/systems">Systems</Link>
-						</li>
-						{me && (
-							<li>
-								<Link to="/characters">Characters</Link>
-							</li>
-						)}
-						<li>
-							<Link to="/games">Games</Link>
-						</li>
-						<li>
-							<Link to="/forums/{-$forumId}" params={{ forumId: 0 }}>
-								Forums
-							</Link>
-						</li>
+						<MainLinks showCharacters={!!me} className={styles["collapsible"]} />
 						{me ? (
 							<>
 								<li className={styles["header-bell"]}>
@@ -237,7 +287,7 @@ function Header() {
 									</ul>
 								</li>
 
-								<li className={styles["header-avatar"]}>
+								<li className={clsx(styles["header-avatar"], styles["collapsible"])}>
 									<button
 										type="button"
 										ref={userButtonRef}
@@ -275,45 +325,123 @@ function Header() {
 												Messages{pmCount > 0 ? ` (${pmCount})` : ""}
 											</Link>
 										</li>
-										{me.gameModerate && (
-											<li>
-												<button
-													type="button"
-													className="non-button"
-													onClick={toggleModeratorMode}
-												>
-													{moderatorMode
-														? "Switch to player mode"
-														: "Switch to moderator mode"}
-												</button>
-											</li>
-										)}
-										<li>
-											<ThemeToggle showLabel />
-										</li>
-										<li>
-											<button type="button" className="non-button" onClick={logout}>
-												Logout
-											</button>
-										</li>
+										{accountActions}
 									</ul>
 								</li>
 							</>
 						) : (
 							<>
-								<li className={styles["header-register"]}>
+								<li className={clsx(styles["header-register"], styles["collapsible"])}>
 									<Link to="/register">Register</Link>
 								</li>
-								<li className={styles["header-login"]}>
+								<li className={clsx(styles["header-login"], styles["collapsible"])}>
 									<Link to="/login" search={{ redirect: location.pathname }}>
 										Login
 									</Link>
 								</li>
-								<li className={styles["header-theme-toggle"]}>
+								<li
+									className={clsx(styles["header-theme-toggle"], styles["collapsible"])}
+								>
 									<ThemeToggle />
 								</li>
 							</>
 						)}
+						<li className={styles["header-menu"]}>
+							<button
+								type="button"
+								ref={menuButtonRef}
+								popoverTarget="header_main-menu"
+								aria-label="Menu"
+							>
+								<svg
+									viewBox="0 0 24 24"
+									width="26"
+									height="26"
+									fill="none"
+									stroke="currentColor"
+									strokeWidth="2.5"
+									strokeLinecap="round"
+									aria-hidden="true"
+								>
+									<path d="M3 6h18M3 12h18M3 18h18" />
+								</svg>
+								{pmCount > 0 && (
+									<span className={styles["bell-badge"]} aria-hidden="true">
+										{pmCount}
+									</span>
+								)}
+							</button>
+							{/* biome-ignore lint/a11y/useKeyWithClickEvents: delegated click handler catches bubbled clicks from interactive <a> children, which already fire click on keyboard activation */}
+							<ul
+								id="header_main-menu"
+								className={styles.dropdown}
+								popover="auto"
+								ref={menuPopoverRef}
+								onClick={(e) => {
+									if (
+										e.target instanceof HTMLElement &&
+										!e.target.closest(".theme-toggle, [data-keep-open]")
+									) {
+										e.currentTarget.hidePopover();
+									}
+								}}
+								onToggle={(e) => {
+									if (e.newState === "closed") setToolsOpen(false);
+								}}
+							>
+								<li>
+									<button
+										type="button"
+										className={styles["menu-toggle"]}
+										data-keep-open
+										aria-expanded={toolsOpen}
+										aria-controls="header_main-menu-tools"
+										onClick={() => setToolsOpen(!toolsOpen)}
+									>
+										Tools
+										<svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+											<path d="M1 3h8L5 8z" fill="currentColor" />
+										</svg>
+									</button>
+									<div
+										id="header_main-menu-tools"
+										className={styles["menu-sublist"]}
+										data-open={toolsOpen}
+									>
+										<ul inert={!toolsOpen}>
+											<ToolsLinks />
+										</ul>
+									</div>
+								</li>
+								<MainLinks showCharacters={!!me} />
+								{me && (
+									<>
+										<li>
+											<Link to="/profile">Profile</Link>
+										</li>
+										<li>
+											<Link to="/pms">PMs{pmCount > 0 ? ` (${pmCount})` : ""}</Link>
+										</li>
+										{accountActions}
+									</>
+								)}
+								{!me && (
+									<>
+										<li>
+											<Link to="/register">Register</Link>
+										</li>
+										<li className={styles["header-login"]}>
+											<Link to="/login" search={{ redirect: location.pathname }}>
+												Login
+											</Link>
+										</li>
+										<li>
+											<ThemeToggle showLabel />
+										</li>
+									</>
+								)}
+							</ul>
+						</li>
 					</ul>
 				</nav>
 			</div>
