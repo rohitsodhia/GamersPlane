@@ -49,8 +49,8 @@
 	--border-strong: light-dark(#bbb, #666);
 
 	--transition-fast: 0.15s;
-	--menu-inset: 10px;
-	--triangle-size: 12px;
+	--menu-inset: 0.6rem;
+	--triangle-size: 0.75rem;
 
 	accent-color: var(--gp-red);
 }
