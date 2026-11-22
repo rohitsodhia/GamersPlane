@@ -91,6 +91,8 @@ Biome uses tabs for indentation and double quotes for JS/TS strings. The `routeT
 
 When referencing an imported CSS module class, always use index/bracket notation (`styles["results"]`), even for a single-word class name that would also work as `styles.results` — consistency over brevity.
 
+**CSS values.** Prefer relative units (`rem`, or `em` when the value should follow the element's own font size) for spacing, type, and component sizing. Keep `px` for hairlines (1–2px borders, strokes, dividers), fixed art or image dimensions, media-query widths (they can't use variables), and minimum touch targets. Before adding a literal color, size, duration, or other repeated value, check `src/styles.css` (`:root`) and the file's own custom properties for one that already exists, and reuse it. If a value repeats within a single file, give it a custom property there. If it is shared across files, put it on `:root`. These are defaults and not hard rules: use judgment where a literal reads better or a value is a one-off.
+
 ## Interacting with the Dev Frontend Server
 
 Any time you need to interact with the running frontend dev server — via Claude in Chrome, curl, or any other CLI tool — always target `http://localhost:3000`. If nothing is running on port 3000, prompt the user to start it (`npm run dev` in `frontend/`) rather than starting it yourself. Never kill or restart the server on port 3000.
