@@ -106,9 +106,10 @@ function Header() {
 	const location = useLocation();
 	const theme = useThemeStore((state) => state.theme);
 
-	const logo_path = location.pathname === "/" ? "header_logo" : "logo";
-
 	const token = useAuthStore((state) => state.token);
+
+	const logo_path = location.pathname === "/" && !token ? "header_logo" : "logo";
+
 	const { data: me } = useQuery({ ...meQueryOptions, enabled: !!token });
 	const { data: header } = useQuery({ ...meHeaderQueryOptions, enabled: !!token });
 	const pmCount = header?.pmCount ?? 0;
@@ -204,7 +205,10 @@ function Header() {
 	return (
 		<header
 			id={styles["site-header"]}
-			className={clsx("page-wrap", location.pathname === "/" ? styles.landing : "")}
+			className={clsx(
+				"page-wrap",
+				location.pathname === "/" && !token ? styles.landing : "",
+			)}
 		>
 			<div>
 				<Link className={styles["header-logo"]} to="/">
