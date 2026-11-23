@@ -572,7 +572,7 @@ function RouteComponent() {
 				>
 					{(field) => (
 						<div>
-							<label htmlFor={field.name} className="push-down">
+							<label htmlFor={field.name} className="center-vertically">
 								Change Password
 							</label>
 							<div>
@@ -608,7 +608,7 @@ function RouteComponent() {
 					{(field) => (
 						<>
 							<div>
-								<label htmlFor={field.name} className="push-down">
+								<label htmlFor={field.name} className="center-vertically">
 									Confirm Password
 								</label>
 								<div>

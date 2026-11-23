@@ -9,5 +9,6 @@ export const pages = [
 	{ name: "faqs", path: "/faqs", auth: "out" },
 	{ name: "systems", path: "/systems", auth: "out" },
 	{ name: "pm-reply", path: "/pms/reply?pmId=1", auth: "in" },
+	{ name: "profile", path: "/profile", auth: "in" },
 	{ name: "gamers", path: "/gamers?inactive=true", auth: "in" },
 ];

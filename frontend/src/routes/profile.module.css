@@ -36,6 +36,7 @@
 .edit-settings_avatar {
 	input[type="file"] {
 		margin-block: 0.5em;
+		max-width: 100%;
 	}
 	p {
 		font-size: var(--font-size-sm);
@@ -52,4 +53,48 @@
 	margin-top: 0.75em;
 	font-size: var(--font-size-sm);
 	color: light-dark(#666, #999);
+}
+
+@media (max-width: 760px) {
+	.edit-profile-page form {
+		--label-col-width: 11em;
+	}
+}
+
+@media (max-width: 600px) {
+	.edit-profile-page {
+		form {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+
+			& > div > *:nth-child(1):not(button) {
+				margin-block: 0.75em 0.5em;
+			}
+
+			& > div:first-of-type > *:nth-child(1) {
+				margin-top: 0;
+			}
+
+			& > div:global(.is-container) {
+				margin-top: 0.55em;
+				justify-content: flex-start;
+			}
+
+			&.security-form > div:first-child {
+				grid-column: auto;
+			}
+
+			:global(.error) {
+				margin-top: 0.25em;
+			}
+		}
+
+		:global(.filterable-listbox) {
+			--rac-field-width: 100%;
+		}
+
+		textarea {
+			max-width: none;
+		}
+	}
 }
