@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import styles from "./about.module.css";
 
@@ -14,7 +15,10 @@ function RouteComponent() {
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				About Gamers' Plane
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className={styles["content"]}
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<p>
 					I played my first RPG back in high school (2000 or 2001, not sure). I don't
 					remember exactly how it happened, but basically, a friend was already setting
