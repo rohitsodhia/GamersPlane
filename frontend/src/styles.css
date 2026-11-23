@@ -553,8 +553,11 @@ h2.headerbar {
 		font-weight: bold;
 	}
 
-	.center-vertically {
-		align-content: center;
+	/* Lines up with the field's first line of text, so an error shown below the field
+	   doesn't pull the label down. */
+	.center-vertically,
+	.center-vertically + * {
+		align-self: baseline;
 	}
 
 	.push-down {
