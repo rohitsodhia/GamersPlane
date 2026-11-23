@@ -1,11 +1,11 @@
+/* The icon's alpha is used as a mask so the glyph takes the text color in either theme. */
 .marker {
-	display: inline-flex;
+	display: inline-block;
 	vertical-align: middle;
-
-	img {
-		height: 1em;
-		width: auto;
-	}
+	height: 1em;
+	aspect-ratio: 28 / 16;
+	background: currentColor;
+	mask: url("/images/icons/sleeping.png") center / contain no-repeat;
 
 	&:focus-visible {
 		outline: 2px solid var(--gp-light-blue);
