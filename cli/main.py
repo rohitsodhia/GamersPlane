@@ -2,6 +2,7 @@ import asyncio
 import json
 import random
 import re
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 
@@ -33,6 +34,7 @@ from app.repositories import (
     GameRepository,
     GenreRepository,
     PlayerRepository,
+    PMRepository,
     PostRepository,
     PublisherRepository,
     ReadTrackingRepository,
@@ -145,6 +147,24 @@ async def create_post(session, user, thread_id):
     )
 
     return post, thread
+
+
+async def create_pm_conversations(session, user, other, third):
+    async def send(sender, recipient, title, body, hours_ago, reply_to=None):
+        pm = await PMRepository(session, principal=sender).send_pm(
+            title,
+            prose(body),
+            reply_to_id=reply_to.id if reply_to else None,
+            recipient_username=recipient.username,
+        )
+        # Everything in the seed transaction shares one now(), so space them out.
+        pm.datestamp = datetime.now(timezone.utc) - timedelta(hours=hours_ago)
+        return pm
+
+    first = await send(other, user, "Game night?", "Are you free Friday?", 5)
+    second = await send(user, other, "Re: Game night?", "Friday works.", 3, first)
+    await send(other, user, "Re: Game night?", "Great, see you then.", 1, second)
+    await send(third, user, "Welcome", "Glad to have you on the site.", 2)
 
 
 async def create_game(session, gm, system_id, allowed_char_sheets_list):
@@ -331,6 +351,9 @@ async def cli_seed():
                 user = random.choice(user_list)
                 await create_post(session, user, thread.id)
         typer.echo("Threads and posts created")
+
+        await create_pm_conversations(session, primary_user, user1, user2)
+        typer.echo("PMs created")
 
         with open("data/deck_types.json") as f:
             deck_types_data = json.load(f)
