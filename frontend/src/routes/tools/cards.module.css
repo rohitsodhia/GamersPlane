@@ -1,6 +1,7 @@
 .main-wrapper {
 	display: flex;
 	gap: 2rem;
+	margin-inline: var(--hb-margin);
 }
 
 .controls {
@@ -15,11 +16,19 @@
 
 	input {
 		text-align: center;
+		border: var(--panel-border);
 	}
 
 	p {
 		margin: 0;
 	}
+}
+
+.actions {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
 }
 
 .deck-name {
@@ -47,7 +56,31 @@
 	display: flex;
 	flex-wrap: wrap;
 	flex-grow: 1;
+	align-content: flex-start;
 	gap: 0.5rem;
+	/* Room for one 125px card plus the padding and the 1px borders. */
+	min-height: calc(125px + 2 * 0.5rem + 2px);
 	padding: 0.5rem;
-	border: 1px solid var(--gp-red);
+	border: var(--panel-border);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+}
+
+@media (max-width: 820px) {
+	.main-wrapper {
+		flex-direction: column;
+	}
+
+	.actions {
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.5rem 1rem;
+
+		/* The gap leaves room for the skew that the global button margin otherwise adds. */
+		button {
+			margin-inline: 0;
+			white-space: nowrap;
+		}
+	}
 }

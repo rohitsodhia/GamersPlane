@@ -5,4 +5,5 @@ export const pages = [
 	{ name: "login", path: "/login", auth: "out" },
 	{ name: "forums", path: "/forums", auth: "in" },
 	{ name: "dice", path: "/tools/dice", auth: "in" },
+	{ name: "cards", path: "/tools/cards", auth: "in" },
 ];

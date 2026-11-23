@@ -48,6 +48,8 @@
 	--border-subtle: light-dark(#ccc, #555);
 	--border-strong: light-dark(#bbb, #666);
 	--field-bg: light-dark(#eee, #444);
+	--panel-border: 1px solid var(--gp-red);
+	--radius: 0.3em;
 
 	--transition-fast: 0.15s;
 	--menu-inset: 0.6rem;
@@ -175,7 +177,7 @@ select,
 textarea,
 .tiptap-editor {
 	border: 1px solid light-dark(#666, #888);
-	border-radius: 0.3em;
+	border-radius: var(--radius);
 	background-color: var(--field-bg);
 	outline: none;
 }

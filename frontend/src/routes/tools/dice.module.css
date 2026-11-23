@@ -1,5 +1,4 @@
 .main-wrapper {
-	--dice-border: 1px solid var(--gp-red);
 	display: flex;
 	gap: 1.25rem;
 	margin-inline: var(--hb-margin);
@@ -8,7 +7,7 @@
 	select {
 		box-sizing: border-box;
 		height: 2.4em;
-		border: var(--dice-border);
+		border: var(--panel-border);
 		font-size: 1em;
 	}
 
@@ -62,7 +61,7 @@
 .basic-dice-input {
 	height: 6.2em;
 	width: 100%;
-	border: var(--dice-border);
+	border: var(--panel-border);
 	outline: none;
 }
 
@@ -113,8 +112,8 @@
 	margin: 0.5em 0;
 	padding: var(--pool-padding);
 	background: var(--field-bg);
-	border: var(--dice-border);
-	border-radius: 0.3em;
+	border: var(--panel-border);
+	border-radius: var(--radius);
 }
 
 .dice-pool button {
@@ -204,8 +203,8 @@
 .dice-space {
 	flex: 1 1 18rem;
 	height: 18rem;
-	border: var(--dice-border);
-	border-radius: 0.3em;
+	border: var(--panel-border);
+	border-radius: var(--radius);
 	overflow: auto;
 	background: var(--field-bg);
 	color: var(--text);
@@ -219,7 +218,7 @@
 	display: grid;
 	grid-template-rows: 0fr;
 	background-color: light-dark(#fff, #555);
-	border-bottom: var(--dice-border);
+	border-bottom: var(--panel-border);
 	animation: reveal 0.4s ease-out forwards;
 }
 
