@@ -1,0 +1,64 @@
+{
+    "faqs": [
+        {
+            "category": "characters",
+            "question": "How do I create a character?",
+            "answer": "Creating a character on Gamer's Plane is simple. We do our best to make the best versions of character sheets for every system we have live and are constantly adding new systems to the site.\n\nTo create a character, simply click on [b][i]Characters[\/i][\/b] on the main menu (at the top of the page). This takes you to the [b][i]My Characters[\/i][\/b] page with all of your currently created characters, characters you have favorited from the [b][i]Character Library[\/i][\/b], and the [i]New Character[\/i] form.\n\nSimply type in a label (this can be anything to let you identify the character), select a system, select a character type, and hit Create! Your character will be made and you can edit at will!",
+            "order": 1
+        },
+        {
+            "category": "characters",
+            "question": "I added a character to the Character Library but I can't see it in the Library. Did I do something wrong?",
+            "answer": "Nope, you're good! We figured it was redundant to show you a character in the Library that you put there. As long as the book icon next to your character label on the \"My Characters\" page is colored red, you can be sure your character is in the Character Library.",
+            "order": 2
+        },
+        {
+            "category": "games",
+            "question": "What is the difference between an \"Open\" game and a \"Closed\" game?",
+            "answer": "A game's status determines if the game is currently accepting new players or not.\n\n[b]Open[\/b] Game - An open game is currently accepting new players, up to its maximum limit. Anyone is able to apply for the game and once accepted can submit a character.\n\n[b]Closed[\/b] Game - A closed game is no longer accepting players. Even if a game is not full, the GM may decide that they don't want players joining. Even if a game is closed, feel free to send the GM a private message and ask if you want to join. Like always do not spam and accept their answer, whether it is favorable or not.",
+            "order": 1
+        },
+        {
+            "category": "games",
+            "question": "What is the difference between a \"Private\" game and \"Public\" game?",
+            "answer": "For a variety of reasons, a GM may want anyone to be able to see their game, be it to show off, attract players, or just because.\n\n[b]Public[\/b] Game - A public game's main forum will appear in the Game Forums subforum for everyone to see, including people who aren't logged in to the site. Anyone not in the game won't be able to post but can read any post in the main forum. The GM can still hide subforumsfrom the public if they want and anything private to a player (notes, hidden rolls, etc) won't show.\n\n[b]Private[\/b] Game - A private game's main forum can only be seen by a game's GM and anyone accepted into the game.",
+            "order": 2
+        },
+        {
+            "category": "getting-started",
+            "question": "I signed up for the site...now what?",
+            "answer": "There's a lot you can do! The first thing we recommend you do is head to the [url=http:\/\/gamersplane.com\/games\/]My Games[\/url] page and edit your LFGs (Looking for Group). Letting people know what you're interested in playing also helps us gauge what games people are into.\n\nWe recommend your next stop should be the forums! RPGs are social games, and building community is one of our main goals. Head to the [url=http:\/\/gamersplane.com\/forums\/14\/]Introductions[\/url] forum and tell us a bit about yourself, how you got into gaming, what kind of games you play, and how you found us.\n\nYou should also fill out your profile. Click on your name in the upper right hand corner of the site to go to your [b][i]User Control Panel[\/i][\/b]. Here you can change your timezone, add an avatar, fill in some information about yourself, and generally customize your user experience.\n\nFrom there, there's still a lot to explore! You can [url=http:\/\/gamersplane.com\/games\/list\/]Join a Game[\/url], [url=http:\/\/gamersplane.com\/games\/new\/]Create a game[\/url], explore the [url=http:\/\/gamersplane.com\/characters\/library\/]Character Library[\/url], or check out the [url=http:\/\/gamersplane.com\/tools\/music\/]Music Library[\/url].",
+            "order": 3
+        },
+        {
+            "category": "games",
+            "question": "GP doesn't support the game I want to run. Can I still run it here?",
+            "answer": "Absolutely; we highly encourage it! When creating a game, select Custom as the system. The Custom character sheet is a large empty box, letting you enter whatever you want. We added a Custom system so you can play any game including systemless games, homebrews, collaborative story telling, or systems we don't yet feature. Because of the flexibility, you'll have to make sure to tell players how to fill out the character sheet.\n\nIf you are running a custom game based on a known system we don't yet feature, activity shows us and interest in that system and we are more likely to add it sooner. You can always request the system on the forums on the [url=http:\/\/gamersplane.com\/forums\/thread\/2\/]New systems: Vote here![\/url] thread.",
+            "order": 3
+        },
+        {
+            "category": "games",
+            "question": "I think X system should be featured; how can I get it added?",
+            "answer": "We're working on a module for suggesting and voting on systems to add to the site. Until its ready, the best way to make your opinion known is to post on the forums in the [url=http:\/\/gamersplane.com\/forums\/thread\/2\/]New systems: Vote here![\/url] thread.\n\nYou don't have to wait for the system to be added either. You can always start a Custom game using that system, posting a game pitch on the [b]Games Tavern[\/b], posting a review or spotlight under [b]Pen and Paper Games[\/b], and\/or including it under the Games section of your profile. The more people you get interested in the system the more likely we are to include it.",
+            "order": 4
+        },
+        {
+            "category": "games",
+            "question": "How do I start a game?",
+            "answer": "Creating a game is super easy. Just click [b][i]Games[\/i][\/b] on the main menu to go to the [b][i]My Games[\/i][\/b] page. Here you will see a list of games you are playing in and running. To start game simply click on [b][i]Create a New Game[\/i][\/b] above [b][i]Games I'm Running[\/i][\/b].\n\nOnce on the [b][i]New Game[\/i][\/b] page you'll see all the options necessary to get your game going. On the right, you'll also see a list of all games that other gamers are looking to play; this might help you figure out what game you want to run. Just fill out the form and create to get started!\n\nWhen you create your game, it will create a [b][i]Game Details[\/i][\/b] page for your game, a central hub that lets people view your game details, apply to your game, submit characters, and more. A new forum will also be created for your game, which can be reached from the main [b][i]Forums[\/i][\/b] page or by clicking the Forum link in the red game bar at the bottom of all [b][i]Game Details[\/i][\/b] pages, any character sheet for a character in a game, or a forum that is part of a game.",
+            "order": 5
+        },
+        {
+            "category": "games",
+            "question": "I started a game but it still says 0\/x players. Why is no one joining?",
+            "answer": "While it could be that no one has joined your game, it is more likely that you have players waiting to be approved. When someone wants to join a game, they first have to apply, and a GM of that game has to accept them in. This way, you get the players you want rather than anyone who wants in.\n\nJust click the [b][i]Games[\/i][\/b] link in the top menu to go to the [b][i]My Games[\/i][\/b] page and select the game in question under [b][i]Games I'm Running[\/i][\/b]. As the GM, you'll be able to see a all the players currently in your game as well as any awaiting approval by scrolling down to the players section of the page. To add a player just click Approve Player. By approving a player they'll be added to the roster for everyone to see and the player count will go up.\n\nIf you don't have any players awaiting approval then make sure your game's description is through enough to get people interested. We also recommend heading to the [url=http:\/\/gamersplane.com\/forums\/10\/]The Games Tavern[\/url] forum and starting up a thread about your game to try to draw in a bigger crowd!",
+            "order": 6
+        },
+        {
+            "category": "getting-started",
+            "question": "What is Play by Post?",
+            "answer": "When most people think of pen and paper RPGs, they envision a group of people sitting together in a room, or with more modern advances, a group live-streaming a game. But a lot of us don't have the time or group to game live as much as we'd like, or just want to game more than we already do. For that: Play by Post (PbP)!\n\nLikely around since the internet became readily accessible (and it wouldn't surprising if even before), playing an RPG via Play by Post is simply playing a game through a forum. In most cases, you have a forum to yourself, typically you'll post a character sheet in a thread, and go at it.\n\nPbP games tend to be more RP centric, as people have the chance to think over actions and decisions, and time to flesh them out. Games to tend to be slower paced, since you have to wait for someone to respond to your post to have a back-and-forth, or when you need GM confirmation.\n\nOn Gamers' Plane, we're focused on making the experience more like a live game. Character sheets are customized to each system. We have dice and cards integrated into posts and we have a (rudimentary) mapping tool. Because of how characters are added, you can post as your character, with their avatar showing up next to your post! Most importantly, we're building a community of people who love PnP RPGs. We're set on making the most unique and best play by post experience you can get.",
+            "order": 1
+        }
+    ]
+}

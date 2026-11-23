@@ -1,6 +1,7 @@
 import asyncio
 import json
 import random
+import re
 from functools import wraps
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from app.models import (
     Character,
     CharacterSheet,
     DeckType,
+    FAQ,
     Forum,
     Player,
     Post,
@@ -47,6 +49,43 @@ def prose(text: str) -> dict:
         "type": "doc",
         "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}],
     }
+
+
+BBCODE_TOKEN = re.compile(r"\[(/?)(b|i|url)(?:=([^\]]*))?\]")
+
+
+def bbcode_to_prose(text: str) -> dict:
+    """Convert the b, i, and url tags used by legacy FAQ answers to a Tiptap doc.
+
+    Blank lines separate paragraphs. Tags are assumed to be well nested.
+    """
+    paragraphs = []
+    for chunk in text.split("\n\n"):
+        content = []
+        marks: list[dict] = []
+        position = 0
+
+        def add_text(segment: str):
+            if segment:
+                node = {"type": "text", "text": segment}
+                if marks:
+                    node["marks"] = [dict(mark) for mark in marks]
+                content.append(node)
+
+        for match in BBCODE_TOKEN.finditer(chunk):
+            add_text(chunk[position : match.start()])
+            position = match.end()
+            closing, tag, value = match.groups()
+            mark_type = {"b": "bold", "i": "italic", "url": "link"}[tag]
+            if closing:
+                marks[:] = [m for m in marks if m["type"] != mark_type]
+            elif tag == "url":
+                marks.append({"type": "link", "attrs": {"href": value}})
+            else:
+                marks.append({"type": mark_type})
+        add_text(chunk[position:])
+        paragraphs.append({"type": "paragraph", "content": content})
+    return {"type": "doc", "content": paragraphs}
 
 
 app = typer.Typer()
@@ -266,6 +305,19 @@ async def cli_seed():
             )
         )
         typer.echo("System roles added")
+
+        with open("data/faqs.json") as f:
+            faqs_data = json.load(f)["faqs"]
+        for faq_data in faqs_data:
+            session.add(
+                FAQ(
+                    category=FAQ.Categories(faq_data["category"]),
+                    question=faq_data["question"],
+                    answer=bbcode_to_prose(faq_data["answer"]),
+                    order=faq_data["order"],
+                )
+            )
+        typer.echo("FAQs added")
 
         thread, _ = await create_thread(session, primary_user, 3)
         thread_repository = ThreadRepository(session, principal=primary_user)
