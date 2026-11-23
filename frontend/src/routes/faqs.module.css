@@ -1,15 +1,19 @@
+.content {
+	margin-inline: var(--hb-margin);
+}
+
 .faqs-wrapper {
 	display: grid;
-	grid-template-columns: 180px 1fr;
-	gap: 1em;
+	grid-template-columns: 11rem 1fr;
+	gap: 2rem;
 }
 
 .sidebar {
-	border-right: 1px solid #999;
-	padding-right: 1em;
+	border-right: 1px solid var(--border-strong);
+	padding-right: 1rem;
 	align-self: start;
 	position: sticky;
-	top: 1em;
+	top: calc(var(--header-height) + 1rem);
 
 	ul {
 		list-style: none;
@@ -18,41 +22,58 @@
 	}
 
 	li {
-		margin: 0.4em 0;
+		margin: 0.75rem 0;
 	}
 }
 
 .section {
-	/* Offset anchor jumps for the fixed header. */
-	scroll-margin-top: 5em;
+	scroll-margin-top: calc(var(--header-height) + 1rem);
+	margin-bottom: 2rem;
 
 	h2 {
-		margin-top: 0;
+		margin-block: 0;
 	}
 }
 
 .faq {
-	padding-block: 0.5em;
-	border-top: 1px solid oklch(from var(--text) l c h / 0.3);
+	margin-inline: var(--hb-margin);
+	padding-block: 1.25rem;
+	border-top: 1px solid var(--border-subtle);
 
 	&:first-of-type {
 		border-top: none;
 	}
 
 	h3 {
-		font-size: 1.1em;
-		margin-bottom: 0.4em;
+		font-size: 1.2em;
+		line-height: 2rem;
+		margin: 0 0 0.75rem;
+	}
+
+	p {
+		margin: 0 0 0.9rem;
+		line-height: 1.65;
+	}
+
+	p:last-child {
+		margin-bottom: 0;
 	}
 }
 
 .no-faqs {
 	padding: 1em 0;
-	color: #666;
+	color: color-mix(in srgb, var(--text) 65%, var(--bg));
 }
 
 @media (max-width: 700px) {
+	.content,
+	.faq {
+		margin-inline: 0;
+	}
+
 	.faqs-wrapper {
 		grid-template-columns: 1fr;
+		gap: 1rem;
 	}
 
 	.sidebar {

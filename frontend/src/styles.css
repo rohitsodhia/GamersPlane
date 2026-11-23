@@ -7,6 +7,8 @@
 @import "./styles/_keyframe-animations.scss";
 
 :root {
+	--header-height: 70px;
+
 	--bg-light: oklch(1 0 0);
 	--bg-dark: oklch(0.32 0 0);
 

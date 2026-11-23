@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import { TiptapContent } from "#/components/TiptapContent";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useScrollToHash } from "#/lib/use-scroll-to-hash";
@@ -25,7 +26,10 @@ function RouteComponent() {
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				FAQs
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className={styles["content"]}
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				{sections.length === 0 ? (
 					<p className={styles["no-faqs"]}>There are no FAQs yet. Check back soon!</p>
 				) : (
@@ -53,7 +57,11 @@ function RouteComponent() {
 										<article
 											key={faq.id}
 											className={styles["faq"]}
-											style={{ marginInline: `${hbMarginedH2.margin}px` }}
+											style={
+												{
+													"--hb-margin": `${hbMarginedH2.margin}px`,
+												} as CSSProperties
+											}
 										>
 											<h3>{faq.question}</h3>
 											<TiptapContent content={faq.answer} />
