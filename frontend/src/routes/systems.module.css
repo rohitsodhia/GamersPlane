@@ -3,9 +3,14 @@
 	justify-items: end;
 }
 
+.content {
+	margin-inline: var(--hb-margin);
+}
+
 .systems-filter {
 	input {
 		margin-left: 0.5em;
+		border: var(--panel-border);
 	}
 
 	& > div {
@@ -15,17 +20,19 @@
 }
 
 .systems-list {
+	--system-border-color: light-dark(#888, #aaa);
+	--system-radius: 0.5em;
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(500px, 100%), 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(31.25rem, 100%), 1fr));
 	gap: 1em;
 	margin-block: 1em;
 
 	.system {
 		display: grid;
-		grid-template-columns: 180px 1fr;
+		grid-template-columns: 11.25rem 1fr;
 		gap: 1em;
-		border: 1px solid light-dark(#888, #aaa);
-		border-radius: 0.5em;
+		border: 1px solid var(--system-border-color);
+		border-radius: var(--system-radius);
 		padding: 1em;
 	}
 
@@ -41,8 +48,8 @@
 		padding: 0.5em;
 		align-items: center;
 		justify-content: center;
-		border: 1px solid oklch(from light-dark(#888, #aaa) l c h / 0.5);
-		border-radius: 0.5em;
+		border: 1px solid oklch(from var(--system-border-color) l c h / 0.5);
+		border-radius: var(--system-radius);
 		background: light-dark(
 			oklch(from var(--bg) calc(l * 0.95) c h),
 			oklch(from var(--bg) calc(l * 1.05) c h)
@@ -55,9 +62,23 @@
 		}
 	}
 
-	.left-col p {
-		text-align: center;
+	.left-col {
+		container-type: inline-size;
+	}
+
+	.links {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5em;
 		margin-block: 0.5em;
+
+		/* Wide enough for both links side by side, as when the card is stacked. */
+		@container (min-width: 15rem) {
+			flex-direction: row;
+			justify-content: center;
+			gap: 1.5em;
+		}
 	}
 
 	h2 {
@@ -66,5 +87,30 @@
 
 	h3 {
 		margin-top: 0.75em;
+	}
+}
+
+@media (max-width: 700px) {
+	.content {
+		margin-inline: 0;
+	}
+
+	.systems-filter {
+		grid-template-columns: 1fr;
+		gap: 0.5em;
+
+		& > div {
+			justify-items: start;
+		}
+	}
+
+	.systems-list .system {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 400px) {
+	.hide-at-sm {
+		display: none;
 	}
 }

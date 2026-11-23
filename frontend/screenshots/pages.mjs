@@ -7,5 +7,6 @@ export const pages = [
 	{ name: "dice", path: "/tools/dice", auth: "in" },
 	{ name: "cards", path: "/tools/cards", auth: "in" },
 	{ name: "faqs", path: "/faqs", auth: "out" },
+	{ name: "systems", path: "/systems", auth: "out" },
 	{ name: "gamers", path: "/gamers?inactive=true", auth: "in" },
 ];

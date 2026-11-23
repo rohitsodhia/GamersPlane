@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import Paginate from "#/components/Paginate";
 import { DEBOUNCE_MS } from "#/lib/constants";
 import { useHbMargined } from "#/lib/use-hb-margined";
@@ -42,9 +42,12 @@ function RouteComponent() {
 	return (
 		<div className={styles["systems-list-page"]}>
 			<h1 className="headerbar" ref={hbMargined.ref}>
-				Systems on Gamers' Plane
+				Systems<span className={styles["hide-at-sm"]}> on Gamers' Plane</span>
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className={styles["content"]}
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<div className={`${styles["systems-filter"]} two-column`}>
 					<form>
 						<label htmlFor="systems-search">Search:</label>
@@ -74,22 +77,20 @@ function RouteComponent() {
 				</div>
 				<div className={styles["systems-list"]}>
 					{paginatedSystems.map((system) => (
-						<div key={system.id} className={styles.system}>
+						<div key={system.id} className={styles["system"]}>
 							<div className={styles["left-col"]}>
-								<div className={styles.logo}>
+								<div className={styles["logo"]}>
 									<img
 										src={`/images/logos/${system.id}.png`}
 										alt={`${system.name} Logo`}
 									/>
 								</div>
-								<p>
+								<div className={styles["links"]}>
 									<Link to="/games/list" search={{ systems: [system.id] }}>
 										Find games
 									</Link>
-								</p>
-								<p>
 									<Link to="/games/new">Start a game</Link>
-								</p>
+								</div>
 							</div>
 							<div className="info">
 								<h2>{system.name}</h2>
