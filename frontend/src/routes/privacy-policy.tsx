@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import styles from "./privacy-policy.module.css";
 
 export const Route = createFileRoute("/privacy-policy")({
 	component: RouteComponent,
@@ -13,7 +15,10 @@ function RouteComponent() {
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				Privacy Policy
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className={styles["content"]}
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<p>
 					Gamers' Plane respects your privacy. As a solo project to bring gamers
 					together, we collect the minimum of private data, and do not disclose any of
