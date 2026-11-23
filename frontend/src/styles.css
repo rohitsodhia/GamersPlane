@@ -47,6 +47,7 @@
 	--text-on-accent: #fff;
 	--border-subtle: light-dark(#ccc, #555);
 	--border-strong: light-dark(#bbb, #666);
+	--field-bg: light-dark(#eee, #444);
 
 	--transition-fast: 0.15s;
 	--menu-inset: 0.6rem;
@@ -175,7 +176,7 @@ textarea,
 .tiptap-editor {
 	border: 1px solid light-dark(#666, #888);
 	border-radius: 0.3em;
-	background-color: light-dark(#eee, #444);
+	background-color: var(--field-bg);
 	outline: none;
 }
 

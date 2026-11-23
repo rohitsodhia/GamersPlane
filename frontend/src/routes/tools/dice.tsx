@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import clsx from "clsx";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
 import { ApiError } from "#/lib/api";
@@ -23,10 +23,7 @@ const SYSTEM_LABELS: Record<DiceSystem, string> = {
 	fengshui: "Feng Shui Dice",
 };
 
-const BASIC_QUICK_DICE = [
-	["d4", "d6", "d8", "d10"],
-	["d12", "d20", "d100"],
-];
+const BASIC_QUICK_DICE = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
 
 const STARWARS_DICE: { type: StarWarsFFGDieType; label: string }[] = [
 	{ type: "ability", label: "Ability" },
@@ -35,6 +32,7 @@ const STARWARS_DICE: { type: StarWarsFFGDieType; label: string }[] = [
 	{ type: "challenge", label: "Challenge" },
 	{ type: "boost", label: "Boost" },
 	{ type: "setback", label: "Setback" },
+	{ type: "force", label: "Force" },
 ];
 
 type RollEntry = {
@@ -93,9 +91,9 @@ function RouteComponent() {
 
 			<div
 				className={styles["main-wrapper"]}
-				style={{ marginInline: `${hbMarginedH1.margin}px` }}
+				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
 			>
-				<div className={styles.roller}>
+				<div className={styles["roller"]}>
 					<div className="controls-container">
 						<div className="trapezoid">
 							<select
@@ -149,7 +147,7 @@ function RouteComponent() {
 												}
 											}}
 										/>
-										<div className={styles["btn-wrapper"]}>
+										<div>
 											<button type="submit" className="skew-btn">
 												Roll
 											</button>
@@ -166,21 +164,17 @@ function RouteComponent() {
 										</div>
 									</div>
 									<div className={styles["indiv-dice"]}>
-										{BASIC_QUICK_DICE.map((row) => (
-											<div key={row.join()}>
-												{row.map((die) => (
-													<button
-														key={die}
-														type="button"
-														className="skew-btn"
-														onClick={() =>
-															doRoll({ system: "basic", roll: die, rerollAces })
-														}
-													>
-														{die}
-													</button>
-												))}
-											</div>
+										{BASIC_QUICK_DICE.map((die) => (
+											<button
+												key={die}
+												type="button"
+												className="skew-btn"
+												onClick={() =>
+													doRoll({ system: "basic", roll: die, rerollAces })
+												}
+											>
+												{die}
+											</button>
 										))}
 									</div>
 								</form>
@@ -241,21 +235,6 @@ function RouteComponent() {
 												<span>{label}</span>
 											</button>
 										))}
-										<div className={styles["starwars-grid-full"]}>
-											<button
-												type="button"
-												className={styles["add-dice-link"]}
-												onClick={() =>
-													setPool((p) => [
-														...p,
-														{ id: crypto.randomUUID(), type: "force" },
-													])
-												}
-											>
-												<StarWarsFFGDie dieType="force" />
-												<span>Force</span>
-											</button>
-										</div>
 									</div>
 								</div>
 							</div>
@@ -329,7 +308,7 @@ function RouteComponent() {
 
 				<div className={styles["dice-space"]}>
 					{rollMutation.isError && (
-						<p className={styles.error}>
+						<p className={styles["error"]}>
 							{rollMutation.error instanceof ApiError
 								? rollMutation.error.errors.map((e) => e.detail).join(", ")
 								: "Something went wrong rolling those dice."}

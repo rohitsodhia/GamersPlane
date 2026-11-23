@@ -44,11 +44,11 @@ function StarWarsFFGDie({
 	const facePosition = result ? FACE_POSITIONS[result] : undefined;
 
 	return (
-		<div className={clsx(styles.window, className)}>
+		<div className={clsx(styles["window"], className)}>
 			<img
 				src="/images/dice/starwarsffg/backgrounds.png"
 				alt={dieType}
-				className={styles.background}
+				className={styles["background"]}
 				style={{ left: bgX, top: bgY }}
 			/>
 			{facePosition && (
@@ -56,7 +56,7 @@ function StarWarsFFGDie({
 					src="/images/dice/starwarsffg/faces.png"
 					alt={result?.replace("_", " ")}
 					title={result?.replace("_", " ")}
-					className={styles.face}
+					className={styles["face"]}
 					style={{ left: facePosition[0], top: facePosition[1] }}
 				/>
 			)}
