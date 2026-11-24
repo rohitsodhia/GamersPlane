@@ -536,6 +536,38 @@ h2.headerbar {
 		text-align: center;
 		margin-top: 0.5em;
 	}
+
+	/* Lines up with the field's first line of text, so a message shown below the
+	   field doesn't pull the label down. */
+	label,
+	label + * {
+		align-self: baseline;
+	}
+}
+
+@media (max-width: 600px) {
+	form.auth-form {
+		grid-template-columns: minmax(0, 1fr);
+		width: auto;
+		gap: 0;
+
+		input {
+			width: 100%;
+		}
+
+		label {
+			margin-block: 0.75em 0.5em;
+		}
+
+		& > :first-child {
+			margin-top: 0;
+		}
+
+		& > div:last-of-type {
+			grid-column: auto;
+			margin-top: 1em;
+		}
+	}
 }
 
 .grid-layout {

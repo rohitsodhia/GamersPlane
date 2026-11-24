@@ -1,6 +1,15 @@
 .login-page {
+	width: 100%;
 	max-width: 500px;
 	margin-inline: auto;
+}
+
+.margined {
+	margin-inline: var(--hb-margin);
+
+	@media (max-width: 600px) {
+		margin-inline: 0;
+	}
 }
 
 .login-links {
@@ -14,10 +23,6 @@
 .login-form {
 	grid-template-columns: 150px 1fr;
 	gap: 0.5em 1em;
-
-	label {
-		align-content: center;
-	}
 
 	input {
 		width: 100%;
