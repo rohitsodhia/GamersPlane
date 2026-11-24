@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { useHbMargined } from "#/lib/use-hb-margined";
-import styles from "./privacy-policy.module.css";
 
 export const Route = createFileRoute("/privacy-policy")({
 	component: RouteComponent,
@@ -16,7 +15,7 @@ function RouteComponent() {
 				Privacy Policy
 			</h1>
 			<div
-				className={styles["content"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
 			>
 				<p>

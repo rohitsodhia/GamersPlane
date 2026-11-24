@@ -1,4 +1,6 @@
 .landing-page {
+	--landing-gutter: 2rem;
+
 	font-family: "OpenSans", "LucidaGrande", sans-serif;
 	color: var(--text);
 	line-height: 1.3em;
@@ -15,7 +17,7 @@
 }
 
 .hero {
-	padding: 2rem 0 2rem 6rem;
+	padding: var(--landing-gutter) 0 var(--landing-gutter) 6rem;
 
 	h1,
 	h2 {
@@ -38,7 +40,7 @@
 }
 
 .landing-top-content {
-	padding-bottom: 2rem;
+	padding-bottom: var(--landing-gutter);
 
 	& > div {
 		display: flex;
@@ -95,11 +97,11 @@
 
 .no-games {
 	margin: 0;
-	padding: 0.5rem 2rem;
+	padding: 0.5rem var(--landing-gutter);
 }
 
 .game {
-	padding: 0.5rem 2rem;
+	padding: 0.5rem var(--landing-gutter);
 	border-top: 1px solid var(--border-subtle);
 
 	&.first {
@@ -241,13 +243,13 @@
 	grid-column: content;
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
-	column-gap: 2rem;
+	column-gap: var(--landing-gutter);
 	align-items: center;
 
 	& > * {
 		position: relative;
 		height: 100%;
-		padding: 3rem 2rem 2rem;
+		padding: 3rem var(--landing-gutter) var(--landing-gutter);
 		box-sizing: border-box;
 		border: 1px solid light-dark(#dbb, #633);
 		background-color: var(--bg);
@@ -312,7 +314,7 @@
 	}
 
 	.hero {
-		margin-left: 2rem;
+		margin-left: var(--landing-gutter);
 		padding-left: 0;
 	}
 }

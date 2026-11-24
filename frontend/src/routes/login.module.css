@@ -4,14 +4,6 @@
 	margin-inline: auto;
 }
 
-.margined {
-	margin-inline: var(--hb-margin);
-
-	@media (max-width: 600px) {
-		margin-inline: 0;
-	}
-}
-
 .login-links {
 	display: flex;
 	flex-direction: column;

@@ -163,7 +163,7 @@ function RouteComponent() {
 			</div>
 
 			<div
-				className={styles["margined"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
 			>
 				<CharacterList />
@@ -173,7 +173,7 @@ function RouteComponent() {
 				New Character
 			</h2>
 			<div
-				className={styles["margined"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH2.margin}px` } as CSSProperties}
 			>
 				{apiErrors.length > 0 && (

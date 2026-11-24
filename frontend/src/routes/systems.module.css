@@ -10,7 +10,6 @@
 .systems-filter {
 	input {
 		margin-left: 0.5em;
-		border: var(--panel-border);
 	}
 
 	& > div {

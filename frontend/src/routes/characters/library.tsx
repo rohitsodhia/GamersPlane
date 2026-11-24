@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import {
 	ListFilters,
@@ -39,7 +40,10 @@ function RouteComponent() {
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				Character Library
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<ListFilters filters={["search", "systems", "type"]} idPrefix="characters" />
 				<LibraryResults />
 			</div>
@@ -126,7 +130,7 @@ function LibraryResults() {
 					))}
 				</ul>
 			) : (
-				<div className={styles.notice}>No characters match your filters.</div>
+				<div className="empty-notice">No characters match your filters.</div>
 			)}
 
 			<div className={styles["library-pagination"]}>

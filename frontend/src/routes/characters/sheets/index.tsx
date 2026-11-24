@@ -86,7 +86,7 @@ function RouteComponent() {
 			</div>
 
 			<div
-				className={styles["margined"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
 			>
 				<SheetList />
@@ -96,7 +96,7 @@ function RouteComponent() {
 				New Sheet
 			</h2>
 			<div
-				className={styles["margined"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH2.margin}px` } as CSSProperties}
 			>
 				{apiErrors.length > 0 && (

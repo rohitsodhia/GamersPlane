@@ -3,7 +3,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useNavigate } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
 import clsx from "clsx";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { Autocomplete } from "#/components/Autocomplete";
 import { Checkbox } from "#/components/Checkbox";
 import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
@@ -149,7 +149,10 @@ export function GameForm({
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				{title}
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				{apiErrors.length > 0 && (
 					<div className="banner error-banner">
 						<ul>
@@ -178,7 +181,9 @@ export function GameForm({
 					>
 						{(field) => (
 							<div>
-								<label htmlFor={field.name}>Title:</label>
+								<label htmlFor={field.name} className="center-vertically">
+									Title:
+								</label>
 								<div>
 									<input
 										id={field.name}
@@ -206,7 +211,9 @@ export function GameForm({
 					<form.Field name="systemId">
 						{(field) => (
 							<div>
-								<label htmlFor={field.name}>System:</label>
+								<label htmlFor={field.name} className="center-vertically">
+									System:
+								</label>
 								<div>
 									<Select
 										id={field.name}
@@ -257,11 +264,14 @@ export function GameForm({
 							);
 							return (
 								<div>
-									<label htmlFor="allowed-char-sheets-combo" className="push-down">
+									<label
+										htmlFor="allowed-char-sheets-combo"
+										className="center-vertically"
+									>
 										Allowed character sheets:
 									</label>
 									<div>
-										<div className={styles["char-sheet-picker"]}>
+										<div>
 											<Autocomplete
 												id="allowed-char-sheets-combo"
 												name="allowed_char_sheet"
@@ -310,7 +320,9 @@ export function GameForm({
 					</form.Field>
 
 					<div>
-						<label htmlFor="times-per">Post frequency:</label>
+						<label htmlFor="times-per" className="center-vertically">
+							Post frequency:
+						</label>
 						<div>
 							<form.Field name="timesPer">
 								{(field) => (
@@ -344,7 +356,9 @@ export function GameForm({
 					<form.Field name="numPlayers">
 						{(field) => (
 							<div>
-								<label htmlFor={field.name}>Number of players:</label>
+								<label htmlFor={field.name} className="center-vertically">
+									Number of players:
+								</label>
 								<div>
 									<input
 										id={field.name}
@@ -363,7 +377,9 @@ export function GameForm({
 					<form.Field name="charsPerPlayer">
 						{(field) => (
 							<div>
-								<label htmlFor={field.name}>Characters per player:</label>
+								<label htmlFor={field.name} className="center-vertically">
+									Characters per player:
+								</label>
 								<div>
 									<input
 										id={field.name}
@@ -381,7 +397,7 @@ export function GameForm({
 
 					<form.Field name="description">
 						{(field) => (
-							<div>
+							<div className={styles["editor-row"]}>
 								<label htmlFor={field.name} className="push-down">
 									Description:
 								</label>
@@ -398,7 +414,7 @@ export function GameForm({
 
 					<form.Field name="charGenInfo">
 						{(field) => (
-							<div>
+							<div className={styles["editor-row"]}>
 								<label htmlFor={field.name} className="push-down">
 									Character generation info:
 								</label>
@@ -416,7 +432,9 @@ export function GameForm({
 					<form.Field name="isPublic">
 						{(field) => (
 							<div>
-								<label htmlFor={field.name}>Public:</label>
+								<label htmlFor={field.name} className="center-vertically">
+									Public:
+								</label>
 								<div>
 									<Checkbox
 										id={field.name}
@@ -437,7 +455,9 @@ export function GameForm({
 					<form.Field name="recruitmentThreadId">
 						{(field) => (
 							<div>
-								<label htmlFor={field.name}>Recruitment thread:</label>
+								<label htmlFor={field.name} className="center-vertically">
+									Recruitment thread:
+								</label>
 								<div>
 									<span className={styles["thread-url"]}>
 										/forums/thread/

@@ -29,10 +29,6 @@
 		width: 100%;
 	}
 
-	:global(.field-invalid) {
-		border-color: var(--gp-red);
-	}
-
 	:global(.error) {
 		color: var(--gp-red);
 	}

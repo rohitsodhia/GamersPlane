@@ -23,7 +23,6 @@
 	textarea {
 		width: 100%;
 		box-sizing: border-box;
-		border: var(--panel-border);
 	}
 
 	textarea {
@@ -41,11 +40,6 @@
 	margin: 0;
 	font-size: 0.85em;
 	color: var(--gp-red);
-}
-
-/* The panel border is already red, so an invalid field gets an extra ring to stand out. */
-.field-invalid {
-	outline: 1px solid var(--gp-red);
 }
 
 /* Off-screen and out of flow, so it never affects layout */

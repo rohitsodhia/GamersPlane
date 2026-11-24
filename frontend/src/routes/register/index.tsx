@@ -55,7 +55,7 @@ function Register() {
 				Create an Account
 			</h1>
 			<div
-				className={styles["margined"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
 			>
 				{registrationAPIErrors.length > 0 && (
@@ -102,7 +102,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="username"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p
 									className={clsx(
@@ -140,7 +140,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="email"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p className={styles["field-message"]}>
 									<FieldError message={field.state.meta.errors[0]} />
@@ -171,7 +171,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="new-password"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p
 									className={clsx(
@@ -209,7 +209,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="new-password"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p className={styles["field-message"]}>
 									<FieldError message={field.state.meta.errors[0]} />

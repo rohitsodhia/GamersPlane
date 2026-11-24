@@ -1,9 +1,0 @@
-.content {
-	margin-inline: var(--hb-margin);
-}
-
-@media (max-width: 600px) {
-	.content {
-		margin-inline: 0;
-	}
-}

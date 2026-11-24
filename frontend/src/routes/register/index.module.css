@@ -1,11 +1,3 @@
-.margined {
-	margin-inline: var(--hb-margin);
-
-	@media (max-width: 600px) {
-		margin-inline: 0;
-	}
-}
-
 .register-form {
 	grid-template-columns: max-content 300px;
 	gap: 0.5em 1em;
@@ -27,10 +19,6 @@
 		&:empty {
 			display: none;
 		}
-	}
-
-	.field-invalid {
-		border-color: var(--gp-red);
 	}
 
 	.field-error {

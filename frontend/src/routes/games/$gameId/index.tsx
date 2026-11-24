@@ -5,7 +5,7 @@ import {
 	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { Button } from "react-aria-components";
 import { ActionsMenu, type MenuAction } from "#/components/ActionsMenu";
 import { Autocomplete } from "#/components/Autocomplete";
@@ -663,7 +663,10 @@ function RouteComponent() {
 				<i className="ra ra-d6" /> {game.title}
 			</h1>
 
-			<div style={{ marginInline: `${hbMarginedH1.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
+			>
 				{me && !isGM && !isPrimaryGM && (
 					<div className={styles["report-links"]}>
 						<ReportLink targetType="game" targetId={game.id} targetLabel="this game">

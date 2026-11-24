@@ -130,7 +130,7 @@ function RouteComponent() {
 				GP's Gamers
 			</h1>
 			<div
-				className={styles["content"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
 			>
 				<div className={styles["filters"]}>

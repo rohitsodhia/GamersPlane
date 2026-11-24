@@ -23,14 +23,6 @@
 	white-space: nowrap;
 }
 
-.notice {
-	color: light-dark(#666, #999);
-	font-style: italic;
-	text-wrap: pretty;
-	text-align: center;
-	margin-block: 1.5em;
-}
-
 .retired-games {
 	summary {
 		cursor: pointer;

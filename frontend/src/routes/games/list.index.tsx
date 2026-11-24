@@ -38,7 +38,7 @@ function RouteComponent() {
 					))}
 				</ul>
 			) : (
-				<div id="no-results" className={gameRowStyles.notice}>
+				<div id="no-results" className="empty-notice">
 					Doesn't seem like any games are available at this time.
 					<br />
 					Maybe you should <Link to="/games/new">make one</Link>?

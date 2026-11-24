@@ -132,7 +132,9 @@ export function AdvancedOptions({
 				</p>
 
 				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-gm-exclude-npcs">GM - exclude NPC sheets:</label>
+					<label htmlFor="adr-gm-exclude-npcs" className="center-vertically">
+						GM - exclude NPC sheets:
+					</label>
 					<Checkbox
 						id="adr-gm-exclude-npcs"
 						name="gm_exclude_npcs"
@@ -141,7 +143,9 @@ export function AdvancedOptions({
 					/>
 				</div>
 				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-gm-exclude-pcs">GM - exclude PC sheets:</label>
+					<label htmlFor="adr-gm-exclude-pcs" className="center-vertically">
+						GM - exclude PC sheets:
+					</label>
 					<Checkbox
 						id="adr-gm-exclude-pcs"
 						name="gm_exclude_pcs"
@@ -150,7 +154,9 @@ export function AdvancedOptions({
 					/>
 				</div>
 				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-reroll-aces">Reroll aces by default:</label>
+					<label htmlFor="adr-reroll-aces" className="center-vertically">
+						Reroll aces by default:
+					</label>
 					<Checkbox
 						id="adr-reroll-aces"
 						name="reroll_aces"
@@ -166,7 +172,7 @@ export function AdvancedOptions({
 					</p>
 
 					<div className={styles["field-with-hint"]}>
-						<label htmlFor="adr-background-file">
+						<label htmlFor="adr-background-file" className="center-vertically">
 							{hasImage ? "Replace image" : "Image"}
 						</label>
 						<div>
@@ -211,7 +217,9 @@ export function AdvancedOptions({
 							/>
 							<div className={styles["settings"]}>
 								<div className={styles["field"]}>
-									<label htmlFor="adr-background-color">Color</label>
+									<label htmlFor="adr-background-color" className="center-vertically">
+										Color
+									</label>
 									<div>
 										<input
 											id="adr-background-color"
@@ -233,7 +241,12 @@ export function AdvancedOptions({
 									</div>
 								</div>
 								<div className={styles["field"]}>
-									<label htmlFor="adr-background-position">Position</label>
+									<label
+										htmlFor="adr-background-position"
+										className="center-vertically"
+									>
+										Position
+									</label>
 									<Select
 										id="adr-background-position"
 										name="background_position"
@@ -247,7 +260,9 @@ export function AdvancedOptions({
 									/>
 								</div>
 								<div className={styles["field-with-hint"]}>
-									<label htmlFor="adr-background-size">Size</label>
+									<label htmlFor="adr-background-size" className="center-vertically">
+										Size
+									</label>
 									<Select
 										id="adr-background-size"
 										name="background_size"
@@ -263,7 +278,9 @@ export function AdvancedOptions({
 								</div>
 								{/* Hidden, see REPEATS above.
 								<div className={styles["field"]}>
-									<label htmlFor="adr-background-repeat">Repeat</label>
+									<label htmlFor="adr-background-repeat" className="center-vertically">
+										Repeat
+									</label>
 									<Select
 										id="adr-background-repeat"
 										name="background_repeat"
@@ -276,7 +293,7 @@ export function AdvancedOptions({
 								</div>
 								*/}
 								<div className={styles["checked-row"]}>
-									<label htmlFor="adr-background-fixed">
+									<label htmlFor="adr-background-fixed" className="center-vertically">
 										Keep fixed while scrolling:
 									</label>
 									<Checkbox

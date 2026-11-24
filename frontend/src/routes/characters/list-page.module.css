@@ -32,10 +32,6 @@
 		margin-bottom: 1rem;
 	}
 
-	.margined {
-		margin-inline: var(--hb-margin);
-	}
-
 	input {
 		width: 200px;
 	}
@@ -59,10 +55,6 @@
 	.list-page {
 		.top-links {
 			flex-wrap: wrap;
-		}
-
-		.margined {
-			margin-inline: 0;
 		}
 
 		:global(form.grid-layout) {

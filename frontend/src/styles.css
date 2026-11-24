@@ -50,6 +50,8 @@
 	--border-subtle: light-dark(#ccc, #555);
 	--border-strong: light-dark(#bbb, #666);
 	--field-bg: light-dark(#eee, #444);
+	--field-border: light-dark(#666, #888);
+	--text-muted: light-dark(#666, #999);
 	--panel-border: 1px solid var(--gp-red);
 	--radius: 0.3em;
 
@@ -178,10 +180,23 @@ input:not([type="image"]),
 select,
 textarea,
 .tiptap-editor {
-	border: 1px solid light-dark(#666, #888);
+	border: 1px solid var(--field-border);
 	border-radius: var(--radius);
 	background-color: var(--field-bg);
 	outline: none;
+}
+
+/* Specific enough to beat the border color above. */
+input:not([type="image"]).field-invalid,
+select.field-invalid,
+textarea.field-invalid,
+.tiptap-editor.field-invalid {
+	border-color: var(--gp-red);
+}
+
+/* A file input's intrinsic width ignores its container, so it can overflow a narrow one. */
+input[type="file"] {
+	max-width: 100%;
 }
 
 input:not([type="image"]),
@@ -527,6 +542,24 @@ h2.headerbar {
 	}
 }
 
+/* Message shown in place of an empty list. */
+.empty-notice {
+	color: var(--text-muted);
+	font-style: italic;
+	text-wrap: pretty;
+	text-align: center;
+	margin-block: 1.5em;
+}
+
+/* Content lined up with a headerbar; the page sets --hb-margin from useHbMargined. */
+.hb-margined {
+	margin-inline: var(--hb-margin);
+
+	@media (max-width: 600px) {
+		margin-inline: 0;
+	}
+}
+
 .auth-form {
 	display: grid;
 	margin-top: 1em;
@@ -616,10 +649,6 @@ h2.headerbar {
 	.explanation {
 		font-size: 0.8em;
 		margin-top: 0.5em;
-	}
-
-	.field-invalid {
-		border-color: var(--gp-red);
 	}
 
 	.error {

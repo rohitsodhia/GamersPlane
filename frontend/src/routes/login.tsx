@@ -107,7 +107,7 @@ function RouteComponent() {
 				Login
 			</h1>
 			<div
-				className={styles["margined"]}
+				className="hb-margined"
 				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
 			>
 				{reset && !loginError && (

@@ -76,7 +76,7 @@ function RouteComponent() {
 						))}
 					</ul>
 				) : (
-					<div className={styles.notice} style={{ marginInline: playingHb.margin }}>
+					<div className="empty-notice" style={{ marginInline: playingHb.margin }}>
 						It seems you aren't playing any games yet.
 						<br />
 						You might want to <a href="/forums/">find one in the Games Tavern</a>.
@@ -115,7 +115,7 @@ function RouteComponent() {
 						))}
 					</ul>
 				) : (
-					<div className={styles.notice} style={{ marginInline: runningHb.margin }}>
+					<div className="empty-notice" style={{ marginInline: runningHb.margin }}>
 						It seems you aren't running any games yet.
 						<br />
 						You might want to <Link to="/games/new">get started</Link>.

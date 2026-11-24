@@ -1,7 +1,3 @@
-.content {
-	margin-inline: var(--hb-margin);
-}
-
 .about-page {
 	p {
 		margin-block: 1em;
@@ -21,11 +17,5 @@
 	.signature-title {
 		text-align: right;
 		margin: 0;
-	}
-}
-
-@media (max-width: 600px) {
-	.content {
-		margin-inline: 0;
 	}
 }

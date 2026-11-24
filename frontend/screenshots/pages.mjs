@@ -18,5 +18,7 @@ export const pages = [
 	{ name: "character-library", path: "/characters/library", auth: "in" },
 	{ name: "sheet-library", path: "/characters/sheets/library", auth: "in" },
 	{ name: "games", path: "/games", auth: "in" },
+	{ name: "game-new", path: "/games/new", auth: "in" },
+	{ name: "game-details", path: "/games/1", auth: "in" },
 	{ name: "gamers", path: "/gamers?inactive=true", auth: "in" },
 ];

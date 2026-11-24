@@ -4,14 +4,6 @@
 	align-items: center;
 	gap: 0.75em 1.5em;
 	margin-block: 1em;
-
-	input[type="text"] {
-		border: var(--panel-border);
-	}
-}
-
-.content {
-	margin-inline: var(--hb-margin);
 }
 
 .search {
@@ -86,10 +78,4 @@
 	top: var(--card-inset);
 	left: var(--card-inset);
 	color: var(--gp-light-red);
-}
-
-@media (max-width: 600px) {
-	.content {
-		margin-inline: 0;
-	}
 }

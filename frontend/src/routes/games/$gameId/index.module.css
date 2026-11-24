@@ -68,6 +68,30 @@
 	}
 }
 
+@media (max-width: 600px) {
+	.details {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+
+		& > div:not(.full-width) > *:first-child {
+			text-align: left;
+			margin-block: 0.75em 0.25em;
+		}
+
+		& > .char-gen-info > div:first-child {
+			align-self: auto;
+		}
+
+		hr {
+			margin-block: 0.75em 0;
+		}
+	}
+
+	.retire-confirm {
+		margin-top: 0.75em;
+	}
+}
+
 .details :global(.tiptap-content) {
 	p:first-child {
 		margin-top: 0;
