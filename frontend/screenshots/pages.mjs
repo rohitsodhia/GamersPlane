@@ -10,5 +10,10 @@ export const pages = [
 	{ name: "systems", path: "/systems", auth: "out" },
 	{ name: "pm-reply", path: "/pms/reply?pmId=1", auth: "in" },
 	{ name: "profile", path: "/profile", auth: "in" },
+	{ name: "characters", path: "/characters", auth: "in" },
+	{ name: "character-sheets", path: "/characters/sheets", auth: "in" },
+	{ name: "character-library", path: "/characters/library", auth: "in" },
+	{ name: "sheet-library", path: "/characters/sheets/library", auth: "in" },
+	{ name: "games", path: "/games", auth: "in" },
 	{ name: "gamers", path: "/gamers?inactive=true", auth: "in" },
 ];

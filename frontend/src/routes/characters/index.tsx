@@ -6,7 +6,7 @@ import {
 	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { z } from "zod";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
 import { FilterableListBox } from "#/components/FilterableListBox";
@@ -162,14 +162,20 @@ function RouteComponent() {
 				</Link>
 			</div>
 
-			<div style={{ marginInline: `${hbMarginedH1.margin}px` }}>
+			<div
+				className={styles["margined"]}
+				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
+			>
 				<CharacterList />
 			</div>
 
 			<h2 className="headerbar" ref={hbMarginedH2.ref}>
 				New Character
 			</h2>
-			<div style={{ marginInline: `${hbMarginedH2.margin}px` }}>
+			<div
+				className={styles["margined"]}
+				style={{ "--hb-margin": `${hbMarginedH2.margin}px` } as CSSProperties}
+			>
 				{apiErrors.length > 0 && (
 					<div className="banner error-banner">
 						<ul>

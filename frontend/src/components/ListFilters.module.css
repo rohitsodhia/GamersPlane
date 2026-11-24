@@ -53,3 +53,33 @@
 		}
 	}
 }
+
+@media (max-width: 600px) {
+	.list-filters {
+		--rac-field-width: 100%;
+
+		flex-wrap: wrap;
+		gap: 0.5em;
+	}
+
+	.title-search {
+		width: 100%;
+		max-width: none;
+	}
+
+	:global(.autocomplete) {
+		--rac-autocomplete-width: 100%;
+		display: block;
+		flex: 1 1 100%;
+	}
+
+	.system-filter {
+		flex-wrap: wrap;
+		width: 100%;
+
+		> :first-child {
+			--rac-autocomplete-width: 100%;
+			flex: 1 1 100%;
+		}
+	}
+}

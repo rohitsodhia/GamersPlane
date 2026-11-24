@@ -18,7 +18,7 @@
 	padding: 0.5em 0.5em;
 
 	&:hover {
-		background: #eee;
+		background: var(--field-bg);
 	}
 
 	/* Rows the user favorited rather than owns. */
@@ -34,5 +34,27 @@
 		display: flex;
 		gap: 0.5em;
 		justify-content: flex-end;
+	}
+}
+
+@media (max-width: 600px) {
+	.row-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* The first cell (the name) gets a line to itself; the rest share the line below. */
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75em 1em;
+
+		> :first-child {
+			flex: 1 1 100%;
+		}
+
+		.links {
+			margin-left: auto;
+		}
 	}
 }

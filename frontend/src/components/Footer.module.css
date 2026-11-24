@@ -4,6 +4,11 @@
 	border-top: 5px solid var(--border-color);
 	padding-bottom: 1em;
 
+	h3 {
+		font-size: 1em;
+		text-decoration: underline;
+	}
+
 	& > div {
 		display: flex;
 		gap: 3em;
