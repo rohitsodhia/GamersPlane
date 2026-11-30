@@ -1,0 +1,61 @@
+.status {
+	margin-bottom: 1.5rem;
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	max-width: 40rem;
+	margin-bottom: 1.5rem;
+}
+
+/* The global `field-sizing: content` makes `rows` a no-op, so an empty textarea
+   would collapse to one line. */
+.form textarea {
+	min-height: 3lh;
+}
+
+.banned {
+	color: var(--gp-red);
+}
+
+.entry {
+	padding: 0.5rem 0.75rem;
+	margin-bottom: 0.75rem;
+	border: 1px solid var(--border-subtle);
+}
+
+.entry-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 1rem;
+}
+
+.entry-body {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.badge {
+	font-weight: bold;
+	text-transform: uppercase;
+	font-size: var(--font-size-sm);
+}
+
+.badge-warning {
+	color: var(--gp-orange);
+}
+
+.badge-ban {
+	color: var(--gp-red);
+}
+
+.badge-unban {
+	color: var(--gp-success-green);
+}
+
+.empty {
+	color: var(--text-muted);
+}

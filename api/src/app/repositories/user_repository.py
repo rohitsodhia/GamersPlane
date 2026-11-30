@@ -451,9 +451,15 @@ class UserRepository:
             await self.db_session.delete(existing_user_meta)
             await self.db_session.flush()
 
-    async def toggle_ban(self, user: User) -> datetime | None:
-        """Flip a user's ban state: unbanned -> banned now, banned -> unbanned."""
-        user.banned = None if user.banned else datetime.now(timezone.utc)
+    async def toggle_ban(self, user: User, actor_id: int) -> datetime | None:
+        """Flip a user's ban state: unbanned -> banned now by ``actor_id``, banned
+        -> unbanned."""
+        if user.banned:
+            user.banned = None
+            user.banned_by_id = None
+        else:
+            user.banned = datetime.now(timezone.utc)
+            user.banned_by_id = actor_id
         self.db_session.add(user)
         await self.db_session.flush()
         return user.banned

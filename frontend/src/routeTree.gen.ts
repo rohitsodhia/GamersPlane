@@ -52,6 +52,7 @@ import { Route as AcpForumsIndexRouteImport } from './routes/acp/forums/index'
 import { Route as AcpForumsForumIdRouteImport } from './routes/acp/forums/$forumId'
 import { Route as AcpReportsIndexRouteImport } from './routes/acp/reports.index'
 import { Route as AcpRoleRoleIdRouteImport } from './routes/acp/role.$roleId'
+import { Route as AcpUsersUserIdRouteImport } from './routes/acp/users_.$userId'
 import { Route as CharactersCharacterIdIndexRouteImport } from './routes/characters/$characterId/index'
 import { Route as CharactersCharacterIdChangeSheetRouteImport } from './routes/characters/$characterId/change-sheet'
 import { Route as CharactersCharacterIdEditRouteImport } from './routes/characters/$characterId/edit'
@@ -289,6 +290,11 @@ const AcpRoleRoleIdRoute = AcpRoleRoleIdRouteImport.update({
   path: '/role/$roleId',
   getParentRoute: () => AcpRouteRoute,
 } as any)
+const AcpUsersUserIdRoute = AcpUsersUserIdRouteImport.update({
+  id: '/users_/$userId',
+  path: '/users/$userId',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
 const CharactersCharacterIdIndexRoute =
   CharactersCharacterIdIndexRouteImport.update({
     id: '/characters/$characterId/',
@@ -441,6 +447,7 @@ export interface FileRoutesByFullPath {
   '/register/': typeof RegisterIndexRoute
   '/acp/forums/$forumId': typeof AcpForumsForumIdRouteWithChildren
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
+  '/acp/users/$userId': typeof AcpUsersUserIdRoute
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
@@ -503,6 +510,7 @@ export interface FileRoutesByTo {
   '/pms': typeof PmsIndexRoute
   '/register': typeof RegisterIndexRoute
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
+  '/acp/users/$userId': typeof AcpUsersUserIdRoute
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
@@ -569,6 +577,7 @@ export interface FileRoutesById {
   '/register/': typeof RegisterIndexRoute
   '/acp/forums/$forumId': typeof AcpForumsForumIdRouteWithChildren
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
+  '/acp/users_/$userId': typeof AcpUsersUserIdRoute
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
@@ -636,6 +645,7 @@ export interface FileRouteTypes {
     | '/register/'
     | '/acp/forums/$forumId'
     | '/acp/role/$roleId'
+    | '/acp/users/$userId'
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
@@ -698,6 +708,7 @@ export interface FileRouteTypes {
     | '/pms'
     | '/register'
     | '/acp/role/$roleId'
+    | '/acp/users/$userId'
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
@@ -763,6 +774,7 @@ export interface FileRouteTypes {
     | '/register/'
     | '/acp/forums/$forumId'
     | '/acp/role/$roleId'
+    | '/acp/users_/$userId'
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
@@ -1141,6 +1153,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcpRoleRoleIdRouteImport
       parentRoute: typeof AcpRouteRoute
     }
+    '/acp/users_/$userId': {
+      id: '/acp/users_/$userId'
+      path: '/users/$userId'
+      fullPath: '/acp/users/$userId'
+      preLoaderRoute: typeof AcpUsersUserIdRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
     '/characters/$characterId/': {
       id: '/characters/$characterId/'
       path: '/characters/$characterId'
@@ -1310,6 +1329,7 @@ interface AcpRouteRouteChildren {
   AcpIndexRoute: typeof AcpIndexRoute
   AcpForumsForumIdRoute: typeof AcpForumsForumIdRouteWithChildren
   AcpRoleRoleIdRoute: typeof AcpRoleRoleIdRoute
+  AcpUsersUserIdRoute: typeof AcpUsersUserIdRoute
   AcpForumsIndexRoute: typeof AcpForumsIndexRoute
   AcpReportsIndexRoute: typeof AcpReportsIndexRoute
   AcpReportsTargetTypeTargetIdRoute: typeof AcpReportsTargetTypeTargetIdRoute
@@ -1322,6 +1342,7 @@ const AcpRouteRouteChildren: AcpRouteRouteChildren = {
   AcpIndexRoute: AcpIndexRoute,
   AcpForumsForumIdRoute: AcpForumsForumIdRouteWithChildren,
   AcpRoleRoleIdRoute: AcpRoleRoleIdRoute,
+  AcpUsersUserIdRoute: AcpUsersUserIdRoute,
   AcpForumsIndexRoute: AcpForumsIndexRoute,
   AcpReportsIndexRoute: AcpReportsIndexRoute,
   AcpReportsTargetTypeTargetIdRoute: AcpReportsTargetTypeTargetIdRoute,

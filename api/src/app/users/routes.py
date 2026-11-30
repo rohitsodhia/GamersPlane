@@ -7,8 +7,8 @@ from app.database import DBSessionDependency
 from app.helpers.decorators import public, requires
 from app.helpers.functions import error_response
 from app.middleware import Principal
-from app.models import Role, RolePermission, UserMeta
-from app.repositories import PostRepository, UserRepository
+from app.models import Role, RolePermission, UserMeta, UserModAction
+from app.repositories import PostRepository, UserModActionRepository, UserRepository
 from app.schemas import ErrorItem
 from app.users import schemas
 from app.users.functions import calculate_age
@@ -161,6 +161,8 @@ async def get_users(
 async def ban_user(
     id: int,
     db_session: DBSessionDependency,
+    principal: Principal,
+    data: schemas.BanUserInput | None = None,
 ):
     if id == 1:
         return error_response(
@@ -181,8 +183,69 @@ async def ban_user(
             errors=[ErrorItem(code="user_not_found", detail="User not found")],
         )
 
-    banned = await user_repository.toggle_ban(user)
-    return {"banned": banned}
+    banned = await user_repository.toggle_ban(user, principal.id)
+    await UserModActionRepository(db_session).create(
+        user.id,
+        principal.id,
+        UserModAction.Types.BAN if banned else UserModAction.Types.UNBAN,
+        data.reason if data else None,
+    )
+    return {
+        "banned": banned,
+        "bannedBy": user_ref(principal) if banned else None,
+    }
+
+
+@users.get(
+    "/{id}/moderation",
+    response_model=schemas.GetModerationResponse,
+)
+@requires("manage_users")
+async def get_moderation(id: int, db_session: DBSessionDependency):
+    user_repository = UserRepository(db_session)
+    user = await user_repository.get_user(id)
+    if not user:
+        return user_not_found()
+
+    banned_by = None
+    if user.banned_by_id is not None:
+        usernames = await user_repository.get_usernames([user.banned_by_id])
+        banned_by = {
+            "id": user.banned_by_id,
+            "username": usernames.get(user.banned_by_id, "Unknown"),
+        }
+    actions = await UserModActionRepository(db_session).get_for_user(user.id)
+    return {
+        "user": {
+            "id": user.id,
+            "username": user.username,
+            "banned": user.banned,
+            "bannedBy": banned_by,
+            "activated": user.activated_on is not None,
+        },
+        "actions": [mod_action_data(action) for action in actions],
+    }
+
+
+@users.post(
+    "/{id}/mod-actions",
+    response_model=schemas.ModActionData,
+    status_code=status.HTTP_201_CREATED,
+)
+@requires("manage_users")
+async def create_mod_action(
+    id: int,
+    data: schemas.ModActionInput,
+    db_session: DBSessionDependency,
+    principal: Principal,
+):
+    if not await UserRepository(db_session).get_user(id):
+        return user_not_found()
+
+    action = await UserModActionRepository(db_session).create(
+        id, principal.id, UserModAction.Types(data.type), data.body
+    )
+    return mod_action_data(action)
 
 
 @users.get(
@@ -243,6 +306,27 @@ async def get_user(id: int, db_session: DBSessionDependency, principal: Principa
         }
     }
     return response
+
+
+def user_not_found():
+    return error_response(
+        status_code=status.HTTP_404_NOT_FOUND,
+        errors=[ErrorItem(code="user_not_found", detail="User not found")],
+    )
+
+
+def user_ref(user) -> dict:
+    return {"id": user.id, "username": user.username}
+
+
+def mod_action_data(action: UserModAction) -> dict:
+    return {
+        "id": action.id,
+        "type": action.action_type,
+        "body": action.body,
+        "createdAt": action.created_at,
+        "actor": user_ref(action.actor),
+    }
 
 
 def system_counts(rows: list[tuple[str, str, int]]) -> dict:

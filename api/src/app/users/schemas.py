@@ -1,6 +1,12 @@
 from datetime import datetime
+from typing import Literal, Self
 
-from app.schema_base import SchemaBase
+from pydantic import model_validator
+
+from app.models import UserModAction
+from app.schema_base import SchemaBase, filtered_str, strip_whitespace
+
+MOD_TEXT_MAX = 5000
 
 
 class ActiveGameData(SchemaBase):
@@ -80,3 +86,46 @@ class GetUsersResponse(SchemaBase):
 
 class BanUserResponse(SchemaBase):
     banned: datetime | None
+    bannedBy: SearchUserDict | None = None
+
+
+class BanUserInput(SchemaBase):
+    reason: str | None = filtered_str([strip_whitespace], max_length=MOD_TEXT_MAX)
+
+    @model_validator(mode="after")
+    def blank_reason_is_none(self) -> Self:
+        if not self.reason:
+            self.reason = None
+        return self
+
+
+class ModActionInput(SchemaBase):
+    type: Literal["note", "warning"]
+    body: str = filtered_str([strip_whitespace], max_length=MOD_TEXT_MAX)
+
+    @model_validator(mode="after")
+    def body_required(self) -> Self:
+        if not self.body:
+            raise ValueError("Write something for the entry")
+        return self
+
+
+class ModerationUserData(SchemaBase):
+    id: int
+    username: str
+    banned: datetime | None
+    bannedBy: SearchUserDict | None
+    activated: bool
+
+
+class ModActionData(SchemaBase):
+    id: int
+    type: UserModAction.Types
+    body: str | None
+    createdAt: datetime
+    actor: SearchUserDict
+
+
+class GetModerationResponse(SchemaBase):
+    user: ModerationUserData
+    actions: list[ModActionData]

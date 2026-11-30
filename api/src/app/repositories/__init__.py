@@ -21,4 +21,5 @@ from .referral_link_repository import ReferralLinkRepository
 from .report_repository import ReportRepository
 from .system_repository import SystemRepository
 from .thread_repository import ThreadRepository
+from .user_mod_action_repository import UserModActionRepository
 from .user_repository import UserRepository
