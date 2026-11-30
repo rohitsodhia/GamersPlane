@@ -8,6 +8,7 @@
 		text-align: right;
 		font-size: 1em;
 		text-decoration: underline;
+		color: var(--text-on-accent);
 	}
 
 	& > div {

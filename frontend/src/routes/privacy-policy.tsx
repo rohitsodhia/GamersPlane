@@ -69,14 +69,22 @@ function RouteComponent() {
 				<ul>
 					<li>
 						Google Analytics - Google Analytics is used to track user behavior.{" "}
-						<a href="https://www.google.com/intl/en/policies/privacy/" target="_blank">
+						<a
+							href="https://www.google.com/intl/en/policies/privacy/"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
 							More Information
 						</a>
 					</li>
 					<li>
 						Amazon Associate Links - Amazon Associate Links are used to direct users to
 						Amazon for exploring and providing the option to purchase products.{" "}
-						<a href="https://aws.amazon.com/privacy/" target="_blank">
+						<a
+							href="https://aws.amazon.com/privacy/"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
 							More Information
 						</a>
 					</li>

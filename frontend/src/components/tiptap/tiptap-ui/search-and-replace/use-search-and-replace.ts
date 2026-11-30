@@ -457,6 +457,7 @@ export function useSearchAndReplace(config?: UseSearchAndReplaceConfig) {
 	// Keep the current result visible whenever results become available or the
 	// active result changes. Deferred a frame so layout-heavy integrations
 	// (e.g. paginated documents) have settled before measuring.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: appliedSearchTerm re-triggers the scroll when the search changes but the match position doesn't
 	useEffect(() => {
 		if (total === 0 || currentIndex === null) return;
 

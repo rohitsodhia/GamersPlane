@@ -517,6 +517,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 									align="inline-end"
 									className="tiptap-search-replace-keyboard-hint-addon"
 								>
+									{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a <kbd> isn't focusable; the hint is decorative */}
 									<kbd
 										className="tiptap-search-replace-keyboard-hint"
 										aria-hidden="true"
@@ -545,6 +546,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 									align="inline-end"
 									className="tiptap-search-replace-keyboard-hint-addon"
 								>
+									{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a <kbd> isn't focusable; the hint is decorative */}
 									<kbd
 										className="tiptap-search-replace-keyboard-hint"
 										aria-hidden="true"
@@ -585,6 +587,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 					<Separator orientation="horizontal" />
 
 					<div className="tiptap-search-replace-regex-toggle">
+						{/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch inside renders the input */}
 						<label
 							data-option="use-regex"
 							className="tiptap-search-replace-regex-toggle-row"

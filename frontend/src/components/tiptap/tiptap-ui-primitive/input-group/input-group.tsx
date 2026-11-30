@@ -10,6 +10,7 @@ import "./input-group.scss";
 
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: a <fieldset> would bring its own border and legend styling
 		<div
 			data-slot="tiptap-input-group"
 			role="group"
@@ -39,6 +40,8 @@ function InputGroupAddon({
 	...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: a <fieldset> would bring its own border and legend styling
+		// biome-ignore lint/a11y/useKeyWithClickEvents: the click only moves focus to the input, a mouse convenience; the input is already reachable by keyboard
 		<div
 			role="group"
 			data-slot="tiptap-input-group-addon"

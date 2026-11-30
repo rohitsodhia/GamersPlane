@@ -213,6 +213,7 @@ const CloudUploadIcon: React.FC = () => (
 		width="24"
 		height="24"
 		viewBox="0 0 24 24"
+		aria-hidden="true"
 		className="tiptap-image-upload-icon"
 		fill="currentColor"
 		xmlns="http://www.w3.org/2000/svg"
@@ -233,6 +234,7 @@ const FileIcon: React.FC = () => (
 		width="43"
 		height="57"
 		viewBox="0 0 43 57"
+		aria-hidden="true"
 		fill="currentColor"
 		className="tiptap-image-upload-dropzone-rect-primary"
 		xmlns="http://www.w3.org/2000/svg"
@@ -253,6 +255,7 @@ const FileCornerIcon: React.FC = () => (
 		height="10"
 		className="tiptap-image-upload-dropzone-rect-secondary"
 		viewBox="0 0 10 10"
+		aria-hidden="true"
 		fill="currentColor"
 		xmlns="http://www.w3.org/2000/svg"
 	>
@@ -321,8 +324,9 @@ const ImageUploadDragArea: React.FC<ImageUploadDragAreaProps> = ({
 	};
 
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: a drop zone; opening the picker by keyboard isn't supported yet
 		<div
-			className={`tiptap-image-upload-drag-area ${isDragActive ? "drag-active" : ""} ${isDragOver ? "drag-over" : ""}`}
+			className={`tiptap-image-upload-drag-area${isDragActive ? "drag-active" : ""} ${isDragOver ? "drag-over" : ""}`}
 			onDragEnter={handleDragEnter}
 			onDragLeave={handleDragLeave}
 			onDragOver={handleDragOver}

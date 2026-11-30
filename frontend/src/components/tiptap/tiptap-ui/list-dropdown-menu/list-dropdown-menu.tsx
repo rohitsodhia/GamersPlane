@@ -42,6 +42,7 @@ export interface ListDropdownMenuProps extends Omit<ButtonProps, "type"> {
 	modal?: boolean;
 }
 
+// biome-ignore-start lint/correctness/useHookAtTopLevel: a component rendered through forwardRef, which Biome doesn't recognize when it is passed by name
 function ListDropdownMenuImpl(
 	{
 		editor: providedEditor,
@@ -112,6 +113,7 @@ function ListDropdownMenuImpl(
 		</DropdownMenu>
 	);
 }
+// biome-ignore-end lint/correctness/useHookAtTopLevel: see above
 
 export const ListDropdownMenu = forwardRef(ListDropdownMenuImpl);
 

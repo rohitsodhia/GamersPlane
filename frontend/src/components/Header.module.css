@@ -52,7 +52,7 @@
 			font-size: 1.2em;
 			height: var(--nav-control-height);
 			padding: 0 var(--nav-item-padding-inline);
-			font-family: "OpenSans";
+			font-family: "OpenSans", sans-serif;
 			font-weight: bold;
 			color: var(--text);
 			line-height: var(--nav-control-height);

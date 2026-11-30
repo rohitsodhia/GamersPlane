@@ -1,17 +1,16 @@
-import throttle from "lodash.throttle"
-
-import { useUnmount } from "#/hooks/use-unmount"
-import { useMemo } from "react"
+import throttle from "lodash.throttle";
+import { useMemo } from "react";
+import { useUnmount } from "#/hooks/use-unmount";
 
 interface ThrottleSettings {
-  leading?: boolean | undefined
-  trailing?: boolean | undefined
+	leading?: boolean | undefined;
+	trailing?: boolean | undefined;
 }
 
 const defaultOptions: ThrottleSettings = {
-  leading: false,
-  trailing: true,
-}
+	leading: false,
+	trailing: true,
+};
 
 /**
  * A hook that returns a throttled callback function.
@@ -21,28 +20,27 @@ const defaultOptions: ThrottleSettings = {
  * @param dependencies The dependencies to watch for changes
  * @param options The throttle options
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function useThrottledCallback<T extends (...args: any[]) => any>(
-  fn: T,
-  wait = 250,
-  dependencies: React.DependencyList = [],
-  options: ThrottleSettings = defaultOptions
+export function useThrottledCallback<T extends (...args: never[]) => unknown>(
+	fn: T,
+	wait = 250,
+	dependencies: React.DependencyList = [],
+	options: ThrottleSettings = defaultOptions,
 ): {
-  (this: ThisParameterType<T>, ...args: Parameters<T>): ReturnType<T>
-  cancel: () => void
-  flush: () => void
+	(this: ThisParameterType<T>, ...args: Parameters<T>): ReturnType<T>;
+	cancel: () => void;
+	flush: () => void;
 } {
-  const handler = useMemo(
-    () => throttle<T>(fn, wait, options),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    dependencies
-  )
+	const handler = useMemo(
+		() => throttle<T>(fn, wait, options),
+		// biome-ignore lint/correctness/useExhaustiveDependencies: the caller supplies the dependency list
+		dependencies,
+	);
 
-  useUnmount(() => {
-    handler.cancel()
-  })
+	useUnmount(() => {
+		handler.cancel();
+	});
 
-  return handler
+	return handler;
 }
 
-export default useThrottledCallback
+export default useThrottledCallback;

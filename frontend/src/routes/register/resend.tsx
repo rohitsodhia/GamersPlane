@@ -27,7 +27,7 @@ function RouteComponent() {
 				if (data.registered) {
 					setResendAPISuccess(true);
 				}
-			} catch (exception) {}
+			} catch {}
 		},
 	});
 

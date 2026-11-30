@@ -83,13 +83,14 @@ const useToolbarNavigation = (toolbarRef: React.RefObject<HTMLDivElement | null>
 				!(nextTarget instanceof NodeConstructor) ||
 				!toolbar.contains(nextTarget);
 
-			if (leavesToolbar && initialContainerTabIndexRef.current != null) {
+			const initialTabIndex = initialContainerTabIndexRef.current;
+			if (leavesToolbar && initialTabIndex != null) {
 				queueMicrotask(() => {
 					if (
 						toolbar.isConnected &&
 						!toolbar.contains(toolbar.ownerDocument.activeElement)
 					) {
-						toolbar.tabIndex = initialContainerTabIndexRef.current!;
+						toolbar.tabIndex = initialTabIndex;
 						setSelectedIndex(-1);
 					}
 				});
@@ -176,6 +177,7 @@ Toolbar.displayName = "Toolbar";
 
 export const ToolbarGroup = forwardRef<HTMLDivElement, BaseProps>(
 	({ children, className, ...props }, ref) => (
+		// biome-ignore lint/a11y/useSemanticElements: a <fieldset> would bring its own border and legend styling
 		<div
 			ref={ref}
 			role="group"
