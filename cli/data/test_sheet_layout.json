@@ -1,0 +1,852 @@
+{
+	"schema_version": 1,
+	"classes": {
+		"bubble": {
+			"position": "absolute",
+			"width": "30px",
+			"height": "30px",
+			"border-radius": "15px",
+			"border-width": "2px",
+			"border-style": "solid",
+			"border-color": "#8b3a3a"
+		},
+		"tint": {
+			"background-color": "#f4efe3",
+			"padding": "0.25rem 0.5rem"
+		},
+		"danger": {
+			"color": "#8b3a3a"
+		}
+	},
+	"elements": [
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Identity", "headerbar": true },
+				{
+					"type": "group",
+					"content": [
+						{ "type": "label", "text": "Name (stacked group)" },
+						{ "type": "input", "name": "name", "maxlength": 40 }
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Player" },
+						{ "type": "input", "name": "player", "maxlength": 30 }
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Alignment (default)" },
+						{
+							"type": "select",
+							"name": "alignment",
+							"default": "tn",
+							"values": [
+								{ "value": "lg", "label": "Lawful Good" },
+								{ "value": "tn", "label": "True Neutral" },
+								{ "value": "ce", "label": "Chaotic Evil" }
+							]
+						}
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Size (bare strings, blank choice)" },
+						{ "type": "select", "name": "size", "values": ["Small", "Medium", "Large"] }
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Level (default)" },
+						{ "type": "input", "name": "level", "maxlength": 2, "default": 3 }
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Hit die" },
+						{
+							"type": "select",
+							"name": "hit_die",
+							"default": "8",
+							"values": ["6", "8", "10", "12"]
+						}
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Speed (attach_label on first)" },
+						{ "type": "input", "name": "speed", "maxlength": 3, "attach_label": true },
+						{ "type": "select", "name": "speed_unit", "default": "ft", "values": ["ft", "m"] }
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Proficiency (computed)" },
+						{
+							"type": "text",
+							"name": "prof_bonus",
+							"format": "signed",
+							"formula": {
+								"op": "+",
+								"args": [
+									2,
+									{
+										"op": "floor",
+										"args": [
+											{ "op": "/", "args": [{ "op": "-", "args": [{ "ref": "level" }, 1] }, 4] }
+										]
+									}
+								]
+							}
+						}
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Level, as text format" },
+						{ "type": "text", "name": "level_text", "format": "text", "formula": { "ref": "level" } }
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Is veteran? (boolean readout)" },
+						{
+							"type": "text",
+							"name": "is_veteran",
+							"formula": { "op": ">=", "args": [{ "ref": "level" }, 5] }
+						}
+					]
+				},
+				{
+					"type": "text",
+					"text": "A literal text element: a plain note that is never stored."
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Live fields (editable in display mode)", "headerbar": false },
+				{
+					"type": "section",
+					"class": "char-sheet-section--row",
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{ "type": "label", "text": "HP" },
+								{
+									"type": "input",
+									"name": "hp",
+									"maxlength": 3,
+									"default": 10,
+									"live": true,
+									"style_when": [
+										{
+											"when": { "op": "<", "args": [{ "ref": "hp" }, 1] },
+											"styles": { "background-color": "#f6d5d5", "color": "#8b3a3a" }
+										}
+									],
+									"class_when": {
+										"char-sheet-value--multiline": { "op": "<", "args": [{ "ref": "hp" }, 1] }
+									}
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{ "type": "label", "text": "Inspiration" },
+								{ "type": "checkbox", "name": "inspiration", "live": true }
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{ "type": "label", "text": "Condition" },
+								{
+									"type": "select",
+									"name": "condition",
+									"live": true,
+									"values": ["Prone", "Poisoned", "Stunned", "Exhausted"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "group",
+					"content": [
+						{ "type": "label", "text": "Session scratch (live textarea)" },
+						{ "type": "textarea", "name": "scratch", "rows": 2, "live": true }
+					]
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "HP quick buttons" },
+						{ "type": "button", "label": "+1", "on_click": { "set": "hp", "to": { "op": "+", "args": [{ "ref": "hp" }, 1] } } },
+						{ "type": "button", "label": "-1", "on_click": { "set": "hp", "to": { "op": "max", "args": [0, { "op": "-", "args": [{ "ref": "hp" }, 1] }] } } }
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Abilities (compact grid)" },
+				{
+					"type": "grid",
+					"name": "abilities",
+					"columns": ["var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content"],
+					"items": [
+						{ "key": "str", "label": "Strength" },
+						{ "key": "dex", "label": "Dexterity" },
+						{ "key": "con", "label": "Constitution" },
+						{ "key": "int", "label": "Intelligence" },
+						{ "key": "wis", "label": "Wisdom" },
+						{ "key": "cha", "label": "Charisma" }
+					],
+					"header": [
+						{ "type": "text", "text": "Score", "col": 2 },
+						{ "type": "text", "text": "Mod", "col": 3 },
+						{ "type": "text", "text": "Save?", "col": 4 }
+					],
+					"row": [
+						{
+							"type": "input",
+							"name": "score",
+							"maxlength": 2,
+							"default": 10,
+							"style_when": [
+								{
+									"when": { "op": ">=", "args": [{ "ref": "$row.score" }, 16] },
+									"styles": { "background-color": "#e6f5e6" }
+								}
+							]
+						},
+						{
+							"type": "text",
+							"name": "mod",
+							"format": "signed",
+							"formula": {
+								"op": "floor",
+								"args": [
+									{ "op": "/", "args": [{ "op": "-", "args": [{ "ref": "$row.score" }, 10] }, 2] }
+								]
+							},
+							"style_when": [
+								{
+									"when": { "op": "<", "args": [{ "ref": "$row.mod" }, 0] },
+									"styles": { "color": "#b5342a" }
+								}
+							]
+						},
+						{ "type": "checkbox", "name": "save_prof" }
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Defenses (explicit grid)" },
+				{
+					"type": "grid",
+					"name": "defenses",
+					"columns": ["var(--char-sheet-label-col)", "4rem", "4rem", "4rem"],
+					"content": [
+						{
+							"type": "grid_header",
+							"content": [
+								{ "type": "text", "text": "" },
+								{ "type": "text", "text": "Base", "col": 2 },
+								{ "type": "text", "text": "Bonus", "col": 3 },
+								{ "type": "text", "text": "Total", "col": 4 }
+							]
+						},
+						{
+							"type": "grid_row",
+							"key": "ac",
+							"class": "tint",
+							"content": [
+								{ "type": "text", "text": "Armour Class" },
+								{ "type": "input", "name": "base", "default": 10, "maxlength": 2 },
+								{ "type": "input", "name": "bonus", "default": 0, "maxlength": 2 },
+								{ "type": "text", "name": "total", "formula": { "op": "+", "args": [{ "ref": "$row.base" }, { "ref": "$row.bonus" }] } }
+							]
+						},
+						{
+							"type": "grid_row",
+							"key": "fort",
+							"content": [
+								{ "type": "text", "text": "Fortitude" },
+								{ "type": "input", "name": "base", "default": 0, "maxlength": 2 },
+								{ "type": "input", "name": "bonus", "default": 0, "maxlength": 2 },
+								{ "type": "text", "name": "total", "formula": { "op": "+", "args": [{ "ref": "$row.base" }, { "ref": "$row.bonus" }] } }
+							]
+						},
+						{
+							"type": "grid_row",
+							"key": "will",
+							"content": [
+								{ "type": "text", "text": "Will" },
+								{ "type": "input", "name": "base", "default": 0, "maxlength": 2 },
+								{ "type": "input", "name": "bonus", "default": 0, "maxlength": 2 },
+								{ "type": "text", "name": "total", "formula": { "op": "+", "args": [{ "ref": "$row.base" }, { "ref": "$row.bonus" }] } }
+							]
+						}
+					]
+				},
+				{ "type": "header", "text": "Spell slots (grid with a live field)" },
+				{
+					"type": "grid",
+					"name": "slots",
+					"columns": ["var(--char-sheet-label-col)", "3rem", "3rem", "max-content"],
+					"row_class": "tint",
+					"items": [
+						{ "key": "l1", "label": "Level 1" },
+						{ "key": "l2", "label": "Level 2" },
+						{ "key": "l3", "label": "Level 3" }
+					],
+					"header": [
+						{ "type": "text", "text": "Max", "col": 2 },
+						{ "type": "text", "text": "Used", "col": 3 },
+						{ "type": "text", "text": "Left", "col": 4 }
+					],
+					"row": [
+						{ "type": "input", "name": "max", "maxlength": 1, "default": 2 },
+						{ "type": "input", "name": "used", "maxlength": 1, "default": 0, "live": true },
+						{
+							"type": "text",
+							"name": "left",
+							"formula": { "op": "clamp", "args": [{ "op": "-", "args": [{ "ref": "$row.max" }, { "ref": "$row.used" }] }, 0, 9] }
+						}
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Skills (repeater: grid subgrid, dynamic ref, row roll, header add)" },
+				{
+					"type": "repeater",
+					"name": "skills",
+					"row_layout": "row",
+					"columns": ["12rem", "7rem", "3rem", "3rem", "max-content"],
+					"header": [
+						{ "type": "text", "text": "Skill" },
+						{ "type": "text", "text": "Ability" },
+						{ "type": "text", "text": "Prof" },
+						{ "type": "text", "text": "Total" }
+					],
+					"add_label": "[ Add Skill ]",
+					"add_button_pos": "header",
+					"min": 1,
+					"max": 8,
+					"content": [
+						{
+							"type": "group",
+							"roll": {
+								"dice": "1d20+${$row.total}",
+								"reason": "${$row.skill} check",
+								"advantage": true,
+								"icon": { "x": "end", "y": "middle" }
+							},
+							"content": [{ "type": "input", "name": "skill", "maxlength": 30 }]
+						},
+						{
+							"type": "select",
+							"name": "stat",
+							"default": "str",
+							"values": [
+								{ "value": "str", "label": "Strength" },
+								{ "value": "dex", "label": "Dexterity" },
+								{ "value": "con", "label": "Constitution" },
+								{ "value": "int", "label": "Intelligence" },
+								{ "value": "wis", "label": "Wisdom" },
+								{ "value": "cha", "label": "Charisma" }
+							]
+						},
+						{ "type": "checkbox", "name": "proficient" },
+						{
+							"type": "text",
+							"name": "total",
+							"format": "signed",
+							"formula": {
+								"op": "+",
+								"args": [
+									{ "ref": "abilities.$($row.stat).mod" },
+									{ "op": "*", "args": [{ "ref": "$row.proficient" }, { "ref": "prof_bonus" }] }
+								]
+							}
+						},
+						{ "type": "button", "label": "×", "on_click": { "row": "remove" } }
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Classes (template add button, collapsible per row)" },
+				{
+					"type": "repeater",
+					"name": "classes",
+					"row_layout": "row",
+					"columns": ["10rem", "5rem", "max-content", "1fr", "max-content"],
+					"header": [
+						{ "type": "text", "text": "Class" },
+						{ "type": "text", "text": "Level" }
+					],
+					"min": 1,
+					"content": [
+						{ "type": "group", "content": [{ "type": "input", "name": "class" }] },
+						{ "type": "group", "content": [{ "type": "input", "name": "level", "maxlength": 2 }] },
+						{ "type": "collapsible-toggle", "target": "class_note", "label": "Note" },
+						{
+							"type": "collapsible",
+							"name": "class_note",
+							"collapsed": true,
+							"content": [{ "type": "textarea", "name": "note", "rows": 2 }]
+						},
+						{ "type": "button", "label": "[ Add Class ]", "on_click": { "row": "add" } }
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Attacks (stacked rows, add on top, rolls, live ammo)" },
+				{
+					"type": "repeater",
+					"name": "attacks",
+					"row_layout": "stack",
+					"row_class": "tint",
+					"add_label": "[ New Attack ]",
+					"add_class": "danger",
+					"add_button_pos": "top",
+					"max": 5,
+					"content": [
+						{
+							"type": "group",
+							"class": "char-sheet-group--inline",
+							"roll": {
+								"dice": "1d20+${$row.bonus}",
+								"reason": "${$row.name} attack",
+								"advantage": true,
+								"icon": { "x": "end", "y": "middle" }
+							},
+							"content": [
+								{ "type": "input", "name": "name", "maxlength": 30 },
+								{ "type": "input", "name": "bonus", "maxlength": 3, "default": 0 }
+							]
+						},
+						{
+							"type": "group",
+							"class": "char-sheet-group--inline",
+							"content": [
+								{ "type": "label", "text": "Damage dice" },
+								{ "type": "input", "name": "dice_count", "maxlength": 1, "default": 1, "attach_label": true },
+								{ "type": "select", "name": "die", "default": "6", "values": ["4", "6", "8", "10", "12"] },
+								{
+									"type": "text",
+									"text": "Roll damage",
+									"roll": {
+										"dice": "${$row.dice_count}d${$row.die}",
+										"reason": "${$row.name} damage",
+										"mode": "add",
+										"icon": { "x": "start", "y": "end" }
+									}
+								}
+							]
+						},
+						{
+							"type": "group",
+							"class": "char-sheet-group--inline",
+							"content": [
+								{ "type": "label", "text": "Ammo (live)" },
+								{ "type": "input", "name": "ammo", "maxlength": 2, "default": 20, "live": true },
+								{
+									"type": "button",
+									"label": "Fire",
+									"on_click": {
+										"set": "$row.ammo",
+										"to": { "op": "max", "args": [0, { "op": "-", "args": [{ "ref": "$row.ammo" }, 1] }] }
+									}
+								},
+								{ "type": "button", "label": "Remove", "on_click": { "row": "remove" } }
+							]
+						}
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Inventory (default stacked, bottom add)" },
+				{
+					"type": "repeater",
+					"name": "inventory",
+					"content": [
+						{ "type": "input", "name": "item", "maxlength": 40 },
+						{ "type": "input", "name": "qty", "maxlength": 3, "default": 1 },
+						{ "type": "checkbox", "name": "equipped" }
+					]
+				},
+				{ "type": "header", "text": "Contacts (row-end add, min 0, max 3)" },
+				{
+					"type": "repeater",
+					"name": "contacts",
+					"row_layout": "row",
+					"add_button_pos": "row-end",
+					"add_label": "+",
+					"max": 3,
+					"content": [
+						{ "type": "input", "name": "who", "maxlength": 30 },
+						{ "type": "select", "name": "attitude", "values": ["Friendly", "Neutral", "Hostile"] },
+						{ "type": "button", "label": "×", "on_click": { "row": "remove" } }
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Rolls (display mode only)" },
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Pick an ability" },
+						{ "type": "select", "name": "pick", "default": "dex", "values": ["str", "dex", "con", "int", "wis", "cha"] }
+					]
+				},
+				{
+					"type": "text",
+					"text": "Athletics (1d20 + Str mod)",
+					"roll": { "dice": "1d20+${abilities.str.mod}" }
+				},
+				{
+					"type": "text",
+					"text": "Chosen ability check (dynamic ref, advantage)",
+					"roll": {
+						"dice": "1d20+${abilities.$(pick).mod}",
+						"reason": "${pick} check",
+						"advantage": true,
+						"icon": { "x": "end", "y": "start" }
+					}
+				},
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Sneak attack dice" },
+						{
+							"type": "text",
+							"name": "sneak_dice",
+							"formula": { "op": "max", "args": [1, { "op": "ceil", "args": [{ "op": "/", "args": [{ "ref": "level" }, 2] }] }] }
+						}
+					]
+				},
+				{
+					"type": "label",
+					"text": "Sneak Attack (dice count from a computed field)",
+					"roll": { "dice": "${sneak_dice}d6", "reason": "Sneak attack" }
+				},
+				{
+					"type": "text",
+					"text": "Hit die (die size from a select)",
+					"roll": { "dice": "1d${hit_die}", "reason": "Hit die", "icon": { "x": "start", "y": "start" } }
+				},
+				{
+					"type": "text",
+					"text": "Bless (+1d4, appended to the last roll)",
+					"roll": { "dice": "1d4", "reason": "Bless", "mode": "add", "icon": { "x": "middle", "y": "end" } }
+				},
+				{
+					"type": "text",
+					"text": "Stat block: 4d6 keep highest 3, twice",
+					"roll": { "dice": "4d6h3,4d6h3", "reason": "Stats" }
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Loops, lists, buttons" },
+				{ "type": "text", "text": "Harm clock (6 buttons; click the top segment to clear it)" },
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Harm" },
+						{ "type": "input", "name": "harm", "maxlength": 1, "default": 0 }
+					]
+				},
+				{
+					"type": "section",
+					"class": "char-sheet-section--row",
+					"content": [
+						{
+							"type": "loop",
+							"count": 6,
+							"content": [
+								{
+									"type": "button",
+									"label": "",
+									"styles": {
+										"width": "22px",
+										"height": "22px",
+										"border-radius": "11px",
+										"border-width": "2px",
+										"border-style": "solid",
+										"border-color": "#8b3a3a",
+										"background-color": "#ffffff"
+									},
+									"style_when": [
+										{
+											"when": {
+												"op": "<=",
+												"args": [{ "op": "+", "args": [{ "ref": "$index" }, 1] }, { "ref": "harm" }]
+											},
+											"styles": { "background-color": "#b5342a", "border-color": "#b5342a" }
+										}
+									],
+									"on_click": {
+										"set": "harm",
+										"to": {
+											"op": "if",
+											"args": [
+												{ "op": "==", "args": [{ "ref": "harm" }, { "op": "+", "args": [{ "ref": "$index" }, 1] }] },
+												{ "ref": "$index" },
+												{ "op": "+", "args": [{ "ref": "$index" }, 1] }
+											]
+										}
+									}
+								}
+							]
+						},
+						{ "type": "button", "label": "Reset", "on_click": { "set": "harm", "to": 0 } }
+					]
+				},
+
+				{ "type": "text", "text": "Stress track (loop count is a formula: level clamped to 3-8)" },
+				{
+					"type": "group",
+					"class": "char-sheet-group--inline",
+					"content": [
+						{ "type": "label", "text": "Stress" },
+						{ "type": "input", "name": "stress", "maxlength": 1, "default": 0 }
+					]
+				},
+				{
+					"type": "section",
+					"class": "char-sheet-section--row",
+					"content": [
+						{
+							"type": "loop",
+							"count": { "op": "clamp", "args": [{ "ref": "level" }, 3, 8] },
+							"content": [
+								{
+									"type": "button",
+									"label": "",
+									"styles": {
+										"width": "18px",
+										"height": "18px",
+										"border-width": "2px",
+										"border-style": "solid",
+										"border-color": "#3a5a8b",
+										"background-color": "#ffffff"
+									},
+									"style_when": [
+										{
+											"when": {
+												"op": "<=",
+												"args": [{ "op": "+", "args": [{ "ref": "$index" }, 1] }, { "ref": "stress" }]
+											},
+											"styles": { "background-color": "#3a5a8b" }
+										}
+									],
+									"on_click": { "set": "stress", "to": { "op": "+", "args": [{ "ref": "$index" }, 1] } }
+								}
+							]
+						}
+					]
+				},
+
+				{ "type": "text", "text": "Ordered list (upper-roman), count loop with style_when on each item:" },
+				{
+					"type": "list",
+					"variant": "ordered",
+					"marker": "upper-roman",
+					"content": [
+						{
+							"type": "loop",
+							"count": 5,
+							"style_when": [
+								{
+									"when": { "op": "<=", "args": [{ "op": "+", "args": [{ "ref": "$index" }, 1] }, { "ref": "harm" }] },
+									"styles": { "color": "#b5342a" }
+								}
+							],
+							"content": [{ "type": "text", "text": "Wound (red once harm reaches it)" }]
+						}
+					]
+				},
+
+				{ "type": "text", "text": "Unordered list (square), explicit items loop with $item refs and per-die rolls:" },
+				{
+					"type": "list",
+					"variant": "unordered",
+					"marker": "square",
+					"content": [
+						{
+							"type": "loop",
+							"items": [{ "sides": 4 }, { "sides": 6 }, { "sides": 8 }, { "sides": 12 }, { "sides": 20 }],
+							"content": [
+								{
+									"type": "text",
+									"name": "die_readout",
+									"format": "text",
+									"formula": { "ref": "$item.sides" },
+									"roll": { "dice": "1d${$item.sides}", "reason": "d${$item.sides}" }
+								}
+							]
+						}
+					]
+				},
+
+				{ "type": "text", "text": "Loop outside a list (char-sheet-loop-item), no value scope:" },
+				{
+					"type": "loop",
+					"count": 3,
+					"content": [{ "type": "text", "text": "Segment" }]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"styles": {
+				"position": "relative",
+				"height": "9rem",
+				"background-image": "url(/images/logos/custom.png)",
+				"background-size": "contain",
+				"background-repeat": "no-repeat",
+				"background-position": "right center"
+			},
+			"content": [
+				{ "type": "header", "text": "Absolute positioning" },
+				{
+					"type": "checkbox",
+					"name": "wound_1",
+					"class": "bubble",
+					"styles": { "top": "5.5rem", "left": "1rem" },
+					"style_when": [
+						{ "when": { "ref": "wound_1" }, "styles": { "background-color": "#b5342a" } }
+					]
+				},
+				{
+					"type": "checkbox",
+					"name": "wound_2",
+					"class": "bubble",
+					"styles": { "top": "5.5rem", "left": "4rem" },
+					"style_when": [
+						{ "when": { "ref": "wound_2" }, "styles": { "background-color": "#b5342a" } }
+					]
+				},
+				{
+					"type": "checkbox",
+					"name": "wound_3",
+					"class": "bubble",
+					"styles": { "top": "5.5rem", "left": "7rem" },
+					"style_when": [
+						{ "when": { "ref": "wound_3" }, "styles": { "background-color": "#b5342a" } }
+					]
+				}
+			]
+		},
+
+		{
+			"type": "section",
+			"content": [
+				{ "type": "header", "text": "Notes", "headerbar": true },
+				{
+					"type": "group",
+					"content": [
+						{ "type": "label", "text": "Backstory (plain textarea, rows 4, maxlength, default)" },
+						{
+							"type": "textarea",
+							"name": "backstory",
+							"rows": 4,
+							"maxlength": 500,
+							"default": "Line one.\nLine two, to check newlines in display mode."
+						}
+					]
+				},
+				{
+					"type": "group",
+					"content": [
+						{ "type": "label", "text": "Notes (rich text)" },
+						{ "type": "textarea", "name": "notes", "richtext": true }
+					]
+				},
+				{ "type": "collapsible-toggle", "target": "gm", "label": "GM Notes (starts collapsed)" },
+				{
+					"type": "collapsible",
+					"name": "gm",
+					"collapsed": true,
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{ "type": "label", "text": "Secret" },
+								{ "type": "textarea", "name": "gm_notes", "rows": 3 }
+							]
+						}
+					]
+				},
+				{ "type": "collapsible-toggle", "target": "open_region", "label": "Open region (starts open)" },
+				{
+					"type": "collapsible",
+					"name": "open_region",
+					"content": [{ "type": "text", "text": "This region starts expanded." }]
+				}
+			]
+		}
+	]
+}

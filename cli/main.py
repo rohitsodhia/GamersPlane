@@ -15,10 +15,10 @@ from app.configs import configs
 from app.database import session_manager
 from app.exceptions import ValidationError
 from app.models import (
+    FAQ,
     Character,
     CharacterSheet,
     DeckType,
-    FAQ,
     Forum,
     Player,
     Post,
@@ -370,7 +370,16 @@ async def cli_seed():
         character_sheet_version, _ = await character_sheet_repo.publish_draft(
             character_sheet
         )
-        typer.echo("Character Sheet added")
+        with open("data/test_sheet_layout.json") as f:
+            test_layout = json.load(f)
+        test_character_sheet = await character_sheet_repo.create(
+            name="Test All Elements",
+            system_id="custom",
+            layout=test_layout,
+        )
+        await character_sheet_repo.publish_draft(test_character_sheet)
+
+        typer.echo("Character Sheets added")
 
         character_repo = CharacterRepository(session, primary_user)
         character = await character_repo.create(
@@ -471,6 +480,11 @@ async def cli_create_char_sheet(
         dir_okay=False,
         readable=True,
     ),
+    test_layout: bool = typer.Option(
+        False,
+        prompt="Use the test layout?",
+        help="Use data/test_sheet_layout.json, which exercises every element type.",
+    ),
     publish: bool = typer.Option(
         True,
         prompt="Publish? (no leaves it as a draft)",
@@ -478,6 +492,11 @@ async def cli_create_char_sheet(
     ),
 ):
     name = name.strip() or " ".join(mimesis_text.words(3))
+    if test_layout and layout_file is not None:
+        typer.echo("Use either --layout-file or the test layout, not both")
+        raise typer.Exit(code=1)
+    if test_layout:
+        layout_file = Path("data/test_sheet_layout.json")
     layout = None
     if layout_file is not None:
         try:
