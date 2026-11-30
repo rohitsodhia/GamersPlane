@@ -31,9 +31,11 @@
 // The store is a thin external store (useSyncExternalStore) so a keystroke
 // re-renders only the field that changed, and so the future reactivity engine
 // can subscribe to the same slices and write computed values back. The same
-// store backs display mode: it is seeded from the character's stored values and
-// written to only by `live` fields (see `useLiveField`), which save through the
-// provider's `onLiveSave` as they change; nothing else touches it.
+// store backs display mode: it is seeded from the character's stored values,
+// completed once before the first render with any missing defaults and computed
+// results (see `display-values.ts`), and after that written to only by `live`
+// fields (see `useLiveField`), which save through the provider's `onLiveSave`
+// as they change.
 
 import {
 	createContext,
@@ -444,9 +446,9 @@ const EMPTY_PATH: Path = [];
  * (see `useLiveField`), but the read path is identical.
  *
  * When `defaultValue` is given and nothing is stored yet, it is also seeded into
- * the store (edit mode only — the display store is authoritative and isn't
- * seeded, even for live fields) so an untouched-but-defaulted field still round-trips through
- * `snapshot()`. The seed runs in a layout effect so dependent `computed`s see it
+ * the store (edit mode only; display mode is completed up front by
+ * `completeDisplayValues`) so an untouched-but-defaulted field still round-trips
+ * through `snapshot()`. The seed runs in a layout effect so dependent `computed`s see it
  * before the first paint. An explicit stored `null` or `""` is left alone.
  */
 export function useField<T = unknown>(

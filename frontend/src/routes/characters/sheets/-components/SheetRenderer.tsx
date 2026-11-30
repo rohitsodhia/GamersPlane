@@ -3,6 +3,7 @@ import {
 	type CSSProperties,
 	cloneElement,
 	type ReactElement,
+	useRef,
 } from "react";
 import "./char-sheet.css";
 import { Button } from "./Button";
@@ -10,6 +11,7 @@ import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
+import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
 import { Group } from "./Group";
 import { Header } from "./Header";
@@ -21,7 +23,7 @@ import { Repeater } from "./Repeater";
 import { type OnRoll, RollBlockedContext, RollContext } from "./roll-context";
 import { Section } from "./Section";
 import { Select } from "./Select";
-import { RootScopeProvider } from "./sheet-values";
+import { RootScopeProvider, useSheetMode, useSheetStore } from "./sheet-values";
 import {
 	filterUtilityClasses,
 	resolveElementStyles,
@@ -393,13 +395,24 @@ export function SheetRenderer({
 	schema: SheetSchema;
 	/**
 	 * Receives a roll the user activated on a rollable element (display mode
-	 * only). Without it rollable elements still show their dice icon and tooltip,
-	 * but aren't clickable.
+	 * only). Without it, and without `rollBlockedReason`, rollable elements show
+	 * no roll UI at all.
 	 */
 	onRoll?: OnRoll;
-	/** Added to a rollable's tooltip: why the host can't take rolls (no `onRoll` then). */
+	/**
+	 * Why the host can't take rolls right now (no `onRoll` then). Rollable elements
+	 * still show their dice icon, unclickable, with this in the tooltip.
+	 */
 	rollBlockedReason?: string;
 }) {
+	const store = useSheetStore();
+	const mode = useSheetMode();
+	const completed = useRef(false);
+	if (mode === "display" && !completed.current) {
+		completed.current = true;
+		store.set([], completeDisplayValues(schema.elements, store.snapshot()));
+	}
+
 	return (
 		<div className="char-sheet">
 			<RollContext.Provider value={onRoll}>

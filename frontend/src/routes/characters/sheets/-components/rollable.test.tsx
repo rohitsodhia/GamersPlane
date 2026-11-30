@@ -18,6 +18,7 @@ function renderSheet(
 		mode?: "edit" | "display";
 		values?: ScopeValues;
 		onRoll?: (r: unknown) => void;
+		rollBlockedReason?: string;
 	} = {},
 ) {
 	const schema: SheetSchema = { schema_version: 1, elements };
@@ -26,7 +27,11 @@ function renderSheet(
 			initialValues={opts.values ?? {}}
 			mode={opts.mode ?? "display"}
 		>
-			<SheetRenderer schema={schema} onRoll={opts.onRoll} />
+			<SheetRenderer
+				schema={schema}
+				onRoll={opts.onRoll}
+				rollBlockedReason={opts.rollBlockedReason}
+			/>
 		</SheetValuesProvider>,
 	);
 }
@@ -71,12 +76,18 @@ describe("rollable elements", () => {
 		expect(onRoll).toHaveBeenCalledWith(expect.objectContaining({ mode: "add" }));
 	});
 
-	it("shows the dice but is not a button when the host takes no rolls", () => {
+	it("renders no roll UI when there is no host and no blocked reason", () => {
 		renderSheet([athletics({ dice: "1d20" })]);
 		expect(screen.queryByRole("button")).toBeNull();
-		expect(
-			screen.getByRole("img", { name: "Roll Athletics: 1d20" }),
-		).toBeInTheDocument();
+		expect(screen.queryByRole("img")).toBeNull();
+	});
+
+	it("shows an unclickable dice icon when the host explains why it can't take rolls", () => {
+		renderSheet([athletics({ dice: "1d20" })], {
+			rollBlockedReason: "Rolls are off in this thread.",
+		});
+		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.getByRole("img", { name: /Roll Athletics/ })).toBeInTheDocument();
 	});
 
 	it("shows an unclickable error icon for a roll that can't be built", async () => {

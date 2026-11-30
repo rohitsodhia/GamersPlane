@@ -120,6 +120,7 @@ function SetValueButton({
 			className={clsx("char-sheet-button", className)}
 			style={style}
 			onClick={handleClick}
+			disabled={mode !== "edit"}
 		>
 			{label}
 		</button>
@@ -162,6 +163,7 @@ function RowActionButton({
 			)}
 			style={style}
 			onClick={handleClick}
+			disabled={mode !== "edit"}
 			aria-label={isRemove ? "Remove row" : undefined}
 		>
 			{label}

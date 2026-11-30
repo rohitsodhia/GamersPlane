@@ -239,6 +239,12 @@
 	cursor: pointer;
 }
 
+/* Display mode: the button only shows state (a filled clock segment), it can't
+   be pressed. */
+.char-sheet-button:disabled {
+	cursor: default;
+}
+
 /* --- Repeater ------------------------------------------------------------- */
 
 .char-sheet-repeater {
@@ -402,6 +408,12 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+}
+
+/* Display mode: a stored value (the span that replaces an input) sits centered
+   in its track like the input does, and like a computed value already does. */
+.char-sheet-grid-row > .char-sheet-value {
+	text-align: center;
 }
 
 .char-sheet-grid-row > input[type="text"] {

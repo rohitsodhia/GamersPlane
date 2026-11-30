@@ -50,8 +50,10 @@ The sheet renders in one of two modes:
                computed fields and defaults are written back into the store.
   - display -- every control renders its stored value as static text
                (input/textarea/select -> a span, checkbox -> checkmark / dash).
-               Buttons render but do nothing. The store is never mutated,
-               except by "live" fields (4.5), which stay editable.
+               Buttons render but do nothing. Missing defaults and computed
+               values are filled in once at the start (10); after that the
+               store is only written by "live" fields (4.5), which stay
+               editable.
 
 You author one sheet; the mode is chosen at render time. You do not need to do
 anything special for display mode, but keep it in mind: a sheet that only makes
@@ -906,9 +908,11 @@ its toggle can appear in every repeater row and each pair toggles independently.
 text, label and group elements can carry a "roll". In DISPLAY MODE the element
 gets a small dice icon; clicking the icon (or anywhere on the element) hands the
 roll to the post composer, which PREFILLS it -- nothing ever rolls by itself.
-"roll" does nothing in edit mode (no icon, no click). A group with a "roll" makes
-the whole row clickable; clicks on its inputs, buttons and links do their own
-thing instead.
+"roll" does nothing in edit mode (no icon, no click), and nothing on a page with
+no post composer to receive it (such as the character's own page): the icon only
+appears where a roll can be taken, or where the page can say why it can't (a
+thread with rolls turned off). A group with a "roll" makes the whole row
+clickable; clicks on its inputs, buttons and links do their own thing instead.
 
   dice      (string)   Required. A dice template: dice text with ${ref}
                        placeholders, e.g. "1d20+${str_mod}". See below.
@@ -1001,6 +1005,12 @@ option's "value"; when set, the blank choice is not offered.
 
 A computed "text" writes its result under "name" on every recompute (edit mode
 only), so downstream formulas and the saved character can read it.
+
+In DISPLAY MODE a missing default and a missing computed value are filled in
+once before the sheet first renders, so a character that was never saved in edit
+mode shows the same values that formulas, style_when, and class_when read.
+Stored values always win. A computed "text" inside a "loop" is not filled this
+way (it needs $index / $item).
 
 
 11. ELEMENT QUICK REFERENCE
