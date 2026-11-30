@@ -128,3 +128,24 @@
     }
   }
 }
+
+// Editor only: the name field and the out-of-character aside need a visible edge
+// to read as something you can act on.
+.tiptap.ProseMirror {
+  .quote-node-quotee-input {
+    min-width: 8ch;
+    field-sizing: content;
+    border-bottom: 1px dashed var(--quote-header-color);
+
+    &::placeholder {
+      color: var(--quote-header-color);
+      opacity: 0.7;
+    }
+  }
+
+  .quote-node.ooc {
+    padding: 0.5rem 0.75rem;
+    border: 1px dashed var(--ooc-color);
+    border-radius: 0.5rem;
+  }
+}

@@ -442,6 +442,9 @@ const MainToolbarContent = ({
 					{!isMobile ? <LinkPopover /> : <LinkButton onClick={onLinkClick} />}
 					<ImageUrlButton editor={editor} />
 					<YoutubePopover editor={editor} />
+				</ToolbarGroup>
+
+				<ToolbarGroup>
 					<HorizontalRuleButton editor={editor} />
 					<NoteButton editor={editor} />
 					<BoxDropdown editor={editor} />
@@ -450,17 +453,11 @@ const MainToolbarContent = ({
 					<ImageFloatDropdown editor={editor} />
 					<ImageLinkPopover editor={editor} />
 					{pollAvailable && <PollButton editor={editor} />}
-					{npcLibrary && <NpcSpeakerButton editor={editor} library={npcLibrary} />}
-					{npcLibrary && <NpcRosterButton editor={editor} />}
 				</ToolbarGroup>
 
-				<ToolbarGroup className="tiptap-toolbar-group--end">
-					<SearchAndReplaceButton
-						ref={searchAndReplaceButtonRef}
-						aria-expanded={isSearchAndReplaceOpen}
-						data-active-state={isSearchAndReplaceOpen ? "on" : "off"}
-						onClick={onSearchAndReplaceClick}
-					/>
+				<ToolbarGroup>
+					{npcLibrary && <NpcSpeakerButton editor={editor} library={npcLibrary} />}
+					{npcLibrary && <NpcRosterButton editor={editor} />}
 				</ToolbarGroup>
 			</div>
 
@@ -495,6 +492,15 @@ const MainToolbarContent = ({
 					<TextAlignButton align="center" />
 					<TextAlignButton align="right" />
 					<TextAlignButton align="justify" />
+				</ToolbarGroup>
+
+				<ToolbarGroup className="tiptap-toolbar-group--end">
+					<SearchAndReplaceButton
+						ref={searchAndReplaceButtonRef}
+						aria-expanded={isSearchAndReplaceOpen}
+						data-active-state={isSearchAndReplaceOpen ? "on" : "off"}
+						onClick={onSearchAndReplaceClick}
+					/>
 				</ToolbarGroup>
 			</div>
 		</>

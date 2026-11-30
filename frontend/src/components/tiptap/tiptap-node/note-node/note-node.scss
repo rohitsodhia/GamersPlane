@@ -134,3 +134,46 @@
     font-style: italic;
   }
 }
+
+// The editor's own background is the same gray as the header's tint, so the
+// header is stepped up a shade there to stay visible.
+.tiptap.ProseMirror .note-node-header {
+  background-color: color-mix(in srgb, var(--text) 16%, var(--note-bg-color));
+}
+
+.ProseMirror .note-node-mode {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--note-border-color);
+  border-radius: 0.375rem;
+  overflow: hidden;
+  font-weight: 600;
+
+  .react-aria-ToggleButton {
+    padding: 0.125rem 0.625rem;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+
+    & + .react-aria-ToggleButton {
+      border-left: 1px solid var(--note-border-color);
+    }
+
+    &[data-hovered]:not([data-selected]) {
+      background-color: var(--note-chip-bg);
+    }
+
+    &[data-selected] {
+      background-color: var(--gp-red);
+      color: #fff;
+    }
+
+    &[data-focus-visible] {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+  }
+}
