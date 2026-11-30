@@ -2,6 +2,11 @@
 	display: flex;
 	gap: 0.5em;
 	margin-bottom: 1em;
+
+	input {
+		flex: 1;
+		min-width: 0;
+	}
 }
 
 .list {
@@ -29,5 +34,5 @@
 
 .no-results {
 	padding: 1em 0;
-	color: #666;
+	color: var(--text-muted);
 }

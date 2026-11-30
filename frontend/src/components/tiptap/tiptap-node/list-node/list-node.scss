@@ -1,17 +1,15 @@
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   --tt-checklist-bg-color: var(--tt-gray-light-a-100);
-  --tt-checklist-bg-active-color: var(--tt-gray-light-a-900);
-  --tt-checklist-border-color: var(--tt-gray-light-a-200);
-  --tt-checklist-border-active-color: var(--tt-gray-light-a-900);
+  --tt-checklist-bg-active-color: var(--gp-red);
+  --tt-checklist-border-color: var(--tt-gray-light-a-500);
+  --tt-checklist-border-active-color: var(--gp-red);
   --tt-checklist-check-icon-color: var(--white);
   --tt-checklist-text-active: var(--tt-gray-light-a-500);
 
   .dark & {
     --tt-checklist-bg-color: var(--tt-gray-dark-a-100);
-    --tt-checklist-bg-active-color: var(--tt-gray-dark-a-900);
-    --tt-checklist-border-color: var(--tt-gray-dark-a-200);
-    --tt-checklist-border-active-color: var(--tt-gray-dark-a-900);
-    --tt-checklist-check-icon-color: var(--black);
+    --tt-checklist-border-color: var(--tt-gray-dark-a-500);
+    --tt-checklist-check-icon-color: var(--white);
     --tt-checklist-text-active: var(--tt-gray-dark-a-500);
   }
 }
@@ -19,7 +17,7 @@
 /* =====================
      LISTS
      ===================== */
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   // Common list styles
   ol,
   ul {
@@ -167,7 +165,10 @@
 
       label {
         position: relative;
-        padding-top: 0.375rem;
+        // One line tall, so the box centers on the first line of text.
+        display: flex;
+        align-items: center;
+        height: 1lh;
         padding-right: 0.5rem;
 
         input[type="checkbox"] {
@@ -221,6 +222,51 @@
         flex: 1 1 0%;
         min-width: 0;
       }
+
+      // The item's spacing moves from the paragraph's margin to the item, so the
+      // checkbox (a sibling of the paragraph) lines up with the first line of text.
+      padding-block: 0.5rem;
+
+      > div > p:first-child {
+        margin-top: 0;
+      }
+
+      > div > p:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+}
+
+// A posted task list is display only.
+.tiptap-content ul[data-type="taskList"] li label {
+  pointer-events: none;
+
+  span {
+    cursor: default;
+  }
+}
+
+// The editor's task item holds a screen-reader label in the span the read-only
+// markup uses as the drawn box (it has inline styles that hide it), so there the
+// real checkbox is shown instead.
+.tiptap.ProseMirror ul[data-type="taskList"] li label {
+  input[type="checkbox"] {
+    position: static;
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    opacity: 1;
+    accent-color: var(--gp-red);
+    cursor: pointer;
+  }
+
+  span {
+    border: none;
+    background: none;
+
+    &::before {
+      content: none;
     }
   }
 }

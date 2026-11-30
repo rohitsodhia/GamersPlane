@@ -23,6 +23,7 @@ function ButtonGroup({
 	...props
 }: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) {
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: a <fieldset> would bring its own border and legend styling
 		<div
 			role="group"
 			data-slot="tiptap-button-group"

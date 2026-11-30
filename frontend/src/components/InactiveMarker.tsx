@@ -34,9 +34,7 @@ export function InactiveMarker({ lastActivity }: { lastActivity: string | null }
 	return (
 		<TooltipTrigger delay={200}>
 			<Focusable>
-				<span className={styles["marker"]}>
-					<img src="/images/icons/sleeping.png" alt={label} />
-				</span>
+				<span className={styles["marker"]} role="img" aria-label={label} />
 			</Focusable>
 			<Tooltip className={styles["tooltip"]} offset={6}>
 				{label}

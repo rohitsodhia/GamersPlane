@@ -241,7 +241,7 @@ class TestGetPost:
 
         assert response.json()["discord_webhook"] is None
 
-    async def test_get_post_hides_discord_webhook_from_moderator_who_is_not_author(
+    async def test_get_post_returns_discord_webhook_to_moderator_who_is_not_author(
         self, authed_client, create, db_session
     ):
         client, user = authed_client
@@ -251,6 +251,21 @@ class TestGetPost:
         post = await create(PostFactory, thread=thread)
         thread.first_post_id = post.id
         await grant(db_session, user, thread.forum, Verbs.FORUM_MODERATE)
+
+        response = await client.get(f"/posts/{post.id}")
+
+        assert response.status_code == 200
+        assert response.json()["discord_webhook"] == WEBHOOK_URL
+
+    async def test_get_post_hides_discord_webhook_from_non_author_non_moderator(
+        self, authed_client, create
+    ):
+        client, _user = authed_client
+        thread = await create(
+            ThreadFactory, options=Thread.Options(discord_webhook=WEBHOOK_URL)
+        )
+        post = await create(PostFactory, thread=thread)
+        thread.first_post_id = post.id
 
         response = await client.get(f"/posts/{post.id}")
 

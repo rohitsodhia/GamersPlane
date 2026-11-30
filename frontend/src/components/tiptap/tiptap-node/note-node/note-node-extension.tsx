@@ -7,8 +7,8 @@ import {
 	ReactNodeViewRenderer,
 } from "@tiptap/react";
 import clsx from "clsx";
-import { createContext, useContext, useId } from "react";
-import { Select } from "#/components/Select";
+import { createContext, useContext } from "react";
+import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import type { SearchUser } from "#/queries/users";
 import type { MentionLookup } from "../mention-node/mention";
 import { MentionContext } from "../mention-node/mention-node-extension";
@@ -83,7 +83,6 @@ function NoteView(props: NodeViewProps) {
 	const { node, updateAttributes, deleteNode, editor } = props;
 	const names = useContext(MentionContext);
 	const { remember } = useContext(NoteContext);
-	const modeId = useId();
 	if (node.attrs["hidden"] === true) return <HiddenNoteView {...props} />;
 
 	const mode = noteMode(node.attrs["mode"]);
@@ -110,17 +109,23 @@ function NoteView(props: NodeViewProps) {
 			<div className="note-node-header" contentEditable={false}>
 				{editable ? (
 					<>
-						<Select
-							id={modeId}
-							name="note_visibility"
+						<ToggleButtonGroup
 							className="note-node-mode"
-							ariaLabel="Note visibility"
-							items={[...NOTE_MODES]}
-							getId={(item) => item}
-							getLabel={(item) => MODE_LABELS[item]}
-							selectedId={mode}
-							onChange={(value) => updateAttributes({ mode: noteMode(value) })}
-						/>
+							aria-label="Note visibility"
+							selectionMode="single"
+							disallowEmptySelection
+							selectedKeys={[mode]}
+							onSelectionChange={(keys) => {
+								const [next] = keys;
+								if (next != null) updateAttributes({ mode: noteMode(String(next)) });
+							}}
+						>
+							{NOTE_MODES.map((m) => (
+								<ToggleButton key={m} id={m}>
+									{MODE_LABELS[m]}
+								</ToggleButton>
+							))}
+						</ToggleButtonGroup>
 						<span className="note-node-label">for:</span>
 					</>
 				) : (

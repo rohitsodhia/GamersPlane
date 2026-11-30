@@ -70,8 +70,9 @@ export interface SearchAndReplaceProps
 	onOpen?: () => void;
 	/**
 	 * Whether the built-in Mod+F shortcut is bound. While bound (and `onOpen`
-	 * is wired), it replaces the browser's find-in-page everywhere on the
-	 * page — an app with its own search should never surface the native one.
+	 * is wired), it replaces the browser's find-in-page only while focus is
+	 * inside the element that contains this panel (the editor's toolbar and
+	 * content); elsewhere on the page the browser's own find runs.
 	 * @default true
 	 */
 	enableShortcut?: boolean;
@@ -244,14 +245,19 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 			[setSearchTerm, setReplaceTerm, focusSearchInput],
 		);
 
-		// Built-in Mod+F: with a custom search present, the browser's
-		// find-in-page is replaced everywhere on the page, no matter where
-		// focus sits. Opens the panel via `onOpen` when hidden, refocuses the
-		// search input while already open. Only an unwired `onOpen` falls back
-		// to the native find.
+		// Built-in Mod+F: while focus is inside this editor (its toolbar, content,
+		// or the panel), the browser's find-in-page is replaced. Opens the panel
+		// via `onOpen` when hidden, refocuses the search input while already
+		// open. Anywhere else on the page, and with an unwired `onOpen`, the
+		// native find runs: a page can hold several editors or have fields of its
+		// own, and this one shouldn't claim the shortcut from all of them.
 		useHotkeys(
 			SEARCH_AND_REPLACE_SHORTCUT_KEY,
 			(event) => {
+				const scope = panelRef.current?.parentElement;
+				const target = event.target instanceof Node ? event.target : null;
+				if (!scope || !target || !scope.contains(target)) return;
+
 				if (open) {
 					event.preventDefault();
 					focusSearchInput();
@@ -511,6 +517,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 									align="inline-end"
 									className="tiptap-search-replace-keyboard-hint-addon"
 								>
+									{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a <kbd> isn't focusable; the hint is decorative */}
 									<kbd
 										className="tiptap-search-replace-keyboard-hint"
 										aria-hidden="true"
@@ -539,6 +546,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 									align="inline-end"
 									className="tiptap-search-replace-keyboard-hint-addon"
 								>
+									{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a <kbd> isn't focusable; the hint is decorative */}
 									<kbd
 										className="tiptap-search-replace-keyboard-hint"
 										aria-hidden="true"
@@ -579,6 +587,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 					<Separator orientation="horizontal" />
 
 					<div className="tiptap-search-replace-regex-toggle">
+						{/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch inside renders the input */}
 						<label
 							data-option="use-regex"
 							className="tiptap-search-replace-regex-toggle-row"

@@ -1,12 +1,9 @@
 .game-form {
 	--label-col-width: 220px;
+	--field-max-width: 400px;
 
 	label {
 		text-align: right;
-
-		&:not(:global(.push-down)) {
-			align-self: center;
-		}
 	}
 
 	.small-text {
@@ -14,7 +11,7 @@
 	}
 
 	.input-field {
-		width: min(100%, 400px);
+		width: min(100%, var(--field-max-width));
 	}
 
 	input[type="number"] {
@@ -22,7 +19,7 @@
 	}
 
 	div:has(> :global(.react-aria-SearchField)) {
-		--rac-field-width: min(100%, 400px);
+		--rac-field-width: min(100%, var(--field-max-width));
 	}
 
 	.char-sheet-list {
@@ -60,5 +57,47 @@
 	:global(.error) {
 		display: inline-block;
 		margin-left: 1em;
+	}
+}
+
+/* The editors need the width, so their labels move above them first. */
+@media (max-width: 800px) {
+	.game-form .editor-row {
+		& > * {
+			grid-column: 1 / -1;
+		}
+
+		& > label {
+			text-align: left;
+		}
+	}
+}
+
+@media (max-width: 600px) {
+	.game-form {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.5em 0;
+
+		label {
+			text-align: left;
+			margin-block: 0.75em 0.5em;
+		}
+
+		& > div:first-of-type > label {
+			margin-top: 0;
+		}
+
+		.input-field {
+			width: 100%;
+		}
+
+		:global(.is-container) {
+			grid-column: auto;
+			margin-top: 1em;
+		}
+
+		:global(.error) {
+			margin-left: 0;
+		}
 	}
 }

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { z } from "zod";
 import { Checkbox } from "#/components/Checkbox";
 import { InactiveMarker } from "#/components/InactiveMarker";
@@ -129,7 +129,10 @@ function RouteComponent() {
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				GP's Gamers
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<div className={styles["filters"]}>
 					<input
 						type="text"

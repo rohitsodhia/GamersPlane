@@ -1,7 +1,15 @@
 #site-footer {
+	--border-color: light-dark(#aaa, #666);
 	background-color: light-dark(#333, #444);
-	border-top: 5px solid light-dark(#aaa, #666);
+	border-top: 5px solid var(--border-color);
 	padding-bottom: 1em;
+
+	h3 {
+		text-align: right;
+		font-size: 1em;
+		text-decoration: underline;
+		color: var(--text-on-accent);
+	}
 
 	& > div {
 		display: flex;
@@ -31,7 +39,31 @@
 	a,
 	a:active,
 	a:visited {
-		color: #fff;
+		color: var(--text-on-accent);
 		text-transform: uppercase;
+	}
+}
+
+@media (max-width: 530px) {
+	#site-footer {
+		& > div {
+			flex-direction: column;
+			gap: 0;
+		}
+
+		ul:last-of-type {
+			margin-left: 0;
+
+			h3,
+			& > li {
+				text-align: left;
+			}
+		}
+
+		ul + ul {
+			margin-top: 0.5em;
+			padding-top: 0.5em;
+			border-top: 1px solid oklch(from var(--border-color) l c h / 0.5);
+		}
 	}
 }

@@ -1,14 +1,35 @@
 .user-profile-struct {
 	display: flex;
+	gap: 1em;
 
 	.avatar-wrapper {
 		width: 200px;
 		flex-shrink: 0;
+		text-align: center;
+
+		:global(.avatar) {
+			margin-inline: auto;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.avatar-wrapper {
+			width: 150px;
+		}
+	}
+
+	@media (max-width: 600px) {
+		flex-direction: column;
+
+		.avatar-wrapper {
+			width: auto;
+		}
 	}
 }
 
 .user-profile-info {
 	flex-grow: 1;
+	min-width: 0;
 
 	.game-interests {
 		white-space: pre-wrap;
@@ -19,6 +40,103 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 		gap: 1em;
+	}
+
+	.active-games {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+
+		li {
+			display: grid;
+			grid-template-columns: 2.5em 3fr 2fr auto;
+			align-items: baseline;
+			gap: 0.25em 0.75em;
+			padding-block: 0.3em;
+		}
+
+		@media (max-width: 600px) {
+			li {
+				grid-template-columns: 2.5em 1fr auto;
+			}
+		}
+	}
+
+	/* Fixed columns, so a game without the GM badge or the Public badge doesn't
+	   shift the others. */
+	.game-role {
+		grid-column: 1;
+		justify-self: start;
+	}
+
+	.game-title {
+		grid-column: 2;
+		overflow-wrap: anywhere;
+	}
+
+	.game-system {
+		grid-column: 3;
+	}
+
+	.game-forum {
+		grid-column: 4;
+		justify-self: start;
+	}
+
+	@media (max-width: 600px) {
+		.game-system {
+			grid-column: 2;
+			grid-row: 2;
+			color: var(--text-muted);
+			font-size: var(--font-size-sm);
+		}
+
+		.game-forum {
+			grid-column: 3;
+			grid-row: 1;
+		}
+	}
+
+	.stat-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+		gap: 1em;
+		margin-bottom: 1em;
+	}
+
+	.stat-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5em;
+		padding: 0.3em;
+		border: 1px solid var(--field-border);
+		border-radius: var(--radius);
+		background: var(--field-bg);
+		text-align: center;
+
+		p {
+			margin: 0;
+		}
+	}
+
+	.stat-logo {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100px;
+
+		img {
+			max-width: 100%;
+			max-height: 95px;
+		}
+	}
+
+	.stat-logo-text {
+		font-weight: bold;
+		font-size: var(--font-size-lg, 1.25em);
+		overflow-wrap: anywhere;
 	}
 
 	.no-items {

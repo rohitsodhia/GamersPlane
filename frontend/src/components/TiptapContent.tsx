@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
 import { generateHTML } from "@tiptap/core";
 import { Color } from "@tiptap/extension-color";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TaskList } from "@tiptap/extension-list";
 import { Subscript } from "@tiptap/extension-subscript";
 import { Superscript } from "@tiptap/extension-superscript";
 import { TextAlign } from "@tiptap/extension-text-align";
@@ -28,6 +28,7 @@ import { SafeHighlight } from "#/components/tiptap/tiptap-extension/highlight-ex
 import { FloatImage } from "#/components/tiptap/tiptap-extension/image-extension";
 import { isAllowedLinkUri } from "#/components/tiptap/tiptap-extension/link-options";
 import { SafeOrderedList } from "#/components/tiptap/tiptap-extension/ordered-list-extension";
+import { TaskItemReadOnly } from "#/components/tiptap/tiptap-extension/task-item-readonly";
 import { Box } from "#/components/tiptap/tiptap-node/box-node/box-node-extension";
 import {
 	Column,
@@ -111,7 +112,7 @@ export const extensionsFor = (
 	Mention.configure({ users }),
 	TextAlign.configure({ types: ["heading", "paragraph"] }),
 	TaskList,
-	TaskItem.configure({ nested: true }),
+	TaskItemReadOnly.configure({ nested: true }),
 	TextStyle,
 	Color,
 	SafeHighlight,

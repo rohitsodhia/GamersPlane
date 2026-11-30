@@ -5,7 +5,10 @@
 
 @import "./styles/_variables.scss";
 @import "./styles/_keyframe-animations.scss";
+
 :root {
+	--header-height: 70px;
+
 	--bg-light: oklch(1 0 0);
 	--bg-dark: oklch(0.32 0 0);
 
@@ -14,10 +17,13 @@
 	--text: light-dark(oklch(0.25 0 0), oklch(0.94 0 0));
 
 	--gp-red: oklch(0.51 0.19 25.9);
-	--gp-light-red: oklch(from var(--gp-red) calc(l * 1.1) c h);
+	--gp-light-red: light-dark(
+		oklch(from var(--gp-red) calc(l * 1.1) c h),
+		oklch(0.7 0.19 26)
+	);
 	--gp-dark-red: oklch(from var(--gp-red) calc(l * 0.7) c h);
 	--gp-orange: oklch(0.62 0.16 53.46);
-	--gp-light-blue: #06f;
+	--gp-light-blue: light-dark(#06f, oklch(0.76 0.12 255));
 
 	--gp-success-green: light-dark(#070, #4a4);
 	--gp-error-red: light-dark(#faa, #400);
@@ -37,10 +43,41 @@
 
 	/* The page's column tracks: the body's grid, and anything fixed (e.g. the game
 	   bar) that must line up with it without being a grid child. */
-	--page-columns: [full-width-start] 1fr [content-start] 1080px [content-end] 1fr
+	--content-width: 1080px;
+	--gutter: 2rem;
+	--page-columns: [full-width-start] minmax(var(--gutter), 1fr) [content-start]
+		minmax(0, var(--content-width)) [content-end] minmax(var(--gutter), 1fr)
 		[full-width-end];
 
+	--text-on-accent: #fff;
+	--border-subtle: light-dark(#ccc, #555);
+	--border-strong: light-dark(#bbb, #666);
+	--field-bg: light-dark(#eee, #444);
+	--field-border: light-dark(#666, #888);
+	--text-muted: light-dark(#666, #999);
+	--highlight: light-dark(oklch(0.92 0.12 95), oklch(0.4 0.1 95));
+	--panel-border: 1px solid var(--gp-red);
+	--radius: 0.3em;
+
+	/* Column widths shared by the forum index and the thread lists. */
+	--forum-icon-col: 50px;
+	--forum-count-col: 120px;
+	--forum-last-post-col: 220px;
+	--forum-row-padding-inline: 0.5em;
+
+	--transition-fast: 0.15s;
+	--menu-inset: 0.6rem;
+	--triangle-size: 0.75rem;
+
 	accent-color: var(--gp-red);
+}
+
+/* Below this the full-size columns leave the forum column too narrow for its longest word. */
+@media (max-width: 800px) {
+	:root {
+		--forum-count-col: 90px;
+		--forum-last-post-col: 180px;
+	}
 }
 
 :root[data-theme="dark"] {
@@ -71,10 +108,9 @@ body {
 	}
 }
 
-@media only screen and (max-width: calc(1080px + 2rem)) {
+@media only screen and (max-width: 600px) {
 	:root {
-		--page-columns: [full-width-start] 2rem [content-start] 1fr [content-end] 2rem
-			[full-width-end];
+		--gutter: 1rem;
 	}
 }
 
@@ -162,10 +198,23 @@ input:not([type="image"]),
 select,
 textarea,
 .tiptap-editor {
-	border: 1px solid light-dark(#666, #888);
-	border-radius: 0.3em;
-	background-color: light-dark(#eee, #444);
+	border: 1px solid var(--field-border);
+	border-radius: var(--radius);
+	background-color: var(--field-bg);
 	outline: none;
+}
+
+/* Specific enough to beat the border color above. */
+input:not([type="image"]).field-invalid,
+select.field-invalid,
+textarea.field-invalid,
+.tiptap-editor.field-invalid {
+	border-color: var(--gp-red);
+}
+
+/* A file input's intrinsic width ignores its container, so it can overflow a narrow one. */
+input[type="file"] {
+	max-width: 100%;
 }
 
 input:not([type="image"]),
@@ -326,7 +375,6 @@ h1.headerbar {
 
 h2.headerbar {
 	font-size: 1.7em;
-	padding-inline: 0.75em;
 
 	&::before {
 		background-color: oklch(0.25 0 0);
@@ -456,7 +504,10 @@ h2.headerbar {
 	text-align: center;
 }
 
-.badge {
+.badge,
+a.badge,
+a.badge:visited,
+a.badge:active {
 	border-radius: 0.3em;
 	padding: 0.3em 0.6em;
 	text-box-trim: trim-both;
@@ -464,25 +515,31 @@ h2.headerbar {
 	white-space: nowrap;
 }
 
+/* The text is white in both modes, so these stay dark enough for 4.5:1
+   contrast against it. */
 .badge-game-open,
 .badge-game-has-room {
-	background: light-dark(#2e7d32, #4caf50);
+	background: #2e7d32;
 }
 
 .badge-game-closed {
-	background: light-dark(#888, #666);
+	background: #686868;
 }
 
 .badge-game-public {
-	background: light-dark(#1565c0, #42a5f5);
+	background: #1565c0;
+}
+
+.badge-game-gm {
+	background: #b8500a;
 }
 
 .badge-game-private {
-	background: light-dark(#8e24aa, #ab47bc);
+	background: #8e24aa;
 }
 
 .badge-game-is-full {
-	background: light-dark(#c62828, #e57373);
+	background: #c62828;
 }
 
 .visually-hidden {
@@ -511,6 +568,24 @@ h2.headerbar {
 	}
 }
 
+/* Message shown in place of an empty list. */
+.empty-notice {
+	color: var(--text-muted);
+	font-style: italic;
+	text-wrap: pretty;
+	text-align: center;
+	margin-block: 1.5em;
+}
+
+/* Content lined up with a headerbar; the page sets --hb-margin from useHbMargined. */
+.hb-margined {
+	margin-inline: var(--hb-margin);
+
+	@media (max-width: 600px) {
+		margin-inline: 0;
+	}
+}
+
 .auth-form {
 	display: grid;
 	margin-top: 1em;
@@ -519,6 +594,38 @@ h2.headerbar {
 		grid-column: span 2;
 		text-align: center;
 		margin-top: 0.5em;
+	}
+
+	/* Lines up with the field's first line of text, so a message shown below the
+	   field doesn't pull the label down. */
+	label,
+	label + * {
+		align-self: baseline;
+	}
+}
+
+@media (max-width: 600px) {
+	form.auth-form {
+		grid-template-columns: minmax(0, 1fr);
+		width: auto;
+		gap: 0;
+
+		input {
+			width: 100%;
+		}
+
+		label {
+			margin-block: 0.75em 0.5em;
+		}
+
+		& > :first-child {
+			margin-top: 0;
+		}
+
+		& > div:last-of-type {
+			grid-column: auto;
+			margin-top: 1em;
+		}
 	}
 }
 
@@ -537,8 +644,11 @@ h2.headerbar {
 		font-weight: bold;
 	}
 
-	.center-vertically {
-		align-content: center;
+	/* Lines up with the field's first line of text, so an error shown below the field
+	   doesn't pull the label down. */
+	.center-vertically,
+	.center-vertically + * {
+		align-self: baseline;
 	}
 
 	.push-down {
@@ -565,10 +675,6 @@ h2.headerbar {
 	.explanation {
 		font-size: 0.8em;
 		margin-top: 0.5em;
-	}
-
-	.field-invalid {
-		border-color: var(--gp-red);
 	}
 
 	.error {

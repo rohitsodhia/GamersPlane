@@ -1,12 +1,13 @@
 .main-wrapper {
 	display: flex;
 	gap: 1.25rem;
+	margin-inline: var(--hb-margin);
 
 	input,
 	select {
 		box-sizing: border-box;
 		height: 2.4em;
-		border: 1px solid var(--gp-red);
+		border: var(--panel-border);
 		font-size: 1em;
 	}
 
@@ -23,13 +24,14 @@
 }
 
 .roller {
-	width: 400px;
+	width: 25rem;
+	max-width: 100%;
 	flex-shrink: 0;
 }
 
 .system-select {
 	background: var(--gp-dark-red);
-	color: #fff;
+	color: var(--text-on-accent);
 	border: none;
 	border-radius: 0;
 	padding: 0.6em 1em 0.4em;
@@ -40,16 +42,6 @@
 .system-select option {
 	background: #522;
 	color: #fdd;
-}
-
-.panel-header {
-	display: block;
-}
-
-.roll-wrapper {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.75em;
 }
 
 /* Basic */
@@ -69,6 +61,7 @@
 .basic-dice-input {
 	height: 6.2em;
 	width: 100%;
+	border: var(--panel-border);
 	outline: none;
 }
 
@@ -79,13 +72,17 @@
 }
 
 .indiv-dice {
-	> div {
-		text-align: center;
-		margin-top: 0.5em;
-	}
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 0.6rem;
+	/* Wide enough for d4 to d10, too narrow for a fifth button, so wide layouts break 4 / 3. */
+	max-width: 17rem;
+	margin: 0.5em auto 0;
 
+	/* The gap leaves room for the skew that the global button margin otherwise adds. */
 	button {
-		margin: 0 0.2em;
+		margin-inline: 0;
 	}
 }
 
@@ -96,21 +93,27 @@
 	flex-wrap: nowrap;
 	gap: 1em;
 	align-items: flex-start;
+
+	& > div {
+		flex: 1;
+		min-width: 0;
+	}
 }
 
 .dice-pool {
+	--die-height: 50px;
+	--pool-padding: 0.625rem;
 	display: flex;
 	flex-wrap: wrap;
 	align-content: flex-start;
-	gap: 10px;
-	min-height: calc(50px + 22px);
+	gap: 0.625rem;
+	/* Room for one die row plus the padding and the 1px borders. */
+	min-height: calc(var(--die-height) + 2 * var(--pool-padding) + 2px);
 	margin: 0.5em 0;
-	padding: 10px;
-	background: #ddf;
-	border: 1px solid #400;
-	border-bottom-color: #900;
-	border-right-color: #900;
-	border-radius: 6px;
+	padding: var(--pool-padding);
+	background: var(--field-bg);
+	border: var(--panel-border);
+	border-radius: var(--radius);
 }
 
 .dice-pool button {
@@ -129,28 +132,26 @@
 }
 
 .starwars-grid {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 5px 4%;
-	margin-top: 0.5em;
-}
-
-.starwars-grid-full {
-	grid-column: 1 / -1;
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: center;
+	gap: 0.6rem;
+	margin-top: 0.5em;
 }
 
 .add-dice-link {
 	display: flex;
 	align-items: center;
-	gap: 5px;
-	padding: 5px 10px;
-	border: 1px solid #000;
+	gap: 0.3rem;
+	flex: 0 1 8.5rem;
+	min-width: 0;
+	padding: 0.3rem 0.6rem;
+	border: 1px solid var(--text);
+	background-color: color-mix(in srgb, var(--die-color, var(--bg)) 50%, var(--bg));
 	font-family: "AgencyFB", sans-serif;
 	font-size: 1.4em;
 	line-height: 1em;
-	color: #000;
+	color: var(--text);
 	cursor: pointer;
 }
 
@@ -159,27 +160,27 @@
 }
 
 .add-ability {
-	background-color: rgba(79, 184, 71, 0.5);
+	--die-color: rgb(79 184 71);
 }
 
 .add-difficulty {
-	background-color: rgba(83, 35, 128, 0.5);
+	--die-color: rgb(83 35 128);
 }
 
 .add-proficiency {
-	background-color: rgba(255, 233, 0, 0.5);
+	--die-color: rgb(255 233 0);
 }
 
 .add-challenge {
-	background-color: rgba(229, 25, 55, 0.5);
+	--die-color: rgb(229 25 55);
 }
 
 .add-boost {
-	background-color: rgba(163, 217, 246, 0.5);
+	--die-color: rgb(163 217 246);
 }
 
 .add-setback {
-	background-color: rgba(0, 0, 0, 0.5);
+	--die-color: light-dark(#000, #999);
 }
 
 /* Fate / Feng Shui */
@@ -193,30 +194,31 @@
 
 .simple-panel input[type="text"],
 .simple-panel input[type="number"] {
-	width: 40px;
+	width: 2.5rem;
 	text-align: center;
 }
 
 /* Results */
 
 .dice-space {
-	flex-grow: 1;
-	height: 292px;
-	border: 1px solid var(--gp-red);
+	flex: 1 1 18rem;
+	height: 18rem;
+	border: var(--panel-border);
+	border-radius: var(--radius);
 	overflow: auto;
-	background: #eee;
-	color: #222;
+	background: var(--field-bg);
+	color: var(--text);
 }
 
 .dice-space :global(.roll) {
-	border-bottom: 1px solid #d99;
+	border-bottom: 1px solid var(--border-subtle);
 }
 
 .newest-roll {
 	display: grid;
 	grid-template-rows: 0fr;
-	background-color: #fff;
-	border-bottom: 1px solid var(--gp-red);
+	background-color: light-dark(#fff, #555);
+	border-bottom: var(--panel-border);
 	animation: reveal 0.4s ease-out forwards;
 }
 
@@ -237,4 +239,19 @@
 	font-weight: bold;
 	color: var(--gp-red);
 	padding: 0.5em 1em;
+}
+
+@media (max-width: 820px) {
+	.main-wrapper {
+		flex-direction: column;
+		margin-inline: 0;
+	}
+
+	.roller {
+		width: 100%;
+	}
+
+	.dice-space {
+		flex: none;
+	}
 }

@@ -1,4 +1,4 @@
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   --quote-bg-color: var(--white);
   --quote-border-color: var(--tt-gray-light-a-200);
   --quote-header-color: var(--tt-gray-light-a-800);
@@ -13,7 +13,7 @@
 /* =====================
      QUOTE
      ===================== */
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   blockquote.quote,
   .quote-node {
     position: relative;
@@ -126,5 +126,26 @@
     em {
       font-style: normal;
     }
+  }
+}
+
+// Editor only: the name field and the out-of-character aside need a visible edge
+// to read as something you can act on.
+.tiptap.ProseMirror {
+  .quote-node-quotee-input {
+    min-width: 8ch;
+    field-sizing: content;
+    border-bottom: 1px dashed var(--quote-header-color);
+
+    &::placeholder {
+      color: var(--quote-header-color);
+      opacity: 0.7;
+    }
+  }
+
+  .quote-node.ooc {
+    padding: 0.5rem 0.75rem;
+    border: 1px dashed var(--ooc-color);
+    border-radius: 0.5rem;
   }
 }

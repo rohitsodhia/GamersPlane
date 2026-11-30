@@ -1,5 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import clsx from "clsx";
+import type { CSSProperties } from "react";
 import { requireForumModerator } from "#/lib/auth-route";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { type ModeratedForum, moderatedForumsQueryOptions } from "#/queries/forums";
@@ -55,8 +57,8 @@ function RouteComponent() {
 				Manage Forums
 			</h2>
 			<div
-				className={styles["forum-tree"]}
-				style={{ marginInline: `${hbMargined.margin}px` }}
+				className={clsx(styles["forum-tree"], "hb-margined")}
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
 			>
 				<ForumList forums={forums} />
 			</div>

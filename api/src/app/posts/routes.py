@@ -217,7 +217,7 @@ async def get_post(db_session: DBSessionDependency, principal: Principal, post_i
         ],
         is_first_post=is_first_post,
         discord_webhook=post.thread.options.discord_webhook
-        if is_first_post and principal.id == post.author_id
+        if is_first_post and full_view
         else None,
         poll=poll,
         thread_id=post.thread_id,

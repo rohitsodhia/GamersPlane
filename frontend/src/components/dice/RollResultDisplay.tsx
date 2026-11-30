@@ -25,12 +25,12 @@ function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 		if (Array.isArray(value)) {
 			return (
 				// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
-				<span key={index} className={clsx(dropped && styles.dropped)}>
+				<span key={index} className={clsx(dropped && styles["dropped"])}>
 					{value.map((chainValue, chainIndex) => (
 						<span
 							// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
 							key={chainIndex}
-							className={clsx(chainIndex < value.length - 1 && styles.rerolled)}
+							className={clsx(chainIndex < value.length - 1 && styles["rerolled"])}
 						>
 							{chainValue}
 						</span>
@@ -40,7 +40,7 @@ function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 		}
 		return (
 			// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
-			<span key={index} className={clsx(dropped && styles.dropped)}>
+			<span key={index} className={clsx(dropped && styles["dropped"])}>
 				{value}
 			</span>
 		);

@@ -126,7 +126,7 @@ function LibraryResults() {
 					))}
 				</ul>
 			) : (
-				<div className={styles.notice}>No character sheets match your filters.</div>
+				<div className="empty-notice">No character sheets match your filters.</div>
 			)}
 
 			<div className={styles["library-pagination"]}>

@@ -29,8 +29,8 @@
 	flex-direction: column;
 	gap: 0.75rem;
 	padding: 0.75rem;
-	border: 1px solid light-dark(oklch(0.85 0 0), oklch(0.4 0 0));
-	border-radius: 4px;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
 }
 
 .char-sheet-section--row {
@@ -70,6 +70,66 @@
 	gap: 0.35rem;
 }
 
+/* Matches the height of a text input (1.5em line, 0.3em padding, 1px borders),
+   so a checkbox or a link beside inputs centers on their line instead of
+   hanging from the top or bottom of the row. */
+.char-sheet {
+	--char-sheet-control-h: calc(2.1em + 2px);
+}
+
+.char-sheet-field--checkbox {
+	align-items: center;
+	justify-content: center;
+}
+
+/* Not on every checkbox: an author-sized one (a `bubble` class with a fixed
+   width and height) must keep its size. */
+.char-sheet-group > .char-sheet-field--checkbox,
+.char-sheet-repeater-row--row > .char-sheet-field--checkbox {
+	min-height: var(--char-sheet-control-h);
+}
+
+/* In a stacked group the box sits centered under its label. */
+.char-sheet-group:not(.char-sheet-group--inline) > .char-sheet-field--checkbox {
+	align-self: center;
+}
+
+/* Repeater headers are left-aligned, so the box stays under its header's start
+   rather than floating in the middle of a wide track. */
+.char-sheet-repeater-row .char-sheet-field--checkbox {
+	justify-content: flex-start;
+}
+
+/* Same box as the shared RAC checkbox (1.2em, field border, red when checked);
+   the native control is used so labels and live saves keep working. The
+   global `margin-right` on checkboxes would push it off-center in a fixed-size
+   container. */
+.char-sheet input[type="checkbox"] {
+	appearance: none;
+	flex-shrink: 0;
+	width: var(--rac-checkbox-size);
+	height: var(--rac-checkbox-size);
+	margin: 0;
+	border: 1px solid var(--field-border);
+	border-radius: var(--rac-radius);
+	background-color: var(--field-bg);
+	cursor: pointer;
+}
+
+.char-sheet input[type="checkbox"]:checked {
+	border-color: var(--gp-red);
+	background-color: var(--gp-red);
+	background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>");
+	background-position: center;
+	background-size: 75%;
+	background-repeat: no-repeat;
+}
+
+.char-sheet input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--gp-red);
+	outline-offset: 1px;
+}
+
 /* --- Live fields (editable in display mode) ---------------------------------- */
 
 /* A live field's save is in flight. */
@@ -92,6 +152,11 @@
 	max-width: 100%;
 }
 
+/* Inputs keep their natural width but never outgrow a narrow container. */
+.char-sheet input[type="text"] {
+	max-width: 100%;
+}
+
 /* --- Textarea ------------------------------------------------------------- */
 
 .char-sheet-textarea {
@@ -99,6 +164,9 @@
 	box-sizing: border-box;
 	font: inherit;
 	resize: vertical;
+	/* The global `field-sizing: content` would ignore `rows` and collapse an
+	   empty textarea to a single line. */
+	field-sizing: fixed;
 }
 
 /* Display mode: keep the author's newlines instead of collapsing them. */
@@ -120,7 +188,11 @@
 	border: 0;
 	background: none;
 	font: inherit;
-	color: var(--gp-orange);
+	color: var(--gp-light-red);
+	text-align: left;
+	/* Text-width, so a column flex parent doesn't stretch the button and centre
+	   its text. `align-self` would also fight a grid row's vertical centering. */
+	width: fit-content;
 	cursor: pointer;
 }
 
@@ -141,7 +213,12 @@
 	grid-template-rows: 1fr;
 }
 
+/* Lays its content out like a section does. Otherwise an inline-flex `group`
+   inside shrinks to its content and a full-width textarea collapses with it. */
 .char-sheet-collapsible-body-inner {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
 	overflow: hidden;
 	min-height: 0;
 }
@@ -160,6 +237,12 @@
 .char-sheet-button {
 	font: inherit;
 	cursor: pointer;
+}
+
+/* Display mode: the button only shows state (a filled clock segment), it can't
+   be pressed. */
+.char-sheet-button:disabled {
+	cursor: default;
 }
 
 /* --- Repeater ------------------------------------------------------------- */
@@ -196,6 +279,11 @@
 .char-sheet-repeater-row--stack {
 	flex-direction: column;
 	align-items: flex-start;
+}
+
+.char-sheet-repeater-row--stack + .char-sheet-repeater-row--stack {
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--border-subtle);
 }
 
 .char-sheet-repeater-row--row {
@@ -250,19 +338,23 @@
 	border: 0;
 	background: none;
 	font: inherit;
-	color: var(--gp-orange);
+	color: var(--gp-light-red);
 	cursor: pointer;
 	white-space: nowrap;
+}
+
+/* In a flex row the cells hang from the bottom (labels sit above the controls),
+   so a bare link would sit below the middle of the input beside it. */
+.char-sheet-repeater-row--row .char-sheet-repeater-remove,
+.char-sheet-repeater-row--row .char-sheet-repeater-add-cell {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--char-sheet-control-h);
 }
 
 .char-sheet-repeater-add:hover,
 .char-sheet-repeater-remove:hover {
 	text-decoration: underline;
-}
-
-.char-sheet-repeater-remove {
-	color: var(--gp-red);
-	font-size: var(--font-size-sm);
 }
 
 /* --- Grid (fixed-row table) ------------------------------------------------- */
@@ -298,7 +390,15 @@
 	text-align: center;
 }
 
-.char-sheet-grid-row-label {
+/* The explicit `grid_row` form has no label class, so its leading literal
+   `text` / `label` (rolled ones sit in a wrapper span) gets the same look. */
+.char-sheet-grid-row-label,
+.char-sheet-grid-row
+	> :first-child:is(
+		.char-sheet-text,
+		.char-sheet-label,
+		.char-sheet-rollable:has(> :is(.char-sheet-text, .char-sheet-label))
+	) {
 	font-weight: 600;
 	font-size: var(--font-size-sm);
 }
@@ -308,6 +408,12 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+}
+
+/* Display mode: a stored value (the span that replaces an input) sits centered
+   in its track like the input does, and like a computed value already does. */
+.char-sheet-grid-row > .char-sheet-value {
+	text-align: center;
 }
 
 .char-sheet-grid-row > input[type="text"] {
@@ -324,23 +430,7 @@
 
 /* The value display of a computed `text` (formula result). */
 .char-sheet-text-value {
-	color: light-dark(oklch(0.55 0 0), oklch(0.65 0 0));
 	font-variant-numeric: tabular-nums;
-}
-
-/* Checkbox column: a small outlined box rather than the native control. */
-.char-sheet-grid-row input[type="checkbox"] {
-	appearance: none;
-	width: 1rem;
-	height: 1rem;
-	margin: 0;
-	border: 2px solid var(--gp-orange);
-	border-radius: 4px;
-	cursor: pointer;
-}
-
-.char-sheet-grid-row input[type="checkbox"]:checked {
-	background: var(--gp-orange);
 }
 
 /* --- List + Loop ---------------------------------------------------------- */
@@ -464,8 +554,8 @@ button.char-sheet-roll-icon {
 }
 
 .char-sheet-roll-popover {
-	border: 1px solid light-dark(oklch(0.8 0 0), oklch(0.45 0 0));
-	border-radius: 0.4em;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
 	background: var(--bg);
 	box-shadow: 0 2px 8px oklch(0 0 0 / 0.25);
 }
@@ -481,4 +571,38 @@ button.char-sheet-roll-icon {
 	font: inherit;
 	font-size: var(--font-size-sm);
 	cursor: pointer;
+}
+
+/* --- Narrow screens ------------------------------------------------------- */
+
+@media (max-width: 600px) {
+	/* Grids reference this for their first track too, so the shorter column
+	   shrinks them along with the inline groups. */
+	.char-sheet {
+		--char-sheet-label-col: 7rem;
+	}
+
+	/* A label column plus a 13rem input never fits; the label goes above and any
+	   controls (a value plus a unit, say) wrap beneath it. */
+	.char-sheet-group--inline {
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.char-sheet-group--inline > .char-sheet-label,
+	.char-sheet-group--inline > .char-sheet-rollable--label {
+		flex: 1 0 100%;
+	}
+
+	.char-sheet-section--row {
+		flex-wrap: wrap;
+	}
+
+	/* Author-set tracks (`3rem`, `12rem`) can total more than the screen, so the
+	   table scrolls inside its own box instead of pushing the page sideways. */
+	.char-sheet-grid,
+	.char-sheet-repeater--grid {
+		max-width: 100%;
+		overflow-x: auto;
+	}
 }

@@ -89,7 +89,10 @@ export function useRollable(
 		}
 	}, [error, fallbackReason]);
 
-	if (built == null) return null;
+	// No host to take the roll and nothing to explain (a plain sheet page, as
+	// opposed to a thread with rolls off): an icon would promise something that
+	// can't happen.
+	if (built == null || (onRoll == null && blockedReason == null)) return null;
 
 	const clickable = error == null && onRoll != null;
 	const fire = (choice: AdvantageChoice) => {

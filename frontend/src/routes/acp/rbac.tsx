@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { z } from "zod";
 import { UserAutocomplete, type UserRef } from "#/components/UserAutocomplete";
 import { ApiError } from "#/lib/api";
@@ -75,7 +75,10 @@ function RouteComponent() {
 			<h2 className="headerbar" ref={hbMargined.ref}>
 				Roles
 			</h2>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				{admin && (
 					<button
 						type="button"

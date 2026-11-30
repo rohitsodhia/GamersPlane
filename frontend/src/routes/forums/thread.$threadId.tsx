@@ -28,7 +28,6 @@ import LockIcon from "#/components/LockIcon";
 import Paginate from "#/components/Paginate";
 import PinIcon from "#/components/PinIcon";
 import { ReportDialog } from "#/components/ReportDialog";
-import { ReportLink } from "#/components/ReportLink";
 import { SubscribeToggle } from "#/components/SubscribeToggle";
 import { TiptapContent } from "#/components/TiptapContent";
 import {
@@ -455,10 +454,7 @@ function RouteComponent() {
 	const { data: me } = useQuery({ ...meFullQueryOptions, enabled: loggedIn });
 	const postSide: PostSide = me?.postSide ?? "r";
 
-	// The thread's author is the first post's, which is only known while that post is
-	// on this page; on later pages the link shows even for the author's own thread.
 	const firstPost = posts.find((post) => post.id === thread.first_post_id);
-	const canReportThread = me !== undefined && firstPost?.author.id !== me.id;
 
 	// The poll shows inside the first post when its body marks a spot for it; with no
 	// marker, or when the first post isn't on this page, it stays above the posts.
@@ -624,6 +620,27 @@ function RouteComponent() {
 		quickReplyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 	};
 
+	const modActions = isModerator && (
+		<div className={styles["mod-actions"]}>
+			<button
+				type="button"
+				aria-pressed={thread.options.sticky}
+				disabled={modMutation.isPending}
+				onClick={() => modMutation.mutate({ sticky: !thread.options.sticky })}
+			>
+				<PinIcon title={thread.options.sticky ? "Unsticky thread" : "Sticky thread"} />
+			</button>
+			<button
+				type="button"
+				aria-pressed={thread.options.locked}
+				disabled={modMutation.isPending}
+				onClick={() => modMutation.mutate({ locked: !thread.options.locked })}
+			>
+				<LockIcon title={thread.options.locked ? "Unlock thread" : "Lock thread"} />
+			</button>
+		</div>
+	);
+
 	return (
 		<div className={styles["thread-page"]}>
 			<h1 className="headerbar" ref={hbMarginedHeader.ref}>
@@ -632,65 +649,23 @@ function RouteComponent() {
 
 			<div style={{ marginInline: hbMarginedHeader.margin }}>
 				<div className={styles["thread-menu"]}>
-					<div>
+					<div className={styles["menu-row"]}>
 						<Breadcrumbs forum={breadcrumbs} />
-						<div>
+						{modActions}
+					</div>
+					<div className={styles["menu-row"]}>
+						<div className={styles["guidelines"]}>
 							Be sure to read and follow the{" "}
 							<Link to="/community-guidelines">community guidelines</Link>.
 						</div>
-						{canReportThread && (
-							<ReportLink
-								targetType="thread"
-								targetId={thread.id}
-								targetLabel="this thread"
-							>
-								Report thread
-							</ReportLink>
-						)}
-						{loggedIn && (
-							<div className={styles["subscription-links"]}>
-								<SubscribeToggle
-									kind="thread"
-									id={thread.id}
-									subscribed={thread.subscribed}
-								/>
-								<Link to="/forums/subscriptions">Manage Subscriptions</Link>
-							</div>
-						)}
-					</div>
-
-					{isModerator && (
-						<div className={styles["mod-actions"]}>
-							<button
-								type="button"
-								aria-pressed={thread.options.sticky}
-								disabled={modMutation.isPending}
-								onClick={() => modMutation.mutate({ sticky: !thread.options.sticky })}
-							>
-								<PinIcon
-									title={thread.options.sticky ? "Unsticky thread" : "Sticky thread"}
-								/>
-							</button>
-							<button
-								type="button"
-								aria-pressed={thread.options.locked}
-								disabled={modMutation.isPending}
-								onClick={() => modMutation.mutate({ locked: !thread.options.locked })}
-							>
-								<LockIcon
-									title={thread.options.locked ? "Unlock thread" : "Lock thread"}
-								/>
-							</button>
+						<div className={clsx("thread-pagination", styles["menu-pagination"])}>
+							<Paginate numItems={count} current={page} onPageChange={setPage} />
 						</div>
-					)}
+					</div>
 				</div>
 				{modError && <div className="error">{modError}</div>}
 
 				{thread.poll && !pollInFirstPost && threadPoll}
-
-				<div className="thread-pagination">
-					<Paginate numItems={count} current={page} onPageChange={setPage} />
-				</div>
 
 				{deleteMutation.isError && (
 					<div className="error" role="alert">
@@ -738,8 +713,23 @@ function RouteComponent() {
 					))}
 				</div>
 
-				<div className="thread-pagination">
-					<Paginate numItems={count} current={page} onPageChange={setPage} />
+				<div className={styles["thread-footer"]}>
+					{modActions}
+					<div className={styles["menu-row"]}>
+						<Breadcrumbs forum={breadcrumbs} />
+						<div className={clsx("thread-pagination", styles["menu-pagination"])}>
+							<Paginate numItems={count} current={page} onPageChange={setPage} />
+						</div>
+					</div>
+					{loggedIn && (
+						<div className={styles["subscription-links"]}>
+							<SubscribeToggle
+								kind="thread"
+								id={thread.id}
+								subscribed={thread.subscribed}
+							/>
+						</div>
+					)}
 				</div>
 			</div>
 

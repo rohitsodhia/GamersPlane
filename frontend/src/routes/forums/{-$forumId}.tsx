@@ -89,11 +89,11 @@ function CategoryGroup({ title, forums }: { title: string; forums: ChildForum[] 
 					height ? ({ "--hb-height": `${height}px` } as React.CSSProperties) : undefined
 				}
 			>
-				<div></div>
+				<div className={styles["status"]}></div>
 				<div className={styles["forum-info"]}>Forum</div>
-				<div># of Threads</div>
-				<div># of Posts</div>
-				<div>Last Post</div>
+				<div className={styles["thread-count"]}># of Threads</div>
+				<div className={styles["post-count"]}># of Posts</div>
+				<div className={styles["last-post"]}>Last Post</div>
 			</div>
 			<div
 				className={styles["category-forums"]}
@@ -111,7 +111,11 @@ function CategoryForum({ forum }: { forum: ChildForum }) {
 	return (
 		<div className={styles["forum-category-forum"]}>
 			<DieIcon
-				className={clsx("forum-status-icon", !forum.has_unread && "read")}
+				className={clsx(
+					"forum-status-icon",
+					styles["status"],
+					!forum.has_unread && "read",
+				)}
 				title={forum.has_unread ? "Forum Status - Unread" : "Forum Status - Read"}
 			/>
 			<div className={styles["forum-info"]}>
@@ -124,9 +128,17 @@ function CategoryForum({ forum }: { forum: ChildForum }) {
 				</Link>
 				<div className="forum-description">{forum.description}</div>
 			</div>
-			<div>{forum.thread_count}</div>
-			<div>{forum.post_count}</div>
-			<LastPostInfo lastPost={forum.last_post} />
+			<div className={styles["thread-count"]}>
+				<span className={styles["count-label"]}>Threads: </span>
+				{forum.thread_count}
+			</div>
+			<div className={styles["post-count"]}>
+				<span className={styles["count-label"]}>Posts: </span>
+				{forum.post_count}
+			</div>
+			<div className={styles["last-post"]}>
+				<LastPostInfo lastPost={forum.last_post} />
+			</div>
 		</div>
 	);
 }
@@ -163,7 +175,7 @@ function ForumThreads({
 				)}
 
 				<div
-					className={styles["thread-pagination"]}
+					className={styles["top-pagination"]}
 					style={{ marginInline: hbMarginedThreadHeader.margin }}
 				>
 					<Paginate numItems={count} current={page} onPageChange={setPage} />
@@ -175,7 +187,7 @@ function ForumThreads({
 				margin={hbMarginedThreadHeader.margin}
 			/>
 			<div
-				className="thread-pagination"
+				className={styles["thread-pagination"]}
 				style={{ marginInline: hbMarginedThreadHeader.margin }}
 			>
 				<Paginate numItems={count} current={page} onPageChange={setPage} />

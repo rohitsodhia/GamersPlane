@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
 import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { Select } from "#/components/Select";
@@ -306,7 +306,10 @@ function RouteComponent() {
 			<h2 className="headerbar" ref={hbMargined.ref}>
 				Manage FAQs
 			</h2>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<section className={styles["add-section"]}>
 					<h3>Add FAQ</h3>
 					<FAQForm

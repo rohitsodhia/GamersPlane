@@ -2,7 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { ApiError } from "#/lib/api";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { register } from "#/queries/register";
@@ -54,7 +54,10 @@ function Register() {
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				Create an Account
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				{registrationAPIErrors.length > 0 && (
 					<div className="banner error-banner">
 						<ul>
@@ -70,7 +73,7 @@ function Register() {
 				</p>
 			</div>
 			<form
-				className={styles["register-form"]}
+				className={`auth-form ${styles["register-form"]}`}
 				onSubmit={(e) => {
 					e.preventDefault();
 					form.handleSubmit();
@@ -99,7 +102,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="username"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p
 									className={clsx(
@@ -137,7 +140,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="email"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p className={styles["field-message"]}>
 									<FieldError message={field.state.meta.errors[0]} />
@@ -168,7 +171,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="new-password"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p
 									className={clsx(
@@ -206,7 +209,7 @@ function Register() {
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
 									autoComplete="new-password"
-									className={field.state.meta.isValid ? "" : styles["field-invalid"]}
+									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
 								<p className={styles["field-message"]}>
 									<FieldError message={field.state.meta.errors[0]} />

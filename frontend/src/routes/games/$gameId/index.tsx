@@ -5,7 +5,7 @@ import {
 	useSuspenseQuery,
 } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { Button } from "react-aria-components";
 import { ActionsMenu, type MenuAction } from "#/components/ActionsMenu";
 import { Autocomplete } from "#/components/Autocomplete";
@@ -663,7 +663,10 @@ function RouteComponent() {
 				<i className="ra ra-d6" /> {game.title}
 			</h1>
 
-			<div style={{ marginInline: `${hbMarginedH1.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
+			>
 				{me && !isGM && !isPrimaryGM && (
 					<div className={styles["report-links"]}>
 						<ReportLink targetType="game" targetId={game.id} targetLabel="this game">
@@ -1382,10 +1385,7 @@ function RouteComponent() {
 										<button
 											type="button"
 											className={styles["inline-action"]}
-											// Reaching this panel requires either viewerGameStatus === "inGame" or
-											// pendingApplication, both of which only hold for an authenticated
-											// viewer, so `me` is always defined here.
-											onClick={() => deletePlayerMutation.mutate(me!.id)}
+											onClick={() => me && deletePlayerMutation.mutate(me.id)}
 											disabled={deletePlayerMutation.isPending}
 										>
 											withdraw
@@ -1414,10 +1414,7 @@ function RouteComponent() {
 										<button
 											type="button"
 											className="skew-btn"
-											// Reaching this panel requires viewerPlayerState === "invited",
-											// which only holds for an authenticated viewer, so `me` is
-											// always defined here.
-											onClick={() => deletePlayerMutation.mutate(me!.id)}
+											onClick={() => me && deletePlayerMutation.mutate(me.id)}
 											disabled={deletePlayerMutation.isPending}
 										>
 											Decline

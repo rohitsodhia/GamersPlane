@@ -27,7 +27,7 @@
 	a,
 	a:visited,
 	a:active {
-		color: #fff;
+		color: var(--text-on-accent);
 	}
 }
 
@@ -41,8 +41,6 @@
 }
 
 .widget-footer {
-	margin-top: 0.5em;
-	padding-top: 0.4em;
 	font-size: var(--font-size-sm);
 	text-align: right;
 }
@@ -72,31 +70,36 @@
 	padding: 0 0.4em;
 	border: 0;
 	background: transparent;
-	color: #fff;
+	color: var(--text-on-accent);
 	font: inherit;
 	cursor: pointer;
 
 	&[data-focus-visible] {
-		outline: 1px solid #fff;
+		outline: 1px solid var(--text-on-accent);
 	}
 }
 
 .thread-list,
-.latest-games {
+.latest-games,
+.game-grid {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.thread-row {
-	display: flex;
-	gap: 0.6em;
+.thread-row,
+.latest-game {
 	padding-block: 0.5em;
-	border-top: 1px solid #ccc;
+	border-top: 1px solid var(--border-subtle);
 
 	&:first-child {
 		border-top: 0;
 	}
+}
+
+.thread-row {
+	display: flex;
+	gap: 0.6em;
 
 	/* Icon size is set globally; keep it from shrinking beside a long title. */
 	:global(.forum-icon) {
@@ -119,13 +122,7 @@
 }
 
 .latest-game {
-	padding-block: 0.5em;
-	border-top: 1px solid #ccc;
 	overflow-wrap: anywhere;
-
-	&:first-child {
-		border-top: 0;
-	}
 }
 
 .latest-game-title {
@@ -141,9 +138,6 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 16em), 1fr));
 	gap: 0.5em 1.5em;
-	margin: 0;
-	padding: 0;
-	list-style: none;
 }
 
 .game-row {
@@ -166,6 +160,7 @@
 }
 
 .game-info {
+	padding-top: 0.25em;
 	min-width: 0;
 }
 
@@ -178,7 +173,17 @@
 	font-size: var(--font-size-sm);
 }
 
-/* Media queries can't use CSS variables, so the 600px phone breakpoint is literal. */
+@media (max-width: 960px) {
+	.columns {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.col-right {
+		grid-column: 1 / -1;
+		order: -1;
+	}
+}
+
 @media (max-width: 600px) {
 	.columns {
 		grid-template-columns: minmax(0, 1fr);
@@ -195,5 +200,9 @@
 
 	.col-left {
 		order: 3;
+	}
+
+	.widget {
+		margin-bottom: 0.5em;
 	}
 }

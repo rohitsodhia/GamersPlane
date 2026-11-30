@@ -45,11 +45,55 @@
 
 /* Clear the fixed header when the Browse Games link jumps here. */
 :global(#new-game-notifications) {
-	scroll-margin-top: calc(70px + 1em);
+	scroll-margin-top: calc(var(--header-height) + 1em);
 }
 
 .lfg-count {
 	margin-top: 0.75em;
 	font-size: var(--font-size-sm);
-	color: light-dark(#666, #999);
+	color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+	.edit-profile-page form {
+		--label-col-width: 11em;
+	}
+}
+
+@media (max-width: 600px) {
+	.edit-profile-page {
+		form {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+
+			& > div > *:nth-child(1):not(button) {
+				margin-block: 0.75em 0.5em;
+			}
+
+			& > div:first-of-type > *:nth-child(1) {
+				margin-top: 0;
+			}
+
+			& > div:global(.is-container) {
+				margin-top: 0.55em;
+				justify-content: flex-start;
+			}
+
+			&.security-form > div:first-child {
+				grid-column: auto;
+			}
+
+			:global(.error) {
+				margin-top: 0.25em;
+			}
+		}
+
+		:global(.filterable-listbox) {
+			--rac-field-width: 100%;
+		}
+
+		textarea {
+			max-width: none;
+		}
+	}
 }

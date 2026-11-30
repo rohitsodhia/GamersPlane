@@ -34,7 +34,8 @@ interface ComputedProps {
  *
  * In edit mode the result is also written back to the store under `name`, so
  * other elements' formulas (and the saved character) can read it. Display mode
- * only reads — the store is authoritative there and must not be mutated.
+ * only reads: a result missing from the stored values is filled in once, before
+ * the first render (see `display-values.ts`), and never written afterwards.
  */
 export function Computed({ name, formula, format, className, style }: ComputedProps) {
 	const domId = useId();

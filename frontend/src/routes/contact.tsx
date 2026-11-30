@@ -175,7 +175,7 @@ function RouteComponent() {
 												onBlur={field.handleBlur}
 												onChange={(e) => field.handleChange(e.target.value)}
 												autoComplete="name"
-												className={error ? styles["field-invalid"] : ""}
+												className={error ? "field-invalid" : ""}
 											/>
 										</FieldBox>
 									);
@@ -196,7 +196,7 @@ function RouteComponent() {
 												onBlur={field.handleBlur}
 												onChange={(e) => field.handleChange(e.target.value)}
 												autoComplete="email"
-												className={error ? styles["field-invalid"] : ""}
+												className={error ? "field-invalid" : ""}
 											/>
 										</FieldBox>
 									);
@@ -219,7 +219,7 @@ function RouteComponent() {
 													onChange={(e) => field.handleChange(e.target.value)}
 													autoComplete="on"
 													{...NO_PASSWORD_MANAGER_ATTRS}
-													className={error ? styles["field-invalid"] : ""}
+													className={error ? "field-invalid" : ""}
 												/>
 											</FieldBox>
 										);
@@ -241,7 +241,7 @@ function RouteComponent() {
 												onBlur={field.handleBlur}
 												onChange={(e) => field.handleChange(e.target.value)}
 												autoComplete="off"
-												className={error ? styles["field-invalid"] : ""}
+												className={error ? "field-invalid" : ""}
 											/>
 										</FieldBox>
 									);
@@ -260,7 +260,7 @@ function RouteComponent() {
 												value={field.state.value}
 												onBlur={field.handleBlur}
 												onChange={(e) => field.handleChange(e.target.value)}
-												className={error ? styles["field-invalid"] : ""}
+												className={error ? "field-invalid" : ""}
 											/>
 										</FieldBox>
 									);

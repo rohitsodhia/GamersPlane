@@ -40,20 +40,36 @@ function isValueNode(node: SheetElement): node is SheetElement & { name: string 
 	return node.type === "text" && node.formula != null;
 }
 
+/** One grid row: its store key and the nodes whose fields make up its scope. */
+export interface GridRowNodes {
+	key: string;
+	id: string;
+	nodes: readonly SheetElement[];
+}
+
+/** A grid's rows in render order, in either authoring form. */
+export function gridRowNodes(node: GridElement): GridRowNodes[] {
+	if (node.items != null) {
+		return node.items.map((item) => ({
+			key: item.key,
+			id: item.id || item.key,
+			nodes: node.row ?? NO_NODES,
+		}));
+	}
+	const rows: GridRowNodes[] = [];
+	for (const c of node.content ?? []) {
+		if (c.type === "grid_row") {
+			rows.push({ key: c.key, id: c.id || c.key, nodes: c.content });
+		}
+	}
+	return rows;
+}
+
 /** A grid's rows, keyed by their author-facing `key`, in either authoring form. */
 function gridRows(node: GridElement): Map<string, GridRowEntry> {
 	const rows = new Map<string, GridRowEntry>();
-	if (node.items != null) {
-		const scope = scopeKeysFor(node.row ?? NO_NODES);
-		for (const item of node.items) {
-			rows.set(item.key, { id: item.id || item.key, scope });
-		}
-		return rows;
-	}
-	for (const c of node.content ?? []) {
-		if (c.type === "grid_row") {
-			rows.set(c.key, { id: c.id || c.key, scope: scopeKeysFor(c.content) });
-		}
+	for (const row of gridRowNodes(node)) {
+		rows.set(row.key, { id: row.id, scope: scopeKeysFor(row.nodes) });
 	}
 	return rows;
 }
@@ -69,7 +85,7 @@ function fieldEntry(node: SheetElement & { name: string }, id: string): FieldEnt
  * and a grid's rows are their own scopes, so only their headers (rendered
  * once, outside any row) stay in this one.
  */
-function sameScopeChildren(node: SheetElement): SheetElement[][] {
+export function sameScopeChildren(node: SheetElement): SheetElement[][] {
 	if (node.type === "repeater") return node.header ? [node.header] : [];
 	if (node.type === "grid") {
 		const lists: SheetElement[][] = [];

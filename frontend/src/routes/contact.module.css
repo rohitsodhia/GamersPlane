@@ -42,10 +42,6 @@
 	color: var(--gp-red);
 }
 
-.field-invalid {
-	border-color: var(--gp-red);
-}
-
 /* Off-screen and out of flow, so it never affects layout */
 .honeypot {
 	position: absolute;

@@ -151,7 +151,7 @@ export function PmForm({
 					<form.Field name="message">
 						{(field) => (
 							<div>
-								<label htmlFor={field.name} className="push-down">
+								<label htmlFor={field.name} className="center-vertically">
 									Message:
 								</label>
 								<div>

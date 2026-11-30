@@ -422,7 +422,7 @@ function SheetEditor({
 				) : null}
 			</div>
 
-			<div className="controls-container">
+			<div className={clsx("controls-container", styles["controls"])}>
 				{isOwner && (
 					<>
 						<button

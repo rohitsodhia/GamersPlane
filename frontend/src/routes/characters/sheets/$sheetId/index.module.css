@@ -119,6 +119,18 @@ h1:has(+ .top-links) {
 	font-style: italic;
 }
 
+/* The global controls row never wraps, so the Visual / Code tabs run off the
+   edge once the hint and buttons stop fitting beside them. */
+.controls {
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em 1em;
+
+	.save-hint {
+		flex: 1 1 12rem;
+	}
+}
+
 .save-indicator {
 	color: var(--gp-success-green);
 	font-weight: bold;

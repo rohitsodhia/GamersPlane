@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import { useHbMargined } from "#/lib/use-hb-margined";
 
 export const Route = createFileRoute("/privacy-policy")({
@@ -13,7 +14,10 @@ function RouteComponent() {
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				Privacy Policy
 			</h1>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<p>
 					Gamers' Plane respects your privacy. As a solo project to bring gamers
 					together, we collect the minimum of private data, and do not disclose any of
@@ -65,14 +69,22 @@ function RouteComponent() {
 				<ul>
 					<li>
 						Google Analytics - Google Analytics is used to track user behavior.{" "}
-						<a href="https://www.google.com/intl/en/policies/privacy/" target="_blank">
+						<a
+							href="https://www.google.com/intl/en/policies/privacy/"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
 							More Information
 						</a>
 					</li>
 					<li>
 						Amazon Associate Links - Amazon Associate Links are used to direct users to
 						Amazon for exploring and providing the option to purchase products.{" "}
-						<a href="https://aws.amazon.com/privacy/" target="_blank">
+						<a
+							href="https://aws.amazon.com/privacy/"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
 							More Information
 						</a>
 					</li>

@@ -1,6 +1,8 @@
 .landing-page {
+	--landing-gutter: 2rem;
+
 	font-family: "OpenSans", "LucidaGrande", sans-serif;
-	color: #000;
+	color: var(--text);
 	line-height: 1.3em;
 }
 
@@ -15,52 +17,51 @@
 }
 
 .hero {
-	padding: 30px 0 30px 100px;
+	padding: var(--landing-gutter) 0 var(--landing-gutter) 6rem;
 
 	h1,
 	h2 {
 		margin: 0;
-		font-family: "OpenSans", "LucidaGrande", sans-serif;
-		color: #fff;
+		color: var(--text-on-accent);
 		text-align: left;
 		line-height: 1em;
 	}
 
 	h1 {
 		margin-bottom: 0.5em;
-		font-size: 40px;
+		font-size: 2.5rem;
 		font-weight: normal;
 	}
 
 	h2 {
-		margin-left: 50px;
-		font-size: 26px;
+		margin-left: 3rem;
+		font-size: 1.6rem;
 	}
 }
 
 .landing-top-content {
-	padding-bottom: 30px;
-}
+	padding-bottom: var(--landing-gutter);
 
-.white-box {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	padding: 20px 10px;
-	background: #fff;
-	margin: 0 auto;
+	& > div {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		padding: 1.25rem 0.5rem;
+		background: var(--bg);
+		margin: 0 auto;
 
-	h2 {
-		margin-bottom: 0;
+		h2 {
+			margin-bottom: 0;
 
-		&::before {
-			background-color: var(--gp-orange);
+			&::before {
+				background-color: var(--gp-orange);
+			}
 		}
-	}
 
-	& > * {
-		width: 50%;
-		padding: 0 20px;
+		& > * {
+			width: 50%;
+			padding: 0 1.25rem;
+		}
 	}
 }
 
@@ -71,8 +72,8 @@
 }
 
 .system-search {
-	padding: 6px 12px;
-	border: 2px solid #bbb;
+	padding: 0.4rem 0.75rem;
+	border: 2px solid var(--border-strong);
 	border-top: 0;
 
 	:global(.autocomplete) {
@@ -91,29 +92,29 @@
 }
 
 .games-loading {
-	padding-block: 16px;
+	padding-block: 1rem;
 }
 
 .no-games {
 	margin: 0;
-	padding: 8px 30px;
+	padding: 0.5rem var(--landing-gutter);
 }
 
 .game {
-	padding: 8px 30px;
-	border-top: 1px solid #ccc;
+	padding: 0.5rem var(--landing-gutter);
+	border-top: 1px solid var(--border-subtle);
 
 	&.first {
 		border-top: none;
 	}
 
 	.title {
-		margin-bottom: 5px;
+		margin-bottom: 0.3rem;
 		font-weight: bold;
 	}
 
 	.info {
-		margin-left: 20px;
+		margin-left: 1.25rem;
 	}
 
 	.system {
@@ -221,7 +222,7 @@
 	h2 {
 		margin-bottom: 0.5em;
 		font-family: "AgencyFB", sans-serif;
-		font-size: 48px;
+		font-size: 3rem;
 		line-height: 1em;
 	}
 
@@ -234,24 +235,24 @@
 .features {
 	display: grid;
 	grid-template-columns: subgrid;
-	padding-block: 60px;
-	background-color: #ddd;
+	padding-block: 4rem 2.5rem;
+	background-color: light-dark(#ddd, #222);
 }
 
 .features-list {
 	grid-column: content;
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
-	column-gap: 30px;
+	column-gap: var(--landing-gutter);
 	align-items: center;
 
 	& > * {
 		position: relative;
 		height: 100%;
-		padding: 50px 30px 30px;
+		padding: 3rem var(--landing-gutter) var(--landing-gutter);
 		box-sizing: border-box;
-		border: 1px solid #dbb;
-		background-color: #fff;
+		border: 1px solid light-dark(#dbb, #633);
+		background-color: var(--bg);
 	}
 }
 
@@ -262,7 +263,7 @@
 	transform: translateX(-50%);
 	width: 72px;
 	height: 72px;
-	background-color: #c31d29;
+	background-color: var(--gp-red);
 	border-radius: 36px;
 	text-align: center;
 	line-height: 68px;
@@ -270,14 +271,13 @@
 	i {
 		display: inline-block;
 		vertical-align: middle;
-		color: #fff;
+		color: var(--text-on-accent);
 		font-size: 3rem;
 	}
 }
 
 .features-list h3 {
-	font-family: "OpenSans", "LucidaGrande", sans-serif;
-	font-size: 20px;
+	font-size: 1.25rem;
 	text-transform: uppercase;
 	font-weight: bold;
 	text-align: center;
@@ -290,23 +290,31 @@
 	text-align: center;
 }
 
-@media only screen and (max-width: 600px) {
-	.white-box {
+@media only screen and (max-width: 900px) {
+	.landing-top-content > div {
 		flex-wrap: wrap;
+
+		& > div {
+			width: 100%;
+		}
 
 		.signup {
 			order: 1;
-			width: 100%;
 		}
 
 		.latest-games {
 			order: 2;
-			width: 100%;
 		}
+	}
+}
+
+@media only screen and (max-width: 600px) {
+	.landing-top-content > div {
+		padding-inline: 0;
 	}
 
 	.hero {
-		margin-left: 30px;
+		margin-left: var(--landing-gutter);
 		padding-left: 0;
 	}
 }
@@ -314,7 +322,7 @@
 @media only screen and (max-width: 800px) {
 	.features-list {
 		grid-template-columns: 1fr;
-		row-gap: 50px;
+		row-gap: 3rem;
 	}
 }
 

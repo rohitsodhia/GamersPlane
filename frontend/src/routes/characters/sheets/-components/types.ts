@@ -463,7 +463,7 @@ export interface ButtonElement extends BaseElement {
 export interface HeaderElement extends BaseElement {
 	type: "header";
 	text: string;
-	/** Adds the site-wide `headerbar` class (the orange ribbon heading style). */
+	/** Defaults to true (the site-wide dark `headerbar`); `false` renders a plain `<h2>`. */
 	headerbar?: boolean;
 }
 

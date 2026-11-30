@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import DeckCard from "#/components/DeckCard";
 import {
 	buildDeck,
@@ -47,9 +47,9 @@ function RouteComponent() {
 
 			<div
 				className={styles["main-wrapper"]}
-				style={{ marginInline: `${hbMargined.margin}px` }}
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
 			>
-				<div className={styles.controls}>
+				<div className={styles["controls"]}>
 					{!deckType && (
 						<div className={styles["new-deck"]}>
 							<h2>New Deck</h2>
@@ -90,7 +90,7 @@ function RouteComponent() {
 								/>{" "}
 								Cards
 							</div>
-							<div className="align-center">
+							<div className={styles["actions"]}>
 								<button
 									type="submit"
 									className="skew-btn"
@@ -98,8 +98,6 @@ function RouteComponent() {
 								>
 									Draw Cards
 								</button>
-							</div>
-							<div className="align-center">
 								<button
 									type="button"
 									className="skew-btn"

@@ -114,12 +114,12 @@ export type PostFormValues = PostFormFields & {
 export function PostForm({
 	pageId,
 	headerTitle,
+	headerSuffix,
 	forum,
 	defaultTitle = "",
 	defaultBody = emptyContent,
 	showThreadOptions = true,
 	defaultOptions = noOptions,
-	showWebhook = true,
 	permissions = [],
 	threadOptions,
 	canAddAttachments = true,
@@ -140,14 +140,14 @@ export function PostForm({
 }: {
 	pageId: string;
 	headerTitle: string;
+	// Dropped on narrow screens, where a long one wraps the header bar.
+	headerSuffix?: string;
 	forum: ForumBreadcrumbs;
 	defaultTitle?: string;
 	defaultBody?: JSONContent;
 	showThreadOptions?: boolean;
 	// What the options start as (editing a thread's first post).
 	defaultOptions?: ThreadOptionsValues;
-	// Hides the webhook field even for moderators; only its author can read it.
-	showWebhook?: boolean;
 	// The user's permissions on the forum; decides which thread options show, and
 	// whether rolls and draws can be added.
 	permissions?: ForumPermission[];
@@ -333,24 +333,27 @@ export function PostForm({
 						)}
 					</form.Field>
 				))}
-			{showWebhook && canSet("forum_moderate") && (
+			{canSet("forum_moderate") && (
 				<>
 					<hr />
-					<form.Field name="options.discord_webhook">
-						{(field) => (
-							<>
-								<label htmlFor={field.name}>Discord Webhook</label>
-								<input
-									type="text"
-									id={field.name}
-									name={field.name}
-									value={field.state.value ?? ""}
-									onBlur={field.handleBlur}
-									onChange={(e) => field.handleChange(e.target.value)}
-								/>
-							</>
-						)}
-					</form.Field>
+					<div className={styles["discord-webhook-wrapper"]}>
+						<form.Field name="options.discord_webhook">
+							{(field) => (
+								<>
+									<label htmlFor={field.name}>Discord Webhook</label>
+									<input
+										type="text"
+										id={field.name}
+										name={field.name}
+										value={field.state.value ?? ""}
+										onBlur={field.handleBlur}
+										onChange={(e) => field.handleChange(e.target.value)}
+										autoComplete="off"
+									/>
+								</>
+							)}
+						</form.Field>
+					</div>
 				</>
 			)}
 		</div>
@@ -372,6 +375,9 @@ export function PostForm({
 		<div id={pageId} className={styles["post-form"]}>
 			<h1 className="headerbar" ref={hbMarginedHeader.ref}>
 				{headerTitle}
+				{headerSuffix && (
+					<span className={styles["header-suffix"]}> - {headerSuffix}</span>
+				)}
 			</h1>
 			<div
 				className={styles["post-form-form-wrapper"]}
@@ -555,7 +561,10 @@ export function PostForm({
 					<h2 className="headerbar hb-dark has-topper" ref={hbMarginedOptions.ref}>
 						{optionsHeading}
 					</h2>
-					<div style={{ marginInline: `${hbMarginedOptions.margin}px` }}>
+					<div
+						className={styles["thread-options"]}
+						style={{ marginInline: `${hbMarginedOptions.margin}px` }}
+					>
 						{optionsState === "options" && optionsPanel}
 						{optionsState === "poll" && canAddPoll && (
 							<PollEditor value={poll} onChange={setPoll} showErrors={showPollErrors} />

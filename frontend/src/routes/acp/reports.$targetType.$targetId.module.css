@@ -55,11 +55,11 @@
 
 .status {
 	text-transform: capitalize;
-	color: #666;
+	color: var(--text-muted);
 }
 
 .resolution,
 .hint {
 	font-size: 0.9em;
-	color: #666;
+	color: var(--text-muted);
 }

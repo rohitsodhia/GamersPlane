@@ -1,81 +1,81 @@
 @font-face {
-    font-family: "LucidaGrande";
-    src:
-        url("/fonts/LucidaGrande.woff2") format("woff2"),
-        url("/fonts/LucidaGrande.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
-    /* The font's own metrics (ascent 75%, descent 17%, cap height 72%) leave
+	font-family: "LucidaGrande";
+	src:
+		url("/fonts/LucidaGrande.woff2") format("woff2"),
+		url("/fonts/LucidaGrande.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
+	/* The font's own metrics (ascent 75%, descent 17%, cap height 72%) leave
        more room above the capitals than below, so text sits high in its line.
        These keep the same total (92%) but split it so the capitals are centered:
        ascent - descent = cap height. */
-    ascent-override: 82%;
-    descent-override: 10%;
+	ascent-override: 82%;
+	descent-override: 10%;
 }
 
 @font-face {
-    font-family: "AgencyFB";
-    src:
-        url("/fonts/AgencyFB.woff2") format("woff2"),
-        url("/fonts/AgencyFB.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
+	font-family: "AgencyFB";
+	src:
+		url("/fonts/AgencyFB.woff2") format("woff2"),
+		url("/fonts/AgencyFB.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
 }
 
 @font-face {
-    font-family: "OstrichSans";
-    src: url("/fonts/OstrichSans.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
+	font-family: "OstrichSans";
+	src: url("/fonts/OstrichSans.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
 }
 
 @font-face {
-    font-family: "Neuropol";
-    src:
-        url("/fonts/Neuropol.woff2") format("woff2"),
-        url("/fonts/Neuropol.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
+	font-family: "Neuropol";
+	src:
+		url("/fonts/Neuropol.woff2") format("woff2"),
+		url("/fonts/Neuropol.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
 }
 
 @font-face {
-    font-family: "Dumbledor";
-    src:
-        url("/fonts/Dumbledor.woff2") format("woff2"),
-        url("/fonts/Dumbledor.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
+	font-family: "Dumbledor";
+	src:
+		url("/fonts/Dumbledor.woff2") format("woff2"),
+		url("/fonts/Dumbledor.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
 }
 
 @font-face {
-    font-family: "Kelt";
-    src: url("/fonts/Kelt.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
+	font-family: "Kelt";
+	src: url("/fonts/Kelt.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
 }
 
 @font-face {
-    font-family: "Aniron";
-    src:
-        url("/fonts/Aniron.woff2") format("woff2"),
-        url("/fonts/Aniron.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
+	font-family: "Aniron";
+	src:
+		url("/fonts/Aniron.woff2") format("woff2"),
+		url("/fonts/Aniron.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
 }
 
 @font-face {
-    font-family: "OpenSans";
-    src:
-        url("/fonts/OpenSans.woff2") format("woff2"),
-        url("/fonts/OpenSans.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
-    font-display: swap;
+	font-family: "OpenSans";
+	src:
+		url("/fonts/OpenSans.woff2") format("woff2"),
+		url("/fonts/OpenSans.woff") format("woff");
+	font-weight: normal;
+	font-style: normal;
+	font-display: swap;
 }

@@ -1,0 +1,724 @@
+{
+	"type": "doc",
+	"content": [
+		{ "type": "heading", "attrs": { "level": 1 }, "content": [{ "type": "text", "text": "Test All Elements" }] },
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "This post exercises every editor feature. NPC ids in speaker and roster blocks are placeholders (1 to 3) that the seed remaps to the quick NPCs it creates for the author. Mentions and notes use user ids 1 to 3 (Keleth, Irdalth, and Soliin)." }
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "1. Basic text and marks" }] },
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "Plain text, then " },
+				{ "type": "text", "marks": [{ "type": "bold" }], "text": "bold" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "italic" }], "text": "italic" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "strike" }], "text": "strikethrough" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "underline" }], "text": "underline" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "code" }], "text": "inline code" },
+				{ "type": "text", "text": ", and " },
+				{ "type": "text", "marks": [{ "type": "bold" }, { "type": "italic" }, { "type": "underline" }, { "type": "strike" }], "text": "all four combined" },
+				{ "type": "text", "text": "." }
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "A hard break follows this line." },
+				{ "type": "hardBreak" },
+				{ "type": "text", "text": "This text is on the next line of the same paragraph." }
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "Superscript: E = mc" },
+				{ "type": "text", "marks": [{ "type": "superscript" }], "text": "2" },
+				{ "type": "text", "text": " and subscript: H" },
+				{ "type": "text", "marks": [{ "type": "subscript" }], "text": "2" },
+				{ "type": "text", "text": "O." }
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "Typography input rules only act while typing, so type these to check them: (c) (r) (tm) -> <- 1/2 \"quotes\" and ... Already converted results: © ® ™ → ← ½ “curly quotes” …" }
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "2. Links" }] },
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "marks": [{ "type": "link", "attrs": { "href": "https://gamersplane.com" } }], "text": "An https link" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "link", "attrs": { "href": "http://example.com/page?query=1#hash" } }], "text": "an http link" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "link", "attrs": { "href": "mailto:contact@gamersplane.com" } }], "text": "a mailto link" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "link", "attrs": { "href": "/forums" } }], "text": "a relative link" },
+				{ "type": "text", "text": ", and " },
+				{ "type": "text", "marks": [{ "type": "link", "attrs": { "href": "https://gamersplane.com" } }, { "type": "bold" }], "text": "a bold link" },
+				{ "type": "text", "text": "." }
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "Disallowed scheme (should render with no usable href): " },
+				{ "type": "text", "marks": [{ "type": "link", "attrs": { "href": "javascript:alert(1)" } }], "text": "javascript: link" },
+				{ "type": "text", "text": " and " },
+				{ "type": "text", "marks": [{ "type": "link", "attrs": { "href": "data:text/html,hello" } }], "text": "data: link" },
+				{ "type": "text", "text": "." }
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "3. Headings and text alignment" }] },
+		{ "type": "heading", "attrs": { "level": 1 }, "content": [{ "type": "text", "text": "Heading level 1 (banner)" }] },
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Heading level 2 (dark banner)" }] },
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Heading level 3" }] },
+		{ "type": "heading", "attrs": { "level": 4 }, "content": [{ "type": "text", "text": "Heading level 4" }] },
+		{ "type": "heading", "attrs": { "level": 5 }, "content": [{ "type": "text", "text": "Heading level 5" }] },
+		{ "type": "heading", "attrs": { "level": 6 }, "content": [{ "type": "text", "text": "Heading level 6" }] },
+		{ "type": "heading", "attrs": { "level": 3, "textAlign": "center" }, "content": [{ "type": "text", "text": "Centered heading" }] },
+		{ "type": "paragraph", "attrs": { "textAlign": "left" }, "content": [{ "type": "text", "text": "Left-aligned paragraph." }] },
+		{ "type": "paragraph", "attrs": { "textAlign": "center" }, "content": [{ "type": "text", "text": "Center-aligned paragraph." }] },
+		{ "type": "paragraph", "attrs": { "textAlign": "right" }, "content": [{ "type": "text", "text": "Right-aligned paragraph." }] },
+		{
+			"type": "paragraph",
+			"attrs": { "textAlign": "justify" },
+			"content": [
+				{ "type": "text", "text": "Justified paragraph with enough words that it wraps across several lines, so the spacing between words visibly stretches to fill each line from edge to edge. Keep reading until the text wraps at least twice on a narrow screen." }
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "4. Color, highlight, font size, and font family" }] },
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "marks": [{ "type": "textStyle", "attrs": { "color": "#d62828" } }], "text": "Red" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "textStyle", "attrs": { "color": "#2e9e3e" } }], "text": "green" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "textStyle", "attrs": { "color": "#1f4fd8" } }], "text": "blue" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "textStyle", "attrs": { "color": "#7b2cbf" } }, { "type": "bold" }], "text": "bold purple" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "textStyle", "attrs": { "color": "teal" } }], "text": "named-color teal" },
+				{ "type": "text", "text": ", and " },
+				{ "type": "text", "marks": [{ "type": "textStyle", "attrs": { "color": "#ffffff" } }], "text": "white text (invisible on a light page)" },
+				{ "type": "text", "text": "." }
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "marks": [{ "type": "highlight", "attrs": { "color": "#ffff00" } }], "text": "Yellow highlight" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "highlight", "attrs": { "color": "#000000" } }], "text": "black highlight (auto white text)" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "highlight", "attrs": { "color": "#7b2cbf" } }], "text": "purple highlight" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "highlight", "attrs": { "color": "pink" } }], "text": "named-color highlight" },
+				{ "type": "text", "text": ", " },
+				{ "type": "text", "marks": [{ "type": "highlight", "attrs": { "color": "#fc0" } }, { "type": "textStyle", "attrs": { "color": "#d62828" } }], "text": "highlight plus text color" },
+				{ "type": "text", "text": ", and " },
+				{ "type": "text", "marks": [{ "type": "highlight" }], "text": "default highlight" },
+				{ "type": "text", "text": "." }
+			]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "marks": [{ "type": "fontSize", "attrs": { "size": "tiny" } }], "text": "Tiny " },
+				{ "type": "text", "marks": [{ "type": "fontSize", "attrs": { "size": "small" } }], "text": "Small " },
+				{ "type": "text", "text": "Normal " },
+				{ "type": "text", "marks": [{ "type": "fontSize", "attrs": { "size": "large" } }], "text": "Large " },
+				{ "type": "text", "marks": [{ "type": "fontSize", "attrs": { "size": "huge" } }], "text": "Huge " },
+				{ "type": "text", "marks": [{ "type": "fontSize", "attrs": { "size": "gargantuan" } }], "text": "Gargantuan" }
+			]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Font families, one per line:" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "agency" } }], "text": "Agency FB (agency)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "aladin" } }], "text": "Aladin (aladin)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "aniron" } }], "text": "Aniron (aniron)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "blackops" } }], "text": "Black Ops One (blackops)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "cabin" } }], "text": "Cabin Sketch (cabin)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "cursive" } }], "text": "Cursive (cursive)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "dumbledor" } }], "text": "Dumbledor (dumbledor)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "eagle" } }], "text": "Eagle Lake (eagle)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "elite" } }], "text": "Special Elite (elite)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "fell" } }], "text": "IM Fell English (fell)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "goudy" } }], "text": "Goudy Bookletter 1911 (goudy)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "gugi" } }], "text": "Gugi (gugi)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "iceland" } }], "text": "Iceland (iceland)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "kelt" } }], "text": "Kelt (kelt)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "neuropol" } }], "text": "Neuropol (neuropol)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "nightshade" } }], "text": "Jim Nightshade (nightshade)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "opensans" } }], "text": "Open Sans (opensans)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "ostrich" } }], "text": "Ostrich Sans (ostrich)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "quint" } }], "text": "Quintessential (quint)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "stalinist" } }], "text": "Stalinist One (stalinist)" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "fontFamily", "attrs": { "font": "start" } }], "text": "Press Start 2P (start)" }] },
+		{
+			"type": "paragraph",
+			"content": [
+				{
+					"type": "text",
+					"marks": [
+						{ "type": "fontFamily", "attrs": { "font": "aniron" } },
+						{ "type": "fontSize", "attrs": { "size": "huge" } },
+						{ "type": "textStyle", "attrs": { "color": "#d62828" } },
+						{ "type": "highlight", "attrs": { "color": "#ffff00" } },
+						{ "type": "bold" }
+					],
+					"text": "Everything stacked at once"
+				}
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "5. Lists" }] },
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Bullet list with nesting" }] },
+		{
+			"type": "bulletList",
+			"content": [
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "First item" }] }] },
+				{
+					"type": "listItem",
+					"content": [
+						{ "type": "paragraph", "content": [{ "type": "text", "text": "Second item with children" }] },
+						{
+							"type": "bulletList",
+							"content": [
+								{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Nested one" }] }] },
+								{
+									"type": "listItem",
+									"content": [
+										{ "type": "paragraph", "content": [{ "type": "text", "text": "Nested two with an ordered list" }] },
+										{
+											"type": "orderedList",
+											"attrs": { "start": 1, "type": null },
+											"content": [
+												{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Deep one" }] }] },
+												{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Deep two" }] }] }
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "listItem",
+					"content": [
+						{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "bold" }], "text": "Third item" }, { "type": "text", "text": " with a second paragraph below" }] },
+						{ "type": "paragraph", "content": [{ "type": "text", "text": "The second paragraph inside the same item." }] }
+					]
+				}
+			]
+		},
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Ordered lists: default" }] },
+		{
+			"type": "orderedList",
+			"attrs": { "start": 1, "type": null },
+			"content": [
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Alpha" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Beta" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Gamma" }] }] }
+			]
+		},
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Ordered list: start at 5" }] },
+		{
+			"type": "orderedList",
+			"attrs": { "start": 5, "type": null },
+			"content": [
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Fifth" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Sixth" }] }] }
+			]
+		},
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Ordered list: type a" }] },
+		{
+			"type": "orderedList",
+			"attrs": { "start": 1, "type": "a" },
+			"content": [
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Lower alpha one" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Lower alpha two" }] }] }
+			]
+		},
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Ordered list: type A, start at 3" }] },
+		{
+			"type": "orderedList",
+			"attrs": { "start": 3, "type": "A" },
+			"content": [
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Upper alpha three" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Upper alpha four" }] }] }
+			]
+		},
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Ordered list: type i" }] },
+		{
+			"type": "orderedList",
+			"attrs": { "start": 1, "type": "i" },
+			"content": [
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Lower roman one" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Lower roman two" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Lower roman three" }] }] }
+			]
+		},
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Ordered list: type I, start at 10" }] },
+		{
+			"type": "orderedList",
+			"attrs": { "start": 10, "type": "I" },
+			"content": [
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Upper roman ten" }] }] },
+				{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Upper roman eleven" }] }] }
+			]
+		},
+		{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Nested task list" }] },
+		{
+			"type": "taskList",
+			"content": [
+				{
+					"type": "taskItem",
+					"attrs": { "checked": true },
+					"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Done task" }] }]
+				},
+				{
+					"type": "taskItem",
+					"attrs": { "checked": false },
+					"content": [
+						{ "type": "paragraph", "content": [{ "type": "text", "text": "Open task with subtasks" }] },
+						{
+							"type": "taskList",
+							"content": [
+								{
+									"type": "taskItem",
+									"attrs": { "checked": true },
+									"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Finished subtask" }] }]
+								},
+								{
+									"type": "taskItem",
+									"attrs": { "checked": false },
+									"content": [
+										{ "type": "paragraph", "content": [{ "type": "text", "text": "Unfinished subtask with its own children" }] },
+										{
+											"type": "taskList",
+											"content": [
+												{
+													"type": "taskItem",
+													"attrs": { "checked": false },
+													"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Third-level subtask" }] }]
+												}
+											]
+										}
+									]
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "6. Blockquote, code block, and horizontal rule" }] },
+		{
+			"type": "blockquote",
+			"content": [
+				{ "type": "paragraph", "content": [{ "type": "text", "text": "A plain blockquote. " }, { "type": "text", "marks": [{ "type": "italic" }], "text": "It can hold marks." }] },
+				{ "type": "paragraph", "content": [{ "type": "text", "text": "And a second paragraph." }] }
+			]
+		},
+		{
+			"type": "codeBlock",
+			"attrs": { "language": "javascript" },
+			"content": [{ "type": "text", "text": "function roll(sides) {\n\treturn Math.ceil(Math.random() * sides);\n}\n\nconsole.log(roll(20));" }]
+		},
+		{
+			"type": "codeBlock",
+			"attrs": { "language": null },
+			"content": [{ "type": "text", "text": "A code block\nwith no language set." }]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Horizontal rule below:" }] },
+		{ "type": "horizontalRule" },
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Text after the rule." }] },
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "7. Images and video" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Image, no float, with alt and title:" }] },
+		{
+			"type": "image",
+			"attrs": { "src": "https://placehold.co/240x140.png?text=No+float", "alt": "Placeholder with no float", "title": "No float", "float": "none" }
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Image with a width and height set:" }] },
+		{
+			"type": "image",
+			"attrs": { "src": "https://placehold.co/400x200.png?text=Sized", "alt": "Sized placeholder", "width": 200, "height": 100 }
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Image wrapped in a link (href):" }] },
+		{
+			"type": "image",
+			"attrs": { "src": "https://placehold.co/240x140.png?text=Linked", "alt": "Linked placeholder", "href": "https://placehold.co/960x560.png?text=Big" }
+		},
+		{
+			"type": "image",
+			"attrs": { "src": "https://placehold.co/160x160.png?text=Left", "alt": "Left floated placeholder", "float": "left" }
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "This paragraph wraps around the left-floated image above. Keep adding words so that the text runs past the bottom edge of the picture and flows underneath it: the quick brown fox jumps over the lazy dog, then does it again, and again, until there is plenty of text to fill the space beside the float and below it." }
+			]
+		},
+		{
+			"type": "image",
+			"attrs": { "src": "https://placehold.co/160x160.png?text=Right", "alt": "Right floated linked placeholder", "float": "right", "href": "https://example.com/" }
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "This paragraph wraps around the right-floated, linked image above. More filler text follows so it flows around the picture: pack my box with five dozen liquor jugs, and sphinx of black quartz, judge my vow, over and over until it wraps." }
+			]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "YouTube embed:" }] },
+		{ "type": "youtube", "attrs": { "videoId": "dQw4w9WgXcQ" } },
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "8. Boxes" }] },
+		{
+			"type": "box",
+			"attrs": { "variant": "border", "float": "none" },
+			"content": [
+				{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "bold" }], "text": "Border box. " }, { "type": "text", "text": "The default variant, not floated." }] },
+				{ "type": "bulletList", "content": [{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Boxes hold any blocks" }] }] }] }
+			]
+		},
+		{
+			"type": "box",
+			"attrs": { "variant": "paper", "float": "none" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "bold" }], "text": "Paper box. " }, { "type": "text", "text": "Not floated." }] }]
+		},
+		{
+			"type": "box",
+			"attrs": { "variant": "parchment", "float": "none" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "bold" }], "text": "Parchment box. " }, { "type": "text", "text": "Not floated." }] }]
+		},
+		{
+			"type": "box",
+			"attrs": { "variant": "terminal", "float": "none" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "bold" }], "text": "Terminal box. " }, { "type": "text", "text": "Not floated." }] }]
+		},
+		{
+			"type": "box",
+			"attrs": { "variant": "parchment", "float": "left" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Parchment box floated left." }] }]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "This paragraph sits beside the left-floated box and wraps around it. Add enough text here to run past the bottom of the box: a long road winds through the hills toward the keep, where the lanterns burn all night and the guards trade stories about the dragon that never came." }
+			]
+		},
+		{
+			"type": "box",
+			"attrs": { "variant": "terminal", "float": "right" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Terminal box floated right." }] }]
+		},
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "This paragraph sits beside the right-floated box and wraps around it. More filler follows so the text flows past the box: the river bends twice before it meets the sea, and every bend has a ferryman who will tell you a different price for the same crossing." }
+			]
+		},
+		{ "type": "horizontalRule" },
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "9. Columns" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Two columns:" }] },
+		{
+			"type": "columns",
+			"attrs": { "count": 2 },
+			"content": [
+				{
+					"type": "column",
+					"content": [
+						{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Left column" }] },
+						{ "type": "paragraph", "content": [{ "type": "text", "text": "Text in the first column." }] }
+					]
+				},
+				{
+					"type": "column",
+					"content": [
+						{ "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Right column" }] },
+						{ "type": "bulletList", "content": [{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A list in the second column" }] }] }] }
+					]
+				}
+			]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Three columns, with a box and a quote inside:" }] },
+		{
+			"type": "columns",
+			"attrs": { "count": 3 },
+			"content": [
+				{ "type": "column", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Column one" }] }] },
+				{
+					"type": "column",
+					"content": [
+						{
+							"type": "box",
+							"attrs": { "variant": "paper", "float": "none" },
+							"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A box in column two" }] }]
+						}
+					]
+				},
+				{
+					"type": "column",
+					"content": [
+						{
+							"type": "quote",
+							"attrs": { "quotee": "Soliin", "variant": "quote" },
+							"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A quote in column three" }] }]
+						}
+					]
+				}
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "10. Spoilers" }] },
+		{
+			"type": "spoiler",
+			"attrs": { "title": "Spoiler" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Spoiler with the default title." }] }]
+		},
+		{
+			"type": "spoiler",
+			"attrs": { "title": "The butler did it (custom title)" },
+			"content": [
+				{ "type": "paragraph", "content": [{ "type": "text", "text": "Spoiler with a custom title, holding a list and a nested box." }] },
+				{ "type": "bulletList", "content": [{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Hidden item" }] }] }] },
+				{
+					"type": "box",
+					"attrs": { "variant": "border", "float": "none" },
+					"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Box inside a spoiler" }] }]
+				}
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "11. Quotes" }] },
+		{
+			"type": "quote",
+			"attrs": { "quotee": "Irdalth", "variant": "quote" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A quote naming who said it." }] }]
+		},
+		{
+			"type": "quote",
+			"attrs": { "quotee": "", "variant": "quote" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A quote with no quotee." }] }]
+		},
+		{
+			"type": "quote",
+			"attrs": { "quotee": "", "variant": "ooc" },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Out-of-character text (ooc variant)." }] }]
+		},
+		{
+			"type": "quote",
+			"attrs": { "quotee": "Keleth", "variant": "quote" },
+			"content": [
+				{ "type": "paragraph", "content": [{ "type": "text", "text": "A multi-block quote that mentions " }, { "type": "mention", "attrs": { "userId": 3 } }, { "type": "text", "text": " (quoted mentions aren't notified)." }] },
+				{ "type": "bulletList", "content": [{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "With a list" }] }] }] },
+				{
+					"type": "quote",
+					"attrs": { "quotee": "Soliin", "variant": "quote" },
+					"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "And a nested quote." }] }]
+				}
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "12. Mentions" }] },
+		{
+			"type": "paragraph",
+			"content": [
+				{ "type": "text", "text": "Mentioning " },
+				{ "type": "mention", "attrs": { "userId": 1 } },
+				{ "type": "text", "text": ", " },
+				{ "type": "mention", "attrs": { "userId": 2 } },
+				{ "type": "text", "text": ", and " },
+				{ "type": "mention", "attrs": { "userId": 3 } },
+				{ "type": "text", "text": ". A mention with a missing user would show as [deleted]; the API rejects unknown ids on save, so none is included." }
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "13. Notes" }] },
+		{
+			"type": "note",
+			"attrs": { "mode": "note", "userIds": [] },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A note with no named recipients." }] }]
+		},
+		{
+			"type": "note",
+			"attrs": { "mode": "note", "userIds": [2] },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A note for one user (Irdalth)." }] }]
+		},
+		{
+			"type": "note",
+			"attrs": { "mode": "note", "userIds": [2, 3] },
+			"content": [
+				{ "type": "paragraph", "content": [{ "type": "text", "text": "A note for two users, with " }, { "type": "text", "marks": [{ "type": "bold" }], "text": "formatting" }, { "type": "text", "text": " and a list:" }] },
+				{ "type": "bulletList", "content": [{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Only the recipients, the author, and moderators see this" }] }] }] }
+			]
+		},
+		{
+			"type": "note",
+			"attrs": { "mode": "private", "userIds": [3] },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A private note for Soliin: everyone else doesn't get it at all." }] }]
+		},
+		{
+			"type": "note",
+			"attrs": { "mode": "private", "userIds": [] },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A private note with no named recipients (author and moderators only)." }] }]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "14. Quick NPCs" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Speaker blocks:" }] },
+		{
+			"type": "npcSpeaker",
+			"attrs": { "npcId": 1 },
+			"content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "\"Welcome, travelers. What'll it be?\"" }] }]
+		},
+		{
+			"type": "npcSpeaker",
+			"attrs": { "npcId": 2 },
+			"content": [
+				{ "type": "paragraph", "content": [{ "type": "text", "text": "\"Keep your voices down. " }, { "type": "text", "marks": [{ "type": "italic" }], "text": "They" }, { "type": "text", "text": " are listening.\"" }] },
+				{ "type": "bulletList", "content": [{ "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A speaker can hold other blocks too" }] }] }] }
+			]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Roster with a title:" }] },
+		{ "type": "npcRoster", "attrs": { "title": "The Tavern Regulars", "npcIds": [1, 2, 3] } },
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Roster with no title and one NPC:" }] },
+		{ "type": "npcRoster", "attrs": { "title": "", "npcIds": [3] } },
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "15. Tables" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Header row, grid lines, striped rows, compact, centered:" }] },
+		{
+			"type": "table",
+			"attrs": { "compact": true, "grid": true, "zebra": true, "header": "row", "align": "center" },
+			"content": [
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Name" }] }] },
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Class" }] }] },
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Level" }] }] }
+					]
+				},
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Aria" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Wizard" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "5" }] }] }
+					]
+				},
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Borin" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Cleric" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "4" }] }] }
+					]
+				},
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Cael" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Rogue" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "5" }] }] }
+					]
+				}
+			]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Header column, right aligned, with a colspan row and a rowspan cell:" }] },
+		{
+			"type": "table",
+			"attrs": { "compact": false, "grid": false, "zebra": false, "header": "column", "align": "right" },
+			"content": [
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Strength" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 2 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Spans two rows" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "16" }] }] }
+					]
+				},
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Dexterity" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "14" }] }] }
+					]
+				},
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Notes" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 2, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A cell spanning two columns" }] }] }
+					]
+				}
+			]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Header row and column, left aligned, grid only, with formatted cell content:" }] },
+		{
+			"type": "table",
+			"attrs": { "compact": false, "grid": true, "zebra": false, "header": "both", "align": "left" },
+			"content": [
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph" }] },
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Attack" }] }] },
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Damage" }] }] }
+					]
+				},
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableHeader", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Sword" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "bold" }], "text": "+5" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "marks": [{ "type": "code" }], "text": "1d8+3" }] }] }
+					]
+				}
+			]
+		},
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "Plain table with no header and no flags:" }] },
+		{
+			"type": "table",
+			"attrs": { "compact": false, "grid": false, "zebra": false, "header": "none", "align": "left" },
+			"content": [
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "One" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Two" }] }] }
+					]
+				},
+				{
+					"type": "tableRow",
+					"content": [
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Three" }] }] },
+						{ "type": "tableCell", "attrs": { "colspan": 1, "rowspan": 1 }, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Four" }] }] }
+					]
+				}
+			]
+		},
+
+		{ "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "16. Poll" }] },
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "The poll marker is next. It renders the thread's poll, which the seed creates alongside this post." }] },
+		{ "type": "poll" },
+
+		{ "type": "paragraph", "content": [{ "type": "text", "text": "End of test document." }] }
+	]
+}

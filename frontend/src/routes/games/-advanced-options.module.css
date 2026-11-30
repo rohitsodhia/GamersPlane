@@ -51,3 +51,34 @@
 		grid-column: 2;
 	}
 }
+
+@media (max-width: 600px) {
+	/* The first column is sized by the checkbox rows' labels (their subgrid), so
+	   the boxes line up; everything else spans both columns and stacks. */
+	.advanced-options .content {
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: 0.75em 0.5em;
+
+		.hint,
+		.preview,
+		.actions,
+		.field > * {
+			grid-column: 1 / -1;
+		}
+
+		.field-with-hint {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.checked-row {
+			display: grid;
+			grid-template-columns: subgrid;
+			grid-column: 1 / -1;
+			align-items: baseline;
+
+			label {
+				margin-block: 0;
+			}
+		}
+	}
+}
