@@ -202,6 +202,9 @@ async def ban_user(
 )
 @requires("manage_users")
 async def get_moderation(id: int, db_session: DBSessionDependency):
+    if id == 1:
+        return not_moderatable()
+
     user_repository = UserRepository(db_session)
     user = await user_repository.get_user(id)
     if not user:
@@ -239,6 +242,9 @@ async def create_mod_action(
     db_session: DBSessionDependency,
     principal: Principal,
 ):
+    if id == 1:
+        return not_moderatable()
+
     if not await UserRepository(db_session).get_user(id):
         return user_not_found()
 
@@ -312,6 +318,18 @@ def user_not_found():
     return error_response(
         status_code=status.HTTP_404_NOT_FOUND,
         errors=[ErrorItem(code="user_not_found", detail="User not found")],
+    )
+
+
+def not_moderatable():
+    return error_response(
+        status_code=status.HTTP_403_FORBIDDEN,
+        errors=[
+            ErrorItem(
+                code="user_not_moderatable",
+                detail="This user has no moderation log",
+            )
+        ],
     )
 
 

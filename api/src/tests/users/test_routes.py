@@ -715,6 +715,15 @@ class TestGetModeration:
         assert response.status_code == 404
         assert response.json()["errors"][0]["code"] == "user_not_found"
 
+    async def test_user_1_is_not_moderatable(self, authed_client, db_session):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+
+        response = await client.get("/users/1/moderation")
+
+        assert response.status_code == 403
+        assert response.json()["errors"][0]["code"] == "user_not_moderatable"
+
     async def test_returns_user_and_actions_newest_first(
         self, authed_client, db_session, create
     ):
@@ -796,6 +805,17 @@ class TestCreateModAction:
 
         assert response.status_code == 404
         assert response.json()["errors"][0]["code"] == "user_not_found"
+
+    async def test_user_1_is_not_moderatable(self, authed_client, db_session):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+
+        response = await client.post(
+            "/users/1/mod-actions", json={"type": "note", "body": "hi"}
+        )
+
+        assert response.status_code == 403
+        assert response.json()["errors"][0]["code"] == "user_not_moderatable"
 
     @pytest.mark.parametrize("action_type", ["note", "warning"])
     async def test_creates_entry(self, authed_client, db_session, create, action_type):
