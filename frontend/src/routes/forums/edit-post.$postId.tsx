@@ -95,15 +95,13 @@ function RouteComponent() {
 	return (
 		<PostForm
 			pageId="edit-post-page"
-			headerTitle={`Edit Post - ${post.title}`}
+			headerTitle="Edit Post"
+			headerSuffix={post.title}
 			forum={forum}
 			defaultTitle={post.title}
 			defaultBody={post.body}
 			showThreadOptions={post.is_first_post}
 			defaultOptions={defaultOptions}
-			// A moderator who isn't the author can't read the webhook, and a blank
-			// field would look like it was unset.
-			showWebhook={post.author.id === me.id}
 			permissions={thread.permissions}
 			threadOptions={thread.options}
 			// Only the author can add rolls and draws, moderators included.

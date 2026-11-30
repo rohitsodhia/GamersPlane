@@ -30,6 +30,18 @@
 	}
 }
 
+.thread-options {
+	hr {
+		margin-block: 0.5em;
+	}
+
+	.discord-webhook-wrapper {
+		label {
+			margin-right: 0.5em;
+		}
+	}
+}
+
 /* Too narrow for a label column: labels sit above their fields. */
 @media (max-width: 400px) {
 	.post-form form {
@@ -39,6 +51,12 @@
 		& > div:last-child {
 			grid-column: auto;
 		}
+	}
+}
+
+@media (max-width: 500px) {
+	.header-suffix {
+		display: none;
 	}
 }
 

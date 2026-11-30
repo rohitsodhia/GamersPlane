@@ -23,3 +23,10 @@
 .pagination :global(.paginate-container) {
 	justify-content: flex-end;
 }
+
+/* The bottom pagination is enough on phones. */
+@media (max-width: 600px) {
+	.top-pagination {
+		display: none;
+	}
+}

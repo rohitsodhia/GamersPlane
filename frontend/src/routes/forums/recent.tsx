@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import clsx from "clsx";
 import { z } from "zod";
 import LoadingSpinner from "#/components/LoadingSpinner";
 import Paginate from "#/components/Paginate";
@@ -45,7 +46,10 @@ function RecentThreads({
 
 	return (
 		<>
-			<div className={styles["pagination"]} style={{ marginInline: margin }}>
+			<div
+				className={clsx(styles["pagination"], styles["top-pagination"])}
+				style={{ marginInline: margin }}
+			>
 				<Paginate numItems={count} current={page} onPageChange={() => {}} />
 			</div>
 			<ThreadList
