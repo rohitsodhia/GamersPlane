@@ -247,23 +247,37 @@ function RouteComponent() {
 								<h2 className="headerbar hb-dark">Active Games</h2>
 								<div className="hb-margined">
 									<p>Game activity this week</p>
-									<ul>
+									<ul className={styles["active-games"]}>
 										{user.activeGames.map((activeGame) => (
 											<li key={activeGame.id}>
 												{activeGame.isGM && (
-													<img src="/images/gm_icon.png" className="ag-isGM" alt="GM" />
+													<span
+														className={clsx("badge badge-game-gm", styles["game-role"])}
+													>
+														GM
+													</span>
 												)}
-												<a href={`/games/${activeGame.id}`} className="ag-title">
+												<Link
+													to="/games/$gameId"
+													params={{ gameId: activeGame.id }}
+													className={styles["game-title"]}
+												>
 													{activeGame.name}
-												</a>
-												<span className="ag-system">{activeGame.system}</span>
+												</Link>
+												<span className={styles["game-system"]}>
+													{activeGame.system}
+												</span>
 												{activeGame.forumId && (
-													<a
-														className="ag-forum badge badge-gamePublic"
-														href={`/forums/${activeGame.forumId}`}
+													<Link
+														to="/forums/{-$forumId}"
+														params={{ forumId: activeGame.forumId }}
+														className={clsx(
+															"badge badge-game-public",
+															styles["game-forum"],
+														)}
 													>
 														Public
-													</a>
+													</Link>
 												)}
 											</li>
 										))}

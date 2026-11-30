@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { FadeOut } from "#/components/FadeOut";
 import { Select } from "#/components/Select";
 import { UserAutocomplete, type UserRef } from "#/components/UserAutocomplete";
@@ -195,7 +195,10 @@ function RouteComponent() {
 			<h2 className="headerbar" ref={hbMargined.ref}>
 				{role.name}
 			</h2>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				{detailsErrors.length > 0 && (
 					<div className="banner error-banner">
 						<ul>

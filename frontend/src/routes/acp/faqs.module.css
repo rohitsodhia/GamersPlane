@@ -74,5 +74,5 @@
 }
 
 .no-questions {
-	color: #666;
+	color: var(--text-muted);
 }

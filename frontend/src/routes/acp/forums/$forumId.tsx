@@ -6,7 +6,7 @@ import {
 	Outlet,
 	redirect,
 } from "@tanstack/react-router";
-import { Fragment } from "react";
+import { type CSSProperties, Fragment } from "react";
 import { requireForumModerator } from "#/lib/auth-route";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -48,7 +48,10 @@ function RouteComponent() {
 			<h2 className="headerbar" ref={hbMargined.ref}>
 				{forum.id ? forum.title : "Forums"}
 			</h2>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<div className={styles["forum-acp-breadcrumbs"]}>
 					{forum.heritage.map((ancestor) => (
 						<Fragment key={ancestor.id}>

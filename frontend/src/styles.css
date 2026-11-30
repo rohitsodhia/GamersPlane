@@ -372,7 +372,6 @@ h1.headerbar {
 
 h2.headerbar {
 	font-size: 1.7em;
-	padding-inline: 0.75em;
 
 	&::before {
 		background-color: oklch(0.25 0 0);
@@ -502,7 +501,10 @@ h2.headerbar {
 	text-align: center;
 }
 
-.badge {
+.badge,
+a.badge,
+a.badge:visited,
+a.badge:active {
 	border-radius: 0.3em;
 	padding: 0.3em 0.6em;
 	text-box-trim: trim-both;
@@ -520,7 +522,11 @@ h2.headerbar {
 }
 
 .badge-game-public {
-	background: light-dark(#1565c0, #42a5f5);
+	background: light-dark(#1565c0, #1976d2);
+}
+
+.badge-game-gm {
+	background: #b8500a;
 }
 
 .badge-game-private {

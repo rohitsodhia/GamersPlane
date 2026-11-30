@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import clsx from "clsx";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { DateTime } from "#/components/DateTime";
 import { requireAcpPermission } from "#/lib/auth-route";
@@ -230,7 +230,10 @@ function RouteComponent() {
 			<h2 className="headerbar" ref={hbMargined.ref}>
 				{REPORT_TARGET_LABELS[targetType]} reports
 			</h2>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<p>
 					<Link to="/acp/reports">&laquo; Back to reports</Link>
 				</p>

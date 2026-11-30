@@ -49,7 +49,7 @@
 .target-type {
 	font-size: 0.85em;
 	text-transform: uppercase;
-	color: #666;
+	color: var(--text-muted);
 }
 
 .meta {
@@ -66,5 +66,5 @@
 
 .no-results {
 	padding: 1em 0;
-	color: #666;
+	color: var(--text-muted);
 }

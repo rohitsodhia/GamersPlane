@@ -6,6 +6,10 @@
 	:global(h2.headerbar) {
 		margin-top: 0;
 	}
+
+	@media (max-width: 600px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .sidebar {
@@ -15,6 +19,52 @@
 	h2 {
 		font-size: 1.2em;
 		margin-bottom: 0.5em;
+	}
+
+	.menu-toggle {
+		display: none;
+	}
+
+	@media (max-width: 600px) {
+		border-right: 0;
+		padding-right: 0;
+
+		h2 {
+			display: none;
+		}
+
+		.menu-toggle {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			width: 100%;
+			padding: 0.5em 0.75em;
+			border: 1px solid var(--field-border);
+			border-radius: var(--radius);
+			background: var(--field-bg);
+			color: inherit;
+			font: inherit;
+			cursor: pointer;
+		}
+
+		.menu-list {
+			display: none;
+			flex-direction: column;
+			gap: 0.7em;
+			list-style: none;
+			margin: 0.25em 0 0;
+			padding: 0.5em 0.75em;
+			border: 1px solid var(--border-subtle);
+			border-radius: var(--radius);
+
+			a {
+				display: block;
+			}
+		}
+
+		&[data-open="true"] .menu-list {
+			display: flex;
+		}
 	}
 }
 
@@ -137,7 +187,7 @@
 
 			&:nth-child(2) {
 				font-size: 0.85em;
-				color: #666;
+				color: var(--text-muted);
 			}
 		}
 	}
@@ -176,7 +226,8 @@
 
 /* Drawn rather than a ▸ glyph, which comes from a fallback font with its own
    metrics; a shape centers on the text's capitals regardless. */
-.role-chevron {
+.role-chevron,
+.menu-chevron {
 	width: 0.45em;
 	height: 0.55em;
 	flex-shrink: 0;
@@ -187,6 +238,10 @@
 	[aria-expanded="true"] > & {
 		transform: rotate(90deg);
 	}
+}
+
+.menu-chevron {
+	transform: rotate(180deg);
 }
 
 .role-unsaved {
@@ -229,6 +284,18 @@
 		margin-top: 1.5em;
 		padding-top: 1.5em;
 	}
+
+	/* Fields otherwise take whatever width the wrapped row has left, which can be
+	   a sliver. */
+	@media (max-width: 600px) {
+		& > :not(button) {
+			flex: 1 1 100%;
+
+			input {
+				width: 100%;
+			}
+		}
+	}
 }
 
 .member-list,
@@ -256,7 +323,7 @@
 
 .permission-note {
 	font-size: 0.85em;
-	color: #666;
+	color: var(--text-muted);
 }
 
 .permission-row {

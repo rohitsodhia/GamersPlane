@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import clsx from "clsx";
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import { DateTime } from "#/components/DateTime";
 import Paginate from "#/components/Paginate";
@@ -84,7 +85,10 @@ function RouteComponent() {
 			<h2 className="headerbar" ref={hbMargined.ref}>
 				Reports
 			</h2>
-			<div style={{ marginInline: `${hbMargined.margin}px` }}>
+			<div
+				className="hb-margined"
+				style={{ "--hb-margin": `${hbMargined.margin}px` } as CSSProperties}
+			>
 				<nav className={styles["tabs"]} aria-label="Report status">
 					{REPORT_STATUSES.map((tabStatus) => (
 						<Link

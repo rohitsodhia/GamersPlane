@@ -42,6 +42,61 @@
 		gap: 1em;
 	}
 
+	.active-games {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+
+		li {
+			display: grid;
+			grid-template-columns: 2.5em 3fr 2fr auto;
+			align-items: baseline;
+			gap: 0.25em 0.75em;
+			padding-block: 0.3em;
+		}
+
+		@media (max-width: 600px) {
+			li {
+				grid-template-columns: 2.5em 1fr auto;
+			}
+		}
+	}
+
+	/* Fixed columns, so a game without the GM badge or the Public badge doesn't
+	   shift the others. */
+	.game-role {
+		grid-column: 1;
+		justify-self: start;
+	}
+
+	.game-title {
+		grid-column: 2;
+		overflow-wrap: anywhere;
+	}
+
+	.game-system {
+		grid-column: 3;
+	}
+
+	.game-forum {
+		grid-column: 4;
+		justify-self: start;
+	}
+
+	@media (max-width: 600px) {
+		.game-system {
+			grid-column: 2;
+			grid-row: 2;
+			color: var(--text-muted);
+			font-size: var(--font-size-sm);
+		}
+
+		.game-forum {
+			grid-column: 3;
+			grid-row: 1;
+		}
+	}
+
 	.stat-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
