@@ -194,10 +194,11 @@ A section heading — renders an `<h2>`. No value.
 | Key | Type | Notes |
 |---|---|---|
 | `text` | string | Required. |
-| `headerbar` | boolean | Adds the site-wide `headerbar` class (the orange ribbon heading). Without it, a plain `<h2>` you can style with `class`. |
+| `headerbar` | boolean | Optional, default `true`: the heading renders as the site-wide dark heading bar (the `headerbar hb-dark` classes). Set `false` for a plain `<h2>` you can style with `class`. |
 
 ```jsonc
-{ "type": "header", "text": "Abilities", "headerbar": true }
+{ "type": "header", "text": "Abilities" }
+{ "type": "header", "text": "Notes", "headerbar": false }
 ```
 
 ### 3.2 `label`
@@ -695,7 +696,7 @@ Reactive visual state driven by values.
 ### 8.1 Utility classes (`class`)
 
 Use these `char-sheet-*` classes as `class` tokens (plus `headerbar` for the
-orange ribbon heading). This is the curated vocabulary sheets may reference:
+dark heading bar). This is the curated vocabulary sheets may reference:
 
 | Class | Use |
 |---|---|
@@ -1227,7 +1228,7 @@ Resulting value document (after some editing):
 
 Every class defined in `-components/char-sheet.css`. This is the complete
 `char-sheet-*` vocabulary a sheet's `class` may reference (plus `headerbar`, the
-site-wide orange-ribbon heading class from outside this file). A `class` token
+site-wide dark heading bar class from outside this file). A `class` token
 that matches the `char-sheet-*` shape but is not on this list is inert — no
 styling behind it. A token that is neither `char-sheet-*`/`headerbar` nor a
 `classes` bundle name is dropped entirely (dev-warned) and never written to the
@@ -1264,7 +1265,7 @@ actually reach for while authoring are marked **author knob**.
 | `char-sheet-textarea--richtext` | `richtext` `textarea` edit-mode wrapper (auto) | Full width; the shared `Editor` supplies its own chrome. |
 | `char-sheet-value--multiline` | display-mode `textarea` value (auto); **author knob** elsewhere | `white-space: pre-wrap` so newlines survive in display mode. |
 | `char-sheet-value--richtext` | `richtext` `textarea` display-mode wrapper (auto) | Full width; wraps the formatted HTML rendered from the stored Tiptap document. |
-| `char-sheet-text-value` | computed `text` result `<span>` (auto) | Muted colour, `tabular-nums`. |
+| `char-sheet-text-value` | computed `text` result `<span>` (auto) | Normal text colour, `tabular-nums`. |
 
 ### Collapsible
 
@@ -1273,7 +1274,7 @@ actually reach for while authoring are marked **author knob**.
 | `char-sheet-collapsible` | `collapsible` region (auto) | Carries `data-open` for the transition. |
 | `char-sheet-collapsible-body` | inner body wrapper (auto) | Height animates via the grid-rows `0fr`/`1fr` trick. |
 | `char-sheet-collapsible-body-inner` | innermost clip wrapper (auto) | `overflow: hidden`, `min-height: 0`. |
-| `char-sheet-collapsible-toggle` | `collapsible-toggle` (auto) | Renders as a link (orange, underline on hover). |
+| `char-sheet-collapsible-toggle` | `collapsible-toggle` (auto) | Renders as a left-aligned, text-width link (site link red, underline on hover). |
 
 ### Button
 
@@ -1293,13 +1294,13 @@ actually reach for while authoring are marked **author knob**.
 | `char-sheet-repeater-rows` | rows wrapper (auto) | Flex column, `gap: 0.5rem`. |
 | `char-sheet-repeater-rows--grid` | rows wrapper in grid mode (auto) | `display: contents` so each row is a direct grid item. |
 | `char-sheet-repeater-row` | each row (auto) | Flex, `gap: 0.75rem`. |
-| `char-sheet-repeater-row--stack` | each row when `row_layout: "stack"` (auto) | Column, `align-items: flex-start`. |
+| `char-sheet-repeater-row--stack` | each row when `row_layout: "stack"` (auto) | Column, `align-items: flex-start`; rows after the first get a subtle top border. |
 | `char-sheet-repeater-row--row` | each row when `row_layout: "row"` (auto) | Row, `align-items: flex-end`, wraps. |
 | `char-sheet-repeater-row--grid` | each row in grid mode (auto) | Subgrid of the repeater's tracks. |
 | `char-sheet-repeater-add-cell` | inline add-control wrapper (auto) | Keeps a `row-end` add control aligned to the inputs. |
 | `char-sheet-repeater-add-wrap` | standalone add-control wrapper (auto) | Used for `top` / `bottom` placement. |
-| `char-sheet-repeater-add` | the add control — auto-rendered, or a template `button` with `on_click: { "row": "add" }` | Link styling (orange). |
-| `char-sheet-repeater-remove` | the remove control — a template `button` with `on_click: { "row": "remove" }` | Link styling (red, small). |
+| `char-sheet-repeater-add` | the add control — auto-rendered, or a template `button` with `on_click: { "row": "add" }` | Link styling (site link red). |
+| `char-sheet-repeater-remove` | the remove control — a template `button` with `on_click: { "row": "remove" }` | Link styling (site link red, same size as add). |
 
 ### Grid
 
@@ -1309,7 +1310,7 @@ actually reach for while authoring are marked **author knob**.
 | `char-sheet-grid-header` | header row (auto) | Subgrid, `font-weight: 600`, small font. |
 | `char-sheet-grid-header-cell` | each header cell (auto) | `text-align: center`; auto-flows from column 1 unless the cell carries `col`. |
 | `char-sheet-grid-row` | each data row (auto) | Subgrid; row-cell inputs/checkboxes are centred and fill their track. |
-| `char-sheet-grid-row-label` | the synthesised first cell in the compact form (auto) | `font-weight: 600`, small font. |
+| `char-sheet-grid-row-label` | the synthesised first cell in the compact form (auto) | `font-weight: 600`, small font. The first cell of an explicit `grid_row` gets the same look when it is a literal `text` or a `label`. |
 
 ### List / loop
 
@@ -1330,4 +1331,4 @@ actually reach for while authoring are marked **author knob**.
 
 | Class | Notes |
 |---|---|
-| `headerbar` | Site-wide orange-ribbon heading style. Opt in via `"headerbar": true` on a `header` (which adds the class), or name it directly in `class`. |
+| `headerbar` | Site-wide dark heading bar. Every `header` gets it (as `headerbar hb-dark`) unless it sets `"headerbar": false`; you can also name `headerbar` directly in `class` on another element. |
