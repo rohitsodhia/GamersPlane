@@ -2,15 +2,29 @@ from collections.abc import Iterable, Sequence
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import case, delete, exists, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
 from app.configs import configs
-from app.models import Role, System, User, UserLFGSystem, UserMeta, UserRole
+from app.models import (
+    Character,
+    CharacterSheet,
+    Forum,
+    Game,
+    Player,
+    Role,
+    System,
+    Thread,
+    User,
+    UserLFGSystem,
+    UserMeta,
+    UserRole,
+)
 
 GamerSort = Literal["name", "newest", "oldest"]
 GAMERS_PER_PAGE = 25
+ACTIVE_GAME_WINDOW = timedelta(days=7)
 # No activity for this long and a gamer counts as inactive.
 GAMER_INACTIVE_AFTER = timedelta(days=14)
 
@@ -227,6 +241,88 @@ class UserRepository:
                 .order_by(System.sort_name, System.id)
             )
         ).all()
+
+    async def get_character_system_counts(
+        self, user_id: int
+    ) -> list[tuple[str, str, int]]:
+        """(system id, system name, count) of the user's characters per system,
+        by system name."""
+        rows = await self.db_session.execute(
+            select(System.id, System.name, func.count(Character.id))
+            .select_from(Character)
+            .join(CharacterSheet, CharacterSheet.id == Character.character_sheet_id)
+            .join(System, System.id == CharacterSheet.system_id)
+            .where(Character.user_id == user_id)
+            .group_by(System.id, System.name, System.sort_name)
+            .order_by(System.sort_name, System.id)
+        )
+        return [(system_id, name, count) for system_id, name, count in rows]
+
+    async def get_gm_system_counts(self, user_id: int) -> list[tuple[str, str, int]]:
+        """(system id, system name, count) of the games the user is primary GM of,
+        per system, by system name. Closed and retired games count."""
+        rows = await self.db_session.execute(
+            select(System.id, System.name, func.count(Game.id))
+            .select_from(Game)
+            .join(System, System.id == Game.system_id)
+            .where(Game.gm_id == user_id)
+            .group_by(System.id, System.name, System.sort_name)
+            .order_by(System.sort_name, System.id)
+        )
+        return [(system_id, name, count) for system_id, name, count in rows]
+
+    async def get_active_games(self, user_id: int) -> list[dict]:
+        """Games the user is an accepted member (player or any GM) of that have a
+        thread posted in within ``ACTIVE_GAME_WINDOW`` anywhere in the game's
+        forums, ignoring threads open to public posting; by title.
+
+        ``forumId`` is the game's root forum only when the game is public, which
+        is what makes its forum readable by everyone.
+        """
+        since = datetime.now(timezone.utc) - ACTIVE_GAME_WINDOW
+        recently_posted = (
+            select(Thread.id)
+            .join(Forum, Forum.id == Thread.forum_id)
+            .where(
+                Forum.game_id == Game.id,
+                Forum.deleted.is_(None),
+                Thread.deleted.is_(None),
+                Thread.last_post_at >= since,
+                func.coalesce(
+                    Thread.options["allow_public_posting"].as_boolean(), false()
+                ).is_(False),
+            )
+            .exists()
+        )
+        rows = await self.db_session.execute(
+            select(
+                Game.id,
+                Game.title,
+                Player.is_gm,
+                System.name,
+                case((Game.public.is_(True), Game.root_forum_id), else_=None),
+            )
+            .select_from(Game)
+            .join(
+                Player,
+                (Player.game_id == Game.id)
+                & (Player.user_id == user_id)
+                & (Player.state == Player.States.ACCEPTED),
+            )
+            .join(System, System.id == Game.system_id)
+            .where(recently_posted)
+            .order_by(Game.title, Game.id)
+        )
+        return [
+            {
+                "id": game_id,
+                "name": title,
+                "isGM": is_gm,
+                "system": system_name,
+                "forumId": forum_id,
+            }
+            for game_id, title, is_gm, system_name, forum_id in rows
+        ]
 
     async def get_new_game_mail_recipients(
         self, system_id: str, exclude_user_id: int

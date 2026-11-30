@@ -1,17 +1,33 @@
 from datetime import date, datetime, timedelta, timezone
 
 from app.configs import configs
-from app.models import Role, RolePermission, UserMeta, UserRole
+from app.models import (
+    CharacterSheet,
+    Game,
+    Player,
+    Role,
+    RolePermission,
+    System,
+    Thread,
+    UserMeta,
+    UserRole,
+)
+from app.repositories import PlayerRepository
 from app.repositories.user_repository import UserRepository
 from tests.factories import (
     ActivatedUserFactory,
     PostFactory,
     RoleFactory,
+    SystemFactory,
     ThreadFactory,
     UserFactory,
 )
+from tests.game_forum import make_character, make_game_forum
 
 Verbs = RolePermission.ValidPermissions
+
+NOW = datetime.now(timezone.utc)
+EIGHT_DAYS = timedelta(days=8)
 
 
 async def give_permission(db_session, user, verb):
@@ -185,6 +201,9 @@ class TestGetUser:
         assert body["postCount"] == 0
         assert body["communityPostCount"] == 0
         assert body["gamePostCount"] == 0
+        assert body["activeGames"] == []
+        assert body["characters"] == {"count": 0, "systems": []}
+        assert body["gmStats"] == {"count": 0, "systems": []}
 
     async def test_get_user_includes_meta_fields(self, client, create, db_session):
         user = await create(ActivatedUserFactory)
@@ -264,6 +283,125 @@ class TestGetUser:
         assert body["postCount"] == 1
         assert body["communityPostCount"] == 1
         assert body["gamePostCount"] == 0
+
+    async def test_get_user_counts_characters_by_system(
+        self, client, create, db_session
+    ):
+        user = await create(ActivatedUserFactory)
+        other = await create(ActivatedUserFactory)
+        await create(SystemFactory, id="aaa", name="Alpha", sort_name="Alpha")
+        await make_character(db_session, user)
+        await make_character(db_session, user)
+        moved = await make_character(db_session, user)
+        await make_character(db_session, other)
+        sheet = await db_session.get(CharacterSheet, moved.character_sheet_id)
+        sheet.system_id = "aaa"
+        await db_session.flush()
+        dnd5e = await db_session.get(System, "dnd5e")
+
+        response = await client.get(f"/users/{user.id}")
+
+        characters = response.json()["user"]["characters"]
+        assert characters["count"] == 3
+        assert [(s["system"]["name"], s["count"]) for s in characters["systems"]] == [
+            ("Alpha", 1),
+            (dnd5e.name, 2),
+        ]
+
+    async def test_get_user_gm_stats_count_every_game_by_system(
+        self, client, create, db_session
+    ):
+        first = await make_game_forum(create, db_session)
+        gm = first.gm
+        other_system = await create(SystemFactory, name="Zeta", sort_name="Zeta")
+        closed = await first.make_game("Closed")
+        second = await first.make_game("Second")
+        await first.make_game("Someone else's")
+        closed.game.gm_id = second.game.gm_id = gm.id
+        closed.game.status = Game.Statuses.CLOSED
+        second.game.system_id = other_system.id
+        await db_session.flush()
+
+        response = await client.get(f"/users/{gm.id}")
+
+        gm_stats = response.json()["user"]["gmStats"]
+        assert gm_stats["count"] == 3
+        assert {s["system"]["id"]: s["count"] for s in gm_stats["systems"]} == {
+            "dnd5e": 2,
+            other_system.id: 1,
+        }
+        assert gm_stats["systems"][-1]["system"]["name"] == "Zeta"
+
+    async def test_get_user_active_games_need_a_recent_post(
+        self, client, create, db_session
+    ):
+        setup = await make_game_forum(create, db_session)
+        stale = await setup.make_game("Stale")
+        await create(ThreadFactory, forum=setup.forum, last_post_at=NOW)
+        await create(ThreadFactory, forum=stale.forum, last_post_at=NOW - EIGHT_DAYS)
+        await PlayerRepository(db_session, principal=setup.gm).attach_player_to_game(
+            stale.game.id, setup.gm.id, state=Player.States.ACCEPTED
+        )
+
+        response = await client.get(f"/users/{setup.gm.id}")
+
+        games = response.json()["user"]["activeGames"]
+        assert [game["id"] for game in games] == [setup.game.id]
+
+    async def test_get_user_active_games_flags_gm_and_public_forum(
+        self, client, create, db_session
+    ):
+        setup = await make_game_forum(create, db_session)
+        private = await setup.make_game("Private")
+        private.game.public = False
+        player = await create(ActivatedUserFactory)
+        for game in (setup, private):
+            await create(ThreadFactory, forum=game.forum, last_post_at=NOW)
+            await PlayerRepository(db_session, principal=player).attach_player_to_game(
+                game.game.id, player.id, state=Player.States.ACCEPTED
+            )
+
+        as_player = (await client.get(f"/users/{player.id}")).json()["user"]
+        as_gm = (await client.get(f"/users/{setup.gm.id}")).json()["user"]
+
+        by_id = {game["id"]: game for game in as_player["activeGames"]}
+        assert by_id[setup.game.id]["isGM"] is False
+        assert by_id[setup.game.id]["forumId"] == setup.forum.id
+        assert by_id[private.game.id]["forumId"] is None
+        assert (
+            by_id[setup.game.id]["system"]
+            == (await db_session.get(System, "dnd5e")).name
+        )
+        assert as_gm["activeGames"][0]["isGM"] is True
+
+    async def test_get_user_active_games_ignore_pending_members(
+        self, client, create, db_session
+    ):
+        setup = await make_game_forum(create, db_session)
+        applicant = await create(ActivatedUserFactory)
+        await create(ThreadFactory, forum=setup.forum, last_post_at=NOW)
+        await PlayerRepository(db_session, principal=applicant).attach_player_to_game(
+            setup.game.id, applicant.id
+        )
+
+        response = await client.get(f"/users/{applicant.id}")
+
+        assert response.json()["user"]["activeGames"] == []
+
+    async def test_get_user_active_games_ignore_public_posting_threads(
+        self, client, create, db_session
+    ):
+        setup = await make_game_forum(create, db_session)
+        await create(
+            ThreadFactory,
+            forum=setup.forum,
+            last_post_at=NOW,
+            options=Thread.Options(allow_public_posting=True),
+        )
+
+        response = await client.get(f"/users/{setup.gm.id}")
+
+        assert response.json()["user"]["activeGames"] == []
 
 
 class TestGetUsers:

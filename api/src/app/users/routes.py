@@ -233,9 +233,23 @@ async def get_user(id: int, db_session: DBSessionDependency, principal: Principa
             "postCount": game_post_count + community_post_count,
             "communityPostCount": community_post_count,
             "gamePostCount": game_post_count,
-            "activeGames": [],
-            "characters": {"count": 0, "systems": []},
-            "gmStats": {"count": 0, "systems": []},
+            "activeGames": await user_repository.get_active_games(user.id),
+            "characters": system_counts(
+                await user_repository.get_character_system_counts(user.id)
+            ),
+            "gmStats": system_counts(
+                await user_repository.get_gm_system_counts(user.id)
+            ),
         }
     }
     return response
+
+
+def system_counts(rows: list[tuple[str, str, int]]) -> dict:
+    return {
+        "count": sum(count for _, _, count in rows),
+        "systems": [
+            {"system": {"id": system_id, "name": name}, "count": count}
+            for system_id, name, count in rows
+        ],
+    }
