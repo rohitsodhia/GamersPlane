@@ -33,16 +33,20 @@ from app.repositories import (
     ForumRepository,
     GameRepository,
     GenreRepository,
+    NPCOwner,
     PlayerRepository,
     PMRepository,
+    PollRepository,
     PostRepository,
     PublisherRepository,
+    QuickNPCRepository,
     ReadTrackingRepository,
     ReferralLinkRepository,
     SystemRepository,
     ThreadRepository,
     UserRepository,
 )
+from app.threads.poll_schemas import PollInput, PollOptionInput
 from app.users.functions import register_user
 
 
@@ -114,11 +118,12 @@ def initialize():
     )
 
 
-async def create_thread(session, user, forum_id):
+async def create_thread(session, user, forum_id, title=None, body=None):
     thread_repository = ThreadRepository(session, principal=user)
     thread = await thread_repository.create(forum_id, Thread.Options())
 
-    title, body = random_post_content()
+    if title is None or body is None:
+        title, body = random_post_content()
     post = await PostRepository(session, principal=user).create(
         thread.id, user.id, title, body, state=Post.States.PUBLISHED
     )
@@ -130,14 +135,15 @@ async def create_thread(session, user, forum_id):
     return thread, title
 
 
-async def create_post(session, user, thread_id):
+async def create_post(session, user, thread_id, title=None, body=None):
     thread_repository = ThreadRepository(session, principal=user)
     thread = await thread_repository.get(thread_id)
     if thread is None:
         typer.echo(f"No thread with id {thread_id}")
         raise typer.Exit(code=1)
 
-    title, body = random_post_content()
+    if title is None or body is None:
+        title, body = random_post_content()
     post = await PostRepository(session, principal=user).create(
         thread.id, user.id, title, body, state=Post.States.PUBLISHED
     )
@@ -147,6 +153,87 @@ async def create_post(session, user, thread_id):
     )
 
     return post, thread
+
+
+TEST_PROSE_NPC_NAMES = ["Barkeep Marta", "Hooded Stranger", "Captain Ilsa"]
+
+
+def remap_npc_ids(node, npc_ids: dict[int, int]):
+    """Swap the placeholder NPC ids in a doc's speaker and roster nodes for real ones."""
+    if isinstance(node, list):
+        for child in node:
+            remap_npc_ids(child, npc_ids)
+    elif isinstance(node, dict):
+        attrs = node.get("attrs") or {}
+        if "npcId" in attrs:
+            attrs["npcId"] = npc_ids[attrs["npcId"]]
+        if "npcIds" in attrs:
+            attrs["npcIds"] = [npc_ids[npc_id] for npc_id in attrs["npcIds"]]
+        remap_npc_ids(node.get("content", []), npc_ids)
+
+
+def values_by_id(nodes: list, data: dict) -> dict:
+    """Re-key author-friendly values (by field `name`, grid rows by `key`) to the
+    server-minted ids a character's values are stored under."""
+    fields = {}
+
+    def collect(children):
+        for node in children:
+            if "name" in node and "id" in node:
+                fields.setdefault(node["name"], node)
+            if node.get("type") not in ("repeater", "grid"):
+                collect(node.get("content", []))
+            collect(node.get("header", []))
+
+    collect(nodes)
+
+    result = {}
+    for name, value in data.items():
+        node = fields[name]
+        if node["type"] == "repeater":
+            result[node["id"]] = [values_by_id(node["content"], row) for row in value]
+        elif node["type"] == "grid":
+            rows = {}
+            for row in node.get("items") or node["content"]:
+                if row.get("key") in value:
+                    template = node["row"] if "items" in node else row["content"]
+                    rows[row["id"]] = values_by_id(template, value[row["key"]])
+            result[node["id"]] = rows
+        else:
+            result[node["id"]] = value
+    return result
+
+
+async def create_test_prose_thread(session, user, forum_id, title="Test All Elements"):
+    """A thread whose first post is data/test_prose.json, with the quick NPCs its
+    speaker and roster blocks use and the poll its marker stands for."""
+    with open("data/test_prose.json") as f:
+        body = json.load(f)
+
+    npc_repository = QuickNPCRepository(session, principal=user)
+    owner = NPCOwner.user(user.id)
+    npc_ids = {}
+    for placeholder, name in enumerate(TEST_PROSE_NPC_NAMES, start=1):
+        npc = await npc_repository.get_or_create(owner, name, None)
+        npc_ids[placeholder] = npc.id
+    remap_npc_ids(body, npc_ids)
+
+    thread, _ = await create_thread(session, user, forum_id, title, body)
+    await PollRepository(session, principal=user).create(
+        thread.id,
+        PollInput(
+            question="Which element is the best?",
+            options_per_user=2,
+            allow_revoting=True,
+            options=[
+                PollOptionInput(text="Boxes"),
+                PollOptionInput(text="Columns"),
+                PollOptionInput(text="Spoilers"),
+                PollOptionInput(text="Notes"),
+            ],
+        ),
+    )
+    return thread
 
 
 async def create_pm_conversations(session, user, other, third):
@@ -352,6 +439,55 @@ async def cli_seed():
                 await create_post(session, user, thread.id)
         typer.echo("Threads and posts created")
 
+        test_prose_thread = await create_test_prose_thread(session, primary_user, 4)
+        await create_post(
+            session,
+            user1,
+            test_prose_thread.id,
+            "Re: Test All Elements",
+            {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "quote",
+                        "attrs": {"quotee": primary_user.username, "variant": "quote"},
+                        "content": [
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {"type": "text", "text": "Test All Elements"}
+                                ],
+                            }
+                        ],
+                    },
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": "Thanks "},
+                            {"type": "mention", "attrs": {"userId": primary_user.id}},
+                            {
+                                "type": "text",
+                                "text": ", this reply has a quote, a mention, and a note.",
+                            },
+                        ],
+                    },
+                    {
+                        "type": "note",
+                        "attrs": {"mode": "note", "userIds": [primary_user.id]},
+                        "content": [
+                            {
+                                "type": "paragraph",
+                                "content": [
+                                    {"type": "text", "text": "A note just for you."}
+                                ],
+                            }
+                        ],
+                    },
+                ],
+            },
+        )
+        typer.echo("Test prose thread added")
+
         await create_pm_conversations(session, primary_user, user1, user2)
         typer.echo("PMs created")
 
@@ -377,7 +513,9 @@ async def cli_seed():
             system_id="custom",
             layout=test_layout,
         )
-        await character_sheet_repo.publish_draft(test_character_sheet)
+        test_sheet_version, _ = await character_sheet_repo.publish_draft(
+            test_character_sheet
+        )
 
         typer.echo("Character Sheets added")
 
@@ -408,6 +546,69 @@ async def cli_seed():
             "name": "Test",
         }
         typer.echo("Character added")
+
+        full_character = await character_repo.create(
+            label="Test All Elements",
+            type=Character.Type.PC,
+            character_sheet_id=test_character_sheet.id,
+            character_sheet_version_id=test_sheet_version.id,
+        )
+        full_character.values = values_by_id(
+            (await character_sheet_repo.get_version(test_sheet_version.id)).layout[
+                "elements"
+            ],
+            {
+                "name": "Tessa Brightwater",
+                "player": "Keleth",
+                "alignment": "Chaotic Good",
+                "size": "Medium",
+                "level": "5",
+                "speed": "30",
+                "is_veteran": True,
+                "hp": "32",
+                "inspiration": True,
+                "condition": "Healthy",
+                "scratch": "Owes the barkeep two silver.",
+                "abilities": {
+                    "str": {"score": "10", "save_prof": False},
+                    "dex": {"score": "18", "save_prof": True},
+                    "con": {"score": "14", "save_prof": False},
+                    "int": {"score": "12", "save_prof": False},
+                    "wis": {"score": "13", "save_prof": True},
+                    "cha": {"score": "8", "save_prof": False},
+                },
+                "defenses": {
+                    "ac": {"base": "12", "bonus": "4"},
+                    "fort": {"base": "1", "bonus": "2"},
+                    "will": {"base": "3", "bonus": "1"},
+                },
+                "slots": {
+                    "l1": {"max": "4", "used": "1"},
+                    "l2": {"max": "3", "used": "0"},
+                    "l3": {"max": "2", "used": "2"},
+                },
+                "classes": [
+                    {"class": "Rogue", "level": "3", "note": "Arcane Trickster"},
+                    {"class": "Wizard", "level": "2", "note": "Evoker"},
+                ],
+                "attacks": [
+                    {"name": "Rapier", "bonus": "7", "dice_count": "1", "die": "8"},
+                    {"name": "Shortbow", "bonus": "7", "dice_count": "1", "die": "6"},
+                ],
+                "inventory": [
+                    {"item": "Rapier", "qty": "1", "equipped": True},
+                    {"item": "Healing potion", "qty": "3", "equipped": False},
+                ],
+                "contacts": [
+                    {"who": "Marta the barkeep", "attitude": "Friendly"},
+                    {"who": "The Hooded Stranger", "attitude": "Neutral"},
+                ],
+                "backstory": "Raised in the docks of Brightwater, Tessa learned to pick locks before she learned to read.",
+                "notes": prose("Keeps a ledger of every favor owed."),
+                "gm_notes": "Her debt to the Hooded Stranger comes due in session 4.",
+            },
+        )
+        typer.echo("Full test character added")
 
         await create_game(session, primary_user, "dnd5", ["dnd5"])
         game = await create_game(session, user1, "custom", ["custom"])
@@ -597,6 +798,11 @@ def random_post_content() -> tuple[str, dict]:
 async def cli_create_thread(
     forum_id: int = typer.Option(default=4, prompt=True),
     user_id: int = typer.Option(default=1, prompt=True),
+    test_prose: bool = typer.Option(
+        False,
+        prompt="Use the test prose?",
+        help="Use data/test_prose.json, which exercises every editor feature.",
+    ),
 ):
     async with session_manager.session() as session:
         user = await UserRepository(session).get_user(user_id)
@@ -608,7 +814,11 @@ async def cli_create_thread(
             typer.echo(f"No forum with id {forum_id}")
             raise typer.Exit(code=1)
 
-        thread, title = await create_thread(session, user, forum_id)
+        if test_prose:
+            title = "Test All Elements"
+            thread = await create_test_prose_thread(session, user, forum_id, title)
+        else:
+            thread, title = await create_thread(session, user, forum_id)
 
         typer.echo(f"Thread {thread.id} created in forum {forum_id}: {title}")
 
