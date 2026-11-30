@@ -216,8 +216,9 @@
 		}
 	}
 
-	/* Media queries can't use CSS variables, so the 600px breakpoint is literal. */
-	@media (max-width: 600px) {
+	/* Media queries can't use CSS variables, so the breakpoint is literal. Wider than
+	   the site's 600px: the author column leaves posts cramped below about 700px. */
+	@media (max-width: 700px) {
 		.post,
 		.post-left {
 			flex-direction: column;

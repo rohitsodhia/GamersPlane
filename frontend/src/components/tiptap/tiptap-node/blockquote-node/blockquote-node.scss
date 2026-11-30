@@ -1,4 +1,4 @@
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   --blockquote-bg-color: var(--tt-gray-light-900);
 
   .dark & {
@@ -9,8 +9,9 @@
 /* =====================
      BLOCKQUOTE
      ===================== */
-.tiptap.ProseMirror {
-  blockquote {
+:is(.tiptap.ProseMirror, .tiptap-content) {
+  // The quote node renders as `blockquote.quote` in read-only content; it has its own styling.
+  blockquote:not(.quote) {
     position: relative;
     padding-left: 1em;
     padding-top: 0.375em;

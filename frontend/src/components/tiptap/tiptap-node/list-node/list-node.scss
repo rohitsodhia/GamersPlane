@@ -1,4 +1,4 @@
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   --tt-checklist-bg-color: var(--tt-gray-light-a-100);
   --tt-checklist-bg-active-color: var(--tt-gray-light-a-900);
   --tt-checklist-border-color: var(--tt-gray-light-a-200);
@@ -19,7 +19,7 @@
 /* =====================
      LISTS
      ===================== */
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   // Common list styles
   ol,
   ul {

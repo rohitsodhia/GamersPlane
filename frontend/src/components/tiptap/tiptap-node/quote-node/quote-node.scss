@@ -1,4 +1,4 @@
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   --quote-bg-color: var(--white);
   --quote-border-color: var(--tt-gray-light-a-200);
   --quote-header-color: var(--tt-gray-light-a-800);
@@ -13,7 +13,7 @@
 /* =====================
      QUOTE
      ===================== */
-.tiptap.ProseMirror {
+:is(.tiptap.ProseMirror, .tiptap-content) {
   blockquote.quote,
   .quote-node {
     position: relative;
