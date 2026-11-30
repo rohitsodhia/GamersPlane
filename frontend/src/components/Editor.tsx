@@ -2,7 +2,7 @@ import type { JSONContent } from "@tiptap/core";
 import { Color } from "@tiptap/extension-color";
 import { FindAndReplace } from "@tiptap/extension-find-and-replace";
 import { Link } from "@tiptap/extension-link";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TaskList } from "@tiptap/extension-list";
 import { Subscript } from "@tiptap/extension-subscript";
 import { Superscript } from "@tiptap/extension-superscript";
 import { TextAlign } from "@tiptap/extension-text-align";
@@ -24,6 +24,7 @@ import { SafeHighlight } from "#/components/tiptap/tiptap-extension/highlight-ex
 import { FloatImage } from "#/components/tiptap/tiptap-extension/image-extension";
 import { isAllowedLinkUri } from "#/components/tiptap/tiptap-extension/link-options";
 import { SafeOrderedList } from "#/components/tiptap/tiptap-extension/ordered-list-extension";
+import { TaskItemMarkdown } from "#/components/tiptap/tiptap-extension/task-item-markdown";
 import { Box } from "#/components/tiptap/tiptap-node/box-node/box-node-extension";
 import {
 	Column,
@@ -632,14 +633,15 @@ const Editor = ({
 				: []),
 			TextAlign.configure({ types: ["heading", "paragraph"] }),
 			TaskList,
-			TaskItem.configure({ nested: true }),
+			TaskItemMarkdown.configure({ nested: true }),
 			TextStyle,
 			Color,
 			SafeHighlight,
 			FontSize,
 			FontFamily,
 			FloatImage,
-			Typography,
+			// `1x1` -> `1×1` is off: it mangles things like `2x4` and dice multipliers.
+			Typography.configure({ multiplication: false }),
 			Superscript,
 			Subscript,
 			Selection,
