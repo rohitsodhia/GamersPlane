@@ -7,7 +7,7 @@ import {
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import clsx from "clsx";
 import { type CSSProperties, useState } from "react";
-import { InactiveMarker } from "#/components/InactiveMarker";
+import { inactiveLabel } from "#/components/InactiveMarker";
 import RAIcon from "#/components/RAIcon";
 import { ReportLink } from "#/components/ReportLink";
 import { formatDate } from "#/lib/format-date";
@@ -117,6 +117,7 @@ function RouteComponent() {
 			queryClient.invalidateQueries({ queryKey: userQueryOptions(userId).queryKey }),
 	});
 
+	const inactive = inactiveLabel(user.lastActivity);
 	const charCount = user.characters.count;
 	const gameCount = user.gmStats.count;
 
@@ -126,7 +127,7 @@ function RouteComponent() {
 	return (
 		<div>
 			<h1 className="headerbar" ref={hbMaginedMain.ref}>
-				{user.username} <InactiveMarker lastActivity={user.lastActivity} />
+				{user.username}
 			</h1>
 			<div
 				className="hb-margined"
@@ -134,6 +135,13 @@ function RouteComponent() {
 			>
 				{allowBan && (
 					<div className="align-right">
+						<Link
+							to="/acp/users/$userId"
+							params={{ userId: user.id }}
+							className="skew-btn"
+						>
+							ACP Logs
+						</Link>
 						<button
 							type="button"
 							onClick={() => ban.mutate()}
@@ -189,11 +197,18 @@ function RouteComponent() {
 								<strong>Member Since</strong>
 								<div>{formatDate(user.joinDate)}</div>
 							</div>
-							{user.lastActivity && (
+							{inactive ? (
 								<div>
-									<strong>Last activity</strong>
-									<div>{lastActivityText(user.lastActivity)}</div>
+									<strong>Inactive</strong>
+									<div>{inactive}</div>
 								</div>
+							) : (
+								user.lastActivity && (
+									<div>
+										<strong>Last activity</strong>
+										<div>{lastActivityText(user.lastActivity)}</div>
+									</div>
+								)
 							)}
 							{user.pronouns && (
 								<div>

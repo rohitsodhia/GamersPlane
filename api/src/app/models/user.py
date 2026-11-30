@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 import bcrypt
 import jwt
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import Mapped, MappedAsDataclass, mapped_column, relationship
 
@@ -62,6 +62,9 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
     )
     banned: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=True, init=False
+    )
+    banned_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"), nullable=True, init=False
     )
     roles: Mapped[list[Role]] = relationship(
         secondary="user_roles", back_populates="users", default_factory=list

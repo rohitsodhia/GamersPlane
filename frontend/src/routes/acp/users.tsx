@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { type CSSProperties, type FormEvent, useState } from "react";
 import { z } from "zod";
 import Paginate from "#/components/Paginate";
@@ -33,7 +33,17 @@ function UserRow({ user }: { user: UserListRow }) {
 
 	return (
 		<div className={styles.row}>
-			<span className={styles.username}>{user.username}</span>
+			{user.id === 1 ? (
+				<span className={styles["username"]}>{user.username}</span>
+			) : (
+				<Link
+					to="/acp/users/$userId"
+					params={{ userId: user.id }}
+					className={styles["username"]}
+				>
+					{user.username}
+				</Link>
+			)}
 			<div className={styles.actions}>
 				{!user.activated && (
 					<button

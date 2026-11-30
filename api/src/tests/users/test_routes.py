@@ -1,5 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
+import pytest
+
 from app.configs import configs
 from app.models import (
     CharacterSheet,
@@ -10,9 +12,10 @@ from app.models import (
     System,
     Thread,
     UserMeta,
+    UserModAction,
     UserRole,
 )
-from app.repositories import PlayerRepository
+from app.repositories import PlayerRepository, UserModActionRepository
 from app.repositories.user_repository import UserRepository
 from tests.factories import (
     ActivatedUserFactory,
@@ -609,6 +612,7 @@ class TestBanUser:
 
         assert response.status_code == 403
         assert response.json()["errors"][0]["code"] == "user_not_bannable"
+        assert await UserModActionRepository(db_session).get_for_user(1) == []
 
     async def test_bans_unbanned_user(self, authed_client, db_session, create):
         client, user = authed_client
@@ -635,3 +639,224 @@ class TestBanUser:
         assert response.json()["banned"] is None
         await db_session.refresh(target)
         assert target.banned is None
+
+    async def test_ban_records_banner_and_logs_reason(
+        self, authed_client, db_session, create
+    ):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+
+        response = await client.patch(
+            f"/users/{target.id}/ban", json={"reason": "  Spamming  "}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["bannedBy"] == {"id": user.id, "username": user.username}
+        await db_session.refresh(target)
+        assert target.banned_by_id == user.id
+        actions = await UserModActionRepository(db_session).get_for_user(target.id)
+        assert [(a.action_type, a.body, a.actor_id) for a in actions] == [
+            (UserModAction.Types.BAN, "Spamming", user.id)
+        ]
+
+    @pytest.mark.parametrize("payload", [None, {"reason": "   "}])
+    async def test_ban_without_reason_logs_entry_without_body(
+        self, authed_client, db_session, create, payload
+    ):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+
+        await client.patch(f"/users/{target.id}/ban", json=payload)
+
+        actions = await UserModActionRepository(db_session).get_for_user(target.id)
+        assert actions[0].action_type is UserModAction.Types.BAN
+        assert actions[0].body is None
+
+    async def test_unban_clears_banner_and_logs_unban(
+        self, authed_client, db_session, create
+    ):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+        target.banned = datetime.now(timezone.utc)
+        target.banned_by_id = user.id
+        await db_session.flush()
+
+        response = await client.patch(
+            f"/users/{target.id}/ban", json={"reason": "Appeal accepted"}
+        )
+
+        assert response.json() == {"banned": None, "bannedBy": None}
+        await db_session.refresh(target)
+        assert target.banned_by_id is None
+        actions = await UserModActionRepository(db_session).get_for_user(target.id)
+        assert [(a.action_type, a.body) for a in actions] == [
+            (UserModAction.Types.UNBAN, "Appeal accepted")
+        ]
+
+
+class TestGetModeration:
+    async def test_requires_manage_users_permission(self, authed_client, create):
+        client, _user = authed_client
+        target = await create(ActivatedUserFactory)
+
+        response = await client.get(f"/users/{target.id}/moderation")
+
+        assert response.status_code == 403
+
+    async def test_not_found(self, authed_client, db_session):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+
+        response = await client.get("/users/999999/moderation")
+
+        assert response.status_code == 404
+        assert response.json()["errors"][0]["code"] == "user_not_found"
+
+    async def test_user_1_is_not_moderatable(self, authed_client, db_session):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+
+        response = await client.get("/users/1/moderation")
+
+        assert response.status_code == 403
+        assert response.json()["errors"][0]["code"] == "user_not_moderatable"
+
+    async def test_returns_user_and_actions_newest_first(
+        self, authed_client, db_session, create
+    ):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+        repository = UserModActionRepository(db_session)
+        await repository.create(target.id, user.id, UserModAction.Types.NOTE, "first")
+        await repository.create(
+            target.id, user.id, UserModAction.Types.WARNING, "second"
+        )
+
+        response = await client.get(f"/users/{target.id}/moderation")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["user"] == {
+            "id": target.id,
+            "username": target.username,
+            "banned": None,
+            "bannedBy": None,
+            "activated": True,
+        }
+        assert [(a["type"], a["body"]) for a in body["actions"]] == [
+            ("warning", "second"),
+            ("note", "first"),
+        ]
+        assert body["actions"][0]["actor"] == {
+            "id": user.id,
+            "username": user.username,
+        }
+        assert body["actions"][0]["createdAt"]
+
+    async def test_banned_by_is_reported(self, authed_client, db_session, create):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+        await client.patch(f"/users/{target.id}/ban")
+
+        response = await client.get(f"/users/{target.id}/moderation")
+
+        user_data = response.json()["user"]
+        assert user_data["banned"] is not None
+        assert user_data["bannedBy"] == {"id": user.id, "username": user.username}
+
+    async def test_legacy_ban_has_no_banner(self, authed_client, db_session, create):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(UserFactory)
+        target.banned = datetime.now(timezone.utc)
+        await db_session.flush()
+
+        response = await client.get(f"/users/{target.id}/moderation")
+
+        user_data = response.json()["user"]
+        assert user_data["banned"] is not None
+        assert user_data["bannedBy"] is None
+        assert user_data["activated"] is False
+
+
+class TestCreateModAction:
+    async def test_requires_manage_users_permission(self, authed_client, create):
+        client, _user = authed_client
+        target = await create(ActivatedUserFactory)
+
+        response = await client.post(
+            f"/users/{target.id}/mod-actions", json={"type": "note", "body": "hi"}
+        )
+
+        assert response.status_code == 403
+
+    async def test_not_found(self, authed_client, db_session):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+
+        response = await client.post(
+            "/users/999999/mod-actions", json={"type": "note", "body": "hi"}
+        )
+
+        assert response.status_code == 404
+        assert response.json()["errors"][0]["code"] == "user_not_found"
+
+    async def test_user_1_is_not_moderatable(self, authed_client, db_session):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+
+        response = await client.post(
+            "/users/1/mod-actions", json={"type": "note", "body": "hi"}
+        )
+
+        assert response.status_code == 403
+        assert response.json()["errors"][0]["code"] == "user_not_moderatable"
+
+    @pytest.mark.parametrize("action_type", ["note", "warning"])
+    async def test_creates_entry(self, authed_client, db_session, create, action_type):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+
+        response = await client.post(
+            f"/users/{target.id}/mod-actions",
+            json={"type": action_type, "body": "  Line one\nline two  "},
+        )
+
+        assert response.status_code == 201
+        body = response.json()
+        assert body["type"] == action_type
+        assert body["body"] == "Line one\nline two"
+        assert body["actor"] == {"id": user.id, "username": user.username}
+        actions = await UserModActionRepository(db_session).get_for_user(target.id)
+        assert [a.id for a in actions] == [body["id"]]
+
+    @pytest.mark.parametrize("body", ["", "   \n "])
+    async def test_rejects_blank_body(self, authed_client, db_session, create, body):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+
+        response = await client.post(
+            f"/users/{target.id}/mod-actions", json={"type": "note", "body": body}
+        )
+
+        assert response.status_code == 422
+        assert await UserModActionRepository(db_session).get_for_user(target.id) == []
+
+    async def test_rejects_automatic_types(self, authed_client, db_session, create):
+        client, user = authed_client
+        await give_permission(db_session, user, Verbs.MANAGE_USERS)
+        target = await create(ActivatedUserFactory)
+
+        response = await client.post(
+            f"/users/{target.id}/mod-actions",
+            json={"type": "ban", "body": "sneaky"},
+        )
+
+        assert response.status_code == 422

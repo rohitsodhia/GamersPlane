@@ -61,6 +61,8 @@ def upgrade() -> None:
         sa.Column("last_activity", sa.DateTime(timezone=True), nullable=True),
         sa.Column("suspended_until", sa.DateTime(timezone=True), nullable=True),
         sa.Column("banned", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("banned_by_id", sa.Integer(), nullable=True),
+        sa.ForeignKeyConstraint(["banned_by_id"], ["users.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("email"),
         sa.UniqueConstraint("username"),
