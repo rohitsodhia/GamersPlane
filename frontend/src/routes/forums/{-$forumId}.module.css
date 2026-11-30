@@ -28,7 +28,9 @@
 	.column-titles,
 	.category-forums {
 		display: grid;
-		grid-template-columns: 50px 1fr 120px 120px 220px;
+		grid-template-columns:
+			var(--forum-icon-col) 1fr var(--forum-count-col) var(--forum-count-col)
+			var(--forum-last-post-col);
 	}
 
 	.forum-category-forum {
@@ -41,7 +43,10 @@
 
 	.column-titles,
 	.forum-category-forum {
-		& > *:not(:nth-child(2)) {
+		.status,
+		.thread-count,
+		.post-count,
+		.last-post {
 			justify-self: center;
 		}
 	}
@@ -58,7 +63,78 @@
 	border-top: none;
 
 	.forum-info {
-		padding: 0.5em 8px;
+		padding: 0.5em var(--forum-row-padding-inline);
+	}
+}
+
+.count-label {
+	display: none;
+}
+
+/* The five columns don't fit: the forum gets the top line, its counts and last
+   post go underneath, and the column titles shrink to the one that still applies. */
+@media (max-width: 700px) {
+	.forums-top-nav-links {
+		flex-direction: column;
+
+		& > div:last-child {
+			text-align: left;
+		}
+	}
+
+	.forum-category {
+		--forum-icon-col: 3.5rem;
+
+		.column-titles {
+			grid-template-columns: var(--forum-icon-col) 1fr;
+
+			.thread-count,
+			.post-count,
+			.last-post {
+				display: none;
+			}
+		}
+
+		.category-forums {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.forum-category-forum {
+			grid-template-columns: var(--forum-icon-col) auto auto minmax(0, 1fr);
+			gap: 0;
+			padding-right: 0.5em;
+
+			.status {
+				grid-row: 1 / 4;
+			}
+
+			.forum-info {
+				grid-column: 2 / -1;
+				padding-inline: 0;
+			}
+
+			.thread-count,
+			.post-count {
+				grid-column: auto;
+				justify-self: start;
+				margin-right: 1.5em;
+			}
+
+			.last-post {
+				grid-column: 2 / -1;
+				justify-self: start;
+			}
+		}
+	}
+
+	.count-label {
+		display: inline;
+	}
+}
+
+@media (max-width: 400px) {
+	.forum-category-forum :global(.forum-description) {
+		display: none;
 	}
 }
 
@@ -73,6 +149,13 @@
 
 	& > .thread-pagination :global(.paginate-container) {
 		justify-content: flex-end;
+	}
+}
+
+/* The bottom pagination is enough on phones. */
+@media (max-width: 600px) {
+	.forum-threads .top-pagination {
+		display: none;
 	}
 }
 

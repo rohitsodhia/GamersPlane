@@ -39,7 +39,7 @@
 .hidden-part,
 .hidden-tag,
 .system {
-	color: light-dark(#666, #999);
+	color: var(--text-muted);
 }
 
 .hidden-tag {

@@ -30,6 +30,18 @@
 	}
 }
 
+/* Too narrow for a label column: labels sit above their fields. */
+@media (max-width: 400px) {
+	.post-form form {
+		grid-template-columns: minmax(0, 1fr);
+
+		:global(.tiptap-editor),
+		& > div:last-child {
+			grid-column: auto;
+		}
+	}
+}
+
 .post-form-form-wrapper {
 	margin-bottom: 1em;
 }

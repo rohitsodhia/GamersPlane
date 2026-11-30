@@ -17,7 +17,9 @@
 .column-titles,
 .thread-list {
 	display: grid;
-	grid-template-columns: 50px 1fr 120px 220px;
+	grid-template-columns:
+		var(--forum-icon-col) 1fr var(--forum-count-col)
+		var(--forum-last-post-col);
 	align-items: center;
 }
 
@@ -51,7 +53,7 @@
 	.thread-info {
 		display: grid;
 		grid-template-columns: 1.5em 1fr max-content;
-		padding: 0.5em 8px;
+		padding: 0.5em var(--forum-row-padding-inline);
 	}
 
 	.thread-author {
@@ -83,9 +85,15 @@
 
 /* Drop the post count column rather than overflow. */
 @media (max-width: 700px) {
+	.last-post-info {
+		padding-inline: 0;
+	}
+
 	.column-titles,
 	.thread-list {
-		grid-template-columns: 36px 1fr 120px;
+		--forum-icon-col: 3.5rem;
+
+		grid-template-columns: var(--forum-icon-col) 1fr var(--forum-count-col);
 	}
 
 	.column-titles > :nth-child(3),
@@ -95,6 +103,10 @@
 
 	.no-threads {
 		grid-column: 1 / -1;
+	}
+
+	.thread-info {
+		--forum-row-padding-inline: 0;
 	}
 }
 
@@ -107,7 +119,7 @@
 @media (max-width: 600px) {
 	.column-titles,
 	.thread-list {
-		grid-template-columns: 36px 1fr;
+		grid-template-columns: var(--forum-icon-col) 1fr;
 	}
 
 	.column-titles > :nth-child(n + 3) {
@@ -129,7 +141,7 @@
 			grid-column: 2;
 			grid-row: 2;
 			justify-self: end;
-			padding: 0 8px 0.4em;
+			padding: 0 var(--forum-row-padding-inline) 0.4em;
 		}
 	}
 
@@ -154,28 +166,17 @@
 
 	.thread-list {
 		.thread-info {
-			grid-template-columns: 1.5em 1fr;
 			padding-block: 0.4em 0;
 		}
 
-		/* The new-post marker (the status icon shows unread), the spacer and the
-		   byline drop out. */
-		.thread-info > :nth-child(1),
-		.thread-info > :nth-child(4),
+		.author-spacer,
 		.thread-author {
 			display: none;
 		}
 
-		/* The jump-to-last-post arrow leads the title. */
-		.thread-info > :nth-child(2) {
-			grid-column: 2;
-			grid-row: 1;
-		}
-
+		/* Only the jump-to-last-post arrow stays, at the end of the row. */
 		.latest-posts {
-			grid-column: 1;
-			grid-row: 1;
-			justify-self: start;
+			justify-self: end;
 		}
 
 		.latest-posts a:not(:last-child) {

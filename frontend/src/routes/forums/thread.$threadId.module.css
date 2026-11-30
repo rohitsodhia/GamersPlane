@@ -4,36 +4,13 @@
 	}
 }
 
-.subscription-links {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0.25em 1em;
-}
-
-.thread-menu {
-	display: flex;
-	justify-content: space-between;
-	align-items: flex-end;
-	gap: 1em;
-}
-
-/* Media queries can't use CSS variables, so the 600px breakpoint is literal. */
-@media (max-width: 600px) {
-	.thread-menu {
-		flex-direction: column;
-		align-items: stretch;
-		gap: 0.5em;
-	}
-
-	.mod-actions {
-		align-self: flex-end;
-	}
+.guidelines {
+	font-size: 0.85rem;
 }
 
 .mod-actions {
 	display: flex;
-	gap: 0.25em;
+	gap: 1em;
 	white-space: nowrap;
 
 	svg {
@@ -45,14 +22,14 @@
 	button {
 		display: flex;
 		padding: 0;
-		color: #ccc;
+		color: var(--text-muted);
 
 		&[aria-pressed="true"] {
 			color: var(--gp-red);
 		}
 
 		&:hover:not(:disabled) svg {
-			filter: drop-shadow(0 0 5px rgb(255 0 0));
+			filter: drop-shadow(0 0 5px var(--gp-red));
 		}
 
 		&:disabled {
@@ -61,12 +38,42 @@
 	}
 }
 
+/* Two rows: the breadcrumbs and mod icons, then the guidelines and pagination.
+   Each row wraps on its own when it runs out of room. */
+.thread-menu,
+.thread-footer {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.menu-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.25rem 1em;
+}
+
+.mod-actions {
+	margin-left: auto;
+}
+
+/* The mod icons above, the breadcrumbs and pagination, then the subscribe link. */
+.thread-footer {
+	margin-top: 1em;
+
+	.subscription-links {
+		align-self: flex-start;
+	}
+}
+
 .thread-posts {
 	margin-top: 1em;
 
 	.post {
 		display: flex;
-		scroll-margin-top: calc(70px + 1em);
+		scroll-margin-top: calc(var(--header-height) + 1em);
 
 		&:not(:first-child) {
 			margin-top: 1.5em;
@@ -74,6 +81,9 @@
 	}
 
 	.post-author {
+		--author-avatar-size: 100px;
+		--corner-avatar-size: 40px;
+
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -82,9 +92,9 @@
 		flex-shrink: 0;
 
 		.user-avatar {
-			max-width: 100px;
-			max-height: 100px;
-			border-radius: 6px;
+			max-width: var(--author-avatar-size);
+			max-height: var(--author-avatar-size);
+			border-radius: var(--radius);
 		}
 
 		/* The user's avatar, half outside the character's bottom-right corner. */
@@ -105,9 +115,9 @@
 
 			img {
 				display: block;
-				max-width: 40px;
-				max-height: 40px;
-				border-radius: 6px;
+				max-width: var(--corner-avatar-size);
+				max-height: var(--corner-avatar-size);
+				border-radius: var(--radius);
 				border: 2px solid var(--bubble-border, var(--text));
 			}
 		}
@@ -215,6 +225,9 @@
 
 		/* Author above the bubble: avatar, with the names stacked beside it. */
 		.post-author {
+			--author-avatar-size: 60px;
+			--corner-avatar-size: 20px;
+
 			flex-direction: row;
 			align-items: center;
 			justify-content: flex-start;
@@ -223,19 +236,12 @@
 			/* Room for the pointer sitting on top of the bubble. */
 			margin-bottom: 14px;
 
-			.user-avatar {
-				max-width: 60px;
-				max-height: 60px;
-			}
-
 			.avatar-stack {
 				margin-bottom: 10px;
 				margin-right: 10px;
 			}
 
 			.avatar-corner img {
-				max-width: 20px;
-				max-height: 20px;
 				border-width: 1px;
 			}
 

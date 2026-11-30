@@ -52,14 +52,29 @@
 	--field-bg: light-dark(#eee, #444);
 	--field-border: light-dark(#666, #888);
 	--text-muted: light-dark(#666, #999);
+	--highlight: light-dark(oklch(0.92 0.12 95), oklch(0.4 0.1 95));
 	--panel-border: 1px solid var(--gp-red);
 	--radius: 0.3em;
+
+	/* Column widths shared by the forum index and the thread lists. */
+	--forum-icon-col: 50px;
+	--forum-count-col: 120px;
+	--forum-last-post-col: 220px;
+	--forum-row-padding-inline: 0.5em;
 
 	--transition-fast: 0.15s;
 	--menu-inset: 0.6rem;
 	--triangle-size: 0.75rem;
 
 	accent-color: var(--gp-red);
+}
+
+/* Below this the full-size columns leave the forum column too narrow for its longest word. */
+@media (max-width: 800px) {
+	:root {
+		--forum-count-col: 90px;
+		--forum-last-post-col: 180px;
+	}
 }
 
 :root[data-theme="dark"] {

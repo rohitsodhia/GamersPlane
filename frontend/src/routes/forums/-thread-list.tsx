@@ -102,7 +102,6 @@ function ThreadRow({ thread }: { thread: Thread & { forum?: ThreadForum } }) {
 						to="/forums/thread/$threadId"
 						params={{ threadId: thread.id }}
 						search={{ view: "new-post" }}
-						className="thread-title"
 					>
 						<img src="/images/icons/new-post.svg" alt="New Post" />
 					</Link>
@@ -125,12 +124,11 @@ function ThreadRow({ thread }: { thread: Thread & { forum?: ThreadForum } }) {
 							page: Math.max(1, Math.ceil(thread.post_count / PAGINATE_PER_PAGE)),
 						}}
 						hash={`post-${thread.last_post.id}`}
-						className="thread-title"
 					>
 						<img src="/images/icons/down-arrow.svg" alt="Last Post" />
 					</Link>
 				</div>
-				<div></div>
+				<div className={styles["author-spacer"]}></div>
 				<div className={styles["thread-author"]}>
 					by{" "}
 					<Link

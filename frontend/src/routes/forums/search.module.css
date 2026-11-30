@@ -28,7 +28,7 @@
 
 .result {
 	padding-block: 0.75em;
-	border-top: 1px solid light-dark(#ccc, #555);
+	border-top: 1px solid var(--border-subtle);
 	min-width: 0;
 	overflow-wrap: anywhere;
 
@@ -51,7 +51,7 @@
 	margin: 0;
 
 	mark {
-		background: light-dark(#ffe58a, #6b5a00);
+		background: var(--highlight);
 		color: inherit;
 		padding-inline: 0.1em;
 		border-radius: 2px;

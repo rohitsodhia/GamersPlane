@@ -12,6 +12,10 @@
 
 .list-area {
 	grid-column: 2;
+
+	@media (max-width: 400px) {
+		grid-column: auto;
+	}
 }
 
 .bar {
@@ -45,7 +49,7 @@
 	&[data-selected] {
 		background-color: var(--gp-red);
 		border-color: var(--gp-red);
-		color: #fff;
+		color: var(--text-on-accent);
 	}
 
 	&[data-focus-visible] {
@@ -123,7 +127,7 @@
 	&[data-selected] {
 		background-color: var(--gp-red);
 		border-color: var(--gp-red);
-		color: #fff;
+		color: var(--text-on-accent);
 	}
 
 	&[data-focus-visible] {
@@ -198,7 +202,7 @@
 
 	/* On a selected (red) row the red ring would vanish. */
 	.row[data-selected] &[data-selected] {
-		border-color: #fff;
+		border-color: var(--text-on-accent);
 	}
 
 	&[data-focus-visible] {
