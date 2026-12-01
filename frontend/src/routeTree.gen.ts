@@ -27,6 +27,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SystemsRouteImport } from './routes/systems'
 import { Route as AcpIndexRouteImport } from './routes/acp/index'
 import { Route as AcpFaqsRouteImport } from './routes/acp/faqs'
+import { Route as AcpPublishersRouteImport } from './routes/acp/publishers'
 import { Route as AcpRbacRouteImport } from './routes/acp/rbac'
 import { Route as AcpUsersRouteImport } from './routes/acp/users'
 import { Route as CharactersIndexRouteImport } from './routes/characters/index'
@@ -162,6 +163,11 @@ const AcpIndexRoute = AcpIndexRouteImport.update({
 const AcpFaqsRoute = AcpFaqsRouteImport.update({
   id: '/faqs',
   path: '/faqs',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
+const AcpPublishersRoute = AcpPublishersRouteImport.update({
+  id: '/publishers',
+  path: '/publishers',
   getParentRoute: () => AcpRouteRoute,
 } as any)
 const AcpRbacRoute = AcpRbacRouteImport.update({
@@ -423,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/systems': typeof SystemsRoute
   '/acp/faqs': typeof AcpFaqsRoute
+  '/acp/publishers': typeof AcpPublishersRoute
   '/acp/rbac': typeof AcpRbacRoute
   '/acp/users': typeof AcpUsersRoute
   '/characters/library': typeof CharactersLibraryRoute
@@ -488,6 +495,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/systems': typeof SystemsRoute
   '/acp/faqs': typeof AcpFaqsRoute
+  '/acp/publishers': typeof AcpPublishersRoute
   '/acp/rbac': typeof AcpRbacRoute
   '/acp/users': typeof AcpUsersRoute
   '/characters/library': typeof CharactersLibraryRoute
@@ -553,6 +561,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/systems': typeof SystemsRoute
   '/acp/faqs': typeof AcpFaqsRoute
+  '/acp/publishers': typeof AcpPublishersRoute
   '/acp/rbac': typeof AcpRbacRoute
   '/acp/users': typeof AcpUsersRoute
   '/characters/library': typeof CharactersLibraryRoute
@@ -621,6 +630,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/systems'
     | '/acp/faqs'
+    | '/acp/publishers'
     | '/acp/rbac'
     | '/acp/users'
     | '/characters/library'
@@ -686,6 +696,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/systems'
     | '/acp/faqs'
+    | '/acp/publishers'
     | '/acp/rbac'
     | '/acp/users'
     | '/characters/library'
@@ -750,6 +761,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/systems'
     | '/acp/faqs'
+    | '/acp/publishers'
     | '/acp/rbac'
     | '/acp/users'
     | '/characters/library'
@@ -976,6 +988,13 @@ declare module '@tanstack/react-router' {
       path: '/faqs'
       fullPath: '/acp/faqs'
       preLoaderRoute: typeof AcpFaqsRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
+    '/acp/publishers': {
+      id: '/acp/publishers'
+      path: '/publishers'
+      fullPath: '/acp/publishers'
+      preLoaderRoute: typeof AcpPublishersRouteImport
       parentRoute: typeof AcpRouteRoute
     }
     '/acp/rbac': {
@@ -1324,6 +1343,7 @@ const AcpForumsForumIdRouteWithChildren =
 
 interface AcpRouteRouteChildren {
   AcpFaqsRoute: typeof AcpFaqsRoute
+  AcpPublishersRoute: typeof AcpPublishersRoute
   AcpRbacRoute: typeof AcpRbacRoute
   AcpUsersRoute: typeof AcpUsersRoute
   AcpIndexRoute: typeof AcpIndexRoute
@@ -1337,6 +1357,7 @@ interface AcpRouteRouteChildren {
 
 const AcpRouteRouteChildren: AcpRouteRouteChildren = {
   AcpFaqsRoute: AcpFaqsRoute,
+  AcpPublishersRoute: AcpPublishersRoute,
   AcpRbacRoute: AcpRbacRoute,
   AcpUsersRoute: AcpUsersRoute,
   AcpIndexRoute: AcpIndexRoute,
