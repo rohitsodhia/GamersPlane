@@ -314,7 +314,7 @@ async def cli_seed():
                 genres=genre_objects,
                 basics=system["basics"],
                 enabled=system["enabled"],
-                has_logo=system.get("has_logo", True),
+                has_logo=system["has_logo"],
             )
         typer.echo("Systems added")
 

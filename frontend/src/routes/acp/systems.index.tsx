@@ -145,9 +145,7 @@ function SystemRow({
 					{system.name}
 				</Link>
 				{!system.enabled && <span className={styles["off-badge"]}>off</span>}
-				<span className={styles["meta"]}>
-					{system.id} &middot; {system.publisher.name}
-				</span>
+				<span className={styles["meta"]}>{system.publisher.name}</span>
 				{system.genres.length > 0 && (
 					<span className={styles["meta"]}>
 						{system.genres.map((g) => g.genre).join(", ")}
