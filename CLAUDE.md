@@ -16,7 +16,7 @@ There is also a `cli/` directory for internal tooling and a `docker/` directory 
 The full stack runs via Docker Compose. The `compose.sh` wrapper handles environment selection:
 
 ```bash
-# Start in dev mode (proxy on port 81, API with hot-reload)
+# Start in dev mode (Caddy proxy on port 81 by default, set by `PROXY_PORT`; API with hot-reload)
 ./compose.sh -e dev up
 
 # Optional overlays
@@ -24,7 +24,7 @@ The full stack runs via Docker Compose. The `compose.sh` wrapper handles environ
 ./compose.sh -o compose.pgadmin.yml up  # include pgAdmin on :8080
 ```
 
-The API is exposed at `localhost:8000` directly and via nginx proxy.
+The API is exposed at `localhost:8000` directly and via the Caddy proxy.
 
 ## API (`api/`)
 
@@ -95,7 +95,7 @@ When referencing an imported CSS module class, always use index/bracket notation
 
 ## Interacting with the Dev Frontend Server
 
-Any time you need to interact with the running frontend dev server — via Claude in Chrome, curl, or any other CLI tool — always target `http://localhost:3000`. If nothing is running on port 3000, prompt the user to start it (`npm run dev` in `frontend/`) rather than starting it yourself. Never kill or restart the server on port 3000.
+Any time you need to interact with the running frontend dev server — via Claude in Chrome, curl, or any other CLI tool — always target `http://gamersplane.local:3000`. If nothing is running on port 3000, prompt the user to start it (`npm run dev` in `frontend/`) rather than starting it yourself. Never kill or restart the server on port 3000.
 
 ## Testing Workflow
 

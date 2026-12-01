@@ -1,0 +1,28 @@
+{$API_SERVER_NAMES} {
+	# Avatar uploads are capped at 10MB by the API (AVATAR_MAX_BYTES); leave
+	# room for the multipart envelope.
+	request_body {
+		max_size 11MB
+	}
+
+	# With no trusted_proxies, Caddy replaces any client-supplied X-Forwarded-For with
+	# the real peer address. The API's rate limiter relies on that.
+	reverse_proxy api:8000
+}
+
+{$IMAGES_SERVER_NAMES} {
+	root * /var/www/images
+
+	header X-Content-Type-Options nosniff
+
+	# Reported and staff-removed images are kept for evidence, never served.
+	handle /uploads/quarantine/* {
+		respond 404
+	}
+
+	handle {
+		file_server
+	}
+}
+
+import /etc/caddy/sites/*.caddy

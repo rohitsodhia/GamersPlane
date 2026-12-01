@@ -40,8 +40,8 @@ def reset() -> None:
 
 
 def client_ip(request: Request) -> str:
-    """The address nginx saw. It appends the real client to X-Forwarded-For, so the
-    rightmost entry is trustworthy; anything to its left is client-supplied."""
+    """The address the proxy (Caddy) saw. It sets the real client in X-Forwarded-For,
+    so the rightmost entry is trustworthy; anything to its left is client-supplied."""
     forwarded = request.headers.get("x-forwarded-for", "")
     rightmost = forwarded.split(",")[-1].strip()
     if rightmost:

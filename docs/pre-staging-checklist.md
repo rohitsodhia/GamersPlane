@@ -7,10 +7,10 @@ In order. Items marked **Needs decision:** have no answer in the repo yet. Nothi
 ## 0. Decisions and inputs
 
 - [ ] Pick `<staging-host>`. It is also the droplet name (section 1), the mail From domain (`no-reply@<staging-host>`) and `POSTFIX_MYHOSTNAME`.
-- [ ] **Needs decision:** API hostname. `docker/nginx/nginx.staging.conf` is an old v1.5 sketch (`apiv15.staging-v15.gamersplane.com`) and is not used by anything; `default.conf.template` takes `API_SERVER_NAMES` from `.env`. Pick e.g. `api.<staging-host>`.
-- [ ] **Needs decision:** images hostname (`IMAGES_SERVER_NAMES`, `IMAGES_HOST_NAME`), e.g. `images.<staging-host>`. Uploads (avatars, backgrounds) are served by the proxy from `./images`.
-- [ ] **Needs decision:** TLS approach. The v2 nginx config listens on port 80 only and nothing in `compose.yml` terminates TLS or publishes a port outside dev (see section 6). The cookie is `Secure` whenever `ENVIRONMENT != dev`, so staging will not log in over plain HTTP. What v1 did: its Apache proxy publishes only `127.0.0.1:80`, and its `docker/apache/ssl/` holds a self-signed local CA/cert for dev. There is no certbot/Let's Encrypt setup in the v1 repo, so prod TLS was presumably terminated outside the compose stack (host or DO-level), which is not recorded. Options: host-level nginx/Caddy with Let's Encrypt in front of the proxy container, or a TLS-terminating container added to the compose stack.
-- [ ] **Needs decision:** frontend hosting. The `frontend` service is commented out in `compose.yml`, and `docker/Dockerfile-nextjs` is stale (the frontend is TanStack Start/Vite, `npm run build`, not Next.js). Options: build and run it on the droplet (needs a new Dockerfile and compose service), or host it elsewhere. Note `VITE_API_BASE_URL` and `VITE_PAGINATE_PER_PAGE` are baked in at build time.
+- [x] **Decided:** API hostname is `api.v2.gamersplane.com` (`API_SERVER_NAMES`, a bare hostname in staging; `docker/caddy/Caddyfile` takes it from `.env`).
+- [x] **Decided:** images hostname is `images.v2.gamersplane.com` (`IMAGES_SERVER_NAMES`, `IMAGES_HOST_NAME`). Uploads (avatars, backgrounds) are served by the proxy from `./images`. The site itself is `v2.gamersplane.com`.
+- [x] **Decided:** TLS approach. Caddy terminates TLS (automatic Let's Encrypt certificates for the bare hostnames) and replaces nginx as the `proxy` service. The cookie is `Secure` whenever `ENVIRONMENT != dev`, so staging will not log in over plain HTTP. Old notes, kept for context: what v1 did: its Apache proxy publishes only `127.0.0.1:80`, and its `docker/apache/ssl/` holds a self-signed local CA/cert for dev. There is no certbot/Let's Encrypt setup in the v1 repo, so prod TLS was presumably terminated outside the compose stack (host or DO-level), which is not recorded. Options: host-level nginx/Caddy with Let's Encrypt in front of the proxy container, or a TLS-terminating container added to the compose stack.
+- [x] **Decided:** frontend hosting. A Docker build stage produces the static SPA files (the app runs in SPA mode, so there is no SSR or Node server) and Caddy serves them. Still to build: the Dockerfile stage and the staging Caddy site file (`docker/caddy/Caddyfile` imports `/etc/caddy/sites/*.caddy`). The `frontend` service is commented out in `compose.yml`, and `docker/Dockerfile-nextjs` is stale (the frontend is TanStack Start/Vite, `npm run build`, not Next.js). Note `VITE_API_BASE_URL` and `VITE_PAGINATE_PER_PAGE` are baked in at build time.
 - [ ] **Needs decision:** staging data source. The prod import (`migration/`) is unbuilt: it only holds BBCode usage queries. Realistic options today are the seed data (section 6) or an empty database.
 
 ## 1. Droplet
@@ -18,8 +18,8 @@ In order. Items marked **Needs decision:** have no answer in the repo yet. Nothi
 - [ ] Create the droplet on the existing DigitalOcean account (an older account is the reason outbound SMTP is expected to work).
 - [ ] Name it exactly `<staging-host>`. DigitalOcean sets the PTR (reverse DNS) from the droplet name, and mail servers check that the PTR matches the sending hostname.
 - [ ] Note `<droplet-ip>`.
-- [ ] **Needs decision:** droplet size, region and image (the repo says nothing; Postgres, the API, nginx, postfix and possibly the frontend build all share it).
-- [ ] Cloud firewall: inbound 22, 80, 443 only. No inbound 25 is needed (postfix publishes no ports and only sends). Outbound unrestricted.
+- [ ] **Needs decision:** droplet size, region and image (the repo says nothing; Postgres, the API, Caddy, postfix and possibly the frontend build all share it).
+- [ ] Cloud firewall: inbound 22 and 443 only (staging publishes no port 80, so Caddy must use the TLS-ALPN challenge for certificates; confirm on first deploy). No inbound 25 is needed (postfix publishes no ports and only sends). Outbound unrestricted.
 - [ ] Install Docker Engine and the compose plugin, add your user to the `docker` group.
 - [ ] Clone the repo on the droplet and check out the branch to deploy.
 
@@ -89,7 +89,7 @@ Set per environment:
 - [ ] `API_HOST_NAME`, `VITE_API_BASE_URL`: the public API URL (https)
 - [ ] `VITE_IMAGES_BASE_URL`: the public images host URL (https, no trailing slash). Logos are served from `<images host>/logos/{id}.png`, and the frontend builds that URL from this value at build time, so a missing value breaks every logo. The API side uses `IMAGES_HOST_NAME` and `IMAGES_DIR`.
 - [ ] Cloudflare Turnstile (registration and contact forms): `VITE_TURNSTILE_SITE_KEY` (public; baked in at build time, example value in `.env.example`) and `TURNSTILE_SECRET_KEY` (API only, never committed). With the secret empty the API skips verification only when `ENVIRONMENT=dev`; anywhere else it rejects every registration and contact submission. In the Cloudflare widget settings, the allowed hostnames must include the staging frontend hostname and `localhost`.
-- [ ] `API_SERVER_NAMES`: API hostname(s) for nginx `server_name`
+- [ ] `API_SERVER_NAMES`: API hostname for the Caddy site address (bare hostname in staging)
 - [ ] `DATABASE_DIALECT=postgresql`, `DATABASE_HOST=postgres`, `DATABASE_PORT=5432`, `DATABASE_DATABASE`, `DATABASE_USER`; leave `DATABASE_SSH_USERNAME` unset
 - [ ] `CACHE_HOST`, `CACHE_TTL`: the `cache` service is commented out in `compose.yml` and nothing here requires it; **Needs decision:** whether the API still uses it (not verified).
 - [ ] Email:
@@ -102,7 +102,7 @@ Set per environment:
 
 Not in `.env.example` (add them to the example too):
 
-- [ ] `IMAGES_HOST_NAME`, `IMAGES_SERVER_NAMES` (compose substitutes it into nginx), `IMAGES_DIR` (`/var/www/images`)
+- [ ] `IMAGES_HOST_NAME`, `IMAGES_SERVER_NAMES` (compose passes it to Caddy), `IMAGES_DIR` (`/var/www/images`)
 - [ ] `V1_HOST_NAME`: used only as an extra CORS origin; leave unset unless v1 needs to call v2
 - [ ] `LEGACY_DATABASE_*`: only for the legacy routes; **Needs decision:** whether staging needs the legacy MySQL at all (the legacy code is slated for deletion).
 
@@ -118,7 +118,7 @@ Checklist:
 
 - [ ] **Needs decision:** write a `compose.staging.yml` (publish proxy ports 80/443 or add TLS termination, frontend service, anything else per the decisions in section 0).
 - [ ] Create `./images` (bind-mounted into the API and proxy) as the project owner, not root: `mkdir -p images/uploads`. Set `APP_UID`/`APP_GID` in `.env` to that user's `id -u`/`id -g` (default 1000) before the first build, so the API container writes uploads as them. They are build args, so changing them later needs a rebuild. If `./images` already exists root-owned, `sudo chown -R` it first.
-- [ ] Check `https://<images host>/uploads/quarantine/anything` returns 404 (reported and removed images live there; the nginx images block denies it). Staff view a report's quarantined copy through `GET /reports/{id}/snapshot-file` (needs `manage_reports`) instead.
+- [ ] Check `https://<images host>/uploads/quarantine/anything` returns 404 (reported and removed images live there; the Caddy images block denies it). Staff view a report's quarantined copy through `GET /reports/{id}/snapshot-file` (needs `manage_reports`) instead.
 - [ ] Start the stack:
 
   ```bash
@@ -193,7 +193,7 @@ Built on `dev/forum_subs`. Subscribers choose `forumSubType` (`all`, `new conten
 - [ ] **Forum subscription import** (`migration/`, unbuilt): import v1 `forumSubs` (`type` `f`/`t`, `ID`) into `forum_subscriptions`, dropping rows whose forum or thread no longer exists, and write `forumSubType = none` explicitly for every imported user so members who have left are not mailed. Users who then want email must switch it on in profile settings or on Manage Subscriptions; mention that in the release notes. New users and anyone without a row default to `new content`.
 - [ ] Subscription emails call the BCC send once per (mode, subscription kind) group of up to 100 recipients; a forum with thousands of subscribers sends many messages from a request background task. Watch postfix queue and API logs on the first busy forum after launch.
 - [ ] `docker/opendkim/opendkim.conf` sets `ReportAddress postmaster@gamersplane.com` and `SendReports yes`; make sure that mailbox exists and is read, since DMARC reports (`rua=mailto:postmaster@gamersplane.com`) go there too.
-- [ ] Rate limits (contact, register, resend activation, password reset, login failures; `app/helpers/rate_limit.py`) are per-process and in memory, so running more than one API worker or container needs a shared store before the limits mean what they say. The client IP is the rightmost `X-Forwarded-For` entry, so nginx must be the one setting it (and the API must not be reachable around nginx).
+- [ ] Rate limits (contact, register, resend activation, password reset, login failures; `app/helpers/rate_limit.py`) are per-process and in memory, so running more than one API worker or container needs a shared store before the limits mean what they say. The client IP is the rightmost `X-Forwarded-For` entry, so Caddy must be the one setting it (and the API must not be reachable around Caddy).
 - [ ] No backups for the `gp_postgres_db` volume or `./images`. **Needs decision:** backup approach, even for staging.
 - [x] Avatar upload hardening (Pillow decompression-bomb limit, error handling, size check) before opening uploads to outside testers.
 - [ ] Responsive layout has not been done site-wide. At phone widths the header nav (about 481px of non-wrapping links) and the footer columns (about 418px) force every page to scroll sideways. Plan: the header becomes a menu button on phones, footer columns stack, 1rem page gutters, then go page by page (forums first). Design and test at 360px (384px is the most common size); mobile is about 40% of returning users per Google Analytics.
