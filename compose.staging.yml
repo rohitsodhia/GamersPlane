@@ -14,3 +14,9 @@ services:
             - "443:443/udp"
         environment:
             - SITE_SERVER_NAMES=${SITE_SERVER_NAMES}
+
+    postgres:
+        # Loopback only: reached from a GUI client through an SSH tunnel. Never drop the
+        # 127.0.0.1 prefix, since Docker's published ports bypass host firewalls like ufw.
+        ports:
+            - "127.0.0.1:5432:5432"
