@@ -4,6 +4,7 @@ export const register = async (registrationData: {
 	username: string;
 	email: string;
 	password: string;
+	turnstile_token: string | null;
 }) => {
 	const res = await apiFetch("/auth/register", {
 		method: "POST",

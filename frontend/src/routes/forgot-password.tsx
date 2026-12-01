@@ -2,9 +2,13 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { ApiError } from "#/lib/api";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { requestPasswordReset } from "#/queries/password-reset";
 import styles from "./forgot-password.module.css";
+
+const GENERIC_ERROR_MESSAGE =
+	"Something went wrong while sending your reset link. Please try again.";
 
 export const Route = createFileRoute("/forgot-password")({
 	component: RouteComponent,
@@ -13,7 +17,7 @@ export const Route = createFileRoute("/forgot-password")({
 function RouteComponent() {
 	const mutation = useMutation({ mutationFn: requestPasswordReset });
 	const [sent, setSent] = useState<boolean>(false);
-	const [failed, setFailed] = useState<boolean>(false);
+	const [error, setError] = useState<string | null>(null);
 
 	const form = useForm({
 		defaultValues: {
@@ -21,12 +25,16 @@ function RouteComponent() {
 		},
 		onSubmit: async ({ value }) => {
 			setSent(false);
-			setFailed(false);
+			setError(null);
 			try {
 				await mutation.mutateAsync({ email: value.email });
 				setSent(true);
-			} catch (_exception) {
-				setFailed(true);
+			} catch (exception) {
+				if (exception instanceof ApiError && exception.status === 429) {
+					setError(exception.errors[0]?.detail ?? GENERIC_ERROR_MESSAGE);
+				} else {
+					setError(GENERIC_ERROR_MESSAGE);
+				}
 			}
 		},
 	});
@@ -45,11 +53,7 @@ function RouteComponent() {
 						reset your password. The link works for 1 hour.
 					</p>
 				)}
-				{failed && (
-					<p className="banner error-banner">
-						Something went wrong while sending your reset link. Please try again.
-					</p>
-				)}
+				{error && <p className="banner error-banner">{error}</p>}
 				<p>
 					Enter the email address of your account and we'll send you a link to reset
 					your password.

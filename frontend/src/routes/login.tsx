@@ -59,7 +59,7 @@ function RouteComponent() {
 	const resendMutation = useMutation({ mutationFn: resendActivation });
 	const [loginError, setLoginError] = useState<LoginError | null>(null);
 	const [resendState, setResendState] = useState<
-		{ status: "sent"; email: string } | { status: "failed" } | null
+		{ status: "sent"; email: string } | { status: "failed"; message: string } | null
 	>(null);
 	const setToken = useAuthStore((state) => state.setToken);
 	const navigate = useNavigate();
@@ -70,8 +70,17 @@ function RouteComponent() {
 		try {
 			await resendMutation.mutateAsync({ email });
 			setResendState({ status: "sent", email });
-		} catch (_exception) {
-			setResendState({ status: "failed" });
+		} catch (exception) {
+			const rateLimitMessage =
+				exception instanceof ApiError && exception.status === 429
+					? exception.errors[0]?.detail
+					: undefined;
+			setResendState({
+				status: "failed",
+				message:
+					rateLimitMessage ??
+					"We couldn't send the activation email. Please try again.",
+			});
 		}
 	};
 
@@ -127,9 +136,7 @@ function RouteComponent() {
 						{resendState?.status === "sent" && (
 							<p>We've sent a new activation email to {resendState.email}.</p>
 						)}
-						{resendState?.status === "failed" && (
-							<p>We couldn't send the activation email. Please try again.</p>
-						)}
+						{resendState?.status === "failed" && <p>{resendState.message}</p>}
 						{loginError.email ? (
 							<button
 								type="button"

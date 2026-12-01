@@ -36,6 +36,7 @@ class RegisterInput(SchemaBase):
     email: EmailStr
     username: str = Field(..., pattern=r"^[a-zA-Z]\w+$", max_length=24)
     password: Password
+    turnstile_token: str | None = None
 
 
 class PasswordResetResponse(SchemaBase):

@@ -1,7 +1,7 @@
 import pytest
 
 from app.configs import configs
-from app.contact import rate_limit
+from app.contact.routes import CONTACT_MAX_PER_IP
 
 VALID = {
     "name": "Pat Visitor",
@@ -131,7 +131,7 @@ class TestHoneypot:
     async def test_honeypot_submissions_do_not_use_up_the_rate_limit(
         self, client, sent
     ):
-        for _ in range(rate_limit.RATE_LIMIT_MAX + 1):
+        for _ in range(CONTACT_MAX_PER_IP + 1):
             await client.post("/contact", json=body(website="spam"))
 
         response = await client.post("/contact", json=body())
@@ -141,14 +141,14 @@ class TestHoneypot:
 
 class TestRateLimit:
     async def test_blocked_after_limit(self, client, sent):
-        for _ in range(rate_limit.RATE_LIMIT_MAX):
+        for _ in range(CONTACT_MAX_PER_IP):
             assert (await client.post("/contact", json=body())).status_code == 200
 
         response = await client.post("/contact", json=body())
 
         assert response.status_code == 429
         assert response.json()["errors"][0]["code"] == "rate_limited"
-        assert sent.await_count == rate_limit.RATE_LIMIT_MAX
+        assert sent.await_count == CONTACT_MAX_PER_IP
 
     async def test_limit_is_per_rightmost_forwarded_ip(self, client, sent):
         def post(forwarded):
@@ -156,23 +156,47 @@ class TestRateLimit:
                 "/contact", json=body(), headers={"X-Forwarded-For": forwarded}
             )
 
-        for _ in range(rate_limit.RATE_LIMIT_MAX):
+        for _ in range(CONTACT_MAX_PER_IP):
             await post("9.9.9.9, 1.1.1.1")
 
-        # Same real client (rightmost), different spoofed left side: still blocked
         assert (await post("8.8.8.8, 1.1.1.1")).status_code == 429
-        # A different real client is unaffected
         assert (await post("9.9.9.9, 2.2.2.2")).status_code == 200
 
 
-class TestRateLimitHelpers:
-    def test_window_expires(self, monkeypatch):
-        now = 1000.0
-        monkeypatch.setattr(rate_limit.time, "monotonic", lambda: now)
-        for _ in range(rate_limit.RATE_LIMIT_MAX):
-            assert rate_limit.allow("1.2.3.4")
-        assert not rate_limit.allow("1.2.3.4")
+class TestTurnstile:
+    async def test_valid_token_sends_with_contact_action(
+        self, client, sent, cloudflare
+    ):
+        cloudflare.passes("contact")
 
-        now += rate_limit.RATE_LIMIT_WINDOW_SECONDS + 1
+        response = await client.post("/contact", json=body(turnstile_token="tok"))
 
-        assert rate_limit.allow("1.2.3.4")
+        assert response.status_code == 200
+        sent.assert_awaited_once()
+        assert cloudflare.form["response"] == "tok"
+
+    @pytest.mark.parametrize("token", [None, "bad"])
+    async def test_failed_verification_is_rejected_and_nothing_is_sent(
+        self, client, sent, cloudflare, token
+    ):
+        cloudflare.content = {"success": False}
+
+        response = await client.post("/contact", json=body(turnstile_token=token))
+
+        assert response.status_code == 400
+        error = response.json()["errors"][0]
+        assert error["code"] == "captcha_failed"
+        assert error["detail"] == "Please complete the verification and try again."
+        sent.assert_not_awaited()
+
+    async def test_rate_limited_request_does_not_call_cloudflare(
+        self, client, sent, cloudflare
+    ):
+        cloudflare.passes("contact")
+        for _ in range(CONTACT_MAX_PER_IP):
+            await client.post("/contact", json=body(turnstile_token="tok"))
+
+        response = await client.post("/contact", json=body(turnstile_token="tok"))
+
+        assert response.status_code == 429
+        assert len(cloudflare.requests) == CONTACT_MAX_PER_IP

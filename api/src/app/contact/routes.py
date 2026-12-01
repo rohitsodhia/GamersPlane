@@ -1,14 +1,16 @@
 from email.utils import formataddr
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Request
 
 from app.configs import configs
-from app.contact import rate_limit
 from app.contact.schemas import ContactInput
 from app.helpers.decorators import public
 from app.helpers.email import get_template, send_email
-from app.helpers.functions import error_response
-from app.schemas import ErrorItem
+from app.helpers.rate_limit import client_ip, hit, rate_limited_response
+from app.helpers.turnstile import captcha_failed_response, verify_turnstile
+
+CONTACT_MAX_PER_IP = 5
+CONTACT_WINDOW_SECONDS = 60 * 60
 
 contact = APIRouter(prefix="/contact")
 
@@ -20,16 +22,14 @@ async def send_contact(request: Request, data: ContactInput):
     if data.website:
         return {"success": True}
 
-    if not rate_limit.allow(rate_limit.client_ip(request)):
-        return error_response(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            errors=[
-                ErrorItem(
-                    code="rate_limited",
-                    detail="You've sent several messages recently. Please try again later.",
-                )
-            ],
+    ip = client_ip(request)
+    if not hit("contact", ip, CONTACT_MAX_PER_IP, CONTACT_WINDOW_SECONDS):
+        return rate_limited_response(
+            "You've sent several messages recently. Please try again later."
         )
+
+    if not await verify_turnstile(data.turnstile_token, "contact", ip):
+        return captcha_failed_response()
 
     user = request.scope.get("user")
     content = get_template(

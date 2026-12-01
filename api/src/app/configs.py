@@ -54,6 +54,8 @@ class ConfigStore:
         # Where the Contact Us form delivers
         self.CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "contact@gamersplane.com")
 
+        self.TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
+
         self.PAGINATE_PER_PAGE = int(os.getenv("PAGINATE_PER_PAGE", 20))
 
         dialect = os.getenv("DATABASE_DIALECT", "postgresql")

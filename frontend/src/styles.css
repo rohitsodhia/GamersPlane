@@ -588,12 +588,16 @@ a.badge:active {
 
 .auth-form {
 	display: grid;
+	gap: 0.5em 1em;
 	margin-top: 1em;
+
+	input {
+		width: 100%;
+	}
 
 	& > div:last-of-type {
 		grid-column: span 2;
 		text-align: center;
-		margin-top: 0.5em;
 	}
 
 	/* Lines up with the field's first line of text, so a message shown below the
@@ -624,7 +628,6 @@ a.badge:active {
 
 		& > div:last-of-type {
 			grid-column: auto;
-			margin-top: 1em;
 		}
 	}
 }

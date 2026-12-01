@@ -2,9 +2,13 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { ApiError } from "#/lib/api";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { resendActivation } from "#/queries/register";
 import styles from "./resend.module.css";
+
+const GENERIC_ERROR_MESSAGE =
+	"We couldn't send the activation email. Please try again.";
 
 export const Route = createFileRoute("/register/resend")({
 	component: RouteComponent,
@@ -13,12 +17,15 @@ export const Route = createFileRoute("/register/resend")({
 function RouteComponent() {
 	const mutation = useMutation({ mutationFn: resendActivation });
 	const [resendAPISuccess, setResendAPISuccess] = useState<boolean>(false);
+	const [error, setError] = useState<string | null>(null);
 
 	const form = useForm({
 		defaultValues: {
 			email: "",
 		},
 		onSubmit: async ({ value }) => {
+			setResendAPISuccess(false);
+			setError(null);
 			try {
 				const data = await mutation.mutateAsync({
 					email: value.email,
@@ -27,7 +34,13 @@ function RouteComponent() {
 				if (data.registered) {
 					setResendAPISuccess(true);
 				}
-			} catch {}
+			} catch (exception) {
+				if (exception instanceof ApiError && exception.status === 429) {
+					setError(exception.errors[0]?.detail ?? GENERIC_ERROR_MESSAGE);
+				} else {
+					setError(GENERIC_ERROR_MESSAGE);
+				}
+			}
 		},
 	});
 
@@ -44,6 +57,7 @@ function RouteComponent() {
 						An email has been sent to you with a link to activate your account.
 					</p>
 				)}
+				{error && <p className="banner error-banner">{error}</p>}
 				<p>
 					Please make sure <strong>no-reply@gamersplane.com</strong> is whitelisted on
 					your email account. If you do not recieve an email in your inbox, please check

@@ -1,15 +1,10 @@
 .register-form {
 	grid-template-columns: max-content 300px;
-	gap: 0.5em 1em;
 	width: fit-content;
 	margin-inline: auto;
 
 	p {
 		margin-block: 0;
-	}
-
-	input {
-		width: 100%;
 	}
 
 	& > div:not(:last-of-type) > p {
@@ -23,5 +18,16 @@
 
 	.field-error {
 		color: var(--gp-red);
+	}
+
+	.captcha-wrapper {
+		grid-column: 1 / -1;
+		text-align: center;
+	}
+
+	@media (max-width: 600px) {
+		.captcha-wrapper {
+			margin-top: 1em;
+		}
 	}
 }

@@ -251,6 +251,44 @@ class TestRegister:
         assert response.json()["errors"][0]["code"] == "email_taken"
 
 
+class TestRegisterTurnstile:
+    PAYLOAD = {
+        "email": "newuser@example.com",
+        "username": "newuser",
+        "password": "ValidPass1!",
+    }
+
+    async def test_valid_token_registers_with_register_action(
+        self, client, db_session, site_root_forum, cloudflare
+    ):
+        cloudflare.passes("register")
+
+        response = await client.post(
+            "/auth/register", json={**self.PAYLOAD, "turnstile_token": "tok"}
+        )
+
+        assert response.status_code == 200
+        assert cloudflare.form["response"] == "tok"
+        assert await db_session.scalar(select(User).where(User.username == "newuser"))
+
+    @pytest.mark.parametrize("token", [None, "bad"])
+    async def test_failed_verification_is_rejected_and_creates_no_user(
+        self, client, db_session, cloudflare, token
+    ):
+        cloudflare.content = {"success": False}
+
+        response = await client.post(
+            "/auth/register", json={**self.PAYLOAD, "turnstile_token": token}
+        )
+
+        assert response.status_code == 400
+        assert response.json()["errors"][0]["code"] == "captcha_failed"
+        assert (
+            await db_session.scalar(select(User).where(User.username == "newuser"))
+            is None
+        )
+
+
 class TestResendActivation:
     async def test_resend_activation_for_existing_user(
         self, client, create, db_session

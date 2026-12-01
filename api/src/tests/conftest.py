@@ -1,7 +1,10 @@
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import parse_qsl
 
 import bcrypt
+import httpx
 from dotenv import load_dotenv
 from sqlalchemy import URL
 
@@ -17,6 +20,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from alembic import command
 from app.configs import configs
 from app.database import get_db_session, get_legacy_db_session, session_manager
+from app.helpers import rate_limit
 from app.main import create_app
 from app.models import Role, RolePermission, User
 
@@ -230,6 +234,61 @@ async def fallback_owner(create, monkeypatch):
     owner = await create(ActivatedUserFactory)
     monkeypatch.setattr(User, "FALLBACK_OWNER_ID", owner.id)
     return owner
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    rate_limit.reset()
+    yield
+    rate_limit.reset()
+
+
+@pytest.fixture(autouse=True)
+def _turnstile_off(monkeypatch):
+    """Tests start with verification skipped, whatever the developer's .env says."""
+    monkeypatch.setattr(configs, "TURNSTILE_SECRET_KEY", "")
+    monkeypatch.setattr(configs, "ENVIRONMENT", "dev")
+
+
+class FakeCloudflare:
+    """Stands in for Cloudflare's siteverify endpoint; records each request."""
+
+    def __init__(self):
+        self.requests: list[httpx.Request] = []
+        self.status_code = 200
+        self.content: object = {"success": True}
+        self.error: Exception | None = None
+
+    def passes(self, action: str):
+        self.content = {"success": True, "action": action}
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if self.error:
+            raise self.error
+        if isinstance(self.content, bytes):
+            return httpx.Response(self.status_code, content=self.content)
+        return httpx.Response(self.status_code, json=self.content)
+
+    @property
+    def form(self) -> dict[str, str]:
+        return dict(parse_qsl(self.requests[-1].content.decode()))
+
+
+@pytest.fixture
+def cloudflare(monkeypatch):
+    """Turns verification on with a secret and routes siteverify to a fake."""
+    fake = FakeCloudflare()
+    monkeypatch.setattr(configs, "TURNSTILE_SECRET_KEY", "test-secret")
+
+    def make_client(**kwargs):
+        return httpx.AsyncClient(transport=httpx.MockTransport(fake.handle), **kwargs)
+
+    monkeypatch.setattr(
+        "app.helpers.turnstile.httpx",
+        SimpleNamespace(AsyncClient=make_client, HTTPError=httpx.HTTPError),
+    )
+    return fake
 
 
 @pytest.fixture
