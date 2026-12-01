@@ -35,6 +35,7 @@ from app.forums.routes import forums
 from app.gamers.legacy_routes import gamers as legacy_gamers
 from app.gamers.routes import gamers
 from app.games.routes import games
+from app.genres.routes import genres
 from app.helpers.functions import error_response
 from app.me.legacy_routes import me as legacy_me
 from app.me.routes import me
@@ -42,10 +43,12 @@ from app.pms.legacy_routes import pms as legacy_pms
 from app.pms.routes import pms
 from app.posts.routes import posts
 from app.rbac.routes import rbac
+from app.publishers.routes import publishers
 from app.referral_links.routes import referral_links
 from app.reports.routes import reports
 from app.schemas import ErrorItem
 from app.systems.legacy_routes import systems as legacy_systems
+from app.systems.acp_routes import systems_acp
 from app.systems.routes import systems
 from app.threads.routes import threads
 from app.tools.routes import tools
@@ -211,6 +214,8 @@ def create_app(init_db=True) -> FastAPI:
     app.include_router(users)
     app.include_router(gamers)
     app.include_router(systems)
+    app.include_router(systems_acp)
+    app.include_router(genres)
     app.include_router(pms)
     app.include_router(forums)
     app.include_router(forums_acp)
@@ -224,6 +229,7 @@ def create_app(init_db=True) -> FastAPI:
     app.include_router(characters)
     app.include_router(contact)
     app.include_router(faqs)
+    app.include_router(publishers)
     app.include_router(reports)
 
     return app

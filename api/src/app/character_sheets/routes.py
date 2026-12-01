@@ -48,6 +48,7 @@ def _char_sheet_response(
         system=schemas.SystemData(
             id=char_sheet.system.id,
             name=char_sheet.system.name,
+            has_logo=char_sheet.system.has_logo,
         ),
         description=char_sheet.description,
         version_id=version.id,
@@ -155,6 +156,7 @@ async def get_char_sheets(
                 system=schemas.SystemData(
                     id=char_sheet.system.id,
                     name=char_sheet.system.name,
+                    has_logo=char_sheet.system.has_logo,
                 ),
                 description=char_sheet.description,
                 favorited=favorited,
@@ -182,7 +184,8 @@ async def get_char_sheet_systems(
 
     return schemas.GetMyCharSheetSystemsResponse(
         systems=[
-            schemas.SystemData(id=system.id, name=system.name) for system in systems
+            schemas.SystemData(id=system.id, name=system.name, has_logo=system.has_logo)
+            for system in systems
         ]
     )
 
@@ -210,7 +213,9 @@ async def get_library(
                 id=char_sheet.id,
                 name=char_sheet.name,
                 system=schemas.SystemData(
-                    id=char_sheet.system.id, name=char_sheet.system.name
+                    id=char_sheet.system.id,
+                    name=char_sheet.system.name,
+                    has_logo=char_sheet.system.has_logo,
                 ),
                 creator=schemas.LibraryUserData(
                     id=char_sheet.creator.id, username=char_sheet.creator.username

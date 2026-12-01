@@ -313,8 +313,8 @@ async def cli_seed():
                 publisher_id=publisher.id,
                 genres=genre_objects,
                 basics=system["basics"],
-                has_char_sheet=system["has_char_sheet"],
                 enabled=system["enabled"],
+                has_logo=system["has_logo"],
             )
         typer.echo("Systems added")
 

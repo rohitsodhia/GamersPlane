@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Genre
@@ -15,5 +15,22 @@ class GenreRepository:
         return obj
 
     async def get_all(self) -> list[Genre]:
-        result = await self.db_session.scalars(select(Genre))
+        result = await self.db_session.scalars(
+            select(Genre).order_by(func.lower(Genre.genre), Genre.id)
+        )
         return list(result.all())
+
+    async def get_by_ids(self, ids: list[int]) -> list[Genre]:
+        result = await self.db_session.scalars(select(Genre).where(Genre.id.in_(ids)))
+        return list(result.all())
+
+    async def name_exists(self, genre: str) -> bool:
+        """Case-insensitive."""
+        return (
+            await self.db_session.scalar(
+                select(Genre.id)
+                .where(func.lower(Genre.genre) == genre.lower())
+                .limit(1)
+            )
+            is not None
+        )

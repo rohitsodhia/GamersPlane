@@ -35,6 +35,7 @@ async def send_new_game_email(
     system_name: str,
     gm_id: int,
     gm_username: str,
+    has_logo: bool = False,
 ) -> None:
     """Mail the LFG opt-ins about a new game. Takes plain values only: it runs
     as a background task, after the request's DB session is gone."""
@@ -47,6 +48,7 @@ async def send_new_game_email(
         num_players=num_players,
         system_id=system_id,
         system_name=system_name,
+        has_logo=has_logo,
         gm_id=gm_id,
         gm_username=gm_username,
     )
@@ -79,6 +81,7 @@ async def send_game_activity_email(
     template: str = ACTIVITY_TEMPLATE,
     intro: str = "member",
     inviter_username: str = "",
+    has_logo: bool = False,
 ) -> None:
     """Mail each recipient (one message apiece) about something that happened in a
     game. Takes plain values only: it runs as a background task, after the
@@ -93,6 +96,7 @@ async def send_game_activity_email(
         title=title,
         system_id=system_id,
         system_name=system_name,
+        has_logo=has_logo,
         headline=headline,
         message=message,
         preference_label=preference_label,
@@ -127,6 +131,7 @@ async def _queue_game_activity_email(
         title=game.title,
         system_id=game.system_id,
         system_name=system.name if system else game.system_id,
+        has_logo=system.has_logo if system else False,
         subject=subject,
         headline=headline,
         message=message,

@@ -16,5 +16,5 @@ class SystemFactory(SQLAlchemyModelFactory):
     publisher = SubFactory(PublisherFactory)
     genres = LazyFunction(list)
     basics = LazyFunction(list)
-    has_char_sheet = False
     enabled = True
+    has_logo = False

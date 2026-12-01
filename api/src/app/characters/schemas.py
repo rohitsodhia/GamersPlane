@@ -17,6 +17,7 @@ MAX_VALUES_SIZE = 512 * 1024
 class SystemData(SchemaBase):
     id: str
     name: str
+    has_logo: bool
 
 
 class UserData(SchemaBase):

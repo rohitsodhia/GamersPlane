@@ -14,6 +14,7 @@ class UserData(SchemaBase):
 class SystemData(SchemaBase):
     id: str
     name: str
+    has_logo: bool
 
 
 class CreateCharSheetInput(SchemaBase):

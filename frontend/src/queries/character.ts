@@ -28,7 +28,7 @@ export type Character = {
 		id: number;
 		name: string;
 		creator: { id: number; username: string; avatar: string };
-		system: { id: string; name: string };
+		system: { id: string; name: string; has_logo: boolean };
 	};
 	sheet_deleted: boolean;
 	/** The sheet version this character is pinned to. */
@@ -52,7 +52,7 @@ export type CharacterListItem = {
 	character_sheet: {
 		id: number;
 		name: string;
-		system: { id: string; name: string };
+		system: { id: string; name: string; has_logo: boolean };
 	};
 	sheet_deleted: boolean;
 };
@@ -95,7 +95,7 @@ export const myCharactersQueryOptions = (
 export type LibraryCharacter = {
 	id: number;
 	label: string;
-	system: { id: string; name: string };
+	system: { id: string; name: string; has_logo: boolean };
 	user: { id: number; username: string };
 	favorited: boolean;
 };

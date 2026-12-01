@@ -22,5 +22,5 @@ class System(Base, SoftDeleteMixin, TimestampMixin):
     publisher: Mapped[Publisher] = relationship()
     genres: Mapped[list[Genre]] = relationship(secondary="system_genres")
     basics: Mapped[list[dict]] = mapped_column(JSON(), default=list)
-    has_char_sheet: Mapped[bool]
     enabled: Mapped[bool]
+    has_logo: Mapped[bool] = mapped_column(default=False)

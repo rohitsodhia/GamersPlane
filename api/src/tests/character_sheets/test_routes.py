@@ -116,7 +116,7 @@ class TestGetMyCharSheets:
                     "id": mine.id,
                     "name": "Mine",
                     "creator": {"id": user.id, "username": user.username},
-                    "system": {"id": "dnd5e", "name": "D&D 5e"},
+                    "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
                     "description": None,
                     "favorited": False,
                 }
@@ -306,8 +306,8 @@ class TestGetMyCharSheetSystems:
         assert response.status_code == 200
         assert response.json() == {
             "systems": [
-                {"id": "dnd5e", "name": "D&D 5e"},
-                {"id": "pf2e", "name": "Pathfinder 2e"},
+                {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
+                {"id": "pf2e", "name": "Pathfinder 2e", "has_logo": False},
             ]
         }
 
@@ -376,7 +376,7 @@ class TestGetCharSheetLibrary:
                 {
                     "id": sheet.id,
                     "name": "Fighter",
-                    "system": {"id": "dnd5e", "name": "D&D 5e"},
+                    "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
                     "creator": {"id": creator.id, "username": creator.username},
                     "description": None,
                     "status": "official",
@@ -813,7 +813,7 @@ class TestGetCharSheet:
             "creator": {"id": creator.id, "username": creator.username},
             "forked_from_id": None,
             "name": "Fighter",
-            "system": {"id": "dnd5e", "name": "D&D 5e"},
+            "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
             "description": None,
             "version_id": version.id,
             "version_number": 1,

@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { DismissibleBanner } from "#/components/DismissibleBanner";
 import { ReportLink } from "#/components/ReportLink";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
+import { systemLogoUrl } from "#/lib/logos";
 import {
 	forbiddenOnDenied,
 	notFoundOnMissing,
@@ -110,13 +111,15 @@ function RouteComponent() {
 				</DismissibleBanner>
 			) : null}
 
-			<div className={styles["sheet-logo"]}>
-				<img
-					src={`/images/logos/${sheet.system.id}.png`}
-					alt={sheet.system.name}
-					title={sheet.system.name}
-				/>
-			</div>
+			{sheet.system.has_logo && (
+				<div className={styles["sheet-logo"]}>
+					<img
+						src={systemLogoUrl(sheet.system.id)}
+						alt={sheet.system.name}
+						title={sheet.system.name}
+					/>
+				</div>
+			)}
 
 			<div className={styles["character-meta"]}>
 				<div>

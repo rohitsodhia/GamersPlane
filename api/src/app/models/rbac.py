@@ -51,6 +51,7 @@ class ValidPermissions(LabelEnum):
     ADMIN = "admin", "Administrator", frozenset({None}), False
     MANAGE_USERS = "manage_users", "Manage Users", frozenset({None}), True
     MANAGE_FAQS = "manage_faqs", "Manage FAQs", frozenset({None}), True
+    MANAGE_SYSTEMS = "manage_systems", "Manage Systems", frozenset({None}), True
     MANAGE_REPORTS = "manage_reports", "Manage Reports", frozenset({None}), True
     ROLE_ADMIN = "role_admin", "Manage Role", frozenset({ScopeTypes.ROLE}), True
     FORUM_READ = "forum_read", "View Forum", frozenset({ScopeTypes.FORUM}), True

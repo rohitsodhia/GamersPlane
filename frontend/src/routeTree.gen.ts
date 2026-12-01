@@ -27,6 +27,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SystemsRouteImport } from './routes/systems'
 import { Route as AcpIndexRouteImport } from './routes/acp/index'
 import { Route as AcpFaqsRouteImport } from './routes/acp/faqs'
+import { Route as AcpPublishersRouteImport } from './routes/acp/publishers'
 import { Route as AcpRbacRouteImport } from './routes/acp/rbac'
 import { Route as AcpUsersRouteImport } from './routes/acp/users'
 import { Route as CharactersIndexRouteImport } from './routes/characters/index'
@@ -52,6 +53,9 @@ import { Route as AcpForumsIndexRouteImport } from './routes/acp/forums/index'
 import { Route as AcpForumsForumIdRouteImport } from './routes/acp/forums/$forumId'
 import { Route as AcpReportsIndexRouteImport } from './routes/acp/reports.index'
 import { Route as AcpRoleRoleIdRouteImport } from './routes/acp/role.$roleId'
+import { Route as AcpSystemsIndexRouteImport } from './routes/acp/systems.index'
+import { Route as AcpSystemsSystemIdRouteImport } from './routes/acp/systems.$systemId'
+import { Route as AcpSystemsNewRouteImport } from './routes/acp/systems.new'
 import { Route as AcpUsersUserIdRouteImport } from './routes/acp/users_.$userId'
 import { Route as CharactersCharacterIdIndexRouteImport } from './routes/characters/$characterId/index'
 import { Route as CharactersCharacterIdChangeSheetRouteImport } from './routes/characters/$characterId/change-sheet'
@@ -162,6 +166,11 @@ const AcpIndexRoute = AcpIndexRouteImport.update({
 const AcpFaqsRoute = AcpFaqsRouteImport.update({
   id: '/faqs',
   path: '/faqs',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
+const AcpPublishersRoute = AcpPublishersRouteImport.update({
+  id: '/publishers',
+  path: '/publishers',
   getParentRoute: () => AcpRouteRoute,
 } as any)
 const AcpRbacRoute = AcpRbacRouteImport.update({
@@ -288,6 +297,21 @@ const AcpReportsIndexRoute = AcpReportsIndexRouteImport.update({
 const AcpRoleRoleIdRoute = AcpRoleRoleIdRouteImport.update({
   id: '/role/$roleId',
   path: '/role/$roleId',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
+const AcpSystemsIndexRoute = AcpSystemsIndexRouteImport.update({
+  id: '/systems/',
+  path: '/systems/',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
+const AcpSystemsSystemIdRoute = AcpSystemsSystemIdRouteImport.update({
+  id: '/systems/$systemId',
+  path: '/systems/$systemId',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
+const AcpSystemsNewRoute = AcpSystemsNewRouteImport.update({
+  id: '/systems/new',
+  path: '/systems/new',
   getParentRoute: () => AcpRouteRoute,
 } as any)
 const AcpUsersUserIdRoute = AcpUsersUserIdRouteImport.update({
@@ -423,6 +447,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/systems': typeof SystemsRoute
   '/acp/faqs': typeof AcpFaqsRoute
+  '/acp/publishers': typeof AcpPublishersRoute
   '/acp/rbac': typeof AcpRbacRoute
   '/acp/users': typeof AcpUsersRoute
   '/characters/library': typeof CharactersLibraryRoute
@@ -447,6 +472,8 @@ export interface FileRoutesByFullPath {
   '/register/': typeof RegisterIndexRoute
   '/acp/forums/$forumId': typeof AcpForumsForumIdRouteWithChildren
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
+  '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
+  '/acp/systems/new': typeof AcpSystemsNewRoute
   '/acp/users/$userId': typeof AcpUsersUserIdRoute
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
@@ -458,6 +485,7 @@ export interface FileRoutesByFullPath {
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
   '/acp/forums/': typeof AcpForumsIndexRoute
   '/acp/reports/': typeof AcpReportsIndexRoute
+  '/acp/systems/': typeof AcpSystemsIndexRoute
   '/characters/$characterId/': typeof CharactersCharacterIdIndexRoute
   '/characters/sheets/': typeof CharactersSheetsIndexRoute
   '/games/$gameId/': typeof GamesGameIdIndexRoute
@@ -488,6 +516,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/systems': typeof SystemsRoute
   '/acp/faqs': typeof AcpFaqsRoute
+  '/acp/publishers': typeof AcpPublishersRoute
   '/acp/rbac': typeof AcpRbacRoute
   '/acp/users': typeof AcpUsersRoute
   '/characters/library': typeof CharactersLibraryRoute
@@ -510,6 +539,8 @@ export interface FileRoutesByTo {
   '/pms': typeof PmsIndexRoute
   '/register': typeof RegisterIndexRoute
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
+  '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
+  '/acp/systems/new': typeof AcpSystemsNewRoute
   '/acp/users/$userId': typeof AcpUsersUserIdRoute
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
@@ -521,6 +552,7 @@ export interface FileRoutesByTo {
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
   '/acp/forums': typeof AcpForumsIndexRoute
   '/acp/reports': typeof AcpReportsIndexRoute
+  '/acp/systems': typeof AcpSystemsIndexRoute
   '/characters/$characterId': typeof CharactersCharacterIdIndexRoute
   '/characters/sheets': typeof CharactersSheetsIndexRoute
   '/games/$gameId': typeof GamesGameIdIndexRoute
@@ -553,6 +585,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/systems': typeof SystemsRoute
   '/acp/faqs': typeof AcpFaqsRoute
+  '/acp/publishers': typeof AcpPublishersRoute
   '/acp/rbac': typeof AcpRbacRoute
   '/acp/users': typeof AcpUsersRoute
   '/characters/library': typeof CharactersLibraryRoute
@@ -577,6 +610,8 @@ export interface FileRoutesById {
   '/register/': typeof RegisterIndexRoute
   '/acp/forums/$forumId': typeof AcpForumsForumIdRouteWithChildren
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
+  '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
+  '/acp/systems/new': typeof AcpSystemsNewRoute
   '/acp/users_/$userId': typeof AcpUsersUserIdRoute
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
@@ -588,6 +623,7 @@ export interface FileRoutesById {
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
   '/acp/forums/': typeof AcpForumsIndexRoute
   '/acp/reports/': typeof AcpReportsIndexRoute
+  '/acp/systems/': typeof AcpSystemsIndexRoute
   '/characters/$characterId/': typeof CharactersCharacterIdIndexRoute
   '/characters/sheets/': typeof CharactersSheetsIndexRoute
   '/games/$gameId/': typeof GamesGameIdIndexRoute
@@ -621,6 +657,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/systems'
     | '/acp/faqs'
+    | '/acp/publishers'
     | '/acp/rbac'
     | '/acp/users'
     | '/characters/library'
@@ -645,6 +682,8 @@ export interface FileRouteTypes {
     | '/register/'
     | '/acp/forums/$forumId'
     | '/acp/role/$roleId'
+    | '/acp/systems/$systemId'
+    | '/acp/systems/new'
     | '/acp/users/$userId'
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
@@ -656,6 +695,7 @@ export interface FileRouteTypes {
     | '/games/$gameId/edit'
     | '/acp/forums/'
     | '/acp/reports/'
+    | '/acp/systems/'
     | '/characters/$characterId/'
     | '/characters/sheets/'
     | '/games/$gameId/'
@@ -686,6 +726,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/systems'
     | '/acp/faqs'
+    | '/acp/publishers'
     | '/acp/rbac'
     | '/acp/users'
     | '/characters/library'
@@ -708,6 +749,8 @@ export interface FileRouteTypes {
     | '/pms'
     | '/register'
     | '/acp/role/$roleId'
+    | '/acp/systems/$systemId'
+    | '/acp/systems/new'
     | '/acp/users/$userId'
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
@@ -719,6 +762,7 @@ export interface FileRouteTypes {
     | '/games/$gameId/edit'
     | '/acp/forums'
     | '/acp/reports'
+    | '/acp/systems'
     | '/characters/$characterId'
     | '/characters/sheets'
     | '/games/$gameId'
@@ -750,6 +794,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/systems'
     | '/acp/faqs'
+    | '/acp/publishers'
     | '/acp/rbac'
     | '/acp/users'
     | '/characters/library'
@@ -774,6 +819,8 @@ export interface FileRouteTypes {
     | '/register/'
     | '/acp/forums/$forumId'
     | '/acp/role/$roleId'
+    | '/acp/systems/$systemId'
+    | '/acp/systems/new'
     | '/acp/users_/$userId'
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
@@ -785,6 +832,7 @@ export interface FileRouteTypes {
     | '/games/$gameId/edit'
     | '/acp/forums/'
     | '/acp/reports/'
+    | '/acp/systems/'
     | '/characters/$characterId/'
     | '/characters/sheets/'
     | '/games/$gameId/'
@@ -978,6 +1026,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcpFaqsRouteImport
       parentRoute: typeof AcpRouteRoute
     }
+    '/acp/publishers': {
+      id: '/acp/publishers'
+      path: '/publishers'
+      fullPath: '/acp/publishers'
+      preLoaderRoute: typeof AcpPublishersRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
     '/acp/rbac': {
       id: '/acp/rbac'
       path: '/rbac'
@@ -1153,6 +1208,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcpRoleRoleIdRouteImport
       parentRoute: typeof AcpRouteRoute
     }
+    '/acp/systems/': {
+      id: '/acp/systems/'
+      path: '/systems'
+      fullPath: '/acp/systems/'
+      preLoaderRoute: typeof AcpSystemsIndexRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
+    '/acp/systems/$systemId': {
+      id: '/acp/systems/$systemId'
+      path: '/systems/$systemId'
+      fullPath: '/acp/systems/$systemId'
+      preLoaderRoute: typeof AcpSystemsSystemIdRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
+    '/acp/systems/new': {
+      id: '/acp/systems/new'
+      path: '/systems/new'
+      fullPath: '/acp/systems/new'
+      preLoaderRoute: typeof AcpSystemsNewRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
     '/acp/users_/$userId': {
       id: '/acp/users_/$userId'
       path: '/users/$userId'
@@ -1324,27 +1400,35 @@ const AcpForumsForumIdRouteWithChildren =
 
 interface AcpRouteRouteChildren {
   AcpFaqsRoute: typeof AcpFaqsRoute
+  AcpPublishersRoute: typeof AcpPublishersRoute
   AcpRbacRoute: typeof AcpRbacRoute
   AcpUsersRoute: typeof AcpUsersRoute
   AcpIndexRoute: typeof AcpIndexRoute
   AcpForumsForumIdRoute: typeof AcpForumsForumIdRouteWithChildren
   AcpRoleRoleIdRoute: typeof AcpRoleRoleIdRoute
+  AcpSystemsSystemIdRoute: typeof AcpSystemsSystemIdRoute
+  AcpSystemsNewRoute: typeof AcpSystemsNewRoute
   AcpUsersUserIdRoute: typeof AcpUsersUserIdRoute
   AcpForumsIndexRoute: typeof AcpForumsIndexRoute
   AcpReportsIndexRoute: typeof AcpReportsIndexRoute
+  AcpSystemsIndexRoute: typeof AcpSystemsIndexRoute
   AcpReportsTargetTypeTargetIdRoute: typeof AcpReportsTargetTypeTargetIdRoute
 }
 
 const AcpRouteRouteChildren: AcpRouteRouteChildren = {
   AcpFaqsRoute: AcpFaqsRoute,
+  AcpPublishersRoute: AcpPublishersRoute,
   AcpRbacRoute: AcpRbacRoute,
   AcpUsersRoute: AcpUsersRoute,
   AcpIndexRoute: AcpIndexRoute,
   AcpForumsForumIdRoute: AcpForumsForumIdRouteWithChildren,
   AcpRoleRoleIdRoute: AcpRoleRoleIdRoute,
+  AcpSystemsSystemIdRoute: AcpSystemsSystemIdRoute,
+  AcpSystemsNewRoute: AcpSystemsNewRoute,
   AcpUsersUserIdRoute: AcpUsersUserIdRoute,
   AcpForumsIndexRoute: AcpForumsIndexRoute,
   AcpReportsIndexRoute: AcpReportsIndexRoute,
+  AcpSystemsIndexRoute: AcpSystemsIndexRoute,
   AcpReportsTargetTypeTargetIdRoute: AcpReportsTargetTypeTargetIdRoute,
 }
 

@@ -1,0 +1,139 @@
+.back {
+	display: inline-block;
+	margin-bottom: 1em;
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 1em;
+	max-width: 36em;
+
+	label {
+		display: block;
+		font-size: 0.85em;
+	}
+
+	input[type="text"] {
+		width: 100%;
+	}
+
+	/* Fixed so the field doesn't resize as picked genres leave the options. */
+	:global(.autocomplete) {
+		--rac-autocomplete-width: 12.5rem;
+		--rac-list-max-height: 16em;
+	}
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25em;
+}
+
+.hint {
+	font-size: 0.8em;
+	color: var(--text-muted);
+}
+
+.inline {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+}
+
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25em 1em;
+	list-style: none;
+	padding: 0;
+	margin: 0.25em 0 0;
+}
+
+.inline-add {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5em;
+	margin-top: 0.5em;
+}
+
+.inline-add-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5em;
+	padding: 0.5em;
+	border-left: 2px solid var(--border-subtle);
+}
+
+.inline-row {
+	display: flex;
+	align-items: center;
+	gap: 0.75em;
+
+	input {
+		flex: 1;
+	}
+}
+
+.basics {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75em;
+	padding: 0.75em;
+	border: 1px solid var(--border-subtle);
+	min-width: 0;
+}
+
+.basic-row {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25em;
+	padding-bottom: 0.75em;
+	border-bottom: 1px solid var(--border-subtle);
+}
+
+.basic-inputs {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+	gap: 0.5em;
+
+	@media (max-width: 600px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.row-actions {
+	display: flex;
+	gap: 1em;
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 0.75em;
+}
+
+.logo-section {
+	max-width: 36em;
+	margin-top: 2em;
+	padding-top: 1em;
+	border-top: 1px solid var(--border-subtle);
+
+	h3 {
+		font-size: 1.2em;
+		margin-bottom: 0.5em;
+	}
+}
+
+.logo-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75em;
+	align-items: flex-start;
+}
+
+.logo-preview {
+	max-width: 100%;
+	max-height: 8em;
+}

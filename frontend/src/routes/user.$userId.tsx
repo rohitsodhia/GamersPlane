@@ -6,11 +6,12 @@ import {
 } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import clsx from "clsx";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 import { inactiveLabel } from "#/components/InactiveMarker";
 import RAIcon from "#/components/RAIcon";
 import { ReportLink } from "#/components/ReportLink";
 import { formatDate } from "#/lib/format-date";
+import { systemLogoUrl } from "#/lib/logos";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { hasCustomAvatar, lastActivityText } from "#/lib/users";
 import { hasPermission, meQueryOptions } from "#/queries/me";
@@ -35,28 +36,22 @@ export const Route = createFileRoute("/user/$userId")({
 	component: RouteComponent,
 });
 
-type SystemCount = { system: { id: string; name: string }; count: number };
+type SystemCount = {
+	system: { id: string; name: string; has_logo: boolean };
+	count: number;
+};
 
 function StatCard({ system, label }: { system: SystemCount["system"]; label: string }) {
-	const [logoMissing, setLogoMissing] = useState(false);
 	return (
 		<div className={styles["stat-card"]}>
 			<div className={styles["stat-logo"]}>
-				{logoMissing ? (
-					<span className={styles["stat-logo-text"]}>{system.name}</span>
+				{system.has_logo ? (
+					<img src={systemLogoUrl(system.id)} alt="" />
 				) : (
-					<img
-						src={`/images/logos/${system.id}.png`}
-						alt=""
-						onError={() => setLogoMissing(true)}
-						// An image that failed before hydration never fires onError here.
-						ref={(img) => {
-							if (img?.complete && img.naturalWidth === 0) setLogoMissing(true);
-						}}
-					/>
+					<span className={styles["stat-logo-text"]}>{system.name}</span>
 				)}
 			</div>
-			{!logoMissing && <p>{system.name}</p>}
+			{system.has_logo && <p>{system.name}</p>}
 			<p>{label}</p>
 		</div>
 	);

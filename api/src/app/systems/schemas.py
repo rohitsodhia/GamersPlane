@@ -18,8 +18,8 @@ class SystemSchema(SchemaBase):
     publisher: PublisherSchema | None = None
     genres: list[str] = []
     basics: list[BasicsSchema] = []
-    has_char_sheet: bool
     enabled: bool
+    has_logo: bool
 
 
 class GetSystemsResponse(SchemaBase):
@@ -31,7 +31,7 @@ class BasicSystemSchema(SchemaBase):
     name: str
     sort_name: str
     genres: list[str] = []
-    has_char_sheet: bool
+    has_logo: bool
 
 
 class GetBasicSystemsResponse(SchemaBase):

@@ -27,8 +27,8 @@ async def get_systems(db_session: DBSessionDependency):
             else None,
             "genres": [genre.genre for genre in system.genres],
             "basics": system.basics,
-            "has_char_sheet": system.has_char_sheet,
             "enabled": system.enabled,
+            "has_logo": system.has_logo,
         }
 
         if system.id == "custom":
@@ -53,7 +53,7 @@ async def get_basic_systems(db_session: DBSessionDependency):
             "name": system.name,
             "sort_name": system.sort_name,
             "genres": [genre.genre for genre in system.genres],
-            "has_char_sheet": system.has_char_sheet,
+            "has_logo": system.has_logo,
         }
 
         if system.id == "custom":
