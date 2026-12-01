@@ -244,32 +244,40 @@ class UserRepository:
 
     async def get_character_system_counts(
         self, user_id: int
-    ) -> list[tuple[str, str, int]]:
-        """(system id, system name, count) of the user's characters per system,
-        by system name."""
+    ) -> list[tuple[str, str, bool, int]]:
+        """(system id, system name, has logo, count) of the user's characters per
+        system, by system name."""
         rows = await self.db_session.execute(
-            select(System.id, System.name, func.count(Character.id))
+            select(System.id, System.name, System.has_logo, func.count(Character.id))
             .select_from(Character)
             .join(CharacterSheet, CharacterSheet.id == Character.character_sheet_id)
             .join(System, System.id == CharacterSheet.system_id)
             .where(Character.user_id == user_id)
-            .group_by(System.id, System.name, System.sort_name)
+            .group_by(System.id, System.name, System.has_logo, System.sort_name)
             .order_by(System.sort_name, System.id)
         )
-        return [(system_id, name, count) for system_id, name, count in rows]
+        return [
+            (system_id, name, has_logo, count)
+            for system_id, name, has_logo, count in rows
+        ]
 
-    async def get_gm_system_counts(self, user_id: int) -> list[tuple[str, str, int]]:
-        """(system id, system name, count) of the games the user is primary GM of,
-        per system, by system name. Closed and retired games count."""
+    async def get_gm_system_counts(
+        self, user_id: int
+    ) -> list[tuple[str, str, bool, int]]:
+        """(system id, system name, has logo, count) of the games the user is
+        primary GM of, per system, by system name. Closed and retired games count."""
         rows = await self.db_session.execute(
-            select(System.id, System.name, func.count(Game.id))
+            select(System.id, System.name, System.has_logo, func.count(Game.id))
             .select_from(Game)
             .join(System, System.id == Game.system_id)
             .where(Game.gm_id == user_id)
-            .group_by(System.id, System.name, System.sort_name)
+            .group_by(System.id, System.name, System.has_logo, System.sort_name)
             .order_by(System.sort_name, System.id)
         )
-        return [(system_id, name, count) for system_id, name, count in rows]
+        return [
+            (system_id, name, has_logo, count)
+            for system_id, name, has_logo, count in rows
+        ]
 
     async def get_active_games(self, user_id: int) -> list[dict]:
         """Games the user is an accepted member (player or any GM) of that have a

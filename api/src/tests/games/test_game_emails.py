@@ -44,7 +44,7 @@ class _GameEmailFixtures:
 
     @pytest.fixture
     async def system(self, create):
-        return await create(SystemFactory, id="dnd5e")
+        return await create(SystemFactory, id="dnd5e", has_logo=True)
 
     @pytest.fixture
     async def gm(self, create):
@@ -248,7 +248,7 @@ class TestGMActsMailsPlayer(_GameEmailFixtures):
         assert self.recipients(sent) == [invitee.email]
         assert sent[0]["subject"] == "[My Campaign] Game invite"
         assert f"{gm.username} has invited you to their" in sent[0]["content"]
-        assert "/images/logos/dnd5e.png" in sent[0]["content"]
+        assert f"{configs.LOGOS_ROOT}/dnd5e.png" in sent[0]["content"]
 
     async def test_email_disabled_sends_nothing_to_players_and_logs(
         self, auth_as, client, game, gm, add_player, sent, monkeypatch, caplog

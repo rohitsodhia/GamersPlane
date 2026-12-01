@@ -71,11 +71,18 @@ function RouteComponent() {
 							</li>
 						)}
 						{hasPermission(me, "manage_systems") && (
-							<li>
-								<Link to="/acp/publishers" onClick={closeMenu}>
-									Publishers
-								</Link>
-							</li>
+							<>
+								<li>
+									<Link to="/acp/systems" onClick={closeMenu}>
+										Systems
+									</Link>
+								</li>
+								<li>
+									<Link to="/acp/publishers" onClick={closeMenu}>
+										Publishers
+									</Link>
+								</li>
+							</>
 						)}
 						{hasPermission(me, "manage_reports") && (
 							<li>

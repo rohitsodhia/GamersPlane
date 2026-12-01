@@ -15,6 +15,7 @@ import LoadingSpinner from "#/components/LoadingSpinner";
 import { TiptapContent } from "#/components/TiptapContent";
 import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
+import { systemLogoUrl } from "#/lib/logos";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
@@ -79,7 +80,7 @@ function RouteComponent() {
 			favorited={sheet.favorited ?? false}
 			isViewer={isViewer}
 			description={sheet.description}
-			system={sheet.system.id}
+			system={sheet.system}
 			layout={sheet.layout}
 			versionNumber={sheet.version_number}
 			latestVersionNumber={sheet.latest_version_number}
@@ -142,7 +143,7 @@ function SheetEditor({
 	favorited: boolean;
 	isViewer: boolean;
 	description: JSONContent | null;
-	system: string;
+	system: CharacterSheet["system"];
 	layout: SheetSchema | null | undefined;
 	versionNumber: number | null;
 	latestVersionNumber: number | null;
@@ -332,9 +333,11 @@ function SheetEditor({
 				</p>
 			) : null}
 
-			<div className={styles["sheet-logo"]}>
-				<img src={`/images/logos/${system}.png`} alt={system} title={system} />
-			</div>
+			{system.has_logo && (
+				<div className={styles["sheet-logo"]}>
+					<img src={systemLogoUrl(system.id)} alt={system.name} title={system.name} />
+				</div>
+			)}
 
 			{isOwner ? (
 				<div className={`grid-layout ${styles["sheet-details"]}`}>

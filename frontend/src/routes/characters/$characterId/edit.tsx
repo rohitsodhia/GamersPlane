@@ -12,6 +12,7 @@ import { FadeOut } from "#/components/FadeOut";
 import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
+import { systemLogoUrl } from "#/lib/logos";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
@@ -236,13 +237,15 @@ function RouteComponent() {
 				</DismissibleBanner>
 			) : null}
 
-			<div className={styles["sheet-logo"]}>
-				<img
-					src={`/images/logos/${sheet.system.id}.png`}
-					alt={sheet.system.name}
-					title={sheet.system.name}
-				/>
-			</div>
+			{sheet.system.has_logo && (
+				<div className={styles["sheet-logo"]}>
+					<img
+						src={systemLogoUrl(sheet.system.id)}
+						alt={sheet.system.name}
+						title={sheet.system.name}
+					/>
+				</div>
+			)}
 
 			<div className={styles["sheet-details"]}>
 				<div>

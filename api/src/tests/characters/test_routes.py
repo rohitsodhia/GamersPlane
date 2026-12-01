@@ -332,7 +332,7 @@ class TestGetCharacter:
                     "username": sheet_creator.username,
                     "avatar": sheet_creator.avatar,
                 },
-                "system": {"id": "dnd5e", "name": "D&D 5e"},
+                "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
             },
             "sheet_deleted": False,
             "version_id": character.character_sheet_version_id,
@@ -396,7 +396,11 @@ class TestGetCharacter:
         assert body["sheet_deleted"] is True
         # The sheet's details stay, so the character keeps its system.
         assert body["character_sheet"]["id"] == public_sheet.id
-        assert body["character_sheet"]["system"] == {"id": "dnd5e", "name": "D&D 5e"}
+        assert body["character_sheet"]["system"] == {
+            "id": "dnd5e",
+            "name": "D&D 5e",
+            "has_logo": False,
+        }
         assert body["layout"] == SHEET_LAYOUT
 
     async def test_forbids_a_non_owner_when_not_in_library(
@@ -579,7 +583,7 @@ class TestGetCharacters:
                 "character_sheet": {
                     "id": public_sheet.id,
                     "name": "Fighter",
-                    "system": {"id": "dnd5e", "name": "D&D 5e"},
+                    "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
                 },
                 "sheet_deleted": False,
             }
@@ -919,7 +923,7 @@ class TestGetLibrary:
             {
                 "id": character.id,
                 "label": "Aragorn",
-                "system": {"id": "dnd5e", "name": "D&D 5e"},
+                "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
                 "user": {"id": owner.id, "username": owner.username},
                 "favorited": False,
             }

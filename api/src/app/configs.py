@@ -9,6 +9,7 @@ class ConfigStore:
         self.UPLOADS_ROOT = self.IMAGES_HOST_NAME + "/uploads"
         self.AVATARS_ROOT = self.UPLOADS_ROOT + "/avatars"
         self.BACKGROUNDS_ROOT = self.UPLOADS_ROOT + "/backgrounds"
+        self.LOGOS_ROOT = self.IMAGES_HOST_NAME + "/logos"
 
     def _from_env(self):
         self.ENVIRONMENT = os.getenv("ENVIRONMENT", "dev")
@@ -21,6 +22,7 @@ class ConfigStore:
         self.COOKIE_DOMAIN = os.getenv("COOKIE_DOMAIN", "")
         self.ROOT_DIR = os.getenv("ROOT_DIR", "")
         self.IMAGES_DIR = os.getenv("IMAGES_DIR", "")
+        self.LOGOS_DIR = self.IMAGES_DIR + "/logos"
         self.UPLOADS_DIR = self.IMAGES_DIR + "/uploads"
         self.AVATARS_DIR = self.UPLOADS_DIR + "/avatars"
         self.BACKGROUNDS_DIR = self.UPLOADS_DIR + "/backgrounds"

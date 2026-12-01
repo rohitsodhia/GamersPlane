@@ -12,7 +12,7 @@ export type BasicCharacterSheet = {
 	id: number;
 	name: string;
 	creator: { id: number; username: string };
-	system: { id: string; name: string };
+	system: { id: string; name: string; has_logo: boolean };
 	description: JSONContent | null;
 	favorited: boolean;
 };
@@ -21,7 +21,7 @@ export type BasicCharacterSheet = {
 // picker lists the systems those sheets are in, then one system's sheets.
 export const myCharacterSheetSystemsQueryOptions = queryOptions({
 	queryKey: ["characterSheets", "my", "published", "systems"],
-	queryFn: async (): Promise<{ id: string; name: string }[]> => {
+	queryFn: async (): Promise<{ id: string; name: string; has_logo: boolean }[]> => {
 		const res = await apiFetch("/character_sheets/my/systems?published_only=true");
 		if (!res.ok) {
 			const { errors } = await res.json();
@@ -83,7 +83,7 @@ export type CharacterSheet = {
 	creator: { id: number; username: string };
 	forked_from_id: number | null;
 	name: string;
-	system: { id: string; name: string };
+	system: { id: string; name: string; has_logo: boolean };
 	description: JSONContent | null;
 	version_id: number;
 	// `null` for a draft: only publishing assigns a version number.
@@ -184,7 +184,7 @@ export const restoreCharacterSheet = async (sheetId: number): Promise<void> => {
 export type LibraryCharacterSheet = {
 	id: number;
 	name: string;
-	system: { id: string; name: string };
+	system: { id: string; name: string; has_logo: boolean };
 	creator: { id: number; username: string };
 	description: JSONContent | null;
 	status: CharacterSheetStatus;

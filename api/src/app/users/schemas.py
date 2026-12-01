@@ -20,6 +20,7 @@ class ActiveGameData(SchemaBase):
 class SystemData(SchemaBase):
     id: str
     name: str
+    has_logo: bool
 
 
 class SystemCountData(SchemaBase):

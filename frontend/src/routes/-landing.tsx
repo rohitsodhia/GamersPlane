@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { Autocomplete } from "#/components/Autocomplete";
 import LoadingSpinner from "#/components/LoadingSpinner";
+import { systemLogoUrl } from "#/lib/logos";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { latestGamesQueryOptions } from "#/queries/game";
 import { type BasicSystem, systemsQueryOptions } from "#/queries/systems";
@@ -135,7 +136,7 @@ function Landing() {
 						<img
 							key={system.id}
 							className={styles[`logo-${system.id}`]}
-							src={`/images/logos/${system.id}.png`}
+							src={systemLogoUrl(system.id)}
 							alt={system.alt}
 						/>
 					))}

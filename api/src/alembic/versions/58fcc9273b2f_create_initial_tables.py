@@ -149,6 +149,7 @@ def upgrade() -> None:
         sa.Column("publisher_id", sa.Integer(), nullable=False),
         sa.Column("basics", sa.JSON(), nullable=False),
         sa.Column("enabled", sa.Boolean(), nullable=False),
+        sa.Column("has_logo", sa.Boolean(), nullable=False),
         sa.Column("deleted", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),

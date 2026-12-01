@@ -17,3 +17,4 @@ class SystemFactory(SQLAlchemyModelFactory):
     genres = LazyFunction(list)
     basics = LazyFunction(list)
     enabled = True
+    has_logo = False

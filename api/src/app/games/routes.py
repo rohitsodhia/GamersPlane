@@ -130,6 +130,7 @@ async def create_game(
                 num_players=game.num_players,
                 system_id=system.id,
                 system_name=system.name,
+                has_logo=system.has_logo,
                 gm_id=principal.id,
                 gm_username=principal.username,
             )

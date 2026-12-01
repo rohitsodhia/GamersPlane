@@ -19,6 +19,7 @@ class SystemSchema(SchemaBase):
     genres: list[str] = []
     basics: list[BasicsSchema] = []
     enabled: bool
+    has_logo: bool
 
 
 class GetSystemsResponse(SchemaBase):
@@ -30,6 +31,7 @@ class BasicSystemSchema(SchemaBase):
     name: str
     sort_name: str
     genres: list[str] = []
+    has_logo: bool
 
 
 class GetBasicSystemsResponse(SchemaBase):

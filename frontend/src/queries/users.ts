@@ -17,6 +17,7 @@ type ActiveGame = {
 type System = {
 	id: string;
 	name: string;
+	has_logo: boolean;
 };
 
 type SystemCount = {

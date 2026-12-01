@@ -95,13 +95,11 @@ class TestGameInviteTemplate:
         assert f'href="{configs.HOST_NAME}/games/42"' in html
         assert f'labeled "{PLAYER_PREFERENCE_LABEL}"' in html
 
-    @pytest.mark.parametrize(
-        "system_id, has_logo", [("dnd5e", True), ("custom", False)]
-    )
-    def test_logo_skipped_for_custom(self, system_id, has_logo):
-        html = _render_invite(system_id=system_id)
+    @pytest.mark.parametrize("has_logo", [True, False])
+    def test_logo_only_when_system_has_one(self, has_logo):
+        html = _render_invite(has_logo=has_logo)
 
-        assert (f"/images/logos/{system_id}.png" in html) is has_logo
+        assert (f"{configs.LOGOS_ROOT}/dnd5e.png" in html) is has_logo
 
     def test_user_input_escaped_once(self):
         html = _render_invite(title="<b>Rock & Roll</b>", inviter_username="A&<B>")
@@ -146,21 +144,18 @@ class TestEmailTitles:
         assert "Rock &amp; Roll Part 2" in sent[0]["content"]
         assert "&amp;amp;" not in sent[0]["content"]
 
-    @pytest.mark.parametrize(
-        "system_id, has_logo", [("dnd5e", True), ("custom", False)]
-    )
-    async def test_new_game_email_logo_skipped_for_custom(
-        self, sent, system_id, has_logo
-    ):
+    @pytest.mark.parametrize("has_logo", [True, False])
+    async def test_new_game_email_logo_only_when_system_has_one(self, sent, has_logo):
         await send_new_game_email(
             ["a@example.com"],
             game_id=1,
             title="Game",
             num_players=4,
-            system_id=system_id,
+            system_id="dnd5e",
             system_name="Sys",
             gm_id=2,
             gm_username="gm",
+            has_logo=has_logo,
         )
 
-        assert (f"/images/logos/{system_id}.png" in sent[0]["content"]) is has_logo
+        assert (f"{configs.LOGOS_ROOT}/dnd5e.png" in sent[0]["content"]) is has_logo

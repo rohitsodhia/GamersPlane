@@ -22,7 +22,9 @@ _env = Environment(
 def get_template(template_path: str, **kwargs) -> str:
     template = _env.get_template(template_path)
 
-    output = template.render(site_domain=configs.HOST_NAME, **kwargs)
+    output = template.render(
+        site_domain=configs.HOST_NAME, logos_root=configs.LOGOS_ROOT, **kwargs
+    )
     return output
 
 

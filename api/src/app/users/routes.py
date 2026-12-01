@@ -347,11 +347,14 @@ def mod_action_data(action: UserModAction) -> dict:
     }
 
 
-def system_counts(rows: list[tuple[str, str, int]]) -> dict:
+def system_counts(rows: list[tuple[str, str, bool, int]]) -> dict:
     return {
-        "count": sum(count for _, _, count in rows),
+        "count": sum(count for *_, count in rows),
         "systems": [
-            {"system": {"id": system_id, "name": name}, "count": count}
-            for system_id, name, count in rows
+            {
+                "system": {"id": system_id, "name": name, "has_logo": has_logo},
+                "count": count,
+            }
+            for system_id, name, has_logo, count in rows
         ],
     }

@@ -107,6 +107,7 @@ async def get_characters(
                     system=schemas.SystemData(
                         id=character.character_sheet.system.id,
                         name=character.character_sheet.system.name,
+                        has_logo=character.character_sheet.system.has_logo,
                     ),
                 ),
                 sheet_deleted=character.character_sheet.deleted is not None,
@@ -146,6 +147,7 @@ async def get_library(
                 system=schemas.SystemData(
                     id=character.character_sheet.system.id,
                     name=character.character_sheet.system.name,
+                    has_logo=character.character_sheet.system.has_logo,
                 ),
                 user=schemas.LibraryUserData(
                     id=character.user.id, username=character.user.username
@@ -573,6 +575,7 @@ def _character_response(
             system=schemas.SystemData(
                 id=sheet.system.id,
                 name=sheet.system.name,
+                has_logo=sheet.system.has_logo,
             ),
         ),
         sheet_deleted=sheet.deleted is not None,

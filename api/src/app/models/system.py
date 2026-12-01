@@ -23,3 +23,4 @@ class System(Base, SoftDeleteMixin, TimestampMixin):
     genres: Mapped[list[Genre]] = relationship(secondary="system_genres")
     basics: Mapped[list[dict]] = mapped_column(JSON(), default=list)
     enabled: Mapped[bool]
+    has_logo: Mapped[bool] = mapped_column(default=False)
