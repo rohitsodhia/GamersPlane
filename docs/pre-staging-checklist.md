@@ -10,7 +10,7 @@ In order. Items marked **Needs decision:** have no answer in the repo yet. Nothi
 - [x] **Decided:** API hostname is `api.v2.gamersplane.com` (`API_SERVER_NAMES`, a bare hostname in staging; `docker/caddy/Caddyfile` takes it from `.env`).
 - [x] **Decided:** images hostname is `images.v2.gamersplane.com` (`IMAGES_SERVER_NAMES`, `IMAGES_HOST_NAME`). Uploads (avatars, backgrounds) are served by the proxy from `./images`. The site itself is `v2.gamersplane.com`.
 - [x] **Decided:** TLS approach. Caddy terminates TLS (automatic Let's Encrypt certificates for the bare hostnames) and replaces nginx as the `proxy` service. The cookie is `Secure` whenever `ENVIRONMENT != dev`, so staging will not log in over plain HTTP. Old notes, kept for context: what v1 did: its Apache proxy publishes only `127.0.0.1:80`, and its `docker/apache/ssl/` holds a self-signed local CA/cert for dev. There is no certbot/Let's Encrypt setup in the v1 repo, so prod TLS was presumably terminated outside the compose stack (host or DO-level), which is not recorded. Options: host-level nginx/Caddy with Let's Encrypt in front of the proxy container, or a TLS-terminating container added to the compose stack.
-- [x] **Decided:** frontend hosting. A Docker build stage produces the static SPA files (the app runs in SPA mode, so there is no SSR or Node server) and Caddy serves them. Still to build: the Dockerfile stage and the staging Caddy site file (`docker/caddy/Caddyfile` imports `/etc/caddy/sites/*.caddy`). The `frontend` service is commented out in `compose.yml`, and `docker/Dockerfile-nextjs` is stale (the frontend is TanStack Start/Vite, `npm run build`, not Next.js). Note `VITE_API_BASE_URL` and `VITE_PAGINATE_PER_PAGE` are baked in at build time.
+- [x] **Decided:** frontend hosting. A Docker build stage produces the static SPA files (the app runs in SPA mode, so there is no SSR or Node server) and Caddy serves them. Built: `docker/Dockerfile-frontend` (Node 22 build stage, then `caddy:2.11-alpine` with the static files in `/srv/site` and `docker/caddy/sites/site.caddy` copied in), used by the `proxy` service in `compose.staging.yml`. The `VITE_*` values (`VITE_API_BASE_URL`, `VITE_IMAGES_BASE_URL`, `VITE_PAGINATE_PER_PAGE`, `VITE_TURNSTILE_SITE_KEY`) are baked in at build time, so changing one needs `--build`. The SPA shell is prerendered at build time by loading the root route, which fetches from `VITE_API_BASE_URL`: the API must be reachable while the image builds, or the build fails (see section 6).
 - [ ] **Needs decision:** staging data source. The prod import (`migration/`) is unbuilt: it only holds BBCode usage queries. Realistic options today are the seed data (section 6) or an empty database.
 
 ## 1. Droplet
@@ -78,18 +78,19 @@ Copy `.env.example` to `.env` on the droplet and fill it in. `.env.example` is m
 Generate fresh (never reuse dev values):
 
 - [ ] `JWT_SECRET_KEY` (e.g. `openssl rand -hex 32`)
-- [ ] `PVAR`: **Needs decision:** its purpose and format are undocumented in the repo; confirm what it is before generating.
+- [ ] `PVAR`: the v1 password pepper, used only by `app/models/legacy/user.py`. Leave it empty for staging round 1 (fresh registrations only). **Needs decision (tied to the migration):** for migrated users, either a legacy-hash fallback (needs the prod `PVAR`) or a forced password reset.
 - [ ] `DATABASE_PASSWORD` (note `compose.dev.yml` hardcodes `POSTGRES_PASSWORD=test123`; the base `compose.yml` uses `DATABASE_PASSWORD`, which is right for staging)
 
 Set per environment:
 
 - [ ] `ENVIRONMENT`: anything but `dev` (`staging`). Effects: API image built without dev dependencies, auth cookie `Secure`, `EMAIL_ENABLED` defaults to true, no hot-reload.
-- [ ] `TZ`, `COOKIE_DOMAIN`, `ROOT_DIR` (`/app`), `PAGINATE_PER_PAGE`, `VITE_PAGINATE_PER_PAGE`
-- [ ] `HOST_NAME`: the public frontend URL (https). Used in CORS and in the activation/reset links in emails.
-- [ ] `API_HOST_NAME`, `VITE_API_BASE_URL`: the public API URL (https)
-- [ ] `VITE_IMAGES_BASE_URL`: the public images host URL (https, no trailing slash). Logos are served from `<images host>/logos/{id}.png`, and the frontend builds that URL from this value at build time, so a missing value breaks every logo. The API side uses `IMAGES_HOST_NAME` and `IMAGES_DIR`.
+- [ ] `TZ`, `ROOT_DIR` (`/app`), `PAGINATE_PER_PAGE`, `VITE_PAGINATE_PER_PAGE`
+- [ ] `COOKIE_DOMAIN=.v2.gamersplane.com` (the leading dot lets the cookie cover the site and API hostnames)
+- [ ] `HOST_NAME=https://v2.gamersplane.com`: the public frontend URL. Used in CORS and in the activation/reset links in emails.
+- [ ] `API_HOST_NAME=https://api.v2.gamersplane.com` and `VITE_API_BASE_URL=https://api.v2.gamersplane.com`
+- [ ] `IMAGES_HOST_NAME=https://images.v2.gamersplane.com` and `VITE_IMAGES_BASE_URL=https://images.v2.gamersplane.com` (https, no trailing slash). Logos are served from `<images host>/logos/{id}.png`, and the frontend builds that URL from `VITE_IMAGES_BASE_URL` at build time, so a missing value breaks every logo. The API side also uses `IMAGES_DIR`.
 - [ ] Cloudflare Turnstile (registration and contact forms): `VITE_TURNSTILE_SITE_KEY` (public; baked in at build time, example value in `.env.example`) and `TURNSTILE_SECRET_KEY` (API only, never committed). With the secret empty the API skips verification only when `ENVIRONMENT=dev`; anywhere else it rejects every registration and contact submission. In the Cloudflare widget settings, the allowed hostnames must include the staging frontend hostname and `localhost`.
-- [ ] `API_SERVER_NAMES`: API hostname for the Caddy site address (bare hostname in staging)
+- [ ] Caddy site addresses, bare hostnames (no scheme, so Caddy obtains certificates): `API_SERVER_NAMES=api.v2.gamersplane.com`, `IMAGES_SERVER_NAMES=images.v2.gamersplane.com`, `SITE_SERVER_NAMES=v2.gamersplane.com`
 - [ ] `DATABASE_DIALECT=postgresql`, `DATABASE_HOST=postgres`, `DATABASE_PORT=5432`, `DATABASE_DATABASE`, `DATABASE_USER`; leave `DATABASE_SSH_USERNAME` unset
 - [ ] `CACHE_HOST`, `CACHE_TTL`: the `cache` service is commented out in `compose.yml` and nothing here requires it; **Needs decision:** whether the API still uses it (not verified).
 - [ ] Email:
@@ -110,13 +111,15 @@ Not in `.env.example` (add them to the example too):
 
 What the repo does and does not provide today:
 
-- `./compose.sh -e staging up` silently adds nothing: `compose.sh` only adds `compose.<env>.yml` if the file exists, and there is no `compose.staging.yml`. Use `./compose.sh --email up -d` (or `-e prod`, which also adds nothing) for the base stack.
-- `compose.yml` publishes only `127.0.0.1:8000` (API). The proxy publishes no ports outside dev (`compose.dev.yml` adds `81:80`), and Postgres publishes none either.
+- `compose.staging.yml` exists: it builds the `proxy` service from `docker/Dockerfile-frontend` (the site plus Caddy) and publishes `443/tcp` and `443/udp` (HTTP/3), not 80. `compose.sh` only adds `compose.<env>.yml` if the file exists, so a typo in `-e` silently adds nothing.
+- `compose.yml` publishes only `127.0.0.1:8000` (API). Postgres publishes nothing outside dev.
+- The image build prerenders the SPA shell (`_shell.html`) by loading the root route, whose loader fetches from `VITE_API_BASE_URL`. If that API is unreachable the shell build fails; `npm run build` still exits 0, so the Dockerfile checks the file exists and fails the build. On a first deploy the public API is not up yet. **Needs decision:** make the root loader tolerate a failed fetch during the shell build, or bring the API up behind a reachable URL before building.
 - The base `compose.yml` builds the API with `ENVIRONMENT` defaulting to `prod` in `api/Dockerfile` (the `ENVIRONMENT` build arg is only passed by `compose.dev.yml`), so staging gets the no-dev install.
 
 Checklist:
 
-- [ ] **Needs decision:** write a `compose.staging.yml` (publish proxy ports 80/443 or add TLS termination, frontend service, anything else per the decisions in section 0).
+- [x] `compose.staging.yml` written (TLS termination and the frontend are in the `proxy` service).
+- [ ] Confirm on first deploy that Caddy obtains certificates for all three hostnames with only 443 published (TLS-ALPN challenge); check `docker logs gamersplane-proxy`.
 - [ ] Create `./images` (bind-mounted into the API and proxy) as the project owner, not root: `mkdir -p images/uploads`. Set `APP_UID`/`APP_GID` in `.env` to that user's `id -u`/`id -g` (default 1000) before the first build, so the API container writes uploads as them. They are build args, so changing them later needs a rebuild. If `./images` already exists root-owned, `sudo chown -R` it first.
 - [ ] Check `https://<images host>/uploads/quarantine/anything` returns 404 (reported and removed images live there; the Caddy images block denies it). Staff view a report's quarantined copy through `GET /reports/{id}/snapshot-file` (needs `manage_reports`) instead.
 - [ ] Start the stack:
@@ -150,7 +153,7 @@ Checklist:
 - [ ] Gmail: send to a Gmail account, open "Show original", and confirm `spf=pass`, `dkim=pass`, `dmarc=pass`, with `header.i=@<staging-host>`.
 - [ ] Check it did not land in spam. Mark "not spam" once if it did, then re-test later; a new IP and domain start with no reputation.
 - [ ] Register a new user with a Gmail address -> the activation email arrives -> the link (`<HOST_NAME>/activate?token=...`) activates the account. This needs the frontend deployed.
-- [ ] Password reset: the email is sent, but its link points to `<HOST_NAME>/reset-password?token=...` and that frontend page does not exist yet (`TODO` in `api/src/app/auth/routes.py`). Verify only that the email arrives with a correct-looking link.
+- [ ] Password reset: request a reset, confirm the email arrives, and that its link (`<HOST_NAME>/reset-password?token=...`) opens the reset page and sets a new password.
 - [ ] Clean up a stuck queue if you tested before DNS was ready: `docker exec gamersplane-postfix postsuper -d ALL`
 
 ### Game activity emails
@@ -181,9 +184,9 @@ Built on `dev/forum_subs`. Subscribers choose `forumSubType` (`all`, `new conten
 
 ## 8. Known gaps before inviting testers
 
-- [ ] No `compose.staging.yml`, no frontend service, `docker/Dockerfile-nextjs` is stale (section 0 and 6).
-- [ ] No TLS or published proxy ports for non-dev (section 0 and 6).
-- [ ] Frontend `/reset-password` page does not exist; password reset cannot be completed.
+- [x] `compose.staging.yml` and the frontend build now exist; the stale `docker/Dockerfile-nextjs` is removed (section 0 and 6).
+- [x] TLS and published proxy ports for staging: Caddy on 443 (section 0 and 6).
+- [x] Frontend `/reset-password` page is built.
 - [ ] Postfix `main.cf` has `compatibility_level = 3.8` while Alpine installs Postfix 3.11; postfix logs a compatibility warning at startup. Harmless, but bump the level deliberately after reading the 3.9-3.11 release notes.
 - [ ] No postfix queue monitoring or bounce handling: failures are only in `logs/postfix/postfix.log` (root-owned on the host; read via `docker exec gamersplane-postfix cat /var/log/postfix.log`). The API logs and swallows SMTP errors, so a user never sees a failed activation email.
 - [ ] Bounces pile up: mail to an undeliverable address (seen in dev with `test@test.com`) produces a bounce addressed to `no-reply@<staging-host>`, which has no mailbox, so it sits in the postfix queue. Decide whether to discard those bounces or route them somewhere read.
