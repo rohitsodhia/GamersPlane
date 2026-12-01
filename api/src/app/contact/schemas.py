@@ -63,3 +63,4 @@ class ContactInput(SchemaBase):
     message: Message
     # Honeypot: hidden from humans in the form, so anything in it means a bot.
     website: str | None = None
+    turnstile_token: str | None = None

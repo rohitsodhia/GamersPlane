@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Body, status
+from fastapi import APIRouter, Body, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import EmailStr
 
@@ -13,12 +13,42 @@ from app.auth.functions import (
 from app.database import DBSessionDependency
 from app.helpers.decorators import public
 from app.helpers.functions import error_response
+from app.helpers.rate_limit import (
+    Limit,
+    clear,
+    client_ip,
+    hit,
+    hit_all,
+    is_limited,
+    normalize_key,
+    rate_limited_response,
+    record,
+)
+from app.helpers.turnstile import captcha_failed_response, verify_turnstile
 from app.middleware import Principal, enforce_login_eligibility
 from app.models import User
 from app.repositories import UserRepository
 from app.schemas import ErrorItem
 from app.users import functions as users_functions
 from app.users.exceptions import UserExists
+
+HOUR_SECONDS = 60 * 60
+REGISTER_MAX_PER_IP = 5
+EMAIL_REQUESTS_MAX_PER_ADDRESS = 3
+EMAIL_REQUESTS_MAX_PER_IP = 10
+# Only failed attempts count, over a short window so that someone hammering an
+# account can't keep its owner locked out for long
+LOGIN_WINDOW_SECONDS = 15 * 60
+LOGIN_FAILURES_PER_ACCOUNT = 10
+LOGIN_FAILURES_PER_IP = 30
+
+REGISTER_IP_BUCKET = "auth:register:ip"
+RESEND_EMAIL_BUCKET = "auth:resend:email"
+RESEND_IP_BUCKET = "auth:resend:ip"
+RESET_EMAIL_BUCKET = "auth:reset:email"
+RESET_IP_BUCKET = "auth:reset:ip"
+LOGIN_ACCOUNT_BUCKET = "auth:login:account"
+LOGIN_IP_BUCKET = "auth:login:ip"
 
 auth = APIRouter(prefix="/auth")
 
@@ -28,12 +58,28 @@ auth = APIRouter(prefix="/auth")
     response_model=schemas.AuthResponse,
 )
 @public
-async def login(user_details: schemas.UserInput, db_session: DBSessionDependency):
+async def login(
+    request: Request,
+    user_details: schemas.UserInput,
+    db_session: DBSessionDependency,
+):
+    ip = client_ip(request)
+    # Keyed on the submitted string, not the matched user, so a limit never reveals
+    # whether an account exists
+    account = normalize_key(user_details.identifier)
+    if is_limited(
+        LOGIN_ACCOUNT_BUCKET, account, LOGIN_FAILURES_PER_ACCOUNT, LOGIN_WINDOW_SECONDS
+    ) or is_limited(LOGIN_IP_BUCKET, ip, LOGIN_FAILURES_PER_IP, LOGIN_WINDOW_SECONDS):
+        return rate_limited_response(
+            "Too many failed login attempts. Please try again later."
+        )
+
     user_repository = UserRepository(db_session)
 
     identifier = user_details.identifier.lower()
     user = await user_repository.get_user_by_identifier(identifier)
     if user and user.check_pass(user_details.password):
+        clear(LOGIN_ACCOUNT_BUCKET, account)
         # Only disclose a ban/suspension once the password checks out, so it
         # isn't a probe for which accounts exist. Raises BannedException /
         # SuspendedException, handled as a 403 with a "banned"/"suspended" code.
@@ -62,6 +108,8 @@ async def login(user_details: schemas.UserInput, db_session: DBSessionDependency
                 "email": user.email,
             },
         }
+    record(LOGIN_ACCOUNT_BUCKET, account, LOGIN_WINDOW_SECONDS)
+    record(LOGIN_IP_BUCKET, ip, LOGIN_WINDOW_SECONDS)
     return error_response(
         status_code=status.HTTP_404_NOT_FOUND,
         errors=[ErrorItem(code="invalid_user", detail="Invalid username or password")],
@@ -84,8 +132,17 @@ async def refresh(current_user: Principal):
 )
 @public
 async def register(
-    user_details: schemas.RegisterInput, db_session: DBSessionDependency
+    request: Request,
+    user_details: schemas.RegisterInput,
+    db_session: DBSessionDependency,
 ):
+    ip = client_ip(request)
+    if not hit(REGISTER_IP_BUCKET, ip, REGISTER_MAX_PER_IP, HOUR_SECONDS):
+        return rate_limited_response()
+
+    if not await verify_turnstile(user_details.turnstile_token, "register", ip):
+        return captcha_failed_response()
+
     errors: list[ErrorItem] = []
     pass_invalid = User.validate_password(user_details.password)
     if pass_invalid:
@@ -119,8 +176,28 @@ async def register(
 @auth.post("/resendActivation")
 @public
 async def resend_activation(
-    db_session: DBSessionDependency, email: EmailStr = Body(..., embed=True)
+    request: Request,
+    db_session: DBSessionDependency,
+    email: EmailStr = Body(..., embed=True),
 ):
+    if not hit_all(
+        [
+            Limit(
+                RESEND_EMAIL_BUCKET,
+                normalize_key(email),
+                EMAIL_REQUESTS_MAX_PER_ADDRESS,
+                HOUR_SECONDS,
+            ),
+            Limit(
+                RESEND_IP_BUCKET,
+                client_ip(request),
+                EMAIL_REQUESTS_MAX_PER_IP,
+                HOUR_SECONDS,
+            ),
+        ]
+    ):
+        return rate_limited_response()
+
     user_repository = UserRepository(db_session)
     user = await user_repository.get_user_by_email(email)
     if user:
@@ -143,8 +220,28 @@ async def activate_user(token: str, db_session: DBSessionDependency):
 @auth.post("/password_reset")
 @public
 async def generate_password_reset(
-    db_session: DBSessionDependency, email: EmailStr = Body(..., embed=True)
+    request: Request,
+    db_session: DBSessionDependency,
+    email: EmailStr = Body(..., embed=True),
 ):
+    if not hit_all(
+        [
+            Limit(
+                RESET_EMAIL_BUCKET,
+                normalize_key(email),
+                EMAIL_REQUESTS_MAX_PER_ADDRESS,
+                HOUR_SECONDS,
+            ),
+            Limit(
+                RESET_IP_BUCKET,
+                client_ip(request),
+                EMAIL_REQUESTS_MAX_PER_IP,
+                HOUR_SECONDS,
+            ),
+        ]
+    ):
+        return rate_limited_response()
+
     # Always the same response, so this can't be used to probe which emails have
     # accounts. Unknown and unactivated emails silently get nothing.
     user = await UserRepository(db_session).get_user_by_email(email)

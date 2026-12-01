@@ -1,8 +1,13 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import {
+	TURNSTILE_ENABLED,
+	Turnstile,
+	type TurnstileHandle,
+} from "#/components/Turnstile";
 import { ApiError } from "#/lib/api";
 import { NO_PASSWORD_MANAGER_ATTRS } from "#/lib/constants";
 import { useHbMargined } from "#/lib/use-hb-margined";
@@ -75,6 +80,8 @@ function RouteComponent() {
 	const [sent, setSent] = useState(false);
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 	const [bannerError, setBannerError] = useState<string | null>(null);
+	const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+	const turnstileRef = useRef<TurnstileHandle>(null);
 
 	const form = useForm({
 		defaultValues: {
@@ -93,12 +100,21 @@ function RouteComponent() {
 					...value,
 					// The API ignores it for logged-in users
 					username: loggedIn ? "" : value.username,
+					turnstile_token: turnstileToken,
 				});
 				setSent(true);
 			} catch (exception) {
+				turnstileRef.current?.reset();
 				if (exception instanceof ApiError) {
 					if (exception.status === 429) {
 						setBannerError(RATE_LIMITED_MESSAGE);
+						return;
+					}
+					const captchaError = exception.errors.find(
+						(e) => e.code === "captcha_failed",
+					);
+					if (captchaError) {
+						setBannerError(captchaError.detail);
 						return;
 					}
 					const withField = exception.errors.filter((e) => e.field);
@@ -285,12 +301,24 @@ function RouteComponent() {
 								)}
 							</form.Field>
 
+							<div className={styles["captcha"]}>
+								<Turnstile
+									action="contact"
+									onToken={setTurnstileToken}
+									ref={turnstileRef}
+								/>
+							</div>
+
 							<form.Subscribe selector={(state) => state.canSubmit}>
 								{(canSubmit) => (
 									<div className={styles["actions"]}>
 										<button
 											type="submit"
-											disabled={!canSubmit || mutation.isPending}
+											disabled={
+												!canSubmit ||
+												mutation.isPending ||
+												(TURNSTILE_ENABLED && !turnstileToken)
+											}
 											className="skew-btn"
 										>
 											Submit

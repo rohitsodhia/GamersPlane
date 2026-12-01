@@ -2,7 +2,12 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
+import {
+	TURNSTILE_ENABLED,
+	Turnstile,
+	type TurnstileHandle,
+} from "#/components/Turnstile";
 import { ApiError } from "#/lib/api";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { register } from "#/queries/register";
@@ -19,6 +24,8 @@ function Register() {
 	const navigate = useNavigate();
 	const mutation = useMutation({ mutationFn: register });
 	const [registrationAPIErrors, setRegistrationAPIErrors] = useState<string[]>([]);
+	const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+	const turnstileRef = useRef<TurnstileHandle>(null);
 
 	const form = useForm({
 		defaultValues: {
@@ -34,12 +41,14 @@ function Register() {
 					username: value.username,
 					email: value.email,
 					password: value.password,
+					turnstile_token: turnstileToken,
 				});
 
 				if (data.registered) {
 					navigate({ to: "/register/success" });
 				}
 			} catch (exception) {
+				turnstileRef.current?.reset();
 				if (exception instanceof ApiError) {
 					setRegistrationAPIErrors(exception.errors.map((e) => e.detail));
 				}
@@ -219,10 +228,18 @@ function Register() {
 					)}
 				</form.Field>
 
+				<div className={styles["captcha-wrapper"]}>
+					<Turnstile action="register" onToken={setTurnstileToken} ref={turnstileRef} />
+				</div>
+
 				<form.Subscribe selector={(state) => state.canSubmit}>
 					{(canSubmit) => (
 						<div>
-							<button type="submit" disabled={!canSubmit} className="skew-btn">
+							<button
+								type="submit"
+								disabled={!canSubmit || (TURNSTILE_ENABLED && !turnstileToken)}
+								className="skew-btn"
+							>
 								Register
 							</button>
 						</div>

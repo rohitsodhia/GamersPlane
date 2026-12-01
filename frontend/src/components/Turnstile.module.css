@@ -1,0 +1,7 @@
+.turnstile {
+	min-height: 65px;
+}
+
+.load-error {
+	color: var(--gp-red);
+}

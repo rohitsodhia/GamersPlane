@@ -8,6 +8,7 @@ export type ContactData = {
 	message: string;
 	// Honeypot; real visitors never fill it
 	website: string;
+	turnstile_token: string | null;
 };
 
 export const sendContact = async (data: ContactData) => {
