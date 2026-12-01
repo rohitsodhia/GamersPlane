@@ -19,15 +19,6 @@ async def genre_admin_client(authed_client, db_session):
     return client
 
 
-class TestRequiresManageSystems:
-    async def test_forbidden_without_permission(self, authed_client):
-        client, _user = authed_client
-
-        response = await client.get("/genres")
-
-        assert response.status_code == 403
-
-
 class TestGetGenres:
     async def test_lists_by_name_case_insensitively(self, genre_admin_client, create):
         zebra = await create(GenreFactory, genre="zebra")

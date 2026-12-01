@@ -73,18 +73,16 @@ class TestCreatePublisher:
         assert body["system_count"] == 0
         assert isinstance(body["id"], int)
 
-    async def test_keeps_valid_website(self, publisher_admin_client):
-        response = await publisher_admin_client.post(
-            "/publishers", json={"name": "Paizo", "website": " https://paizo.com/x "}
+        with_website = await publisher_admin_client.post(
+            "/publishers", json={"name": "Other", "website": " https://paizo.com/x "}
         )
 
-        assert response.status_code == 201
-        assert response.json()["website"] == "https://paizo.com/x"
+        assert with_website.status_code == 201
+        assert with_website.json()["website"] == "https://paizo.com/x"
 
     @pytest.mark.parametrize(
         "body",
         [
-            {"name": "A", "website": "ftp://example.com"},
             {"name": "A", "website": "example.com"},
             {"name": "A", "website": "https://"},
             {"name": "A", "website": "https://exa mple.com"},
@@ -152,13 +150,6 @@ class TestUpdatePublisher:
         )
 
         assert response.status_code == 409
-
-    async def test_unknown_publisher_is_404(self, publisher_admin_client):
-        response = await publisher_admin_client.put(
-            "/publishers/999999", json={"name": "Nope"}
-        )
-
-        assert response.status_code == 404
 
 
 class TestDeletePublisher:

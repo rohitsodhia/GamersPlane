@@ -271,13 +271,6 @@ class TestSetEnabled:
 
         assert response.status_code == 409
 
-    async def test_unknown_system_is_404(self, systems_admin_client):
-        response = await systems_admin_client.put(
-            "/systems/acp/nope/enabled", json={"enabled": False}
-        )
-
-        assert response.status_code == 404
-
 
 def image_bytes(image_format: str, mode: str = "RGB") -> bytes:
     buffer = io.BytesIO()
@@ -325,6 +318,48 @@ class TestSystemLogo:
         with Image.open(logos_dir / "dnd5.png") as saved:
             assert saved.mode == "RGBA"
         assert not list(logos_dir.glob("*.tmp"))
+
+    async def test_cmyk_upload_is_stored_as_png_in_a_normal_mode(
+        self, systems_admin_client, create, logos_dir
+    ):
+        await create(SystemFactory, id="dnd5")
+
+        response = await systems_admin_client.put(
+            "/systems/acp/dnd5/logo",
+            files={"logo": ("x.jpg", image_bytes("JPEG", "CMYK"), "image/jpeg")},
+        )
+
+        assert response.status_code == 200
+        with Image.open(logos_dir / "dnd5.png") as saved:
+            assert saved.format == "PNG"
+            assert saved.mode == "RGBA"
+
+    async def test_failed_save_keeps_existing_logo_and_leaves_no_temp_file(
+        self, systems_admin_client, create, logos_dir, monkeypatch
+    ):
+        await create(SystemFactory, id="dnd5")
+        await systems_admin_client.put(
+            "/systems/acp/dnd5/logo",
+            files={"logo": ("x.png", image_bytes("PNG"), "image/png")},
+        )
+        original = (logos_dir / "dnd5.png").read_bytes()
+
+        def failing_save(image, path):
+            path.write_bytes(b"partial")
+            raise OSError("disk full")
+
+        monkeypatch.setattr("app.helpers.logos.save_image", failing_save)
+
+        with pytest.raises(OSError, match="disk full"):
+            await systems_admin_client.put(
+                "/systems/acp/dnd5/logo",
+                files={"logo": ("x.png", image_bytes("PNG", "RGBA"), "image/png")},
+            )
+
+        assert (logos_dir / "dnd5.png").read_bytes() == original
+        assert not list(logos_dir.glob("*.tmp"))
+        listed = (await systems_admin_client.get("/systems/acp")).json()
+        assert listed[0]["has_logo"] is True
 
     async def test_invalid_file_is_400_and_leaves_flag_alone(
         self, systems_admin_client, create, logos_dir

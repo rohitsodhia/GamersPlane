@@ -764,7 +764,7 @@
 			"styles": {
 				"position": "relative",
 				"height": "9rem",
-				"background-image": "url(/images/logos/custom.png)",
+				"background-image": "url(/images/logo.png)",
 				"background-size": "contain",
 				"background-repeat": "no-repeat",
 				"background-position": "right center"

@@ -87,6 +87,7 @@ Set per environment:
 - [ ] `TZ`, `COOKIE_DOMAIN`, `ROOT_DIR` (`/app`), `PAGINATE_PER_PAGE`, `VITE_PAGINATE_PER_PAGE`
 - [ ] `HOST_NAME`: the public frontend URL (https). Used in CORS and in the activation/reset links in emails.
 - [ ] `API_HOST_NAME`, `VITE_API_BASE_URL`: the public API URL (https)
+- [ ] `VITE_IMAGES_BASE_URL`: the public images host URL (https, no trailing slash). Logos are served from `<images host>/logos/{id}.png`, and the frontend builds that URL from this value at build time, so a missing value breaks every logo. The API side uses `IMAGES_HOST_NAME` and `IMAGES_DIR`.
 - [ ] `API_SERVER_NAMES`: API hostname(s) for nginx `server_name`
 - [ ] `DATABASE_DIALECT=postgresql`, `DATABASE_HOST=postgres`, `DATABASE_PORT=5432`, `DATABASE_DATABASE`, `DATABASE_USER`; leave `DATABASE_SSH_USERNAME` unset
 - [ ] `CACHE_HOST`, `CACHE_TTL`: the `cache` service is commented out in `compose.yml` and nothing here requires it; **Needs decision:** whether the API still uses it (not verified).
@@ -158,7 +159,7 @@ Built on `dev/gm_emails`. In dev only the invite email has been seen in a real s
 - [ ] **Staging data must not mail real users.** Per-event game emails (invite, apply, accept, character approved, ...) are not `mass`, so `MASS_EMAIL_ENABLED` does not gate them. With `EMAIL_ENABLED` on (the default outside dev), any game action on staging mails the address on the account. If staging holds imported prod users, scrub their emails first or set `EMAIL_ENABLED=false` for those runs. Decide this before the prod import reaches staging. An `EMAIL_ALLOWLIST` guard in `send_email` is planned for after release, so until then this checklist item is the only safeguard.
 - [ ] Real-send walkthrough with three accounts on real addresses (GM, co-GM, player): apply -> GMs mailed; invite -> player mailed with the system logo (and none for a `custom` system); accept invite -> GMs; approve player; submit a character -> GMs; approve / reject / remove a character -> owner; make / remove GM -> that player; player leaves -> GMs; GM removes a player (and a co-GM) -> that person.
 - [ ] Confirm these send nothing: a GM acting on their own character or on another GM's, a player declining an invite, a GM withdrawing an invite, an owner withdrawing their own character.
-- [ ] Logos: emails load `<HOST_NAME>/images/logos/<system_id>.png` and `<HOST_NAME>/images/bodyComponents/logo.png`, so those must be served from the frontend origin in `HOST_NAME`. Open an invite in Gmail and check the images show.
+- [ ] Logos: emails load system logos from `<IMAGES_HOST_NAME>/logos/<system_id>.png` (the images host, served from `./images/logos`, only when the system has `has_logo`) and the header logo at `<HOST_NAME>/images/header_logo.png` (the frontend origin, from `frontend/public/images/`). Both hosts must be publicly reachable from the recipient's mail client. Open an invite in Gmail and check the images show, once for a system with a logo and once for `custom` (no logo).
 - [ ] Preferences: with "Receive GM emails?" / "Receive game emails?" set to No in profile settings, the matching mail stops. A user with no stored row receives it (both default on).
 - [ ] With email disabled, each trigger writes a "would have mailed" line to the API log (confirms the hooks fire). Check `docker logs gamersplane-api` on a dev run.
 
