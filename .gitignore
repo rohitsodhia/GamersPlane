@@ -31,3 +31,4 @@ images/uploads/**/*
 !images/uploads/**/
 !images/uploads/**/.gitkeep
 !images/uploads/avatars/users/avatar.png
+migration
