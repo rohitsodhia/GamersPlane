@@ -27,7 +27,6 @@ class TestGetSystems:
             publisher=publisher,
             genres=[genre],
             basics=[{"label": "Level", "url": "level"}],
-            has_char_sheet=True,
             enabled=True,
         )
 
@@ -45,7 +44,6 @@ class TestGetSystems:
             },
             "genres": ["Fantasy"],
             "basics": [{"label": "Level", "url": "level"}],
-            "has_char_sheet": True,
             "enabled": True,
         }
 
@@ -71,7 +69,6 @@ class TestGetBasicSystems:
             name="D&D 5e",
             sort_name="D&D 5e",
             genres=[genre],
-            has_char_sheet=True,
         )
 
         response = await client.get("/systems/basic")
@@ -83,7 +80,6 @@ class TestGetBasicSystems:
             "name": "D&D 5e",
             "sort_name": "D&D 5e",
             "genres": ["Fantasy"],
-            "has_char_sheet": True,
         }
 
     async def test_get_basic_systems_puts_custom_first_regardless_of_sort_name(

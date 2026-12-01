@@ -131,6 +131,7 @@ class TestGetPermissions:
         assert {p["value"] for p in permissions} == {
             "manage_users",
             "manage_faqs",
+            "manage_systems",
             "manage_reports",
             "role_admin",
             "forum_read",

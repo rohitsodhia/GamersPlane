@@ -36,7 +36,6 @@ class SystemRepository:
         publisher_id: int,
         genres: list[Genre],
         basics: list[dict],
-        has_char_sheet: bool = False,
         enabled: bool = True,
     ) -> System:
         system = System(
@@ -46,7 +45,6 @@ class SystemRepository:
             publisher_id=publisher_id,
             genres=genres,
             basics=basics,
-            has_char_sheet=has_char_sheet,
             enabled=enabled,
         )
         self.db_session.add(system)

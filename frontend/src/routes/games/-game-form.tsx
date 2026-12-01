@@ -67,13 +67,11 @@ export function GameForm({
 		initialError ? [initialError] : [],
 	);
 
-	const charSheetSystems = systems.filter((system) => system.has_char_sheet);
-
 	const form = useForm({
 		defaultValues: {
 			title: game?.title ?? "",
 			systemId: game?.system ?? "custom",
-			allowedCharSheets: game?.allowed_char_sheets ?? ([] as string[]),
+			allowedCharSheets: game?.allowed_char_sheets ?? ["custom"],
 			timesPer: game?.post_frequency.times_per ?? 1,
 			perPeriod: game?.post_frequency.per_period ?? ("d" as "d" | "w"),
 			numPlayers: game?.num_players ?? 2,
@@ -227,20 +225,9 @@ export function GameForm({
 											field.handleChange(newSystemId);
 											form.setFieldValue("allowedCharSheets", (prev) => {
 												const withoutOld = prev.filter((id) => id !== oldSystemId);
-												const newSystemHasCharSheet = charSheetSystems.some(
-													(system) => system.id === newSystemId,
-												);
-												if (newSystemHasCharSheet) {
-													const withoutCustom = withoutOld.filter(
-														(id) => id !== "custom",
-													);
-													return withoutCustom.includes(newSystemId)
-														? withoutCustom
-														: [...withoutCustom, newSystemId];
-												}
-												return withoutOld.includes("custom")
+												return withoutOld.includes(newSystemId)
 													? withoutOld
-													: [...withoutOld, "custom"];
+													: [...withoutOld, newSystemId];
 											});
 										}}
 									/>
@@ -259,7 +246,7 @@ export function GameForm({
 						}}
 					>
 						{(field) => {
-							const available = charSheetSystems.filter(
+							const available = systems.filter(
 								(system) => !field.state.value.includes(system.id),
 							);
 							return (

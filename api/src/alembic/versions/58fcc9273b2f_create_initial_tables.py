@@ -148,7 +148,6 @@ def upgrade() -> None:
         sa.Column("sort_name", sa.String(length=40), nullable=False),
         sa.Column("publisher_id", sa.Integer(), nullable=False),
         sa.Column("basics", sa.JSON(), nullable=False),
-        sa.Column("has_char_sheet", sa.Boolean(), nullable=False),
         sa.Column("enabled", sa.Boolean(), nullable=False),
         sa.Column("deleted", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),

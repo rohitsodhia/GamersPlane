@@ -18,7 +18,6 @@ type System = {
 	publisher: Publisher | null;
 	genres: string[];
 	basics: Basic[];
-	has_char_sheet: boolean;
 	enabled: boolean;
 };
 
@@ -27,7 +26,6 @@ export type BasicSystem = {
 	name: string;
 	sort_name: string;
 	genres: string[];
-	has_char_sheet: boolean;
 };
 
 export function systemsQueryOptions(params: {

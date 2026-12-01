@@ -4,7 +4,6 @@
         "name": "13th Age",
         "sort_name": "13th age",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Fantasy"],
         "publisher": "Pelgrane Press Ltd",
         "basics": [
@@ -23,7 +22,6 @@
         "name": "7th Sea (2e)",
         "sort_name": "7th sea (2e)",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": ["Fantasy"],
         "publisher": "John Wick Presents",
         "basics": [
@@ -38,7 +36,6 @@
         "name": "All Flesh Must Be Eaten",
         "sort_name": "all flesh must be eaten",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Horror"],
         "publisher": "Eden Studios Inc.",
         "basics": []
@@ -48,7 +45,6 @@
         "name": "Call of Cthulhu (Chaosium, 7e)",
         "sort_name": "call of cthulhu (chaosium, 7e)",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": ["Horror"],
         "publisher": "Chaosium Inc",
         "basics": [
@@ -63,7 +59,6 @@
         "name": "Custom",
         "sort_name": "custom",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": [],
         "publisher": "You!",
         "basics": []
@@ -73,7 +68,6 @@
         "name": "d20 Call of Cthulhu",
         "sort_name": "d20 call of cthulhu",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Horror"],
         "publisher": "Wizards of the Coast",
         "basics": []
@@ -83,7 +77,6 @@
         "name": "Deadlands",
         "sort_name": "deadlands",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Steampunk"],
         "publisher": "Pinnacle Entertainment Group",
         "basics": []
@@ -93,7 +86,6 @@
         "name": "Dungeons & Dragons 3/3.5",
         "sort_name": "dungeons & dragons 3/3.5",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Wizards of the Coast",
         "basics": []
@@ -103,7 +95,6 @@
         "name": "Dungeons & Dragons 4th",
         "sort_name": "dungeons & dragons 4th",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Wizards of the Coast",
         "basics": []
@@ -113,7 +104,6 @@
         "name": "Dungeons & Dragons 5th",
         "sort_name": "dungeons & dragons 5th",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Wizards of the Coast",
         "basics": [
@@ -128,7 +118,6 @@
         "name": "Dresden Files RPG",
         "sort_name": "dresden files rpg",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Evil Hat Productions",
         "basics": []
@@ -138,7 +127,6 @@
         "name": "Dungeon World",
         "sort_name": "dungeon world",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": ["Fantasy"],
         "publisher": "Sage Kobold",
         "basics": [
@@ -153,7 +141,6 @@
         "name": "Fate Accelerated",
         "sort_name": "fate accelerated",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": [],
         "publisher": "Evil Hat Productions",
         "basics": []
@@ -163,7 +150,6 @@
         "name": "Fate Core",
         "sort_name": "fate core",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Evil Hat Productions",
         "basics": []
@@ -173,7 +159,6 @@
         "name": "GURPS",
         "sort_name": "gurps",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Steve Jackson Games",
         "basics": []
@@ -183,7 +168,6 @@
         "name": "Hellfrost",
         "sort_name": "hellfrost",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Triple Ace Games",
         "basics": []
@@ -193,7 +177,6 @@
         "name": "Identeco",
         "sort_name": "identeco",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": ["Cyberpunk"],
         "publisher": "Humanoid Games",
         "basics": []
@@ -203,7 +186,6 @@
         "name": "Marvel",
         "sort_name": "marvel",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Marvel Comics",
         "basics": []
@@ -213,7 +195,6 @@
         "name": "Numenera",
         "sort_name": "numenera",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": [],
         "publisher": "Monte Cook Games",
         "basics": [
@@ -228,7 +209,6 @@
         "name": "Pathfinder",
         "sort_name": "pathfinder",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Paizo Inc",
         "basics": []
@@ -238,7 +218,6 @@
         "name": "Pathfinder2e",
         "sort_name": "pathfinder2e",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Paizo Inc",
         "basics": []
@@ -248,7 +227,6 @@
         "name": "Powered by the Apocalypse",
         "sort_name": "powered by the apocalypse",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Meguey Baker and Vincent Baker",
         "basics": []
@@ -258,7 +236,6 @@
         "name": "Primeval",
         "sort_name": "primeval",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Fantasy"],
         "publisher": "Cubicle 7",
         "basics": []
@@ -268,7 +245,6 @@
         "name": "Savage Worlds",
         "sort_name": "savage worlds",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Pinnacle Entertainment Group",
         "basics": []
@@ -278,7 +254,6 @@
         "name": "Shadowrun (4e)",
         "sort_name": "shadowrun (4th)",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Cyberpunk"],
         "publisher": "Catalyst Game Labs",
         "basics": []
@@ -288,7 +263,6 @@
         "name": "Shadowrun (5e)",
         "sort_name": "shadowrun (5e)",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": [],
         "publisher": "Catalyst Game Labs",
         "basics": []
@@ -298,7 +272,6 @@
         "name": "Spycraft (1st Edition)",
         "sort_name": "spycraft (1st edition)",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Spy"],
         "publisher": "Crafty Games",
         "basics": []
@@ -308,7 +281,6 @@
         "name": "Spycraft 2.0",
         "sort_name": "spycraft 2.0",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Spy"],
         "publisher": "Crafty Games",
         "basics": []
@@ -318,7 +290,6 @@
         "name": "Star Wars FFG",
         "sort_name": "star wars ffg",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "Fantasy Flight Games",
         "basics": []
@@ -328,7 +299,6 @@
         "name": "Things from the Flood",
         "sort_name": "things from the flood",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Sci-Fi"],
         "publisher": "Free League Publishing",
         "basics": []
@@ -338,7 +308,6 @@
         "name": "Tales from the Loop",
         "sort_name": "tales from the loop",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Sci-Fi"],
         "publisher": "Free League Publishing",
         "basics": []
@@ -348,7 +317,6 @@
         "name": "The Strange",
         "sort_name": "the strange",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": ["Fantasy"],
         "publisher": "Monte Cook Games",
         "basics": []
@@ -358,7 +326,6 @@
         "name": "The One Ring",
         "sort_name": "tor",
         "enabled": true,
-        "has_char_sheet": true,
         "genres": ["Fantasy"],
         "publisher": "Cubicle 7",
         "basics": []
@@ -368,7 +335,6 @@
         "name": "World of Darkness",
         "sort_name": "world of darkness",
         "enabled": true,
-        "has_char_sheet": false,
         "genres": [],
         "publisher": "White Wolf Publishing",
         "basics": []
