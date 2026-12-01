@@ -9,8 +9,7 @@ RUN apk update && \
     apk add gcc build-base libffi-dev mariadb-dev curl ca-certificates
 
 ADD https://astral.sh/uv/0.11.3/install.sh /uv-installer.sh
-RUN sh /uv-installer.sh && rm /uv-installer.sh
-ENV PATH="/root/.local/bin/:$PATH"
+RUN UV_UNMANAGED_INSTALL=/usr/local/bin sh /uv-installer.sh && rm /uv-installer.sh
 
 RUN uv pip install --system supervisor
 
@@ -35,6 +34,12 @@ RUN uv pip install hatchling && \
 
 # ENV PYTHONPATH="$PYTHONPATH:/app/src"
 ENV PATH="/app/.venv/bin:$PATH"
+
+# Must match the host user that owns ./images so uploads aren't root-owned
+ARG APP_UID=1000
+ARG APP_GID=1000
+RUN addgroup -g ${APP_GID} app && adduser -D -u ${APP_UID} -G app app
+USER app
 
 # ENTRYPOINT ["/app/entrypoint.sh"]
 

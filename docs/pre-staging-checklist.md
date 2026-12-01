@@ -117,7 +117,7 @@ What the repo does and does not provide today:
 Checklist:
 
 - [ ] **Needs decision:** write a `compose.staging.yml` (publish proxy ports 80/443 or add TLS termination, frontend service, anything else per the decisions in section 0).
-- [ ] Create `./images` (bind-mounted into the API and proxy): `mkdir -p images/uploads`
+- [ ] Create `./images` (bind-mounted into the API and proxy) as the project owner, not root: `mkdir -p images/uploads`. Set `APP_UID`/`APP_GID` in `.env` to that user's `id -u`/`id -g` (default 1000) before the first build, so the API container writes uploads as them. They are build args, so changing them later needs a rebuild. If `./images` already exists root-owned, `sudo chown -R` it first.
 - [ ] Check `https://<images host>/uploads/quarantine/anything` returns 404 (reported and removed images live there; the nginx images block denies it). Staff view a report's quarantined copy through `GET /reports/{id}/snapshot-file` (needs `manage_reports`) instead.
 - [ ] Start the stack:
 
