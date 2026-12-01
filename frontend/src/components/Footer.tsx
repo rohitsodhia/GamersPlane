@@ -15,9 +15,6 @@ function Footer() {
 			<div>
 				<ul>
 					<li>
-						<Link to="/tools">Tools</Link>
-					</li>
-					<li>
 						<Link to="/systems">Systems</Link>
 					</li>
 					<li>
