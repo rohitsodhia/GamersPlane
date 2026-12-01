@@ -4,6 +4,6 @@ RUN apk add --no-cache --update postfix
 
 COPY main.cf /etc/postfix/main.cf
 
-COPY docker-entrypoint.sh /
+COPY --chmod=755 docker-entrypoint.sh /
 
 CMD ["/docker-entrypoint.sh"]
