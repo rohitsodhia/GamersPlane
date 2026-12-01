@@ -27,13 +27,10 @@ function RouteComponent() {
 			setResendAPISuccess(false);
 			setError(null);
 			try {
-				const data = await mutation.mutateAsync({
+				await mutation.mutateAsync({
 					email: value.email,
 				});
-
-				if (data.registered) {
-					setResendAPISuccess(true);
-				}
+				setResendAPISuccess(true);
 			} catch (exception) {
 				if (exception instanceof ApiError && exception.status === 429) {
 					setError(exception.errors[0]?.detail ?? GENERIC_ERROR_MESSAGE);
