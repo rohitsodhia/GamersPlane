@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright";
 import { pages } from "./pages.mjs";
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = "http://gamersplane.local:3000";
 const LOGIN = { identifier: "Keleth", password: "test1234" };
 
 const VIEWPORTS = {

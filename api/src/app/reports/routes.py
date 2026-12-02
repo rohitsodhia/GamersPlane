@@ -87,7 +87,7 @@ async def get_report_groups(
 @reports.get("/{report_id}/snapshot-file")
 @requires("manage_reports")
 async def get_snapshot_file(report_id: int, db_session: DBSessionDependency):
-    """The quarantined copy of a reported image (nginx doesn't serve quarantine).
+    """The quarantined copy of a reported image (the proxy doesn't serve quarantine).
 
     Declared before ``/{target_type}/{target_id}``, which has the same segment
     count and would otherwise try to parse ``snapshot-file`` as an id.

@@ -12,7 +12,12 @@ const config = defineConfig({
 	resolve: { tsconfigPaths: true },
 	// The production build's output (hundreds of copied images) is never a source
 	// file, and each file in it would take one of the system's limited file watchers.
-	server: { watch: { ignored: ["**/.output/**"] } },
+	server: {
+		// Vite binds "localhost" to ::1 only, but /etc/hosts maps gamersplane.local to 127.0.0.1.
+		host: "127.0.0.1",
+		allowedHosts: ["gamersplane.local"],
+		watch: { ignored: ["**/.output/**"] },
+	},
 	plugins: [
 		devtools(),
 		nitro({ rollupConfig: { external: [/^@sentry\//] } }),

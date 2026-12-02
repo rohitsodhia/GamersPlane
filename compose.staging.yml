@@ -1,0 +1,22 @@
+services:
+    proxy:
+        build:
+            context: .
+            dockerfile: docker/Dockerfile-frontend
+            args:
+                VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+                VITE_IMAGES_BASE_URL: ${VITE_IMAGES_BASE_URL}
+                VITE_PAGINATE_PER_PAGE: ${VITE_PAGINATE_PER_PAGE}
+                VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY}
+        # Only 443 is published: certificates come from the TLS-ALPN challenge.
+        ports:
+            - "443:443"
+            - "443:443/udp"
+        environment:
+            - SITE_SERVER_NAMES=${SITE_SERVER_NAMES}
+
+    postgres:
+        # Loopback only: reached from a GUI client through an SSH tunnel. Never drop the
+        # 127.0.0.1 prefix, since Docker's published ports bypass host firewalls like ufw.
+        ports:
+            - "127.0.0.1:5432:5432"

@@ -104,7 +104,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 		const { token, setToken } = useAuthStore.getState();
 		const validToken = isTokenValid(token);
 		await Promise.all([
-			context.queryClient.ensureQueryData(referralLinksQueryOptions),
+			// The SPA shell is prerendered at build time, possibly with no API to reach.
+			context.queryClient.ensureQueryData(referralLinksQueryOptions).catch(() => {}),
 			...(validToken
 				? [
 						context.queryClient

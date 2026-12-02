@@ -1,7 +1,7 @@
 services:
     proxy:
         ports:
-            - 81:80
+            - ${PROXY_PORT:-81}:80
 
     api:
         build:
