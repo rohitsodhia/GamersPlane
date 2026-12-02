@@ -138,7 +138,11 @@ def create_app(init_db=True) -> FastAPI:
             if legacy_session_manager._engine is not None:
                 await legacy_session_manager.close()
 
+    is_dev = configs.ENVIRONMENT == "dev"
     app = FastAPI(
+        docs_url="/docs" if is_dev else None,
+        redoc_url="/redoc" if is_dev else None,
+        openapi_url="/openapi.json" if is_dev else None,
         dependencies=[
             Depends(middleware.validate_jwt),
             Depends(get_db_session),
