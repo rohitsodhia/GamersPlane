@@ -47,7 +47,7 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
     id: Mapped[int] = mapped_column(primary_key=True, init=False)
     username: Mapped[str] = mapped_column(String(24), unique=True)
     password: Mapped[str] = mapped_column(String(64), init=False)
-    email: Mapped[str] = mapped_column(String(50), unique=True)
+    email: Mapped[str | None] = mapped_column(String(50), unique=True)
     join_date: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), insert_default=func.now(), init=False
     )

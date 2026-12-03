@@ -346,6 +346,7 @@ class UserRepository:
                     .where(
                         UserLFGSystem.system_id == system_id,
                         User.id != exclude_user_id,
+                        User.email.is_not(None),
                         User.activated_on.is_not(None),
                         User.banned.is_(None),
                         or_(
@@ -378,6 +379,7 @@ class UserRepository:
                     select(User.email)
                     .where(
                         User.id.in_(ids),
+                        User.email.is_not(None),
                         User.activated_on.is_not(None),
                         User.banned.is_(None),
                         or_(
