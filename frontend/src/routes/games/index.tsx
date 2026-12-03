@@ -47,7 +47,7 @@ function RouteComponent() {
 				<div className={`hb-topper ${styles["topper"]}`}>
 					<div className="trapezoid red-trapezoid">
 						<Link to="/forums/{-$forumId}" params={{ forumId: 10 }}>
-							Visit the Games Tavern
+							Games Tavern
 						</Link>
 						<Link to="/games/list">Browse games</Link>
 					</div>
