@@ -49,8 +49,7 @@ class TestSendEmail:
         await send_email("a@example.com", "Hello subj", "<p>body</p>")
 
         assert len(smtp_calls) == 1
-        message, kwargs = smtp_calls[0]
-        assert kwargs == {"hostname": "mailhost", "port": 2525}
+        message, _ = smtp_calls[0]
         assert message["To"] == "a@example.com"
         assert message["Subject"] == "Hello subj"
         assert message["From"].addresses[0].addr_spec == "no-reply@example.test"
@@ -58,6 +57,40 @@ class TestSendEmail:
         assert message["Message-ID"].endswith("@example.test>")
         assert message.get_content_type() == "text/html"
         assert message["Reply-To"] is None
+
+    async def test_passes_smtp_settings_with_credentials(self, monkeypatch, smtp_calls):
+        monkeypatch.setattr(configs, "EMAIL_ENABLED", True)
+        monkeypatch.setattr(configs, "EMAIL_HOST", "smtp.example.test")
+        monkeypatch.setattr(configs, "EMAIL_PORT", 587)
+        monkeypatch.setattr(configs, "EMAIL_START_TLS", True)
+        monkeypatch.setattr(configs, "EMAIL_USERNAME", "smtp-user")
+        monkeypatch.setattr(configs, "EMAIL_PASSWORD", "smtp-pass")
+
+        await send_email("a@example.com", "Hello subj", "<p>body</p>")
+
+        assert smtp_calls[0][1] == {
+            "hostname": "smtp.example.test",
+            "port": 587,
+            "start_tls": True,
+            "username": "smtp-user",
+            "password": "smtp-pass",
+        }
+
+    async def test_omits_credentials_when_unset(self, monkeypatch, smtp_calls):
+        monkeypatch.setattr(configs, "EMAIL_ENABLED", True)
+        monkeypatch.setattr(configs, "EMAIL_HOST", "localhost")
+        monkeypatch.setattr(configs, "EMAIL_PORT", 1025)
+        monkeypatch.setattr(configs, "EMAIL_START_TLS", False)
+        monkeypatch.setattr(configs, "EMAIL_USERNAME", None)
+        monkeypatch.setattr(configs, "EMAIL_PASSWORD", None)
+
+        await send_email("a@example.com", "Hello subj", "<p>body</p>")
+
+        assert smtp_calls[0][1] == {
+            "hostname": "localhost",
+            "port": 1025,
+            "start_tls": False,
+        }
 
     async def test_reply_to_sets_header(self, monkeypatch, smtp_calls):
         monkeypatch.setattr(configs, "EMAIL_ENABLED", True)
@@ -126,15 +159,18 @@ class TestSendEmail:
 
         assert len(smtp_calls) == 1
 
-    async def test_bcc_is_sent_in_batches_of_100(self, monkeypatch, smtp_calls):
+    async def test_bcc_is_sent_in_batches_of_bcc_batch_size(
+        self, monkeypatch, smtp_calls
+    ):
         monkeypatch.setattr(configs, "EMAIL_ENABLED", True)
-        recipients = [f"user{n}@example.com" for n in range(250)]
+        size = email_module.BCC_BATCH_SIZE
+        recipients = [f"user{n}@example.com" for n in range(size * 2 + size // 2)]
 
         await send_email("a@example.com", "Hello subj", "<p>body</p>", bcc=recipients)
 
         messages = [message for message, _ in smtp_calls]
         batches = [message["Bcc"].split(", ") for message in messages]
-        assert [len(batch) for batch in batches] == [100, 100, 50]
+        assert [len(batch) for batch in batches] == [size, size, size // 2]
         assert [address for batch in batches for address in batch] == recipients
         assert {message["To"] for message in messages} == {"a@example.com"}
         assert len({message["Message-ID"] for message in messages}) == 3
@@ -149,7 +185,9 @@ class TestSendEmail:
                 raise aiosmtplib.SMTPException("boom")
 
         monkeypatch.setattr(email_module.aiosmtplib, "send", flaky_send)
-        recipients = [f"user{n}@example.com" for n in range(150)]
+        recipients = [
+            f"user{n}@example.com" for n in range(email_module.BCC_BATCH_SIZE + 1)
+        ]
 
         with caplog.at_level(logging.ERROR, logger=email_module.logger.name):
             await send_email(

@@ -28,7 +28,20 @@ def get_template(template_path: str, **kwargs) -> str:
     return output
 
 
-BCC_BATCH_SIZE = 100
+# SES caps To+Cc+Bcc recipients per message at 50, and each message also has a To address
+BCC_BATCH_SIZE = 49
+
+
+def smtp_settings() -> dict:
+    settings: dict = {
+        "hostname": configs.EMAIL_HOST,
+        "port": configs.EMAIL_PORT,
+        "start_tls": configs.EMAIL_START_TLS,
+    }
+    if configs.EMAIL_USERNAME:
+        settings["username"] = configs.EMAIL_USERNAME
+        settings["password"] = configs.EMAIL_PASSWORD
+    return settings
 
 
 def _build_message(
@@ -51,7 +64,6 @@ def _build_message(
     email["Subject"] = subject
     if reply_to:
         email["Reply-To"] = reply_to
-    # Postfix doesn't add these for mail from non-local clients
     email["Date"] = formatdate(localtime=False)
     email["Message-ID"] = make_msgid(domain=configs.EMAIL_DOMAIN)
     email.set_content(content, subtype="html")
@@ -92,8 +104,6 @@ async def send_email(
     for batch in batches:
         email = _build_message(to, subject, content, reply_to, batch)
         try:
-            await aiosmtplib.send(
-                email, hostname=configs.EMAIL_HOST, port=configs.EMAIL_PORT
-            )
+            await aiosmtplib.send(email, **smtp_settings())
         except (aiosmtplib.SMTPException, OSError):
             logger.exception("Failed to send email to %s: %s", to, subject)

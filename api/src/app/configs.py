@@ -33,10 +33,17 @@ class ConfigStore:
         self.JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "")
         self.PVAR = os.getenv("PVAR", "")
 
-        self.EMAIL_HOST = os.getenv("EMAIL_HOST", "postfix")
-        self.EMAIL_PORT = int(os.getenv("EMAIL_PORT", 25))
-        # Read from POSTFIX_MYHOSTNAME so the From domain can't drift from the DKIM signing domain
-        self.EMAIL_DOMAIN = os.getenv("POSTFIX_MYHOSTNAME", "gamersplane.com")
+        self.EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+        self.EMAIL_PORT = int(os.getenv("EMAIL_PORT", 587))
+        self.EMAIL_USERNAME = os.getenv("EMAIL_USERNAME") or None
+        self.EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD") or None
+        email_start_tls = os.getenv("EMAIL_START_TLS")
+        self.EMAIL_START_TLS = (
+            True
+            if not email_start_tls
+            else email_start_tls.strip().lower() in ("1", "true", "yes", "on")
+        )
+        self.EMAIL_DOMAIN = os.getenv("EMAIL_DOMAIN") or "gamersplane.com"
         email_enabled = os.getenv("EMAIL_ENABLED")
         self.EMAIL_ENABLED = (
             self.ENVIRONMENT != "dev"
