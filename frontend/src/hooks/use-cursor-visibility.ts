@@ -1,69 +1,48 @@
 import type { Editor } from "@tiptap/react";
-import { useEffect } from "react";
-import { useBodyRect } from "#/hooks/use-element-rect";
-import { useWindowSize } from "#/hooks/use-window-size";
+import { type RefObject, useEffect } from "react";
 
-export interface CursorVisibilityOptions {
-	/**
-	 * The Tiptap editor instance
-	 */
-	editor?: Editor | null;
-	/**
-	 * Reference to the toolbar element that may obscure the cursor
-	 */
-	overlayHeight?: number;
-}
+const CARET_MARGIN = 8;
 
 /**
- * Custom hook that ensures the cursor remains visible when typing in a Tiptap editor.
- * Automatically scrolls the window when the cursor would be hidden by the toolbar.
- *
- * @param options.editor The Tiptap editor instance
- * @param options.overlayHeight Toolbar height to account for
- * @returns The bounding rect of the body
+ * Keeps the caret above the toolbar that is docked over the on-screen keyboard,
+ * scrolling the window when it would end up underneath.
  */
 export function useCursorVisibility({
 	editor,
-	overlayHeight = 0,
-}: CursorVisibilityOptions) {
-	const { height: windowHeight } = useWindowSize();
-	const rect = useBodyRect({
-		enabled: true,
-		throttleMs: 100,
-		useResizeObserver: true,
-	});
-
+	toolbarRef,
+	enabled,
+}: {
+	editor: Editor | null;
+	toolbarRef: RefObject<HTMLElement | null>;
+	enabled: boolean;
+}) {
 	useEffect(() => {
-		const ensureCursorVisibility = () => {
-			if (!editor) return;
+		const viewport = window.visualViewport;
+		if (!enabled || !editor || !viewport) return;
 
-			const { state, view } = editor;
-			if (!view.hasFocus()) return;
+		let frame = 0;
+		const ensureVisible = () => {
+			frame = 0;
+			if (!editor.view.hasFocus()) return;
 
-			// Get current cursor position coordinates
-			const { from } = state.selection;
-			const cursorCoords = view.coordsAtPos(from);
-
-			if (windowHeight < rect.height && cursorCoords) {
-				const availableSpace = windowHeight - cursorCoords.top;
-
-				// If the cursor is hidden behind the overlay or offscreen, scroll it into view
-				if (availableSpace < overlayHeight) {
-					const targetCursorY = Math.max(windowHeight / 2, overlayHeight);
-					const currentScrollY = window.scrollY;
-					const cursorAbsoluteY = cursorCoords.top + currentScrollY;
-					const newScrollY = cursorAbsoluteY - targetCursorY;
-
-					window.scrollTo({
-						top: Math.max(0, newScrollY),
-						behavior: "smooth",
-					});
-				}
+			const caret = editor.view.coordsAtPos(editor.state.selection.head);
+			const toolbarHeight = toolbarRef.current?.getBoundingClientRect().height ?? 0;
+			const limit = viewport.offsetTop + viewport.height - toolbarHeight - CARET_MARGIN;
+			if (caret.bottom > limit) {
+				window.scrollBy({ top: caret.bottom - limit });
 			}
 		};
+		const schedule = () => {
+			if (!frame) frame = requestAnimationFrame(ensureVisible);
+		};
 
-		ensureCursorVisibility();
-	}, [editor, overlayHeight, windowHeight, rect.height]);
-
-	return rect;
+		schedule();
+		editor.on("selectionUpdate", schedule);
+		viewport.addEventListener("resize", schedule);
+		return () => {
+			editor.off("selectionUpdate", schedule);
+			viewport.removeEventListener("resize", schedule);
+			if (frame) cancelAnimationFrame(frame);
+		};
+	}, [editor, toolbarRef, enabled]);
 }

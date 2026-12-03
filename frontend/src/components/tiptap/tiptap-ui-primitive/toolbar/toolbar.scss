@@ -48,21 +48,6 @@
     &::-webkit-scrollbar {
       display: none;
     }
-
-    @media (max-width: 480px) {
-      position: absolute;
-      top: auto;
-      height: calc(var(--tt-toolbar-height) + var(--tt-safe-area-bottom));
-      border-top: 1px solid var(--tt-toolbar-border-color);
-      border-bottom: none;
-      padding: 0 0.5rem var(--tt-safe-area-bottom);
-      flex-wrap: nowrap;
-      justify-content: flex-start;
-
-      .tiptap-toolbar-group {
-        flex: 0 0 auto;
-      }
-    }
   }
 
   // Several `.tiptap-toolbar-row`s stacked in one bordered block. Declared after
@@ -73,14 +58,37 @@
     gap: 0;
     padding: 0.25rem 0.5rem;
     overflow: visible;
+  }
 
-    @media (max-width: 480px) {
-      // The floating-at-the-bottom toolbar grows with its rows instead of
-      // being cut off by the single-row height.
-      height: auto;
-      padding: 0.25rem 0.5rem calc(0.25rem + var(--tt-safe-area-bottom));
-      // Rows stay on one line each and the block scrolls sideways as one.
-      overflow-x: auto;
+  // On a phone with the editor focused, the toolbar sits above the on-screen
+  // keyboard as one sideways-scrolling row. `--editor-keyboard-inset` is
+  // published by `useKeyboardInset`.
+  &--docked[data-variant="fixed"] {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: var(--editor-keyboard-inset, 0px);
+    width: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-top: 1px solid var(--tt-toolbar-border-color);
+    border-bottom: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    .tiptap-toolbar-row {
+      flex: 0 0 auto;
+      flex-wrap: nowrap;
+      overflow: visible;
+    }
+
+    > .tiptap-toolbar-row:first-child > .tiptap-toolbar-group:first-child {
+      margin-left: 0;
+      padding-left: 0;
+      border-left: none;
     }
   }
 
@@ -146,20 +154,7 @@
     border-left: none;
   }
 
-  @media (max-width: 480px) {
-    flex-wrap: nowrap;
-    width: max-content;
-    min-width: 100%;
-    overflow: visible;
-
-    > .tiptap-toolbar-group {
-      flex: 0 0 auto;
-    }
-
-    > .tiptap-toolbar-group:first-child {
-      margin-left: 0;
-      padding-left: 0;
-      border-left: none;
-    }
+  .tiptap-toolbar--docked > & > .tiptap-toolbar-group {
+    flex: 0 0 auto;
   }
 }
