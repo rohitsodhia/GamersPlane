@@ -1,3 +1,4 @@
+import { uuid } from "#/lib/uuid";
 import type { DiceSystem, FengShuiRollType } from "#/queries/dice";
 import type { DrawableDeck, ForumPermission } from "#/queries/forums";
 import {
@@ -40,7 +41,7 @@ export const emptyAttachments: Attachments = { rolls: [], draws: [] };
 
 export function newRollRow(): RollRow {
 	return {
-		key: crypto.randomUUID(),
+		key: uuid(),
 		system: "basic",
 		roll: "",
 		reason: "",
@@ -56,7 +57,7 @@ export function newRollRow(): RollRow {
 // Starts on the first deck no other draw has picked.
 export function newDrawRow(decks: DrawableDeck[], draws: DrawRow[]): DrawRow {
 	return {
-		key: crypto.randomUUID(),
+		key: uuid(),
 		deckId: availableDecks(decks, draws, null)[0]?.id ?? null,
 		count: "1",
 		reason: "",

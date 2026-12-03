@@ -1,3 +1,4 @@
+import { uuid } from "#/lib/uuid";
 import type { PollData, PollInput } from "#/queries/threads";
 
 // Limits mirror poll_schemas.py in the API.
@@ -22,7 +23,7 @@ export type PollState = {
 };
 
 export function newOptionRow(text = ""): PollOptionRow {
-	return { key: crypto.randomUUID(), id: null, text, votes: 0 };
+	return { key: uuid(), id: null, text, votes: 0 };
 }
 
 export function newPollState(): PollState {
@@ -40,7 +41,7 @@ export function pollStateFromData(poll: PollData): PollState {
 		optionsPerUser: poll.options_per_user,
 		allowRevoting: poll.allow_revoting,
 		options: poll.options.map((option) => ({
-			key: crypto.randomUUID(),
+			key: uuid(),
 			id: option.id,
 			text: option.text,
 			votes: option.votes ?? 0,

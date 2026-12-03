@@ -7,6 +7,7 @@ import { CloseIcon } from "#/components/tiptap/tiptap-icons/close-icon";
 import { Button } from "#/components/tiptap/tiptap-ui-primitive/button";
 import "#/components/tiptap/tiptap-node/image-upload-node/image-upload-node.scss";
 import { focusNextNode, isValidPosition } from "#/lib/tiptap-utils";
+import { uuid } from "#/lib/uuid";
 
 export interface FileItem {
 	/**
@@ -95,7 +96,7 @@ function useFileUpload(options: UploadOptions) {
 		}
 
 		const abortController = new AbortController();
-		const fileId = crypto.randomUUID();
+		const fileId = uuid();
 
 		const newFileItem: FileItem = {
 			id: fileId,
