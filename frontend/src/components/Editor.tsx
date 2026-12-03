@@ -690,18 +690,14 @@ const Editor = ({
 
 	// The toolbar wraps onto more lines as the editor narrows, so the search panel
 	// (which hangs below it) reads the toolbar's real height from a CSS variable.
-	// While docked the toolbar is out of flow, so the in-flow height is kept to
-	// hold its place at the top and the docked height reserves room at the bottom.
+	// Docked, the toolbar sits at the bottom, so the last in-flow height stays.
 	useEffect(() => {
 		const toolbar = toolbarRef.current;
 		const wrapper = wrapperRef.current;
-		if (!toolbar || !wrapper) return;
-		const variable = docked
-			? "--editor-docked-toolbar-height"
-			: "--editor-toolbar-height";
+		if (!toolbar || !wrapper || docked) return;
 		const observer = new ResizeObserver(() => {
 			wrapper.style.setProperty(
-				variable,
+				"--editor-toolbar-height",
 				`${toolbar.getBoundingClientRect().height}px`,
 			);
 		});
@@ -785,10 +781,7 @@ const Editor = ({
 		// biome-ignore lint/a11y/noStaticElementInteractions: focus handlers only observe focus bubbling up from the editor, toolbar, and their portaled popovers
 		<div
 			ref={wrapperRef}
-			className={clsx(
-				"tiptap-editor simple-editor-wrapper",
-				docked && "simple-editor-wrapper--docked",
-			)}
+			className="tiptap-editor simple-editor-wrapper"
 			onFocus={handleFocus}
 			onBlur={handleBlur}
 		>

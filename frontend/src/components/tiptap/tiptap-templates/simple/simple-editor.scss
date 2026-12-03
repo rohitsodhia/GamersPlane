@@ -7,12 +7,6 @@
   width: 100%;
 }
 
-// The docked toolbar is out of flow: reserve room at the bottom so the last line
-// clears it.
-.simple-editor-wrapper--docked {
-  padding-bottom: var(--editor-docked-toolbar-height, 0px);
-}
-
 .simple-editor-search-and-replace {
   position: absolute;
   top: calc(var(--editor-toolbar-height, var(--tt-toolbar-height)) + 0.5rem);
