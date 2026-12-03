@@ -83,6 +83,9 @@ function RouteComponent() {
 				<Link to="/characters/sheets/library" className="skew-btn">
 					Character Sheet Library
 				</Link>
+				<Link to="/characters/sheets/docs" className="skew-btn">
+					Authoring Guide
+				</Link>
 			</div>
 
 			<div
