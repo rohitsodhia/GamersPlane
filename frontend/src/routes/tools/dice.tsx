@@ -6,6 +6,7 @@ import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
 import { ApiError } from "#/lib/api";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import { uuid } from "#/lib/uuid";
 import {
 	type DiceSystem,
 	type FengShuiRollType,
@@ -71,10 +72,7 @@ function RouteComponent() {
 	const rollMutation = useMutation({
 		mutationFn: rollDice,
 		onSuccess: (result, variables) => {
-			setRolls((prev) => [
-				{ id: crypto.randomUUID(), system: variables.system, result },
-				...prev,
-			]);
+			setRolls((prev) => [{ id: uuid(), system: variables.system, result }, ...prev]);
 		},
 	});
 
@@ -227,9 +225,7 @@ function RouteComponent() {
 												key={type}
 												type="button"
 												className={clsx(styles["add-dice-link"], styles[`add-${type}`])}
-												onClick={() =>
-													setPool((p) => [...p, { id: crypto.randomUUID(), type }])
-												}
+												onClick={() => setPool((p) => [...p, { id: uuid(), type }])}
 											>
 												<StarWarsFFGDie dieType={type} />
 												<span>{label}</span>

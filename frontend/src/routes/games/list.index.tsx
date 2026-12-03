@@ -66,10 +66,10 @@ function GameTags({ game }: { game: GameListItem }) {
 					params={{ forumId: game.forum_id }}
 					className="badge badge-game-public"
 				>
-					public
+					Public
 				</Link>
 			) : (
-				<span className="badge badge-game-private">private</span>
+				<span className="badge badge-game-private">Private</span>
 			)}
 			<span
 				className={`badge ${game.player_count < game.num_players ? "badge-game-has-room" : "badge-game-is-full"}`}

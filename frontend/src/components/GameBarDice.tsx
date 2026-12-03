@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button, Input, TextField } from "react-aria-components";
 import { ApiError } from "#/lib/api";
+import { uuid } from "#/lib/uuid";
 import { type RollDiceResult, rollDice } from "#/queries/dice";
 import BarPopover from "./BarPopover";
 import RollResultDisplay from "./dice/RollResultDisplay";
@@ -22,9 +23,7 @@ export default function DiceMenu() {
 	const rollMutation = useMutation({
 		mutationFn: rollDice,
 		onSuccess: (result) => {
-			setRolls((prev) =>
-				[{ id: crypto.randomUUID(), result }, ...prev].slice(0, MAX_ROLLS),
-			);
+			setRolls((prev) => [{ id: uuid(), result }, ...prev].slice(0, MAX_ROLLS));
 		},
 	});
 

@@ -133,7 +133,7 @@ import {
 // --- Hooks ---
 import { useCursorVisibility } from "#/hooks/use-cursor-visibility";
 import { useIsBreakpoint } from "#/hooks/use-is-breakpoint";
-import { useWindowSize } from "#/hooks/use-window-size";
+import { useKeyboardInset } from "#/hooks/use-keyboard-inset";
 import type { ContentNpc, NpcLibrary } from "#/queries/quick-npcs";
 
 // --- Styles ---
@@ -591,8 +591,11 @@ const Editor = ({
 	const mentionPicker = useMentionPicker((user) =>
 		setPickedMentions((picked) => addMentions(picked, [user])),
 	);
-	const isMobile = useIsBreakpoint();
-	const { height } = useWindowSize();
+	// Matches the 600px phone breakpoint in the stylesheets.
+	const isMobile = useIsBreakpoint("max", 601);
+	const [focused, setFocused] = useState(false);
+	const docked = isMobile && focused;
+	const blurTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const [mobileView, setMobileView] = useState<"main" | "color" | "link">("main");
 	const [isSearchAndReplaceOpen, setIsSearchAndReplaceOpen] = useState(false);
 	const toolbarRef = useRef<HTMLDivElement>(null);
@@ -682,17 +685,16 @@ const Editor = ({
 	// the virtual keyboard). On desktop the toolbar is static and the page can
 	// legitimately be taller than the viewport, so this hook's scroll
 	// correction would otherwise fight the browser's native scroll-into-view.
-	const rect = useCursorVisibility({
-		editor: isMobile ? editor : null,
-		overlayHeight: toolbarRef.current?.getBoundingClientRect().height ?? 0,
-	});
+	useKeyboardInset(wrapperRef, docked);
+	useCursorVisibility({ editor, toolbarRef, enabled: docked });
 
 	// The toolbar wraps onto more lines as the editor narrows, so the search panel
 	// (which hangs below it) reads the toolbar's real height from a CSS variable.
+	// Docked, the toolbar sits at the bottom, so the last in-flow height stays.
 	useEffect(() => {
 		const toolbar = toolbarRef.current;
 		const wrapper = wrapperRef.current;
-		if (!toolbar || !wrapper) return;
+		if (!toolbar || !wrapper || docked) return;
 		const observer = new ResizeObserver(() => {
 			wrapper.style.setProperty(
 				"--editor-toolbar-height",
@@ -701,7 +703,27 @@ const Editor = ({
 		});
 		observer.observe(toolbar);
 		return () => observer.disconnect();
-	}, []);
+	}, [docked]);
+
+	// Focus can hop through popovers portaled outside the wrapper, which React still
+	// reports here; a blur only counts if no focus follows it right away.
+	const handleFocus = () => {
+		clearTimeout(blurTimer.current);
+		setFocused(true);
+	};
+	const handleBlur = () => {
+		clearTimeout(blurTimer.current);
+		blurTimer.current = setTimeout(() => setFocused(false), 0);
+	};
+	useEffect(() => () => clearTimeout(blurTimer.current), []);
+
+	// Tapping a toolbar button must not blur the editor, or the docked toolbar would
+	// vanish mid-tap. Inputs inside the toolbar still need to take focus.
+	const keepEditorFocus = (event: React.MouseEvent) => {
+		if (!(event.target as HTMLElement).closest("input, textarea, select")) {
+			event.preventDefault();
+		}
+	};
 
 	useEffect(() => {
 		if (!isMobile && mobileView !== "main") {
@@ -756,14 +778,21 @@ const Editor = ({
 	};
 
 	return (
-		<div ref={wrapperRef} className="tiptap-editor simple-editor-wrapper">
+		// biome-ignore lint/a11y/noStaticElementInteractions: focus handlers only observe focus bubbling up from the editor, toolbar, and their portaled popovers
+		<div
+			ref={wrapperRef}
+			className="tiptap-editor simple-editor-wrapper"
+			onFocus={handleFocus}
+			onBlur={handleBlur}
+		>
 			<EditorContext.Provider value={providerValue}>
 				<Toolbar
 					ref={toolbarRef}
-					className="tiptap-toolbar--stacked"
-					style={{
-						...(isMobile ? { bottom: `calc(100% - ${height - rect.y}px)` } : {}),
-					}}
+					className={clsx(
+						"tiptap-toolbar--stacked",
+						docked && "tiptap-toolbar--docked",
+					)}
+					onMouseDown={keepEditorFocus}
 				>
 					{mobileView === "main" ? (
 						<MainToolbarContent

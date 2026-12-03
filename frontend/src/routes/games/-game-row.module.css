@@ -19,6 +19,12 @@
 		*:not(:first-child) {
 			font-size: 0.85em;
 		}
+
+		/* The rule above compounds through nesting, which would make later
+		   badges smaller than the first. */
+		:global(.badge) {
+			font-size: 1em;
+		}
 	}
 }
 
