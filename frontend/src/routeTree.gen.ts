@@ -62,6 +62,7 @@ import { Route as CharactersCharacterIdChangeSheetRouteImport } from './routes/c
 import { Route as CharactersCharacterIdEditRouteImport } from './routes/characters/$characterId/edit'
 import { Route as CharactersCharacterIdSheetPreviewRouteImport } from './routes/characters/$characterId/sheet-preview'
 import { Route as CharactersSheetsIndexRouteImport } from './routes/characters/sheets/index'
+import { Route as CharactersSheetsDocsRouteImport } from './routes/characters/sheets/docs'
 import { Route as CharactersSheetsLibraryRouteImport } from './routes/characters/sheets/library'
 import { Route as ForumsEditPostPostIdRouteImport } from './routes/forums/edit-post.$postId'
 import { Route as ForumsNewThreadForumIdRouteImport } from './routes/forums/new-thread.$forumId'
@@ -348,6 +349,11 @@ const CharactersSheetsIndexRoute = CharactersSheetsIndexRouteImport.update({
   path: '/characters/sheets/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CharactersSheetsDocsRoute = CharactersSheetsDocsRouteImport.update({
+  id: '/characters/sheets/docs',
+  path: '/characters/sheets/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CharactersSheetsLibraryRoute = CharactersSheetsLibraryRouteImport.update({
   id: '/characters/sheets/library',
   path: '/characters/sheets/library',
@@ -478,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
+  '/characters/sheets/docs': typeof CharactersSheetsDocsRoute
   '/characters/sheets/library': typeof CharactersSheetsLibraryRoute
   '/forums/edit-post/$postId': typeof ForumsEditPostPostIdRoute
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
@@ -545,6 +552,7 @@ export interface FileRoutesByTo {
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
+  '/characters/sheets/docs': typeof CharactersSheetsDocsRoute
   '/characters/sheets/library': typeof CharactersSheetsLibraryRoute
   '/forums/edit-post/$postId': typeof ForumsEditPostPostIdRoute
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
@@ -616,6 +624,7 @@ export interface FileRoutesById {
   '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
+  '/characters/sheets/docs': typeof CharactersSheetsDocsRoute
   '/characters/sheets/library': typeof CharactersSheetsLibraryRoute
   '/forums/edit-post/$postId': typeof ForumsEditPostPostIdRoute
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
@@ -688,6 +697,7 @@ export interface FileRouteTypes {
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
+    | '/characters/sheets/docs'
     | '/characters/sheets/library'
     | '/forums/edit-post/$postId'
     | '/forums/new-thread/$forumId'
@@ -755,6 +765,7 @@ export interface FileRouteTypes {
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
+    | '/characters/sheets/docs'
     | '/characters/sheets/library'
     | '/forums/edit-post/$postId'
     | '/forums/new-thread/$forumId'
@@ -825,6 +836,7 @@ export interface FileRouteTypes {
     | '/characters/$characterId/change-sheet'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
+    | '/characters/sheets/docs'
     | '/characters/sheets/library'
     | '/forums/edit-post/$postId'
     | '/forums/new-thread/$forumId'
@@ -886,6 +898,7 @@ export interface RootRouteChildren {
   CharactersCharacterIdChangeSheetRoute: typeof CharactersCharacterIdChangeSheetRoute
   CharactersCharacterIdEditRoute: typeof CharactersCharacterIdEditRoute
   CharactersCharacterIdSheetPreviewRoute: typeof CharactersCharacterIdSheetPreviewRoute
+  CharactersSheetsDocsRoute: typeof CharactersSheetsDocsRoute
   CharactersSheetsLibraryRoute: typeof CharactersSheetsLibraryRoute
   ForumsEditPostPostIdRoute: typeof ForumsEditPostPostIdRoute
   ForumsNewThreadForumIdRoute: typeof ForumsNewThreadForumIdRoute
@@ -1271,6 +1284,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CharactersSheetsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/characters/sheets/docs': {
+      id: '/characters/sheets/docs'
+      path: '/characters/sheets/docs'
+      fullPath: '/characters/sheets/docs'
+      preLoaderRoute: typeof CharactersSheetsDocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/characters/sheets/library': {
       id: '/characters/sheets/library'
       path: '/characters/sheets/library'
@@ -1488,6 +1508,7 @@ const rootRouteChildren: RootRouteChildren = {
   CharactersCharacterIdEditRoute: CharactersCharacterIdEditRoute,
   CharactersCharacterIdSheetPreviewRoute:
     CharactersCharacterIdSheetPreviewRoute,
+  CharactersSheetsDocsRoute: CharactersSheetsDocsRoute,
   CharactersSheetsLibraryRoute: CharactersSheetsLibraryRoute,
   ForumsEditPostPostIdRoute: ForumsEditPostPostIdRoute,
   ForumsNewThreadForumIdRoute: ForumsNewThreadForumIdRoute,

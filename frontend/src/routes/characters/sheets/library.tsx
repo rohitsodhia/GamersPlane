@@ -33,7 +33,8 @@ function RouteComponent() {
 	return (
 		<div>
 			<div style={{ marginLeft: hbMargined.margin }}>
-				<Link to="/characters/sheets">Back to character sheets</Link>
+				<Link to="/characters/sheets">Back to character sheets</Link> |{" "}
+				<Link to="/characters/sheets/docs">Authoring guide</Link>
 			</div>
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				Character Sheet Library

@@ -75,6 +75,7 @@
 	padding: 0.4rem 0.75rem;
 	border: 2px solid var(--border-strong);
 	border-top: 0;
+	background: var(--field-bg);
 
 	:global(.autocomplete) {
 		/* Fill the bar (field and its dropdown) instead of sizing to the options. */
