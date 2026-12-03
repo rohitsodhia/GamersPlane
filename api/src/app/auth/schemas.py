@@ -34,7 +34,12 @@ class AuthResponse(SchemaBase):
 
 class RegisterInput(SchemaBase):
     email: EmailStr
-    username: str = Field(..., pattern=r"^[a-zA-Z]\w+$", max_length=24)
+    username: str = Field(
+        ...,
+        pattern=r"^[a-zA-Z]\w+$",
+        min_length=User.MIN_USERNAME_LENGTH,
+        max_length=User.MAX_USERNAME_LENGTH,
+    )
     password: Password
     turnstile_token: str | None = None
 

@@ -55,7 +55,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("username", sa.String(length=24), nullable=False),
         sa.Column("password", sa.String(length=64), nullable=False),
-        sa.Column("email", sa.String(length=50), nullable=False),
+        sa.Column("email", sa.String(length=50), nullable=True),
         sa.Column("join_date", sa.DateTime(timezone=True), nullable=False),
         sa.Column("activated_on", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_activity", sa.DateTime(timezone=True), nullable=True),

@@ -12,6 +12,28 @@
 	}
 }
 
+@media (max-width: 450px) {
+	.topper {
+		:global(.trapezoid) {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		a {
+			justify-content: center;
+		}
+	}
+
+	:global(#games-playing) {
+		.topper {
+			a:first-child {
+				border-right: 0;
+				border-bottom: 1px solid var(--gp-light-red);
+			}
+		}
+	}
+}
+
 :global(#games-playing),
 :global(#games-running) {
 	:global(h2.headerbar) {

@@ -324,6 +324,14 @@ class TestGetNewGameMailRecipients:
 
         assert await repository.get_new_game_mail_recipients(system.id, gm.id) == []
 
+    async def test_excludes_user_without_email(
+        self, repository, system, gm, make_recipient
+    ):
+        user = await make_recipient()
+        user.email = None
+
+        assert await repository.get_new_game_mail_recipients(system.id, gm.id) == []
+
 
 class TestGetMailRecipients:
     """Opt-out prefs (gmMail/gameMail): a missing row means on."""
@@ -340,6 +348,12 @@ class TestGetMailRecipients:
         assert await repository.get_mail_recipients([user.id], self.pref) == [
             user.email
         ]
+
+    async def test_excludes_user_without_email(self, repository, create):
+        user = await create(ActivatedUserFactory)
+        user.email = None
+
+        assert await repository.get_mail_recipients([user.id], self.pref) == []
 
     async def test_only_an_explicit_off_row_opts_out(
         self, repository, create, db_session

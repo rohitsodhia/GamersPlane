@@ -125,6 +125,7 @@ class ForumSubscriptionRepository:
             select(User, mode)
             .where(
                 User.id.in_(user_ids),
+                User.email.is_not(None),
                 User.activated_on.is_not(None),
                 User.banned.is_(None),
                 or_(User.suspended_until.is_(None), User.suspended_until <= now),

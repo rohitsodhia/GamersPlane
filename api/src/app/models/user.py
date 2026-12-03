@@ -47,7 +47,7 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
     id: Mapped[int] = mapped_column(primary_key=True, init=False)
     username: Mapped[str] = mapped_column(String(24), unique=True)
     password: Mapped[str] = mapped_column(String(64), init=False)
-    email: Mapped[str] = mapped_column(String(50), unique=True)
+    email: Mapped[str | None] = mapped_column(String(50), unique=True)
     join_date: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), insert_default=func.now(), init=False
     )
@@ -79,6 +79,10 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
     moderator_mode: bool = field(default=True, init=False)
 
     MIN_PASSWORD_LENGTH: int = 8
+    # Registration only: legacy accounts may have shorter names, so never apply
+    # this to existing users or lookups.
+    MIN_USERNAME_LENGTH: ClassVar[int] = 4
+    MAX_USERNAME_LENGTH: ClassVar[int] = 24
     # User 1 is the main admin account, the default owner for orphaned site roles.
     FALLBACK_OWNER_ID: ClassVar[int] = 1
 
