@@ -17,9 +17,6 @@ while [ $# -gt 0 ]; do
             composeFiles+=("-f $SCRIPT_DIR/compose.override.yml")
         fi
         ;;
-    --email)
-        composeFiles+=("-f $SCRIPT_DIR/compose.email.yml")
-        ;;
     -h | --help)
         # Display script help information# Display script help information
         ;;

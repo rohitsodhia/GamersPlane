@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 GamersPlane is a tabletop RPG community platform. The repo has two active sub-projects:
 
 - `api/` — Python/FastAPI backend (async, SQLAlchemy 2.0, PostgreSQL)
-- `frontend/` — React 19 SPA using TanStack Start (SSR-capable), TanStack Router, TanStack Query
+- `frontend/` — React 19 SPA using TanStack Start in SPA mode (no SSR), TanStack Router, TanStack Query
 
 There is also a `cli/` directory for internal tooling and a `docker/` directory for infrastructure config.
 
@@ -20,11 +20,12 @@ The full stack runs via Docker Compose. The `compose.sh` wrapper handles environ
 ./compose.sh -e dev up
 
 # Optional overlays
-./compose.sh --email up       # include email (postfix/opendkim)
 ./compose.sh -o compose.pgadmin.yml up  # include pgAdmin on :8080
 ```
 
 The API is exposed at `localhost:8000` directly and via the Caddy proxy.
+
+**Staging and deploy.** Staging runs at `v2.gamersplane.com` on one droplet via `./compose.sh -e staging up -d --build`, with outgoing mail sent through Amazon SES (`EMAIL_*` in `.env`); Caddy is the only edge (nginx is gone) and serves the built SPA. `docs/pre-staging-checklist.md` is the deploy record: update it when touching deploy, mail, or env work, and keep `.env.example` in step with real defaults. `docker/staging/` holds the seed SQL (regenerate with `docker/staging/make_seed`). The v1→v2 data import will live in `migration/` (read its README first); the v1 PHP source is at `~/www/GamersPlane.old/Gamers_Plane`, outside the repo.
 
 ## API (`api/`)
 
@@ -55,7 +56,7 @@ uv run ruff format src/
 
 `docker/api_tests` (at the repo root, not under `api/`) runs `pytest` inside the `gamersplane-api` container (`docker exec -i -w /app/src gamersplane-api pytest $@`), so the stack must be up (`./compose.sh -e dev up`) before running tests. Tests use a real PostgreSQL database named `{DATABASE_DATABASE}_test`. Migrations run once per session (downgrade to base, then upgrade to head), and each test runs inside a savepoint that is rolled back afterwards (`wrap_in_savepoint` in `tests/conftest.py`; the `client` fixture pulls it in, and tests that don't use `client` request it directly). There is no mocking of the database layer.
 
-**Alembic migrations** live in `api/src/alembic/`. Run via `api/alembic.sh` (from `api/`; it runs `docker compose exec`).
+**Alembic migrations** live in `api/src/alembic/`. Run via `api/alembic.sh` (from `api/`; it runs `docker compose exec`). Staging has a live database, so schema changes are **new revisions**; edit an existing migration only when explicitly asked to.
 
 ## Frontend (`frontend/`)
 
@@ -118,6 +119,27 @@ The main session stays on its current model (Opus) for discussion, planning and 
 
 Small fixes (a few lines in one or two files, such as a review nit, a copy change or a one-line bug) are the exception: make them directly in the main session, since briefing a subagent would cost more than the change itself.
 
+## Conventions
+
+Briefing a subagent from this file covers these; they were corrections the user made in practice.
+
+**API**
+- Model enum columns use `LabelEnumType(EnumClass, UnderlyingType)` (`app/helpers/enums.py`), never SQLAlchemy's native `Enum` (it creates a Postgres `CREATE TYPE` that survives a table drop and breaks re-running migrations). Alembic revisions write the raw `sa.*` type, not the app's enum class. Use a plain `class X(str, Enum)` unless the enum's `.label` is used server-side.
+- The request-body parameter in new FastAPI routes is named `data`. Older routes use `game_data`/`deck_data`; don't change those, and match a sibling file only when editing it.
+- Thread-level options are `Thread.Options` flags, not RBAC scopes; forum verbs only gate who may set them.
+
+**Frontend**
+- Use the shared RAC wrappers in `src/components/` (`Select`, `Checkbox` with `<label htmlFor>`, `Autocomplete`, …), never native controls; extend the wrapper (e.g. an `ariaLabel` prop) instead of falling back. `Autocomplete` is a bare input-like field with no baked-in label or error markup, it keeps the picked value in the box, and callers build their own list UIs from `items`/`getId`/`getLabel`/`onAction`.
+- A popover trigger must toggle (first click opens, second closes): use `usePopoverToggle` (`src/lib/use-popover-toggle.ts`); `MenuTrigger` already toggles.
+- Every failed submit or validation shows a visible message near the field or form (`<div className="error" role="alert">` from `field.state.meta.errors`), including custom widgets such as the Editor. Validate on submit as well as blur. Never a silent no-op button or a border-only cue.
+- Every input gets a descriptive DOM `name` (e.g. `poll_question`), because password managers treat an unnamed text field as a username. A non-auth field that holds a username, recipient, or search gets a name without `username`/`login`/`email` and spreads `NO_PASSWORD_MANAGER_ATTRS` (`src/lib/constants.ts`); login and register keep the proper `autocomplete` tokens.
+- Frontend permission flags are named after the permission (`canWrite`, not `canReply`).
+- For an optional route param that is coerced and read in more than one place, use the route-level `params.parse` (e.g. `{-$forumId}` → `Number(params.forumId ?? 0)`); a value read once may be coerced inline.
+- Prose rendering is sanitized (`components/tiptap/sanitize-html.ts`): any new node that renders inline `style`, a new iframe host, or a new URL scheme must be added to the sanitizer or it is silently stripped.
+- Sheet CSS: `char-sheet.css` holds only the reusable `char-sheet-*` vocabulary; demo-shaped hooks belong in the sheet's schema JSON, never in a helper class.
+
+**Code comments:** comment only a non-obvious why; never narrate the code, explain an absence, or record what changed (also in `~/.claude/CLAUDE.md`; pass it to subagents).
+
 ## API Architecture
 
 ### App structure
@@ -125,16 +147,16 @@ Small fixes (a few lines in one or two files, such as a review nit, a copy chang
 - `src/app/main.py` — `create_app()` factory; wires middleware, CORS, and routers
 - `src/app/configs.py` — `ConfigStore` singleton loaded from env vars via `configs.from_env()`
 - `src/app/database.py` — `DatabaseSessionManager` with optional SSH tunnel support for remote DB; `DBSessionDependency` is the FastAPI dependency type alias. It commits the session after the request handler returns (and rolls back on exception) — routes and repositories should only `flush()`, never `commit()` or `rollback()` themselves.
-- `src/app/middleware.py` — cookie-based auth (`loginHash` cookie) and JWT auth (Bearer token); `AuthedUser` dependency for getting the current user in route handlers
+- `src/app/middleware.py` — JWT auth (Bearer token) via `validate_jwt`, then `check_authorization`; the `Principal` dependency gives route handlers the current user (`None` on `@public` routes when logged out)
 - `src/app/schema_base.py` — `SchemaBase` (Pydantic base class) with a pipeline system for transforming string fields (strip whitespace, nl2br, escape HTML) via `filtered_str()`. The defaults are only `strip_whitespace` and `nl2br`; `escape_html` exists but is opt-in per field, so stored strings are raw (newlines as `<br>`) and templates must escape on output
 
 ### Route organization
 
-Each domain has its own directory under `src/app/` with `routes.py` (new API) and `legacy_routes.py` (compatibility shim for the old PHP frontend). Current domains: `auth`, `characters`, `forums`, `gamers`, `games`, `me`, `permissions`, `pms`, `referral_links`, `systems`, `tools`, `users`.
+Each domain has its own directory under `src/app/` (list the directory for the current set) with `routes.py` (new API), and for older domains `legacy_routes.py` (compatibility shim for the old PHP frontend). Newer domains (`threads`, `posts`, `events`, `reports`, `quick_npcs`, `character_sheets`, `forum_subscriptions`, and others) have no legacy routes.
 
 ### Auth flow
 
-All routes require authentication by default. Mark a route handler with `@public` decorator (`app.helpers.decorators`) to allow unauthenticated access. Auth is resolved per-request via `validate_cookie` middleware using a `loginHash` cookie (legacy format: `username|hash`). JWT Bearer auth is also implemented but currently commented out in `create_app()`.
+All routes require authentication by default. Mark a route handler with the `@public` decorator (`app.helpers.decorators`) to allow unauthenticated access; `@requires(...)` gates on global permissions. Auth is resolved per request by the `validate_jwt` and `check_authorization` dependencies wired into `create_app()` (a Bearer token carrying `user_id` and `exp`). Banned or suspended users get a specific 403 on private routes and are treated as guests on `@public` routes. Forum permissions go through the resolver in `app/forums/permissions.py`.
 
 ### Models
 
@@ -152,10 +174,10 @@ Anything under a `legacy/` directory or `legacy_routes.py` (routes, models, repo
 
 ## Frontend Architecture
 
-Uses **TanStack Start** (SSR-capable React framework built on Vite + Nitro) with file-based routing.
+Uses **TanStack Start** (built on Vite + Nitro) in SPA mode (`spa: { enabled: true }` in `vite.config.ts`) with file-based routing. There is no SSR or Node server: the build prerenders only the SPA shell (`_shell.html`) and Caddy serves the static output, with `VITE_*` values baked in at build time.
 
 - `src/routes/__root.tsx` — root layout: `<Header>`, `<main class="page-wrap">`, `<Footer>`; attaches global CSS and TanStack devtools
-- `src/router.tsx` — creates the router with TanStack Query integration via `setupRouterSsrQueryIntegration`
+- `src/router.tsx` — creates the router with TanStack Query integration via `setupRouterSsrQueryIntegration` (the helper's name, not a sign of SSR)
 - `src/routes/` — file-based routes; each file exports a `Route` object; the router CLI generates `routeTree.gen.ts` from this directory
 - `src/integrations/tanstack-query/root-provider.tsx` — provides `QueryClient` as router context
 - Path aliases: `#/*` maps to `src/*` (configured in `package.json` imports and `tsconfig.json`)
