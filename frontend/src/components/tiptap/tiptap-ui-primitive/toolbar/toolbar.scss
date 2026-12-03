@@ -58,6 +58,13 @@
     gap: 0;
     padding: 0.25rem 0.5rem;
     overflow: visible;
+
+    // Phones only show the toolbar docked above the keyboard.
+    @media (max-width: 600px) {
+      &:not(.tiptap-toolbar--docked) {
+        display: none;
+      }
+    }
   }
 
   // On a phone with the editor focused, the toolbar sits above the on-screen
