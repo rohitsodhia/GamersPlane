@@ -79,6 +79,10 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
     moderator_mode: bool = field(default=True, init=False)
 
     MIN_PASSWORD_LENGTH: int = 8
+    # Registration only: legacy accounts may have shorter names, so never apply
+    # this to existing users or lookups.
+    MIN_USERNAME_LENGTH: ClassVar[int] = 4
+    MAX_USERNAME_LENGTH: ClassVar[int] = 24
     # User 1 is the main admin account, the default owner for orphaned site roles.
     FALLBACK_OWNER_ID: ClassVar[int] = 1
 

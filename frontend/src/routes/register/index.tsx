@@ -15,6 +15,17 @@ import styles from "./index.module.css";
 
 export const Route = createFileRoute("/register/")({ component: Register });
 
+const USERNAME_MIN = 4;
+const USERNAME_MAX = 24;
+
+function validateUsername(value: string) {
+	if (value.length < USERNAME_MIN)
+		return `Username must be at least ${USERNAME_MIN} characters.`;
+	if (value.length > USERNAME_MAX)
+		return `Username must be ${USERNAME_MAX} characters or fewer.`;
+	return undefined;
+}
+
 function FieldError({ message }: { message: string | undefined }) {
 	if (!message) return null;
 	return <>{message}</>;
@@ -91,11 +102,8 @@ function Register() {
 				<form.Field
 					name="username"
 					validators={{
-						onBlur: ({ value }) => {
-							if (value.length < 4) return "Username must be at least 4 characters.";
-							if (value.length > 24) return "Username must be 24 characters or fewer.";
-							return undefined;
-						},
+						onBlur: ({ value }) => validateUsername(value),
+						onSubmit: ({ value }) => validateUsername(value),
 					}}
 				>
 					{(field) => (
@@ -106,7 +114,7 @@ function Register() {
 									id={field.name}
 									name={field.name}
 									type="text"
-									maxLength={24}
+									maxLength={USERNAME_MAX}
 									value={field.state.value}
 									onBlur={field.handleBlur}
 									onChange={(e) => field.handleChange(e.target.value)}
@@ -119,7 +127,7 @@ function Register() {
 										field.state.meta.errors.length ? styles["field-error"] : "",
 									)}
 								>
-									Username must be between 4 and 24 characters.
+									Username must be between {USERNAME_MIN} and {USERNAME_MAX} characters.
 								</p>
 							</div>
 						</>
