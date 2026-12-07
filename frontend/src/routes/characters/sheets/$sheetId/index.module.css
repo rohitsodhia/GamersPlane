@@ -50,6 +50,11 @@ h1:has(+ .top-links) {
 	margin-bottom: 1em;
 }
 
+.authoring-help {
+	margin-top: 0.25em;
+	font-size: 0.9em;
+}
+
 .library-listing {
 	display: flex;
 	flex-wrap: wrap;

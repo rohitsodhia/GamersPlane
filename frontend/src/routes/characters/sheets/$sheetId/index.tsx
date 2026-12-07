@@ -401,6 +401,15 @@ function SheetEditor({
 						)
 					</>
 				) : null}
+				{isOwner ? (
+					<div className={styles["authoring-help"]}>
+						New to building sheets?{" "}
+						<Link to="/characters/sheets/docs" target="_blank" rel="noopener">
+							Read the Sheet Authoring Guide
+						</Link>{" "}
+						(opens in a new tab, so your edits stay put).
+					</div>
+				) : null}
 				{canDiscard ? (
 					<>
 						<div>
