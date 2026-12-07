@@ -47,6 +47,19 @@ export function safeImageLink(value: unknown): string | null {
 	return url.href;
 }
 
+const BBCODE_IMG = /^\[img\]\s*(.*?)\s*\[\/img\]$/is;
+
+/**
+ * The image address from what a user typed or pasted, or null when it isn't an
+ * absolute http(s) URL. Image hosts such as Imgur offer a `[img]...[/img]` BBCode copy
+ * option, which people paste as-is.
+ */
+export function parseImageUrl(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	const text = value.trim();
+	return safeImageLink(BBCODE_IMG.exec(text)?.[1] ?? text);
+}
+
 // Pasted `<a href><img></a>` markup (no data attribute yet) reads its address from
 // the wrapping anchor.
 function hrefFromElement(element: HTMLElement): string | null {
