@@ -159,6 +159,8 @@ export type ThreadDetails = {
 	// Null for guests, or when the thread is fully read.
 	first_unread_post_id: number | null;
 	first_unread_page: number | null;
+	last_post_id: number;
+	last_page: number;
 	poll: PollData | null;
 	// The user is subscribed to this thread itself (not just its forum).
 	subscribed: boolean;

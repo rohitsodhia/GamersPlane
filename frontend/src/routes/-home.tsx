@@ -37,7 +37,11 @@ function AnnouncementWidget() {
 			tone="orange"
 			title={
 				<span className={styles["announcement-title"]}>
-					<Link to="/forums/thread/$threadId" params={{ threadId: data.id }}>
+					<Link
+						to="/forums/thread/$threadId"
+						params={{ threadId: data.id }}
+						search={{ view: "new-post" }}
+					>
 						{data.title}
 					</Link>
 					<Button
