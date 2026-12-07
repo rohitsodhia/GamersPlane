@@ -77,22 +77,6 @@ class ConfigStore:
         self.DATABASE_SSH_USERNAME = os.getenv("DATABASE_SSH_USERNAME", None)
         self.DATABASE_SSH_PKEY = "/ssh_key"
 
-        legacy_dialect = os.getenv("LEGACY_DATABASE_DIALECT", "mysql")
-        self.LEGACY_DATABASE_DIALECT: Literal["postgresql", "mysql"] = (
-            self._get_dialect(legacy_dialect)
-        )
-        self.LEGACY_DATABASE_HOST = os.getenv("LEGACY_DATABASE_HOST", "mysql")
-        self.LEGACY_DATABASE_PORT = int(os.getenv("LEGACY_DATABASE_PORT", 3306))
-        self.LEGACY_DATABASE_USER = os.getenv("LEGACY_DATABASE_USER", "gamersplane")
-        self.LEGACY_DATABASE_PASSWORD = os.getenv("LEGACY_DATABASE_PASSWORD", "test123")
-        self.LEGACY_DATABASE_DATABASE = os.getenv(
-            "LEGACY_DATABASE_DATABASE", "gamersplane"
-        )
-        self.LEGACY_DATABASE_SSH_USERNAME = os.getenv(
-            "LEGACY_DATABASE_SSH_USERNAME", None
-        )
-        self.LEGACY_DATABASE_SSH_PKEY = "/legacy_ssh_key"
-
     def _get_dialect(self, dialect: str) -> Literal["postgresql"] | Literal["mysql"]:
         if dialect == "postgresql":
             return "postgresql"

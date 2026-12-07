@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from alembic import command
 from app.configs import configs
-from app.database import get_db_session, get_legacy_db_session, session_manager
+from app.database import get_db_session, session_manager
 from app.helpers import rate_limit
 from app.main import create_app
 from app.models import Role, RolePermission, User
@@ -116,11 +116,7 @@ def app(db_session):
     async def override_get_db_session():
         yield db_session
 
-    async def override_get_legacy_db_session():
-        yield AsyncMock()
-
     app.dependency_overrides[get_db_session] = override_get_db_session
-    app.dependency_overrides[get_legacy_db_session] = override_get_legacy_db_session
     return app
 
 
