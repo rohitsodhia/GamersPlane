@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
         fi
         ;;
     -h | --help)
-        # Display script help information# Display script help information
+        # Display script help information
         ;;
     -v | --verbose)
         # Enable verbose mode

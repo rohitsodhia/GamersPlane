@@ -12,8 +12,7 @@ interface LabelProps {
 }
 
 /**
- * A `<label>` for a control elsewhere in the same `group`. It reads the group's
- * DOM id from context for `htmlFor`; outside a group it renders with none.
+ * Outside a group it renders with no `htmlFor`.
  */
 export function Label({ text, roll, className, style }: LabelProps) {
 	const htmlFor = useLabelDomId();

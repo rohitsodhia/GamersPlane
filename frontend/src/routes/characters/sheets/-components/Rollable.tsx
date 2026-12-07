@@ -41,22 +41,17 @@ const ANCHOR_PERCENT: Record<RollIconAnchor, string> = {
 
 /** What an element needs to become rollable; null in edit mode (no roll UI at all). */
 export interface RollableState {
-	/** Classes for the element's root (positioning context, dice cursor). */
 	className: string;
-	/** The icon-anchor custom properties for the element's root. */
 	style: CSSProperties;
 	/** Click handler for the element's root: forwards to the roll unless an interactive descendant was hit. */
 	onClick: (e: MouseEvent<HTMLElement>) => void;
-	/** The dice icon, to render inside the root. */
 	icon: ReactNode;
 }
 
 /**
- * Wires a `roll` spec onto an element. In display mode it builds the roll
- * (reactively, so the dice follow the sheet's values) and returns the root
- * classes / click handler / icon; in edit mode it returns null so the element
- * renders exactly as it does without a `roll`. The click handler comes from
- * `RollContext`; without one the icon still shows the dice but isn't clickable.
+ * Builds the roll reactively in display mode and returns the root class / click
+ * handler / icon; null in edit mode. Without a `RollContext` handler the icon
+ * shows the dice but isn't clickable.
  */
 export function useRollable(
 	roll: RollSpec,
@@ -240,9 +235,9 @@ function AdvantageRoll({
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const popoverRef = useRef<HTMLElement>(null);
 
-	// Non-modal so opening it doesn't lock page scrolling (see `ActionsMenu`),
-	// which means an outside press has to close it by hand. The trigger is left to
-	// DialogTrigger's toggle, with `usePopoverToggle` so pressing it again closes.
+	// Non-modal so opening it doesn't lock page scrolling, so an outside press
+	// must close it by hand. `usePopoverToggle` lets the trigger press close it
+	// again.
 	const toggle = usePopoverToggle(open, setOpen);
 	useEffect(() => {
 		if (!open) return;

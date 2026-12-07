@@ -1,5 +1,4 @@
 def prose_doc(text: str) -> dict:
-    """Minimal ProseMirror/TipTap document JSON wrapping a single text paragraph."""
     return {
         "type": "doc",
         "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}],
@@ -7,7 +6,6 @@ def prose_doc(text: str) -> dict:
 
 
 def mentioning_doc(*user_ids: int) -> dict:
-    """A document with one paragraph holding an @mention of each given user."""
     return {
         "type": "doc",
         "content": [

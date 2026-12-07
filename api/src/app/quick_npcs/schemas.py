@@ -19,8 +19,8 @@ class NPCImageData(SchemaBase):
 
 
 class ContentNPCData(SchemaBase):
-    """A quick NPC named by a speaker or roster block in a post body. Sent even after the NPC
-    is deleted, so old posts still render."""
+    """A quick NPC named by a speaker or roster block in a post body. Sent even
+    after the NPC is deleted, so old posts still render."""
 
     id: int
     name: str

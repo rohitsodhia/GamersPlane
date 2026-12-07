@@ -1,10 +1,6 @@
-/* =====================
-     NPC SPEAKER
-     A speech bubble spoken by a quick NPC: its avatar beside the bubble, with a tail
-     pointing at the avatar. Echoes a post's own bubble (thread page) at a smaller
-     scale. Shared by the editor's node view and the read-only render, so both
-     are scoped to .ProseMirror rather than the editor-only .tiptap.
-     ===================== */
+/* Echoes a post's own bubble (thread page) at a smaller scale. Shared by the
+   editor's node view and the read-only render, so scoped to .ProseMirror rather
+   than the editor-only .tiptap. */
 .ProseMirror .npc-speaker {
   --npc-avatar-size: 3rem;
   --npc-tail-size: 0.6rem;

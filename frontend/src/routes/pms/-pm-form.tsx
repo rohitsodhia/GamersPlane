@@ -24,8 +24,7 @@ export function PmForm({
 	defaultTitle = "",
 	defaultMessage = emptyContent,
 	replyToId,
-	// Accepted but not rendered yet - reply's history view is a follow-up
-	// (different format than the plain detail view).
+	// Not rendered yet: the reply's history view is a follow-up.
 	history: _history,
 }: {
 	title: string;

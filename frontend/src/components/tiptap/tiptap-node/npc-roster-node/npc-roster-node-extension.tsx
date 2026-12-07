@@ -29,7 +29,6 @@ export interface NpcRosterOptions {
 declare module "@tiptap/core" {
 	interface Commands<ReturnType> {
 		npcRoster: {
-			/** Insert an empty roster (a titled grid of quick NPC portraits). */
 			insertNpcRoster: () => ReturnType;
 		};
 	}

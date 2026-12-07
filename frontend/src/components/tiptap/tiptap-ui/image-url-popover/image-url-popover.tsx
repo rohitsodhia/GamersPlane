@@ -21,7 +21,6 @@ import "./image-url-popover.scss";
 const INVALID_URL_MESSAGE =
 	"Enter a full image address starting with http:// or https://";
 
-/** Inserts an image from its web address. */
 export function ImageUrlPopover({ editor }: { editor: Editor | null }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [url, setUrl] = useState("");

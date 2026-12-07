@@ -1,17 +1,8 @@
 """
-BBCode → HTML parser for FastAPI/uvicorn.
+BBCode → HTML parser.
 
-Design notes
-------------
-* A new BBCodeParser is instantiated per parse() call so counters are
-  request-scoped and there is no shared mutable state between concurrent
-  async requests.
-* [code] is handled before tokenisation so its contents are never
-  tokenised; this means [code] cannot be nested inside other tags, which
-  is intentional.
-* All user-supplied attribute values are HTML-escaped before being written
-  into HTML attributes to prevent XSS injection.
-* [url] and [img] block javascript: and data: URI schemes.
+[code] is handled before tokenisation so its contents are never read as tags;
+as a result it cannot be nested inside other tags.
 """
 
 import re
@@ -26,10 +17,8 @@ from app.models.user import User
 # Module-level compiled patterns (created once at import time)
 # ---------------------------------------------------------------------------
 
-# Tokeniser: splits text into tag tokens and plain-text chunks.
-# Note: [#] and [*] are handled as special cases in the walk loop because
-# their closing tags ([/#] and [/*]) cannot be expressed in this character
-# class without ambiguity.
+# Tokeniser: splits text into tag tokens and plain-text chunks. The first
+# character class admits `#` and `*` so [#] and [*] tokenise like named tags.
 _TAG_TOKENIZER = re.compile(
     r"(\[/?[a-zA-Z0-9#\*][a-zA-Z0-9=\s\"'\-_$\.\+;,/:\?]*\])", re.IGNORECASE
 )
@@ -53,19 +42,14 @@ _TAGS_TO_STRIP = frozenset(
     ]
 )
 
-# URI schemes that must never appear in href/src attributes.
 _BLOCKED_SCHEMES = re.compile(r"^\s*(javascript|data|vbscript)\s*:", re.IGNORECASE)
 
-# Mention pattern
 _MENTION_RE = re.compile(r"@[0-9a-zA-Z\-\.\_]+[0-9a-zA-Z\-\_]")
 
-# Code block (pre-tokenisation)
 _CODE_RE = re.compile(r"\[code\](.*?)\[/code\]", re.DOTALL | re.IGNORECASE)
 
-# Form-field inline pattern
 _FORM_FIELD_RE = re.compile(r"\[\_(([\w\_\$]*)\=)?([^\]]*)\]")
 
-# Poll flag detection
 _POLL_TITLE_RE = re.compile(r'^"([^"]*)"(.*)|^([^\s\[]*)(.*)')
 
 
@@ -75,7 +59,6 @@ _POLL_TITLE_RE = re.compile(r'^"([^"]*)"(.*)|^([^\s\[]*)(.*)')
 
 
 def _safe_attr(value: str) -> str:
-    """HTML-escape a value before writing it into an HTML attribute."""
     return html_escape(value, quote=True)
 
 
@@ -102,11 +85,6 @@ def _escape_bbcode_content(content: str) -> str:
 
 
 class BBCodeParser:
-    """
-    Instantiate once per parse call (via the module-level BBCode2Html helper)
-    so that counters are fully request-scoped.
-    """
-
     def __init__(self, site_url: str):
         self.site_url = site_url
         self.counters: dict[str, Any] = {
@@ -114,32 +92,25 @@ class BBCodeParser:
             "formField": count(),
             "snippetCount": count(),
         }
-        # Dispatch table: tag name -> bound handler method.
-        # Handlers receive (attr, content, user, post, is_gm, is_thread_admin)
-        # and return an HTML string.
+        # Handlers take (attr, content, user, post, is_gm, is_thread_admin) and return HTML.
         self._dispatch: dict[str, Any] = {
-            # GP formatter (these two share one handler each)
             "f": self._tag_gp_format,
-            # Simple / compound inline tags
             "b": self._tag_b,
             "i": self._tag_simple_factory("<em>", "</em>"),
             "u": self._tag_simple_factory("<u>", "</u>"),
             "s": self._tag_simple_factory("<s>", "</s>"),
             "ooc": self._tag_ooc,
             "style": self._tag_style,
-            # Media
             "img": self._tag_img,
             "email": self._tag_email,
             "url": self._tag_url,
             "youtube": self._tag_youtube,
             "spotify": self._tag_spotify,
             "map": self._tag_map,
-            # Formatting
             "size": self._tag_size,
             "color": self._tag_color,
             "zoommap": self._tag_zoommap,
             "spoiler": self._tag_spoiler,
-            # Layout
             "2column": self._tag_simple_factory(
                 '<div class="layout-columns-2">', "</div>"
             ),
@@ -147,31 +118,21 @@ class BBCodeParser:
                 '<div class="layout-columns-3">', "</div>"
             ),
             "col": self._tag_simple_factory('<div class="layout-column">', "</div>"),
-            # Lists
             "list": self._tag_list,
             "*": self._tag_li,
-            # Tables
             "table": self._tag_table,
-            # NPCs
             "npc": self._tag_npc,
             "npcs": self._tag_npcs,
-            # Access-controlled blocks
             "note": self._tag_note,
             "private": self._tag_private,
-            # Structural
             "quote": self._tag_quote,
             "abilities": self._tag_abilities,
             "snippets": self._tag_snippets,
             "charsheet": self._tag_charsheet,
             "snippet": self._tag_snippet,
             "#": self._tag_formblock,
-            # Poll
             "poll": self._tag_poll,
         }
-
-    # ------------------------------------------------------------------
-    # Public entry point
-    # ------------------------------------------------------------------
 
     def parse(
         self,
@@ -204,7 +165,6 @@ class BBCodeParser:
             if token.startswith("[") and token.endswith("]"):
                 tag_raw = token[1:-1]
 
-                # ---- Closing tag ----------------------------------------
                 if tag_raw.startswith("/"):
                     tag_name = tag_raw[1:].lower()
                     if stack and stack[-1]["name"] == tag_name:
@@ -230,7 +190,6 @@ class BBCodeParser:
                     else:
                         output.append(token)
 
-                # ---- Opening tag ----------------------------------------
                 else:
                     parts = tag_raw.split("=", 1)
                     tag_name = parts[0].lower()
@@ -243,7 +202,6 @@ class BBCodeParser:
                             {"name": tag_name, "attr": attr, "index": len(output)}
                         )
 
-            # ---- Plain text / form fields / mentions --------------------
             else:
                 if "[_" in token:
                     token = self._handle_form_fields(token)
@@ -260,10 +218,6 @@ class BBCodeParser:
             )
 
         return final_html
-
-    # ------------------------------------------------------------------
-    # Dispatcher
-    # ------------------------------------------------------------------
 
     def _transform(self, tag, attr, content, user, post, is_gm, is_thread_admin):
         attr = attr.replace('"', "").strip()
@@ -293,15 +247,12 @@ class BBCodeParser:
 
     @staticmethod
     def _tag_simple_factory(open_tag: str, close_tag: str):
-        """Return a handler that wraps content in fixed open/close tags."""
-
         def _handler(content, **_):
             return f"{open_tag}{content}{close_tag}"
 
         return _handler
 
     def _tag_gp_format(self, attr, content, **_):
-        """[f=…] — span with gpFormat classes / inline styles."""
         styles, classes = [], []
         for part in attr.split():
             if ":" in part:
@@ -313,10 +264,8 @@ class BBCodeParser:
         return f"<span{class_attr}{style_attr}>{content}</span>"
 
     def _tag_b(self, attr, content, **_):
-        """[b] plain bold  OR  [b=…] GP formatter on <strong>."""
         if not attr:
             return f"<strong>{content}</strong>"
-        # GP formatter variant
         styles, classes = [], []
         for part in attr.split():
             if ":" in part:
@@ -399,7 +348,6 @@ class BBCodeParser:
 
     @staticmethod
     def _tag_size(attr, content, **_):
-        # Only allow numeric size values
         safe_size = _safe_attr(attr) if re.match(r"^\d+$", attr) else "100"
         return f'<span class="userSize" style="font-size:{safe_size}%">{content}</span>'
 
@@ -637,8 +585,7 @@ class BBCodeParser:
         if not post:
             return content
 
-        # attr format (from PHP):  "Poll title" multi show public
-        # or without quotes:        PollTitle multi show public
+        # attr is `"Poll title" multi show public`, with the title unquoted when it has no spaces.
         m = _POLL_TITLE_RE.match(attr)
         if m:
             title = m.group(1) or m.group(3) or ""
@@ -690,10 +637,6 @@ class BBCodeParser:
 
         ret.append("</div></div>")
         return "".join(ret)
-
-    # ------------------------------------------------------------------
-    # Non-tag helpers
-    # ------------------------------------------------------------------
 
     def _split_by_header(
         self, title: str, text: str, css_class: str, collection_data: str = ""
@@ -806,12 +749,8 @@ def BBCode2Html(
     """
     Parse BBCode and return HTML.
 
-    A fresh BBCodeParser is created for every call so that counters
-    (charsheet, formField, snippetCount) are scoped to a single request
-    and concurrent async calls never share state.
-
-    The per-call overhead is negligible: BBCodeParser.__init__ does nothing
-    heavier than building a dict of already-bound methods.
+    A fresh parser per call keeps the charsheet, formField, and snippetCount
+    counters scoped to that call, so concurrent async calls share no state.
     """
     return BBCodeParser(site_url=configs.HOST_NAME).parse(
         text,

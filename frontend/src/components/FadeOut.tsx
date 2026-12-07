@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import styles from "./FadeOut.module.css";
 
 interface FadeOutProps {
-	/** Show the content when true; fade it out when false. */
 	active: boolean;
 	/**
 	 * Text announced to screen readers while `active`. Defaults to `children`
@@ -14,10 +13,9 @@ interface FadeOutProps {
 }
 
 /**
- * Renders `children` inline and fades them in/out based on `active`, with a
- * visually-hidden aria-live region so the change is announced. Drive `active`
- * with the `useFlash` hook for transient confirmations like a post-save
- * "Saved" indicator.
+ * Includes a visually hidden aria-live region so the change is announced. Drive
+ * `active` with `useFlash` for transient confirmations like a post-save
+ * "Saved".
  */
 export function FadeOut({ active, announce, className, children }: FadeOutProps) {
 	const message = announce ?? (typeof children === "string" ? children : "");

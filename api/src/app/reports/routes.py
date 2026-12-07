@@ -139,7 +139,6 @@ async def resolve_reports(
     db_session: DBSessionDependency,
     principal: Principal,
 ):
-    """Close every open report on the target at once."""
     resolved = await ReportRepository(db_session).resolve_open(
         target_type,
         target_id,

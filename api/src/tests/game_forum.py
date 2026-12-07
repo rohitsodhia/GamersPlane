@@ -1,5 +1,3 @@
-"""Shared setup for tests that need a real game with a forum and a deck."""
-
 from dataclasses import dataclass
 
 from sqlalchemy import text
@@ -54,7 +52,6 @@ class GameForum:
 
 
 async def grant(db_session, user, forum, *verbs):
-    """Give ``user`` a role holding ``verbs`` on ``forum``."""
     role = RoleFactory.build()
     db_session.add(role)
     for verb in verbs:
@@ -115,7 +112,6 @@ async def add_avatar(db_session, character, ext="png"):
 
 
 async def make_game_image(db_session, game, uploader, ext="png") -> NPCImage:
-    """An image in ``game``'s quick NPC library."""
     return await QuickNPCRepository(db_session, principal=uploader).create_image(
         NPCOwner.game(game.id), ext
     )
@@ -124,14 +120,12 @@ async def make_game_image(db_session, game, uploader, ext="png") -> NPCImage:
 async def make_npc(
     db_session, game, creator, name="Henchman", image: NPCImage | None = None
 ) -> QuickNPC:
-    """A live quick NPC of ``game`` with the given name and image."""
     return await QuickNPCRepository(db_session, principal=creator).get_or_create(
         NPCOwner.game(game.id), name, image
     )
 
 
 async def make_user_image(db_session, user, ext="png") -> NPCImage:
-    """An image in ``user``'s personal quick NPC library."""
     return await QuickNPCRepository(db_session, principal=user).create_image(
         NPCOwner.user(user.id), ext
     )
@@ -140,7 +134,6 @@ async def make_user_image(db_session, user, ext="png") -> NPCImage:
 async def make_user_npc(
     db_session, user, name="Henchman", image: NPCImage | None = None
 ) -> QuickNPC:
-    """A live quick NPC in ``user``'s personal library."""
     return await QuickNPCRepository(db_session, principal=user).get_or_create(
         NPCOwner.user(user.id), name, image
     )

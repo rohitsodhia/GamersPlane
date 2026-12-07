@@ -1,8 +1,4 @@
-/* =====================
-     YOUTUBE
-     A responsive 16:9 frame around the video iframe. Shared by the editor and the
-     read-only content, so it is scoped to .ProseMirror.
-     ===================== */
+/* Shared by the editor and the read-only content, so scoped to .ProseMirror. */
 .ProseMirror {
   .youtube-embed {
     position: relative;

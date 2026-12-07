@@ -9,12 +9,6 @@ interface CollapsibleToggleProps {
 	style?: CSSProperties;
 }
 
-/**
- * The external trigger for a `collapsible`. Sits anywhere in the same
- * disclosure scope as its target (commonly a sibling, or another cell in the
- * same repeater row) and flips it open/closed. Rendered as a text button,
- * styled to read as a link by default.
- */
 export function CollapsibleToggle({
 	target,
 	label,

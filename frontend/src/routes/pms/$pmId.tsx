@@ -23,7 +23,7 @@ export const Route = createFileRoute("/pms/$pmId")({
 	loader: async ({ context, params }) => {
 		try {
 			// A missing PM is a 404; anything else (e.g. someone else's PM) goes
-			// back to the inbox as before.
+			// back to the inbox.
 			await notFoundOnMissing(
 				context.queryClient.ensureQueryData(pmQueryOptions(Number(params.pmId))),
 			);

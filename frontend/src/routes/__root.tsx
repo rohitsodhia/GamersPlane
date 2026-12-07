@@ -26,7 +26,7 @@ import { useGameBarStore } from "#/stores/game-bar";
 import { useLayoutStore } from "#/stores/layout";
 import appCss from "#/styles.css?url";
 
-const REFRESH_THRESHOLD_MS = 1000 * 60 * 60 * 24 * 2; // 2 days
+const REFRESH_THRESHOLD_MS = 1000 * 60 * 60 * 24 * 2;
 
 interface MyRouterContext {
 	queryClient: QueryClient;
@@ -127,10 +127,8 @@ function RootLayout() {
 
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
-	// `mounted` is false during SSR/the static shell build (effects never run there)
-	// and on the client's first hydration commit, so this stays consistent across
-	// both — Header/Footer only mount once we actually know the freshly-loaded data,
-	// instead of briefly rendering the shell's build-time content before it flips.
+	// `mounted` is false in the prerendered shell and on the first client commit;
+	// Header/Footer wait for it so the shell's build-time content never flashes.
 	const authResolved = mounted && (!token || meFetched);
 	const referralLinksResolved = mounted && referralLinksFetched;
 

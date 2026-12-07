@@ -31,7 +31,6 @@ const paragraphOf = (marks: { type: string; attrs?: object }[]): JSONContent => 
 const marksOf = (doc: JSONContent) => doc.content?.[0]?.content?.[0]?.marks ?? [];
 const parse = (html: string) => generateJSON(html, extensions);
 
-// Each mark stores a preset key and renders it as one data attribute.
 const presetMarks = [
 	{ mark: "fontSize", attr: "size", data: "data-font-size", valid: "gargantuan" },
 	{ mark: "fontFamily", attr: "font", data: "data-font", valid: "eagle" },
@@ -80,7 +79,7 @@ describe("pasted inline styles", () => {
 		const types = marksOf(doc).map((m) => m.type);
 		expect(types).not.toContain("fontSize");
 		expect(types).not.toContain("fontFamily");
-		// The existing color mark still reads the color, as before.
+		// The color mark still reads the color.
 		expect(marksOf(doc).find((m) => m.type === "textStyle")?.attrs?.["color"]).toBe(
 			"red",
 		);

@@ -22,7 +22,6 @@ export interface MentionOptions {
 declare module "@tiptap/core" {
 	interface Commands<ReturnType> {
 		mention: {
-			/** Insert a mention of the user with this id at the cursor. */
 			insertMention: (attributes: { userId: number }) => ReturnType;
 		};
 	}

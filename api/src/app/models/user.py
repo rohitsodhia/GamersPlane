@@ -154,21 +154,14 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
 
     @property
     def effective_roles(self) -> list[Role]:
-        """Assigned roles plus the implicit ones attached for this request."""
         return [*self.roles, *self.implicit_roles]
 
     @property
     def global_permissions(self) -> set[str]:
-        """Permission verbs granted to this user at global scope (scope_type IS NULL),
-        across ``effective_roles``."""
         return global_permissions_of(self.effective_roles)
 
     def has_global_permission(self, *verbs: str) -> bool:
-        """True if the user holds any of ``verbs`` at global scope.
-
-        Holding the ``admin`` verb satisfies any check, mirroring ``ADMIN_OVERRIDE``
-        in ``app.middleware``.
-        """
+        """Holding the ``admin`` verb satisfies any check, mirroring ``ADMIN_OVERRIDE`` in ``app.middleware``."""
         held = self.global_permissions
         if RolePermission.ValidPermissions.ADMIN.value in held:
             return True

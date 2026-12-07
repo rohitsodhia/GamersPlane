@@ -13,8 +13,8 @@ from tests.factories import (
 
 @pytest.fixture(autouse=True)
 async def _open_site_root(wrap_in_savepoint, open_forums, db_session):
-    """Start every test with ordinary member access under the site root, and fail
-    loudly if an earlier test leaked events (these tests count on a clean table)."""
+    """Fails loudly if an earlier test leaked events; these tests count on a
+    clean table."""
     leaked = await db_session.scalar(select(func.count()).select_from(Event))
     assert leaked == 0, "events leaked from an earlier test"
     await open_forums(SITE_ROOT_FORUM_ID)
@@ -51,8 +51,6 @@ def make_post(create):
 
 @pytest.fixture
 def grant(db_session):
-    """Give ``user`` a role holding ``verbs`` on ``forum``."""
-
     async def _grant(user, forum, *verbs):
         role = RoleFactory.build()
         db_session.add(role)

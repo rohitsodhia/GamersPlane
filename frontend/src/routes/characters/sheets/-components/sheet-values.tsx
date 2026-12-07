@@ -29,13 +29,7 @@
 // that `useScopedPath` / `useChildScope` / the ref resolver translate through.
 //
 // The store is a thin external store (useSyncExternalStore) so a keystroke
-// re-renders only the field that changed, and so the future reactivity engine
-// can subscribe to the same slices and write computed values back. The same
-// store backs display mode: it is seeded from the character's stored values,
-// completed once before the first render with any missing defaults and computed
-// results (see `display-values.ts`), and after that written to only by `live`
-// fields (see `useLiveField`), which save through the provider's `onLiveSave`
-// as they change.
+// re-renders only the field that changed.
 
 import {
 	createContext,
@@ -60,13 +54,11 @@ export type Path = (string | number)[];
 export type SheetMode = "edit" | "display";
 
 export interface SheetStore {
-	/** Read the value at `path`; `undefined` when nothing is stored there. */
 	get(path: Path): unknown;
 	/** Write `value` at `path`, creating intermediate containers as needed. */
 	set(path: Path, value: unknown): void;
 	/** Subscribe to changes at `path` or any descendant of it. */
 	subscribe(path: Path, cb: () => void): () => void;
-	/** Deep copy of the whole value document, for submitting. */
 	snapshot(): ScopeValues;
 }
 
@@ -140,7 +132,6 @@ export function createSheetStore(initial: ScopeValues = {}): SheetStore {
 	};
 }
 
-/** The scalar a live field saves. */
 export type LiveValue = string | number | boolean;
 
 /**
@@ -174,14 +165,8 @@ const EMPTY_SCOPE: Scope = { path: [], keys: NO_KEYS, root: NO_KEYS };
 const ScopeContext = createContext<Scope>(EMPTY_SCOPE);
 
 /**
- * Creates the value store (once) and makes it available to every field rendered
- * inside. `SheetRenderer` must be rendered under this provider. Read the store
- * back out with `useSheetStore()` to seed `initialValues` or to `snapshot()` on
- * submit. `mode` is the render mode every element component branches on.
- *
  * `onLiveSave` + `canEditLive` make `live: true` fields editable in display
- * mode: they save through the handler as they change. Without both (or outside
- * display mode) live fields render like any other, as plain text.
+ * mode; without both (or outside display mode) they render as plain text.
  */
 export function SheetValuesProvider({
 	initialValues,
@@ -213,9 +198,7 @@ export function SheetValuesProvider({
 }
 
 /**
- * The sheet's root value scope: `nodes` is the schema's top-level `elements`,
- * whose fields' `name`s it maps to their store keys. `SheetRenderer` wraps the
- * whole tree in this.
+ * Root value scope for the schema's top-level `elements`.
  */
 export function RootScopeProvider({
 	nodes,
@@ -270,10 +253,7 @@ function useChildScope(
 }
 
 /**
- * Extends the current value scope with `name` + `index` for one repeater row, so
- * the fields inside it read/write ["...prefix", <repeater key>, index, <field
- * key>]. The numeric segment makes the store create an array container.
- * `template` is the repeater's row template, whose fields make up the row scope.
+ * The numeric segment makes the store create an array container.
  */
 export function ScopeProvider({
 	name,
@@ -291,11 +271,8 @@ export function ScopeProvider({
 }
 
 /**
- * The `grid` counterpart of `ScopeProvider`: extends the scope with `name` +
- * `itemKey` (a string — the row's id) for one fixed row, so its fields
- * read/write ["...prefix", <grid key>, itemKey, <field key>]. The string segment
- * makes the store create a plain object container (keyed by row, not
- * positional). `template` is the row's cells, whose fields make up the row scope.
+ * The `grid` counterpart of `ScopeProvider`. The string segment makes the store
+ * create a plain object keyed by row id.
  */
 export function KeyedScopeProvider({
 	name,
@@ -312,8 +289,6 @@ export function KeyedScopeProvider({
 	return <ScopeContext.Provider value={next}>{children}</ScopeContext.Provider>;
 }
 
-// --- Label wiring --------------------------------------------------------------
-//
 // A `group` mints one DOM id and publishes it here along with the `name` of the
 // control that owns it (computed by the renderer: the sole bound control, or the
 // one flagged `attach_label`). The owning control renders with that id; every
@@ -328,20 +303,16 @@ interface FieldDomId {
 
 export const FieldDomIdContext = createContext<FieldDomId | null>(null);
 
-/** DOM id a bound control should render with, given its `name`. */
 export function useControlDomId(name: string): string {
 	const fallback = useId();
 	const ctx = useContext(FieldDomIdContext);
 	return ctx != null && ctx.ownerName === name ? ctx.id : fallback;
 }
 
-/** DOM id a `label` should target, or undefined when it has no group control. */
 export function useLabelDomId(): string | undefined {
 	return useContext(FieldDomIdContext)?.id;
 }
 
-// --- Repeater header wiring -----------------------------------------------
-//
 // A repeater's `header` is column text describing every row, not a `label` for
 // any one row's control (a control can only have one `htmlFor`/labelling
 // element). Instead each header cell gets a DOM id, and the row cell it labels
@@ -351,7 +322,6 @@ export function useLabelDomId(): string | undefined {
 
 const CellHeaderIdContext = createContext<string | undefined>(undefined);
 
-/** Wraps one row cell's subtree so its control(s) can pick up the header id. */
 export function CellHeaderIdProvider({
 	headerId,
 	children,
@@ -366,7 +336,6 @@ export function CellHeaderIdProvider({
 	);
 }
 
-/** The header cell id a control should render as `aria-labelledby`, if any. */
 export function useCellAriaLabelledBy(): string | undefined {
 	return useContext(CellHeaderIdContext);
 }
@@ -387,11 +356,8 @@ const HEADERABLE_TYPES = new Set([
 ]);
 
 /**
- * Mints one stable DOM id per header cell for a repeater (`header` is static
- * per-schema), and exposes which template node types consume one. A row
- * builder walks its own template in order, advancing only on headerable
- * nodes, so markers/toggles/collapsibles in between don't shift the column
- * alignment with these ids.
+ * A row builder advances only on headerable nodes, so markers / toggles /
+ * collapsibles in between don't shift column alignment with these ids.
  */
 export function useHeaderCellIds(header: { type: string }[] | undefined): {
 	headerIds: string[];
@@ -402,35 +368,26 @@ export function useHeaderCellIds(header: { type: string }[] | undefined): {
 	return { headerIds, isHeaderable: (type) => HEADERABLE_TYPES.has(type) };
 }
 
-/** The absolute store path for the field `name` in `scope`. */
 export function scopedPath(scope: Scope, name: string): Path {
 	return [...scope.path, storeKey(scope.keys, name)];
 }
 
-/** The absolute value path for `name` in the current scope. */
 export function useScopedPath(name: string): Path {
 	const scope = useContext(ScopeContext);
 	return useMemo<Path>(() => scopedPath(scope, name), [scope, name]);
 }
 
 /**
- * The current value scope (path + name-to-key map). Stable across renders
- * until a `ScopeProvider` / `KeyedScopeProvider` boundary changes it — used to
- * resolve scope-local refs (e.g. a `class_when` / `style_when` formula).
+ * Stable across renders until a scope provider boundary changes it.
  */
 export function useScope(): Scope {
 	return useContext(ScopeContext);
 }
 
 /**
- * A `useSyncExternalStore` subscribe function that fires on ANY write to the
- * sheet. What formula-driven elements (computed `text`, `class_when` /
- * `style_when`, a formula `loop` count) subscribe with: a ref can point
- * anywhere in the sheet (`stats.str.mod` from the root, `$row.x` in a row),
- * and a computed result feeding another formula is itself a write, so
- * watching the whole sheet keeps every chain current. Each subscriber
- * re-evaluates per write, but its snapshot is a primitive / cached object, so
- * only an actual change re-renders.
+ * Fires on ANY write: a ref can point anywhere in the sheet and a computed
+ * result feeding another formula is itself a write. Snapshots are primitive /
+ * cached, so only a real change re-renders.
  */
 export function useSheetSubscribe(): (cb: () => void) => () => void {
 	const store = useSheetStore();
@@ -440,16 +397,11 @@ export function useSheetSubscribe(): (cb: () => void) => () => void {
 const EMPTY_PATH: Path = [];
 
 /**
- * Two-way binding for a scalar field. `value` is whatever is stored, falling back
- * to `defaultValue` while nothing is stored; `setValue` writes it back and
- * notifies subscribers. In display mode only a `live` field calls `setValue`
- * (see `useLiveField`), but the read path is identical.
- *
- * When `defaultValue` is given and nothing is stored yet, it is also seeded into
- * the store (edit mode only; display mode is completed up front by
- * `completeDisplayValues`) so an untouched-but-defaulted field still round-trips
- * through `snapshot()`. The seed runs in a layout effect so dependent `computed`s see it
- * before the first paint. An explicit stored `null` or `""` is left alone.
+ * `value` falls back to `defaultValue` while nothing is stored. In edit mode the
+ * default is also seeded into the store (in a layout effect, so dependent
+ * `computed`s see it before first paint) so an untouched field round-trips
+ * through `snapshot()`. Display mode is completed up front by
+ * `completeDisplayValues`. An explicit stored `null` or `""` is left alone.
  */
 export function useField<T = unknown>(
 	name: string,
@@ -477,10 +429,8 @@ export function useField<T = unknown>(
 }
 
 /**
- * The binding every scalar control (`Input`, `Textarea`, `Select`, ...) needs:
- * its DOM id, the current render mode, the header id (if any) it should expose
- * as `aria-labelledby`, and its two-way value binding. Bundling these means a
- * new control can't accidentally wire up only some of them.
+ * Bundles the bindings every scalar control needs, so a new control can't wire
+ * only some of them.
  */
 export function useControlBinding<T = unknown>(
 	name: string,
@@ -500,7 +450,6 @@ export function useControlBinding<T = unknown>(
 }
 
 export interface LiveField {
-	/** Whether this field is `live` and the viewer can change it in display mode. */
 	editable: boolean;
 	saving: boolean;
 	/** Why the last save failed, until the next edit. */
@@ -520,11 +469,9 @@ const isBlank = (v: unknown) => v == null || v === "" || v === false;
 const sameLiveValue = (a: unknown, b: unknown) => a === b || (isBlank(a) && isBlank(b));
 
 /**
- * Display-mode saving for a `live` scalar field, bound to the field `name` in
- * the current scope. `current` is the value the control is showing (the stored
- * value, or its default while nothing is stored). The control writes edits to the
- * store as normal; `commit` then saves them through the provider's `onLiveSave`,
- * and puts the last saved value back if that fails.
+ * `current` is the value the control shows (stored, or the default). Controls
+ * write edits to the store; `commit` saves through `onLiveSave` and restores the
+ * last saved value on failure.
  */
 export function useLiveField(
 	name: string,
@@ -571,9 +518,8 @@ export function useLiveField(
 }
 
 /**
- * Row management for a repeater. `rows` is the stored array (never mutated in
- * place — add/remove replace it so subscribers re-render). Row identity for
- * React keys is the caller's concern; the array index is the scope coordinate.
+ * `rows` is never mutated in place, so subscribers re-render. The array index is
+ * the scope coordinate; React keys are the caller's concern.
  */
 export function useRepeaterRows(name: string): {
 	rows: ScopeValues[];

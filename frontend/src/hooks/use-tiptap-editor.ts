@@ -64,13 +64,9 @@ export function useTiptapEditor(providedEditor?: Editor | null): {
 				canCommand: context.editor.can,
 			};
 		},
-		// editor.state is a new object on every transaction (ProseMirror state is
-		// immutable) and editor.can is a bound method — deep-equality (the
-		// default) walks the whole ProseMirror doc/schema graph on every check,
-		// which is both slow and unreliable on a graph with internal shared
-		// structure, causing stale reads (e.g. toolbar buttons not updating
-		// enabled/active state after a selection change). Reference equality on
-		// each field is cheap and correct here since state is never mutated in place.
+		// Reference equality per field: deep equality walks the whole ProseMirror
+		// doc/schema graph on every check, which is slow and gave stale reads (toolbar
+		// buttons not updating).
 		equalityFn: (a, b) =>
 			a?.editor === b?.editor &&
 			a?.editorState === b?.editorState &&

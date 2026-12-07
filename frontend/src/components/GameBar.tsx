@@ -48,7 +48,6 @@ function GameBarContent({ gameId }: { gameId: number }) {
 	const panelCharacterId = useGameBarStore(selectPanelCharacterId(gameId));
 	const panelHeight = useGameBarStore((state) => state.panelHeight);
 
-	// No access (or still loading): no bar.
 	if (!game) return null;
 
 	const groups = approvedCharacterGroups(game.players, me?.id ?? null);

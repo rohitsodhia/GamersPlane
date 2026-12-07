@@ -2,7 +2,6 @@
 
 import { forwardRef, useCallback, useEffect, useRef } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
-// --- Icons ---
 import { ArrowRightIcon } from "#/components/tiptap/tiptap-icons/arrow-right-icon";
 import { CaseSensitiveIcon } from "#/components/tiptap/tiptap-icons/case-sensitive-icon";
 import { ChevronDownIcon } from "#/components/tiptap/tiptap-icons/chevron-down-icon";
@@ -11,7 +10,6 @@ import { CloseIcon } from "#/components/tiptap/tiptap-icons/close-icon";
 import { ExternalLinkIcon } from "#/components/tiptap/tiptap-icons/external-link-icon";
 import { SearchIcon } from "#/components/tiptap/tiptap-icons/search-icon";
 import { WholeWordIcon } from "#/components/tiptap/tiptap-icons/whole-word-icon";
-// --- Tiptap UI ---
 import type { UseSearchAndReplaceConfig } from "#/components/tiptap/tiptap-ui/search-and-replace";
 import {
 	NEXT_RESULT_SHORTCUT_KEY,
@@ -19,7 +17,6 @@ import {
 	SEARCH_AND_REPLACE_SHORTCUT_KEY,
 	useSearchAndReplace,
 } from "#/components/tiptap/tiptap-ui/search-and-replace";
-// --- UI Primitives ---
 import type { ButtonProps } from "#/components/tiptap/tiptap-ui-primitive/button";
 import { Button } from "#/components/tiptap/tiptap-ui-primitive/button";
 import { ButtonGroup } from "#/components/tiptap/tiptap-ui-primitive/button-group";
@@ -36,12 +33,9 @@ import {
 } from "#/components/tiptap/tiptap-ui-primitive/input-group";
 import { Separator } from "#/components/tiptap/tiptap-ui-primitive/separator";
 import { Switch } from "#/components/tiptap/tiptap-ui-primitive/switch";
-// --- Hooks ---
 import { useComposedRef } from "#/hooks/use-composed-ref";
-// --- Lib ---
 import { cn } from "#/lib/tiptap-utils";
 
-// --- Styles ---
 import "#/components/tiptap/tiptap-ui/search-and-replace/search-and-replace.scss";
 
 export interface SearchAndReplaceProps
@@ -76,10 +70,6 @@ export interface SearchAndReplaceProps
 	 * @default true
 	 */
 	enableShortcut?: boolean;
-	/**
-	 * Whether the search input focuses itself when the panel becomes open.
-	 * @default true
-	 */
 	autoFocusSearch?: boolean;
 }
 
@@ -103,11 +93,6 @@ const REGEX_REPLACE_EXAMPLES = [
 	{ pattern: "(cat|tiptap)", replacement: '"$1"' },
 ];
 
-/**
- * Example row for the regex explanation box. Deliberately local to this
- * box — a small ghost-style button whose label mixes plain text with code
- * chips is too specific to become a shared primitive.
- */
 function RegexExampleButton({
 	pattern,
 	onApply,
@@ -138,9 +123,8 @@ function RegexExampleButton({
 }
 
 /**
- * Search and replace trigger button for toolbars. Purely presentational —
- * wire `onClick` to show the `SearchAndReplace` panel wherever your layout
- * places it (the panel itself binds Mod+F via its `onOpen` prop).
+ * Presentational: wire `onClick` to show the panel (the panel binds Mod+F via its
+ * `onOpen` prop).
  */
 export const SearchAndReplaceButton = forwardRef<HTMLButtonElement, ButtonProps>(
 	({ className, children, ...props }, ref) => {
@@ -166,11 +150,8 @@ export const SearchAndReplaceButton = forwardRef<HTMLButtonElement, ButtonProps>
 SearchAndReplaceButton.displayName = "SearchAndReplaceButton";
 
 /**
- * Search and replace panel for Tiptap editors.
- *
- * Deliberately unpositioned: render it inside a popover, docked in a corner
- * (Notion-style), inline in a collapsed mobile toolbar — the wrapper is up to
- * you. The panel only manages the search itself.
+ * Unpositioned: the caller supplies the wrapper (popover, docked corner, inline in a
+ * mobile toolbar).
  *
  * For fully custom UIs, use the `useSearchAndReplace` hook instead.
  */
@@ -347,10 +328,8 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 					return;
 				}
 
-				// Arrow up/down step through the results from anywhere inside the
-				// panel — inputs, nav buttons, options — like Notion's find bar.
-				// Handled at the panel so a focused button navigates too (and the
-				// page doesn't scroll instead).
+				// Arrow up/down step through results from anywhere in the panel, so a
+				// focused button navigates too and the page doesn't scroll.
 				if (
 					(event.key === "ArrowDown" || event.key === "ArrowUp") &&
 					!event.shiftKey &&
@@ -705,10 +684,6 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 
 SearchAndReplace.displayName = "SearchAndReplace";
 
-/**
- * Alias of `SearchAndReplace` for contexts where the panel is embedded as
- * plain content (e.g. inside a collapsed mobile toolbar).
- */
 export const SearchAndReplaceContent = SearchAndReplace;
 
 export default SearchAndReplace;

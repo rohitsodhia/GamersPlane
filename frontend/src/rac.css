@@ -108,7 +108,6 @@
 	   from a selected one, and would linger red until blur) — downgrade it to a
 	   neutral highlight, overriding the shared rule above. */
 	.react-aria-ListBoxItem {
-		/* Center the text in a fixed-height row. */
 		height: var(--rac-list-item-height);
 		padding-block: 0;
 		align-content: center;

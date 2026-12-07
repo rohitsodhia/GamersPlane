@@ -47,16 +47,10 @@ export const Route = createFileRoute("/characters/")({
 		.extend({
 			page: z.number().optional(),
 		}),
-	// No loaderDeps, and the character list is deliberately not fetched here at
-	// all: with defaultPendingMs: 0, ANY loader invocation for this route (even
-	// one that resolves from cache) crosses an async boundary and paints the
-	// router's full-page pendingComponent for a tick. loaderDeps on page/search
-	// would re-run this loader on every debounced search navigation, causing
-	// that flash on every keystroke. Leaving those out of loaderDeps means the
-	// loader only runs once, on initial entry to the route — CharacterList's own
-	// useQuery (not useSuspenseQuery) handles all later page/search fetches
-	// entirely client-side, with keepPreviousData + isFetching driving a spinner
-	// scoped to the results area instead.
+	// The list is not fetched here: with defaultPendingMs: 0, any loader run (even
+	// from cache) paints the full-page pendingComponent, and loaderDeps on
+	// page/search would re-run it on every debounced keystroke. CharacterList's own
+	// useQuery handles later fetches.
 	loader: ({ context, location }) => {
 		// The systems list feeds ListFilters' system filter.
 		return redirectToLoginOnAuthFailure(
@@ -137,11 +131,9 @@ function RouteComponent() {
 
 	const handleSystemChange = (systemId: string | null) => {
 		setSelectedSystem(systemId);
-		// A sheet is in exactly one system, so any change leaves the picked sheet
-		// behind. Clearing it is our doing, not the user's — skip the
-		// touched/validate side effects so the "pick a sheet" error doesn't fire
-		// just because they chose a system. It still surfaces on submit, or if the
-		// user clears a sheet themselves in the sheet list.
+		// A sheet is in exactly one system, so any system change drops the picked
+		// sheet. Skip touched/validate so the "pick a sheet" error doesn't fire before
+		// the user acts; it still surfaces on submit.
 		form.setFieldValue("characterSheetId", "", {
 			dontUpdateMeta: true,
 			dontValidate: true,
@@ -321,11 +313,8 @@ function CharacterList() {
 	const page = urlPage ?? 1;
 	const { data: me } = useQuery(meQueryOptions);
 
-	// Plain useQuery (not useSuspenseQuery): with placeholderData: keepPreviousData,
-	// suspense queries still suspend on every key change (search/page), which would
-	// hand rendering to the router's full-page pendingComponent. useQuery instead
-	// just flips isFetching and keeps rendering the previous data, so the spinner
-	// stays scoped to the results area (ListResults).
+	// useQuery, not useSuspenseQuery: suspending on each key change would hand
+	// rendering to the full-page pendingComponent.
 	const { data, isFetching, isError } = useQuery(
 		myCharactersQueryOptions({
 			search: urlSearch,

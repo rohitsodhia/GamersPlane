@@ -216,8 +216,6 @@ async def make_game(create, db_session, gm):
 
 
 class TestForumIndexGames:
-    """The index and games forum list only the user's own and favorited games."""
-
     async def test_logged_in_user_sees_only_played_and_favorited_games(
         self, authed_client, site, make_game, db_session
     ):
@@ -260,8 +258,7 @@ class TestForumIndexGames:
 
 
 async def grant_role(db_session, user, *grants):
-    """Give ``user`` a role holding ``(verb, forum_id, effect)`` grants; a
-    ``None`` forum id makes the grant global."""
+    """A ``None`` forum id makes the grant global."""
     role = RoleFactory.build()
     db_session.add(role)
     for verb, forum_id, effect in grants:
@@ -551,7 +548,6 @@ async def board(create, db_session, site):
 
 @pytest.fixture
 async def moderator(authed_client, db_session, board):
-    """A client whose user moderates General."""
     client, user = authed_client
     await grant_role(
         db_session, user, (Verbs.FORUM_MODERATE, board["general"].id, ALLOW)

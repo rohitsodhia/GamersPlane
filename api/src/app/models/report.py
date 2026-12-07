@@ -79,7 +79,6 @@ class Report(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     resolution_note: Mapped[str | None] = mapped_column(Text(), nullable=True)
-    # What the target looked like when it was reported.
     snapshot: Mapped[dict] = mapped_column(JSON())
     # Where the quarantined copy of a reported image is, relative to
     # QUARANTINE_DIR; null for text targets or when the file was already gone.

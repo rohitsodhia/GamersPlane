@@ -33,8 +33,7 @@ declare module "@tiptap/core" {
 	interface Commands<ReturnType> {
 		npcSpeaker: {
 			/**
-			 * Wrap the current selection (or insert at the cursor) in a speech
-			 * block spoken by the quick NPC with this id.
+			 * Inserts at an empty cursor; otherwise wraps the selection.
 			 */
 			setNpcSpeaker: (attributes: { npcId: number }) => ReturnType;
 		};

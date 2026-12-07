@@ -1,7 +1,6 @@
 import clsx from "clsx";
 
 /**
- * A d6 drawn as a line outline (the cube silhouette of `DieIcon`, unfilled).
  * Stroke is `currentColor`, so recolor or fade it with CSS `color` / `opacity`.
  * Decorative: give the wrapping control its own accessible name.
  */

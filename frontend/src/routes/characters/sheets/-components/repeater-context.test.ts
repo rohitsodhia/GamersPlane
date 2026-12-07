@@ -59,7 +59,6 @@ describe("templatePlacesAddButton", () => {
 			{ type: "button", label: "Reset", on_click: { set: "harm", to: 0 } },
 		];
 		expect(templatePlacesAddButton(template)).toBe(false);
-		// ...and a template with no button at all.
 		expect(
 			templatePlacesAddButton([
 				{ type: "input", name: "x" },

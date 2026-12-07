@@ -1,12 +1,9 @@
-// Pure helpers for a `roll` spec (see `RollSpec` in `types.ts`): build the dice
-// string + reason from a spec, validate it against the basic roller's grammar,
-// and apply advantage. No React, no store — the ref resolver is injected, like
-// `resolveClickValue` in `Button.tsx`, so all of it is unit-testable.
+// The ref resolver is injected, like `resolveClickValue` in `Button.tsx`, so
+// these stay unit-testable.
 
 import type { RefResolver } from "./formula";
 import type { RollSpec } from "./types";
 
-/** What the host receives when a roll is activated. */
 export interface RollRequest {
 	dice: string;
 	reason: string;
@@ -67,14 +64,11 @@ export function diceError(dice: string): string | null {
 // A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, not d20h1).
 const SINGLE_D20_RE = /(?<=^|[+,-])1?d20(?![0-9hl])/i;
 
-/** `dice` with its first single d20 term made `2d20h1` / `2d20l1`; unchanged for normal. */
 export function applyAdvantage(dice: string, choice: AdvantageChoice): string {
 	if (choice === "normal") return dice;
 	const keep = choice === "advantage" ? "h" : "l";
 	return dice.replace(SINGLE_D20_RE, `2d20${keep}1`);
 }
-
-// --- templates ---------------------------------------------------------------
 
 export type TemplatePart = { text: string } | { ref: string };
 
@@ -164,11 +158,8 @@ function capReason(reason: string): string {
 }
 
 /**
- * Builds the roll a spec describes in the current scope. Never throws for bad
- * input: a malformed template, a non-numeric `${ref}`, a dice string the roller
- * would reject, or `advantage` without a single d20 comes back as `{ error }` so
- * the caller can show it instead of silently doing nothing. `fallbackReason` is
- * the element's own text, used when the spec has no `reason`.
+ * Never throws on bad input: it returns `{ error }` so the caller can show it
+ * instead of silently doing nothing.
  */
 export function buildRoll(
 	spec: RollSpec,

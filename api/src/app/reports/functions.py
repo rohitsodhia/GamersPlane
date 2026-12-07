@@ -178,7 +178,6 @@ async def load_target(
             image_path=path if path.is_file() else None,
         )
 
-    # NPC_IMAGE
     image = await QuickNPCRepository(db_session, principal=principal).get_image(
         target_id
     )

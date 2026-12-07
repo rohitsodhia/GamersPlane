@@ -31,7 +31,6 @@ import type { RefResolver } from "./formula";
 import type { ScopeKeys } from "./scope-keys";
 import type { Path, Scope } from "./sheet-values";
 
-/** One ref segment: a literal name, or a `$(inner)` to resolve first. */
 type Segment = { name: string } | { inner: string };
 
 /** `ref`'s segments, or `undefined` if it's malformed. */
@@ -61,7 +60,6 @@ function splitRef(ref: string): Segment[] | undefined {
 	}
 }
 
-/** Walks `segments` from the scope `keys` stored at `base`. */
 function walk(keys: ScopeKeys, base: Path, segments: string[]): Path | undefined {
 	const [head, ...rest] = segments;
 	const entry = keys.get(head);
@@ -97,7 +95,6 @@ export function resolveRefPath(
 	}
 	const head = segments[0];
 	if ("name" in head && head.name === "$row") {
-		// At the sheet root there is no enclosing row.
 		if (scope.path.length === 0 || names.length === 1) return undefined;
 		return walk(scope.keys, scope.path, names.slice(1));
 	}

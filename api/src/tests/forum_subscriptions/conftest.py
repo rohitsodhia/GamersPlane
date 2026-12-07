@@ -11,7 +11,6 @@ Verbs = RolePermission.ValidPermissions
 
 @pytest.fixture(autouse=True)
 async def _open_site_root(wrap_in_savepoint, open_forums):
-    """Start every test with ordinary member access under the site root."""
     await open_forums(SITE_ROOT_FORUM_ID)
 
 
@@ -89,8 +88,6 @@ def make_thread(create, db_session):
 
 @pytest.fixture
 def grant(db_session):
-    """Give ``user`` a role holding ``verbs`` on ``forum``."""
-
     async def _grant(user, forum, *verbs):
         role = RoleFactory.build()
         db_session.add(role)

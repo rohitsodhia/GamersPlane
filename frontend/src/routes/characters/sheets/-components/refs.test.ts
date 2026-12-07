@@ -4,7 +4,6 @@ import { scopeKeysFor } from "./scope-keys";
 import type { Scope } from "./sheet-values";
 import type { SheetElement } from "./types";
 
-// Repeater row template: a scalar plus a nested (compact) grid.
 const REPEATER_ROW = [
 	{ type: "input", name: "level", id: "l1" },
 	{

@@ -6,7 +6,6 @@ import styles from "./ListResults.module.css";
 type Props = {
 	isFetching: boolean;
 	isError: boolean;
-	/** Whether the current page has any rows to render. */
 	hasResults: boolean;
 	total: number;
 	page: number;
@@ -16,9 +15,6 @@ type Props = {
 };
 
 /**
- * The results area of a paginated list: a spinner while fetching, an error
- * banner, the rows, or an empty message, plus pagination underneath.
- *
  * Pair it with a plain `useQuery` + `keepPreviousData` (not a suspense query)
  * so a refetch flips `isFetching` instead of handing rendering to the
  * router's full-page pending component.

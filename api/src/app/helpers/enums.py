@@ -16,8 +16,6 @@ class LabelEnum(Enum):
 
 
 class LabelEnumType(TypeDecorator):
-    """Stores a LabelEnum member as its raw `.value` and reads it back as the enum member."""
-
     cache_ok = True
     impl = TypeEngine
 
@@ -39,8 +37,6 @@ class LabelEnumType(TypeDecorator):
 
 
 class LabelEnumArrayType(TypeDecorator):
-    """Stores a list of LabelEnum members as their raw `.value`s and reads them back as enum members."""
-
     cache_ok = True
     impl = TypeEngine
 

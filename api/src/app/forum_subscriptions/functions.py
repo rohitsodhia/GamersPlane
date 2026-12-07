@@ -126,7 +126,6 @@ async def send_subscription_email(
         kind=kind,
         trigger=str(trigger),
         headline=headline,
-        # Only the "all" notice names who did it.
         actor=actor_username if mode == "all" else "",
         thread_id=thread_id,
         thread_title=thread_title,

@@ -18,7 +18,6 @@ type RollTargetStore = {
 	targets: RollTarget[];
 	/** Adds a composer, or replaces its entry (keeping its place) when `id` is registered. */
 	register: (target: RollTarget) => void;
-	/** Removes the composer; a no-op when it isn't registered. */
 	unregister: (id: string) => void;
 };
 

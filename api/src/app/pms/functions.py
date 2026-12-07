@@ -38,7 +38,6 @@ def build_pm_data(pm: PM) -> schemas.PM:
 
 
 def build_pm_preview(message: dict) -> str:
-    """A plain-text preview of a PM body for the notification email."""
     return prose_snippet(
         message, PM_PREVIEW_LENGTH, image_placeholder=PM_IMAGE_PLACEHOLDER
     )

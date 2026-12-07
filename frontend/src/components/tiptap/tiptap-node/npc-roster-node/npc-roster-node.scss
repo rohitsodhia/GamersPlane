@@ -1,9 +1,5 @@
-/* =====================
-     NPC ROSTER
-     A titled, wrapping grid of quick NPC portraits with their names underneath.
-     Shared by the editor's node view and the read-only render, so both are scoped
-     to .ProseMirror rather than the editor-only .tiptap.
-     ===================== */
+/* Shared by the editor's node view and the read-only render, so scoped to
+   .ProseMirror rather than the editor-only .tiptap. */
 .ProseMirror .npc-roster {
   --npc-portrait-size: 5rem;
   --npc-border: var(--text);

@@ -40,7 +40,6 @@ async def user(create):
 @pytest.fixture
 def make_role(db_session):
     async def _make_role(*grants, members=()):
-        """Build a role holding ``(verb, forum, effect)`` grants."""
         role = RoleFactory.build()
         db_session.add(role)
         for verb, forum, effect in grants:

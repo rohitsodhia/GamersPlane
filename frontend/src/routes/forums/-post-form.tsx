@@ -88,7 +88,6 @@ type PostFormFields = {
 	options: ThreadOptionsValues;
 	// Only meaningful when editing; a minor edit skips the Discord ping.
 	minorEdit: boolean;
-	// The character (and avatar) to post as; no character is the user.
 	postedAs: PostAsValue;
 };
 
@@ -104,7 +103,6 @@ export const noOptions: ThreadOptionsValues = {
 export type PostFormValues = PostFormFields & {
 	rolls: NewRollInput[];
 	draws: NewDrawInput[];
-	// Only the existing rolls whose visibility changed.
 	rollVisibility: RollVisibilityInput[];
 	// What the request's `poll` key holds; undefined when the poll is unchanged (or
 	// there is none) and the key should be left out.
@@ -162,7 +160,6 @@ export function PostForm({
 	existingRolls?: PostRoll[];
 	// The thread's poll, when editing its first post.
 	existingPoll?: PollData | null;
-	// Shows the "minor edit" checkbox (editing only).
 	showMinorEdit?: boolean;
 	// False hides the "Post as" picker (editing someone else's post).
 	showPostAs?: boolean;

@@ -42,11 +42,9 @@ export const Route = createFileRoute("/characters/sheets/$sheetId/")({
 	params: {
 		parse: (params) => ({ sheetId: Number(params.sheetId) }),
 	},
-	// `from` records which list this sheet was opened from, so the "Back to
-	// ..." link above the sheet can return there — the router itself has no
-	// reliable notion of "the previous page" (deep links, refreshes, and
-	// browser back/forward all bypass it), so callers thread it through
-	// explicitly on the Link that got us here.
+	// `from` records which list opened this sheet, for the back link: the router
+	// has no reliable "previous page" (deep links, refreshes, and history
+	// navigation bypass it).
 	validateSearch: z.object({
 		from: z.enum(["library"]).optional(),
 	}),
@@ -179,8 +177,7 @@ function SheetEditor({
 	const [discardError, setDiscardError] = useState<string | null>(null);
 	const [confirmingPublish, setConfirmingPublish] = useState(false);
 
-	// The textarea is the source of truth in "code" mode — parse it on every
-	// render so edits flow straight into the renderer.
+	// Parsed on every render so edits flow straight into the renderer.
 	let schema: SheetSchema | null = null;
 	let parseError: string | null = null;
 	try {
@@ -199,7 +196,6 @@ function SheetEditor({
 	// to fall back to.
 	const canDiscard = isOwner && isDraft && latestVersionNumber !== null;
 
-	// Runs `action` with the save controls locked, surfacing any API error.
 	const withSaving = async (action: () => Promise<void>) => {
 		if (!isOwner || !schema || !nameInput || saving) return;
 		setSaving(true);
@@ -549,7 +545,6 @@ function SheetEditor({
 	);
 }
 
-// For someone else's sheet: start a character on it, or bookmark it.
 function ViewerControls({
 	sheetId,
 	name,

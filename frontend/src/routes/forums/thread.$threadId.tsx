@@ -204,7 +204,6 @@ function PostItem({
 	canDelete: boolean;
 	// The viewer wrote the post: they see every drawn card.
 	isAuthor: boolean;
-	// A logged-in viewer who isn't the author.
 	canReport: boolean;
 	// Revealing or hiding cards: not allowed in a locked thread without moderating.
 	canToggleDraws: boolean;

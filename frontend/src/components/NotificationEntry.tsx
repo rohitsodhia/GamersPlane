@@ -10,15 +10,11 @@ import styles from "./NotificationEntry.module.css";
 import { notificationPlainText, notificationSegments } from "./notificationText";
 
 /**
- * One bell/page entry. Render it as the only content of the row's `<li>`: a
- * link plus a dismiss button (siblings, so the button never sits inside the
- * `<a>`), and the row is laid out by the parent's flex styles.
- *
- * An unread entry marks itself read on click, in the background: the Link
- * navigates right away, and a failed mark-read never holds that up (the bell
- * just refetches and still shows it). Dismissing hides it for good, so a failure
- * there is shown. The dismiss button carries `data-keep-open` so the bell's
- * popover stays open when it is pressed.
+ * Render as the only content of the row's `<li>`: a link plus a sibling dismiss
+ * button (never inside the `<a>`); the parent's flex styles lay out the row.
+ * Marking read runs in the background so a failure never delays navigation (the
+ * bell just refetches). Dismissing is permanent, so its failure is shown. The
+ * dismiss button carries `data-keep-open` so the bell's popover stays open.
  */
 export function NotificationEntry({ item }: { item: Notification }) {
 	const queryClient = useQueryClient();

@@ -1162,8 +1162,6 @@ async def make_managed_role(db_session, user, who, **kwargs):
 
 
 class TestSiteRoleDelegation:
-    """Non-admins can manage site roles they own or hold a scoped role_admin on."""
-
     @pytest.mark.parametrize("who", ["owner", "role_admin"])
     async def test_can_rename(self, authed_client, db_session, who):
         client, user = authed_client

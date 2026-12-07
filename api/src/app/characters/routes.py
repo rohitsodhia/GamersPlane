@@ -494,8 +494,6 @@ async def _get_owned_character(
     character_id: int,
     principal: Principal,
 ) -> Character:
-    """Load a character, 404ing if it's missing and 403ing unless the principal
-    owns it."""
     character = await character_repository.get(character_id)
     if character is None:
         raise NotFoundException("Character not found")

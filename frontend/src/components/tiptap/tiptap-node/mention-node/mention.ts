@@ -10,7 +10,6 @@ export type MentionLookup = Record<number, string>;
 
 export const DELETED_MENTION_NAME = "[deleted]";
 
-// The users as an id-keyed lookup of usernames, for rendering saved posts.
 export function mentionLookup(mentions: readonly ContentMention[] = []): MentionLookup {
 	return Object.fromEntries(mentions.map((user) => [user.id, user.username]));
 }
@@ -25,7 +24,6 @@ export function mentionName(userId: unknown, lookup: MentionLookup): string | nu
 	return validId(userId) ? (lookup[userId] ?? null) : null;
 }
 
-// The mention's text: "@name", or "@[deleted]" when the user can't be found.
 export function mentionLabel(userId: unknown, lookup: MentionLookup): string {
 	return `@${mentionName(userId, lookup) ?? DELETED_MENTION_NAME}`;
 }

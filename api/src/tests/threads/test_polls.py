@@ -19,7 +19,6 @@ Verbs = RolePermission.ValidPermissions
 
 
 async def grant(db_session, user, forum, *verbs):
-    """Give ``user`` a role holding ``verbs`` on ``forum``."""
     role = RoleFactory.build()
     db_session.add(role)
     for verb in verbs:
@@ -40,7 +39,6 @@ def poll_payload(**overrides):
 
 
 async def make_thread(create, db_session, author, **thread_kwargs):
-    """A thread whose first post is by ``author``."""
     thread = await create(ThreadFactory, **thread_kwargs)
     first_post = await create(PostFactory, thread=thread, author=author)
     thread.first_post_id = first_post.id

@@ -25,17 +25,9 @@ interface ComputedProps {
 }
 
 /**
- * The computed branch of the `text` element (dispatched from `Text.tsx`): a
- * read-only value derived from other fields. `formula` (an AST — see
- * `formula.ts`) reads fields by ref path (see `refs.ts`), so `{ ref: "$row.score" }`
- * inside a `grid` row for `str` reads `stats.str.score`. It recomputes whenever
- * anything in the sheet changes (the result is a primitive, so an unchanged
- * value doesn't re-render).
- *
- * In edit mode the result is also written back to the store under `name`, so
- * other elements' formulas (and the saved character) can read it. Display mode
- * only reads: a result missing from the stored values is filled in once, before
- * the first render (see `display-values.ts`), and never written afterwards.
+ * In edit mode the result is written back to the store under `name` so other
+ * formulas and the saved character can read it. Display mode only reads: a
+ * missing result is filled once before first render (see `display-values.ts`).
  */
 export function Computed({ name, formula, format, className, style }: ComputedProps) {
 	const domId = useId();

@@ -26,8 +26,6 @@ class EventRepository:
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
-    # Writing events
-
     async def get_post_event(self, post_id: int, type: Event.Types) -> Event | None:
         return await self.db_session.scalar(
             select(Event).where(Event.post_id == post_id, Event.type == type)
@@ -154,8 +152,6 @@ class EventRepository:
             .order_by(User.id)
         )
         return list(result)
-
-    # Reading a user's notifications
 
     @staticmethod
     def _visible_statement(columns, user_id: int, first_post, subject, gm):
@@ -338,8 +334,6 @@ class EventRepository:
             .group_by(Thread.forum_id)
         )
         return {forum_id: count for forum_id, count in rows}
-
-    # Marking read
 
     async def mark_read(self, user_id: int, event_id: int) -> bool:
         """Mark the user's row for the event read (a row already read keeps its

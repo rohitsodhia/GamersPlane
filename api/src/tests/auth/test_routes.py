@@ -404,7 +404,6 @@ class TestGeneratePasswordReset:
 
         tokens = await _reset_tokens(db_session, user)
         assert len(tokens) == 2
-        # Exactly one old (used) token and one new (unused) token.
         assert sorted(t.used is None for t in tokens) == [False, True]
         assert len(sent_emails) == 2
 

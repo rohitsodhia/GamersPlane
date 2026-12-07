@@ -6,8 +6,7 @@ you write the JSON by hand — so this guide is the reference for every element
 type, its keys, and the rules the renderer enforces.
 
 Everything here reflects the code in
-`frontend/src/routes/characters/sheets/-components/`. The mock in
-`-test-design.tsx` is a live example you can copy from.
+`frontend/src/routes/characters/sheets/-components/`.
 
 ---
 

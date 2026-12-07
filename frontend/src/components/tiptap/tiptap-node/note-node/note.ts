@@ -20,8 +20,8 @@ export function noteMode(mode: unknown): NoteMode {
 	return mode === "private" ? "private" : "note";
 }
 
-// The well-formed ids of a note's `userIds` attr, once each. A missing or
-// malformed attr (a note saved before ids existed) reads as no recipients.
+// The well-formed ids of a note's `userIds` attr, once each; a missing or
+// malformed attr reads as no recipients.
 export function noteUserIds(userIds: unknown): number[] {
 	if (!Array.isArray(userIds)) return [];
 	const ids = userIds.filter(
@@ -41,7 +41,6 @@ export function noteLabel(mode: NoteMode, hasRecipients: boolean): string {
 	return hasRecipients ? `${base} for:` : base;
 }
 
-// What a reader who can't read the note sees in its place.
 export function noteStubText(author: string | null, names: readonly string[]): string {
 	const who = author ?? "Someone";
 	if (names.length === 0) return `${who}'s note`;

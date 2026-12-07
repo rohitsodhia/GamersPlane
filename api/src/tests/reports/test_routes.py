@@ -42,8 +42,6 @@ IMAGE_KINDS = ["user_avatar", "character_avatar", "game_background", "npc_image"
 
 @pytest.fixture(autouse=True)
 async def _open_site_root(wrap_in_savepoint, open_forums):
-    """Ordinary member access under the site root, so posts and threads there are
-    readable."""
     await open_forums(SITE_ROOT_FORUM_ID)
 
 

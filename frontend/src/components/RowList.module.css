@@ -21,7 +21,6 @@
 		background: var(--field-bg);
 	}
 
-	/* Rows the user favorited rather than owns. */
 	&.favorited {
 		font-style: italic;
 	}
@@ -42,7 +41,7 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 
-	/* The first cell (the name) gets a line to itself; the rest share the line below. */
+	/* Phones: the name gets its own line. */
 	.row {
 		display: flex;
 		flex-wrap: wrap;

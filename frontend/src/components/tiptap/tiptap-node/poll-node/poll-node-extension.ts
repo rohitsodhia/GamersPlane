@@ -16,7 +16,6 @@ declare module "@tiptap/core" {
 	}
 }
 
-/** Positions of every poll node in the document, in order. */
 function pollPositions(doc: ProseMirrorNode): number[] {
 	const positions: number[] = [];
 	doc.descendants((node, pos) => {
@@ -30,7 +29,6 @@ export function hasPoll(doc: ProseMirrorNode): boolean {
 	return pollPositions(doc).length > 0;
 }
 
-/** Whether a document's JSON holds a poll marker anywhere. */
 export function contentHasPoll(content: JSONContent | null | undefined): boolean {
 	if (!content) return false;
 	if (content.type === POLL_NODE_NAME) return true;

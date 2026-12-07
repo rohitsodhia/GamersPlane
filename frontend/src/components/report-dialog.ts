@@ -1,7 +1,6 @@
 import { ApiError } from "#/lib/api";
 import type { ReportReason } from "#/queries/reports";
 
-/** The message to show for an invalid report form, or null when it can be sent. */
 export const reportFormError = (
 	reason: ReportReason | "",
 	details: string,

@@ -22,9 +22,9 @@ import styles from "./QuickNpcModal.module.css";
 
 const MAX_NAME_LENGTH = 100;
 
-// Makes a quick NPC (a name and an optional image from the library). The server
-// gets or creates the pair, so naming an existing one returns it. Knows nothing of
-// where it was opened from: `onCreated` gets the NPC and the modal closes.
+// The server gets or creates the pair, so naming an existing NPC returns it.
+// Knows nothing of where it was opened from: `onCreated` gets the NPC and the
+// modal closes.
 export function QuickNpcModal({
 	library,
 	isOpen,

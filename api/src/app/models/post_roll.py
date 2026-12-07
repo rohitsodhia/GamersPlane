@@ -20,7 +20,6 @@ class PostRoll(Base, TimestampMixin):
     # A key of ``app.tools.dice.ROLL_TYPES``.
     type: Mapped[str] = mapped_column(String(20))
     reason: Mapped[str] = mapped_column(default="")
-    # The roll string as entered.
     input: Mapped[str]
     # The system-relevant options the roll used (e.g. ``{"reroll_aces": true}``).
     options: Mapped[dict] = mapped_column(JSON())

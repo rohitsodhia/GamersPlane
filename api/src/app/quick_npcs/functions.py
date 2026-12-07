@@ -60,7 +60,6 @@ async def require_npc_image(
 async def store_npc_image(
     npc_repository: QuickNPCRepository, owner: NPCOwner, contents: bytes
 ) -> NPCImageData:
-    """Process an uploaded image and add it to the owner's library."""
     image, ext = process_avatar_upload(contents)
     npc_image = await npc_repository.create_image(owner, ext)
     save_avatar(image, Path(configs.AVATARS_DIR + "/npcs") / f"{npc_image.id}.{ext}")

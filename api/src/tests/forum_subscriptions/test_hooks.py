@@ -1,5 +1,3 @@
-"""The post, thread and edit routes send subscription emails."""
-
 from sqlalchemy import func, select
 
 from app.configs import configs

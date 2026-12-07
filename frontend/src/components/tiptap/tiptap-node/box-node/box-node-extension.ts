@@ -38,9 +38,7 @@ declare module "@tiptap/core" {
 			 * instead: boxes never nest.
 			 */
 			setBox: (attributes?: BoxAttributes) => ReturnType;
-			/** Change the variant and/or float of the box(es) around the selection. */
 			updateBox: (attributes: BoxAttributes) => ReturnType;
-			/** Take the content out of the box(es) around the selection. */
 			unsetBox: () => ReturnType;
 		};
 	}
@@ -48,7 +46,7 @@ declare module "@tiptap/core" {
 
 type FoundBox = { pos: number; node: ProseMirrorNode };
 
-// The boxes the selection is inside of or covers (a node selection of a box counts).
+// Includes a box that is itself node-selected.
 export function boxesInSelection(state: EditorState): FoundBox[] {
 	const { selection, doc } = state;
 	const found = new Map<number, ProseMirrorNode>();
@@ -64,7 +62,6 @@ export function boxesInSelection(state: EditorState): FoundBox[] {
 	return [...found].map(([pos, node]) => ({ pos, node })).sort((a, b) => a.pos - b.pos);
 }
 
-// Whether the attributes a command was given are all allowlisted keys.
 function validAttributes(attributes: BoxAttributes): boolean {
 	return (
 		(attributes.variant === undefined || isBoxVariantKey(attributes.variant)) &&
@@ -74,10 +71,9 @@ function validAttributes(attributes: BoxAttributes): boolean {
 
 const nestedBoxKey = new PluginKey("boxNoNesting");
 
-// A box block. Rendered with plain `renderHTML` (no node view) so the editor and the
-// read-only content produce identical markup. Parsing reads `div[data-type="box"]`
-// and its `data-variant` / `data-float` only, and only allowlisted keys, never
-// inline styles: pasted HTML can't make a styled box by any other route.
+// Plain `renderHTML` (no node view), so the editor and the read-only content produce
+// identical markup. Parsing reads only allowlisted `data-variant` / `data-float`
+// keys, never inline styles, so pasted HTML can't make a styled box any other way.
 export const Box = Node.create({
 	name: BOX_NODE_NAME,
 	group: "block",

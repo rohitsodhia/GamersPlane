@@ -9,8 +9,8 @@ export type MenuAction = {
 	disabled?: boolean;
 };
 
-// A gear button that opens a dropdown of row actions. Renders nothing when
-// there are no actions, so callers can pass a conditionally built list.
+// Renders nothing when there are no actions, so callers can pass a
+// conditionally built list.
 export function ActionsMenu({
 	label,
 	actions,
@@ -22,11 +22,9 @@ export function ActionsMenu({
 	const [isOpen, setIsOpen] = useState(false);
 	const popoverRef = useRef<HTMLElement>(null);
 
-	// The popover is non-modal so opening it doesn't lock page scrolling (which
-	// hides the scrollbar) — that's reserved for page-blocking overlays. A
-	// non-modal popover doesn't close on an outside click, so do that here. That
-	// includes the trigger: a mouse press on it only ever *opens* the menu (a
-	// no-op when already open), and React's handlers run before this document
+	// Non-modal so opening it doesn't lock page scrolling (which hides the
+	// scrollbar), so an outside press closes it by hand. A press on the trigger
+	// only ever opens it, and React's handlers run before this document
 	// listener, so pressing the gear again closes the menu.
 	useEffect(() => {
 		if (!isOpen) return;

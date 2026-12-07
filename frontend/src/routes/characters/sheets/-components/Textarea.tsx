@@ -8,9 +8,7 @@ import { useControlBinding, useLiveField } from "./sheet-values";
 
 interface TextareaProps {
 	name: string;
-	/** Visible row count; forwarded to the `<textarea>`'s `rows`. */
 	rows?: number;
-	/** Forwarded to the `<textarea>`'s `maxLength`. */
 	maxlength?: number;
 	default?: string;
 	/**
@@ -30,13 +28,8 @@ interface TextareaProps {
 }
 
 /**
- * A multi-line text field — just the control. Any label is a sibling `label`
- * element in the enclosing `group`, which wires the two together (see `Group`).
- *
- * The value is bound to the sheet value store by `name`, scoped to the field's
- * position in the tree (see `sheet-values`). In display mode it renders the
- * stored text with newlines preserved instead of a textarea. With `richtext` it
- * swaps the plain textarea for the shared rich-text `Editor` (see `RichTextarea`).
+ * In display mode renders the stored text with newlines preserved. With
+ * `richtext` it swaps the textarea for the shared `Editor` (see `RichTextarea`).
  */
 export function Textarea(props: TextareaProps) {
 	return props.richtext ? <RichTextarea {...props} /> : <PlainTextarea {...props} />;

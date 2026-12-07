@@ -4,10 +4,8 @@ import { characterQueryOptions, updateCharacterLiveValue } from "#/queries/chara
 import type { LiveSave } from "#/routes/characters/sheets/-components/sheet-values";
 
 /**
- * The `onLiveSave` handler for a display-mode sheet's `<SheetValuesProvider>`:
- * saves one live field of the character and puts the response in the cached
- * character. Rejects with an `Error` worded for the user (the API's detail when
- * it gave one).
+ * Rejects with an `Error` worded for the user (the API's detail when it gave
+ * one).
  */
 export function useLiveSave(characterId: number): LiveSave {
 	const queryClient = useQueryClient();

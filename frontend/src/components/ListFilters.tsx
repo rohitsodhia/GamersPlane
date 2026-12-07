@@ -50,10 +50,9 @@ type Props = {
 };
 
 /**
- * Filter bar backed by URL search params. Must be rendered inside a route whose
- * `validateSearch` includes `listFiltersSearchSchema` (or
- * `singleSystemFilterSearchSchema` for the "system" filter); routes using
- * "systems" or "system" should also
+ * Must be rendered inside a route whose `validateSearch` includes
+ * `listFiltersSearchSchema` (or `singleSystemFilterSearchSchema` for the
+ * single-select "system" filter). Routes using a systems filter should
  * `ensureQueryData(systemsQueryOptions({ basic: true }))` in their loader.
  */
 export function ListFilters({ filters, idPrefix = "list", children }: Props) {

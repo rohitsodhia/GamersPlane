@@ -33,21 +33,19 @@ class ScopeTypes(str, Enum):
 
 
 class ValidPermissions(LabelEnum):
-    # value, label, allowed scope types, api_grantable. Action verbs only — what a
-    # grant applies to (a forum, a role) is carried by scope_type / scope_id,
-    # never baked into the string.
+    # Fields: value, label, allowed scope types (None is global), api_grantable
+    # (default True). Verbs are actions only; what a grant applies to lives in
+    # scope_type/scope_id.
     #
-    # The third field is the single source of truth for verb<->scope legality
-    # (``None`` == global/unscoped): enforced by the repository on write and
-    # surfaced via GET /rbac/permissions. The DB check only guarantees
-    # scope_type/scope_id are both-or-neither set.
+    # The scope types are the single source of truth for verb/scope legality: the
+    # repository enforces them on write and GET /rbac/permissions exposes them (the
+    # DB check only requires scope_type and scope_id to be both set or both null).
     #
-    # The fourth field, api_grantable, gates whether the verb can be handed out
-    # through the API at all: ``admin`` is seed-only, so it is hidden from GET
-    # /rbac/permissions and rejected by create_grant. Defaults to True.
+    # ``admin`` is seed-only: hidden from GET /rbac/permissions and rejected by
+    # create_grant.
     #
-    # Forum verbs are always forum-scoped: there is no global forum grant. To
-    # cover every forum, grant against the root forum (id 0); it cascades down.
+    # Forum verbs are always forum-scoped. To cover every forum, grant on the root
+    # forum (id 0), which cascades down.
     ADMIN = "admin", "Administrator", frozenset({None}), False
     MANAGE_USERS = "manage_users", "Manage Users", frozenset({None}), True
     MANAGE_FAQS = "manage_faqs", "Manage FAQs", frozenset({None}), True
@@ -111,11 +109,9 @@ class Role(Base, TimestampMixin, SoftDeleteMixin):
 
     __tablename__ = "roles"
     __table_args__ = (
-        # Names are unique among *live* roles only. A soft-deleted role must not
-        # block reusing its name, and the IntegrityError in
-        # RbacRepository.create_role/update_role should only fire on a real
-        # collision with an active role. Site roles share one namespace; each
-        # game's roles get their own, so two games can both have a "Scout".
+        # Names are unique among live roles only, so a soft-deleted role doesn't
+        # block reusing its name. Site roles share one namespace; each game's roles
+        # get their own, so two games can both have a "Scout".
         Index(
             "uq_roles_name_active",
             "name",
@@ -168,11 +164,8 @@ class Role(Base, TimestampMixin, SoftDeleteMixin):
         scope_id: int | None = None,
         effect: "RolePermission.Effects | None" = None,
     ) -> "RolePermission":
-        """Attach a permission grant to this role.
-
-        Defaults to a global (unscoped) `allow`. Pass ``scope_type``/``scope_id``
-        to bind the grant to one resource, and ``effect`` to make it a deny.
-        """
+        """Defaults to a global ``allow``; pass ``scope_type``/``scope_id`` to bind the
+        grant to one resource, and ``effect`` to make it a deny."""
         rp = RolePermission(
             permission=permission,
             scope_type=scope_type,
@@ -229,8 +222,6 @@ class RolePermission(Base, TimestampMixin, SoftDeleteMixin):
     permission: Mapped[ValidPermissions] = mapped_column(
         LabelEnumType(ValidPermissions, String(64))
     )
-    # scope_type/scope_id bind the grant to one resource (e.g. forum 4). Both NULL
-    # means the grant is global (e.g. manage_faqs).
     scope_type: Mapped[ScopeTypes | None] = mapped_column(
         LabelEnumType(ScopeTypes, String(16)), nullable=True
     )

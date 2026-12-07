@@ -50,15 +50,9 @@ const SIZE_DESCRIPTIONS: Record<BackgroundSize, string> = {
 // 	{ id: "repeat-y", label: "Repeat vertically" },
 // ];
 
-// The old site scraped dice-rule and GM-sheet "shortcuts" live out of two
-// hardcoded forum threads by regex-matching a spoiler-tag HTML structure
-// that markItUp produced. Posts are now stored as tiptap JSON with no
-// equivalent spoiler node, so that scraping has no data to read anymore.
-// Shortcuts need a real backing source (a DB table, or a static JSON file
-// shipped with the app) before this section can come back.
-//
-// The three checkboxes are placeholders: the API no longer accepts those
-// options, so their state stays local to the form and is never sent.
+// Shortcuts are not offered: the old site scraped them from spoiler markup that
+// tiptap posts no longer have, so they need a new backing source. The three
+// checkboxes are local placeholders and are never sent.
 export function AdvancedOptions({
 	background,
 	onBackgroundChange,
@@ -66,7 +60,6 @@ export function AdvancedOptions({
 }: {
 	background: BackgroundDraft;
 	onBackgroundChange: (background: BackgroundDraft) => void;
-	/** The uploaded image's URL, when the game already has one. */
 	existingUrl: string | null;
 }) {
 	const [gmExcludeNpcs, setGmExcludeNpcs] = useState(false);

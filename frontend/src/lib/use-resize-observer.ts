@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 
 /**
- * Observes an element's size and invokes `onResize` on mount and whenever
- * it changes. `onResize` is read from a ref internally, so passing a new
- * function each render does not tear down and recreate the observer.
+ * `onResize` is read from a ref, so passing a new function each render doesn't
+ * recreate the observer.
  */
 export function useResizeObserver<T extends HTMLElement>(onResize: (el: T) => void) {
 	const ref = useRef<T>(null);

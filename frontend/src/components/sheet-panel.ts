@@ -1,7 +1,6 @@
 export const PANEL_MIN_HEIGHT = 128;
 /** The panel never takes more than this share of the viewport. */
 export const PANEL_MAX_SHARE = 0.8;
-/** The default height, as a share of the viewport. */
 export const PANEL_DEFAULT_SHARE = 0.33;
 export const PANEL_KEY_STEP = 24;
 export const PANEL_STORAGE_KEY = "game-bar:sheet-panel-height";
@@ -9,14 +8,12 @@ export const PANEL_STORAGE_KEY = "game-bar:sheet-panel-height";
 export const maxPanelHeight = (viewportHeight: number) =>
 	Math.max(PANEL_MIN_HEIGHT, Math.floor(viewportHeight * PANEL_MAX_SHARE));
 
-/** Keeps a panel height (px) between the minimum and the viewport's share. */
 export const clampPanelHeight = (height: number, viewportHeight: number) =>
 	Math.min(
 		maxPanelHeight(viewportHeight),
 		Math.max(PANEL_MIN_HEIGHT, Math.round(height)),
 	);
 
-/** The height in px: the chosen one, or the default share of the viewport. */
 export const resolvePanelHeight = (height: number | null, viewportHeight: number) =>
 	clampPanelHeight(height ?? viewportHeight * PANEL_DEFAULT_SHARE, viewportHeight);
 
@@ -30,7 +27,6 @@ export const panelHeightCss = (height: number | null) =>
 		? `${PANEL_DEFAULT_SHARE * 100}dvh`
 		: `min(${height}px, ${PANEL_MAX_SHARE * 100}dvh)`;
 
-/** The next height for a key press on the resize handle, or null for other keys. */
 export function heightForKey(
 	key: string,
 	current: number,

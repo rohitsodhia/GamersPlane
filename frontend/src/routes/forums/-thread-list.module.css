@@ -111,12 +111,7 @@
 	}
 }
 
-/*
- * Phones: each thread becomes two rows beside the status icon. The first has a
- * jump-to-last-post arrow and the title; the second has the last post (with the
- * forum, on the recent pages), small and right-aligned. The byline, page links and
- * all column titles but "Thread" drop out.
- */
+/* Phones: two rows per thread (arrow and title, then the last post); byline, page links, and column titles drop out. */
 @media (max-width: 600px) {
 	.column-titles,
 	.thread-list {

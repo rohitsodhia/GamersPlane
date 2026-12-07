@@ -48,7 +48,7 @@ class FengShuiRoll(Roll):
 
             if self.type == "fortune":
                 extra = self.die.roll()
-        else:  # closed
+        else:
             positive.append(self.die.roll())
             negative.append(self.die.roll())
 

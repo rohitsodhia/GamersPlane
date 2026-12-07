@@ -125,7 +125,6 @@ def _walk(node: object):
 
 
 def roster_attrs(body: dict) -> list[dict]:
-    """The attrs of every roster block in the document, in document order."""
     found = []
     for node in _walk(body):
         if node.get("type") == ROSTER_NODE_TYPE:

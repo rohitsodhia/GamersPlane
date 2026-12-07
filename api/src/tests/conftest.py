@@ -100,7 +100,6 @@ async def db_session(db_connection):
 
 @pytest.fixture(autouse=False)
 async def wrap_in_savepoint(db_connection, db_session):
-    """Roll back to a savepoint after each test to keep data isolation."""
     await db_connection.begin_nested()
     yield
     await db_connection.rollback()
@@ -109,8 +108,8 @@ async def wrap_in_savepoint(db_connection, db_session):
 
 @pytest.fixture(scope="session")
 def app(db_session):
-    """Built once: create_app() re-includes every router (~150ms), which per
-    test was most of the suite's runtime."""
+    """Built once: create_app() re-includes every router (~150ms), so per-test
+    construction would dominate the suite's runtime."""
     app = create_app(init_db=False)
 
     async def override_get_db_session():
@@ -165,8 +164,6 @@ def mock_session_manager(mock_session):
 
 @pytest.fixture
 def auth_as(client):
-    """Point the shared test client at a given user's bearer token."""
-
     def _auth_as(user):
         client.headers["Authorization"] = f"Bearer {user.generate_jwt()}"
         return client
@@ -247,8 +244,6 @@ def _turnstile_off(monkeypatch):
 
 
 class FakeCloudflare:
-    """Stands in for Cloudflare's siteverify endpoint; records each request."""
-
     def __init__(self):
         self.requests: list[httpx.Request] = []
         self.status_code = 200

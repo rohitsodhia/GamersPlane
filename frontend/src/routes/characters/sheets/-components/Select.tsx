@@ -31,15 +31,9 @@ const normalize = (v: SelectOption): NormalizedOption =>
 	typeof v === "string" ? { value: v, label: v } : v;
 
 /**
- * A single-choice dropdown — just the control. Any label is a sibling `label`
- * element in the enclosing `group`, which wires the two together (see `Group`).
- *
- * `values` entries are either a bare string (value === label) or a
- * `{ value, label }` pair. A blank row is prepended unless `default` selects
- * one, so the field can be left / set back to unset. The chosen value is bound
- * to the sheet value store by `name`, scoped to the field's position in the tree
- * (see `sheet-values`). In display mode it renders the matching label as static
- * text.
+ * `values` entries are a bare string (value === label) or a `{ value, label }`
+ * pair. A blank row is prepended unless `default` selects one, so the field can
+ * be unset again. Display mode renders the matching label.
  */
 export function Select({
 	name,

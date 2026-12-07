@@ -65,7 +65,6 @@ export function initialOf(name: string): string {
 	).toUpperCase();
 }
 
-// What a speaker block shows for its NPC: only the id is stored in the document.
 export type SpeakerDisplay = {
 	name: string;
 	image: { url: string } | null;
@@ -75,7 +74,6 @@ export type SpeakerLookup = Record<number, SpeakerDisplay>;
 
 export const UNKNOWN_SPEAKER: SpeakerDisplay = { name: "Unknown NPC", image: null };
 
-// The NPCs as an id-keyed lookup for rendering saved posts.
 export function speakerLookup(npcs: readonly ContentNpc[] = []): SpeakerLookup {
 	return Object.fromEntries(npcs.map((npc) => [npc.id, npc]));
 }
@@ -98,7 +96,6 @@ export function findSpeaker(
 	return speakerFor(npcId, { ...speakerLookup(fallback), ...speakerLookup(listed) });
 }
 
-// The library's NPCs whose name contains the search text, keeping their order.
 export function filterSpeakers<T extends { name: string }>(
 	npcs: readonly T[],
 	query: string,

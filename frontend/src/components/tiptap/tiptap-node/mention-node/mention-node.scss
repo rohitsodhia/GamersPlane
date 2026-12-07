@@ -1,13 +1,10 @@
-/* =====================
-     MENTION
-     An @username chip, linking to the user's profile. Shared by the editor's node
-     view and the read-only render, so it is scoped to .ProseMirror rather than the
-     editor-only .tiptap.
-     ===================== */
+/* An @username chip, linking to the user's profile. Shared by the editor's node view
+   and the read-only render, so it is scoped to .ProseMirror rather than the
+   editor-only .tiptap. */
 .ProseMirror .mention {
   padding: 0 0.25em;
   border-radius: 0.25em;
-  // v1's light blue (#d0f5fe); the dark one keeps the link red readable on it.
+  // The dark one keeps the link red readable on it.
   background-color: light-dark(#d0f5fe, #0b2f3b);
   font-weight: 600;
   text-decoration: none;

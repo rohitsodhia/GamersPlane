@@ -91,10 +91,8 @@ type RightPanel =
 	| "submitCharacter"
 	| null;
 
-// A single mutually-exclusive choice of what to show in the right column, so
-// the viewer's personal status (invited/awaiting approval/in game) always
-// takes priority over generic game-state messaging (closed/full), and only
-// one panel can ever render at once.
+// One panel at a time; the viewer's own status (invited, awaiting approval, in
+// game) outranks game state (closed, full).
 function getRightPanel(args: {
 	retired: string | null;
 	viewerGameStatus: "invited" | "inGame" | "none";

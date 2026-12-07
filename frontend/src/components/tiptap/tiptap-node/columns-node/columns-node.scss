@@ -1,7 +1,6 @@
-// Column layout (ported from v1's layout-columns-2, -3, and layout-column). The
-// document stores the count (`data-count`); the columns are equal width and stack
-// into one when the post gets narrow. Global on purpose: the editor and the
-// read-only content both use these.
+// Column layout. The document stores the count (`data-count`); the columns are equal
+// width and stack into one when the post gets narrow. Global on purpose: the editor
+// and the read-only content both use these.
 
 [data-type="columns"] {
   display: grid;
@@ -39,8 +38,7 @@
   }
 }
 
-// Only while editing: a faint outline per column so the structure is visible. A
-// posted result has a clean look.
+// Only while editing: a faint outline per column so the structure is visible.
 .ProseMirror[contenteditable="true"] [data-type="columns"] > [data-type="column"] {
   padding: 0.25rem 0.5rem;
   outline: 1px dashed rgba(128, 128, 128, 0.6);

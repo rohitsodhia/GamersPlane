@@ -7,7 +7,6 @@ type RowListProps = {
 	children: ReactNode;
 };
 
-/** Grid list whose rows share column widths. Children are `RowListItem`s. */
 export function RowList({ columns, children }: RowListProps) {
 	return (
 		<ul
@@ -26,8 +25,8 @@ type RowListItemProps = {
 };
 
 /**
- * One row: a cell per column. A cell with the class `links` (see
- * `rowLinksClassName`) is right-aligned and not text-trimmed.
+ * A cell with the class `links` (see `rowLinksClassName`) is right-aligned and
+ * not text-trimmed.
  */
 export function RowListItem({ favorited, children }: RowListItemProps) {
 	return (
@@ -37,5 +36,4 @@ export function RowListItem({ favorited, children }: RowListItemProps) {
 	);
 }
 
-/** Class for the trailing actions cell of a row. */
 export const rowLinksClassName = styles["links"];

@@ -13,10 +13,8 @@ import type { ClickAction, RepeaterRowAction, SetValueAction } from "./types";
 
 /**
  * Evaluates a click action's `to` formula to the scalar it will write. A
- * malformed formula yields `undefined` — the click becomes a no-op — DEV-warned,
- * matching how `computed` / `loop` swallow a `FormulaError` rather than throwing
- * out of render or an event handler. Resolver-injected like `evaluate` so it can
- * be unit-tested without the store or React.
+ * malformed formula yields `undefined` (the click is a no-op) and is DEV-warned,
+ * like `computed` / `loop`.
  */
 export function resolveClickValue(
 	to: Expr,
@@ -48,9 +46,7 @@ interface ButtonProps {
  *  - `{ row: "add" | "remove" }` — add / remove a row of the enclosing
  *    `repeater`; resolved by position, gated by the repeater's `min` / `max`.
  *
- * The action is declarative data, never code — same threat model as the "no
- * author-supplied CSS / no eval" decisions. In display mode the button renders
- * but does nothing.
+ * In display mode the button renders but does nothing.
  */
 export function Button({ label, on_click, className, style }: ButtonProps) {
 	// The backend doesn't require `on_click`, so guard against a missing or

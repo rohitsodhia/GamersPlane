@@ -22,12 +22,10 @@ interface GroupProps {
 }
 
 /**
- * A generic grouping wrapper. Mints one DOM id and publishes it (with the
- * owning control's `name`) so a sibling `label` and its `input` can be wired
- * together without the label being a prop on the input. Layout is entirely a
- * matter of the `class`/`styles` the author puts on the group — including,
- * e.g., a `background-image` with `position: "relative"` so absolutely
- * positioned fields inside it line up against it.
+ * Mints one DOM id and publishes it with the owning control's `name`, so a
+ * sibling `label` can target the control. Layout comes only from the author's
+ * `class`/`styles` (e.g. `position: relative` with a `background-image` to
+ * anchor absolutely positioned fields).
  */
 export function Group({
 	className,

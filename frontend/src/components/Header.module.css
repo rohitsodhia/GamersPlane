@@ -222,7 +222,6 @@
 			right: calc(var(--arrow-right, var(--menu-inset)) + var(--border-radius));
 		}
 
-		/* A mention row is its link plus a dismiss button; the link takes the rest. */
 		& > li {
 			display: flex;
 			flex-wrap: wrap;

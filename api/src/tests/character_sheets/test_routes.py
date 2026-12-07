@@ -1613,8 +1613,6 @@ _REQUIRED_NOTES = {"type": "textarea", "name": "notes"}
 
 
 class TestPublishCharSheetFieldIds:
-    """Field-id minting + publish-time validation (`layout_ids.py`)."""
-
     @pytest.fixture
     async def creator(self, create):
         return await create(ActivatedUserFactory)
@@ -1653,8 +1651,6 @@ class TestPublishCharSheetFieldIds:
 
 
 class TestDraftRemovedFields:
-    """`removed_fields` on a draft: what publishing it would drop."""
-
     @pytest.fixture
     async def creator(self, create):
         return await create(ActivatedUserFactory)

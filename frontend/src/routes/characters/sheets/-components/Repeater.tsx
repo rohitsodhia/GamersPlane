@@ -7,16 +7,12 @@ import type { AddButtonPos, RowLayout, SheetElement } from "./types";
 
 interface RepeaterProps {
 	name: string;
-	/** The row template, straight from the schema node's `content`. */
 	template: SheetElement[];
-	/** Column headers, straight from the schema node's `header`. Rendered once. */
 	header?: SheetElement[];
 	rowLayout?: RowLayout;
 	/**
 	 * Pre-validated `grid-template-columns` value (see `validateColumns`). When
-	 * set, the repeater switches to grid mode: `header` and every row lay out as
-	 * CSS-grid subgrids of these tracks (see `Grid`) so header text sits over its
-	 * column's inputs instead of just flexing next to it.
+	 * set, `header` and each row become subgrids of these tracks (see `Grid`).
 	 */
 	gridTemplateColumns?: string;
 	rowClass?: string;
@@ -38,16 +34,11 @@ interface RepeaterProps {
 }
 
 /**
- * A repeatable group of fields. `template` is rendered once per row; the add /
- * remove controls are owned here (not authorable elements), positioned either by
- * `add_button_pos` or by a `button` with `on_click: { row: "add" | "remove" }`
- * dropped into the template (bound to this repeater by position, gated here by
- * `min` / `max`). Row identity is a stable generated key, never the index, so
- * removing a middle row doesn't remount its siblings.
- *
- * Each row's fields bind to `values[name][rowIndex][<field name>]` via the
- * <ScopeProvider> wrapper; add/remove keep that stored array index-aligned with
- * the key list.
+ * The add / remove controls are owned here, placed by `add_button_pos` or by a
+ * `button` with `on_click: { row }` in the template, and gated by `min` / `max`.
+ * Row identity is a generated key, not the index, so removing a middle row
+ * doesn't remount its siblings. Add/remove keep the stored array index-aligned
+ * with the key list.
  */
 export function Repeater({
 	name,
@@ -68,29 +59,20 @@ export function Repeater({
 }: RepeaterProps) {
 	const { rows: storedRows, append, removeAt, ensureCount } = useRepeaterRows(name);
 
-	// One DOM id per header cell, handed to each row's headerable cells in
-	// order — see `useCellAriaLabelledBy`.
 	const { headerIds, isHeaderable } = useHeaderCellIds(header);
 
-	// A validated `gridTemplateColumns` switches on grid mode: the tracks are set
-	// on the repeater container and header + each row become subgrids of them
-	// (mirrors `Grid`) so cells line up under their header instead of flexing
-	// independently. Applied after the author's `styles` (via `style`) so it
-	// can't clobber the structural track list.
+	// Applied after the author's `styles` so they can't clobber the track list.
 	const isGrid = gridTemplateColumns != null;
 	const gridStyle: CSSProperties | undefined = isGrid
 		? { ...style, gridTemplateColumns }
 		: style;
 
-	// Rows are only added / removed while editing; display mode shows no controls.
 	const isEdit = useSheetMode() === "edit";
 
 	const nextId = useRef(0);
 	const makeId = () => `r${nextId.current++}`;
-	// One stable key per visible row, for React identity across add/remove. Seeded
-	// from however many rows the character already has. While editing it's clamped
-	// up to `min` and to at least one so the fields are visible; display mode shows
-	// only the stored rows, so an empty repeater is just its (header and) space.
+	// Editing clamps the row count up to `min` and at least one so the fields are
+	// visible; display mode shows only stored rows.
 	const [keys, setKeys] = useState<string[]>(() =>
 		Array.from(
 			{ length: isEdit ? Math.max(storedRows.length, min, 1) : storedRows.length },

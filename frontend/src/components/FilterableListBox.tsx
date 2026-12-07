@@ -11,31 +11,23 @@ import {
 	type Selection,
 } from "react-aria-components";
 
-// A text input that filters a persistent ListBox sitting beneath it. Distinct
-// from `Autocomplete` (which wraps a Menu for combobox-style single-value
-// picking where the picked label returns to the input) — here the list stays
-// visible and the input only narrows it.
+// Unlike `Autocomplete`, the list stays visible and the input only narrows it.
 //
-// Two selection modes, picked by the `selectionMode` prop:
-// - "single" (default): one item at a time. `selectedId` / `onChange(id | null)`.
-// - "multiple": a checklist; clicking a row toggles it and selected rows show a
-//   checkmark. `selectedIds` / `onChange(ids)`. Selections hidden by the current
-//   filter stay selected: RAC keeps the full `selectedKeys` set and only toggles
-//   the clicked key, and `selectionFromKeys` covers the one case (select-all) where
-//   it reports something other than a delta.
+// In "multiple" mode, selections hidden by the current filter stay selected:
+// RAC keeps the full `selectedKeys` set and only toggles the clicked key, and
+// `selectionFromKeys` covers the one case (select-all) where it reports something
+// other than a delta.
 //
 // The input swallows Enter so that a list embedded in a <form> doesn't submit it.
 
 type CommonProps<T> = {
 	id?: string;
 	label: string;
-	// Keep the label for screen readers but don't show it, where context makes it obvious.
 	hideLabel?: boolean;
 	placeholder?: string;
 	items: T[];
 	getId: (item: T) => string;
 	getLabel: (item: T) => string;
-	// Extra classes for an item's row, to mark some items apart from the rest.
 	getClassName?: (item: T) => string | undefined;
 	getSuffix?: (item: T) => ReactNode;
 	emptyState?: string;

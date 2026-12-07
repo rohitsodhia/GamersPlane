@@ -312,7 +312,6 @@ class ForumPermissions:
         return self._resolve(chain, verb, forum.game_id)
 
     def allowed(self, forum: Forum) -> set[Verbs]:
-        """Every forum verb the principal holds on this forum."""
         return {verb for verb in FORUM_VERBS if self.has(forum, verb)}
 
     @classmethod

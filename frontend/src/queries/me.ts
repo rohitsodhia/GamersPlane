@@ -224,7 +224,7 @@ export const meNotificationsPagesQueryOptions = infiniteQueryOptions({
 	retry: retryUnlessForbidden,
 });
 
-/** Marks one notification read. A 404 means it is already gone, which is fine. */
+/** A 404 means it is already gone. */
 export const markNotificationRead = async (eventId: number): Promise<void> => {
 	const res = await apiFetch(`/me/notifications/${eventId}/read`, {
 		method: "POST",
@@ -232,7 +232,7 @@ export const markNotificationRead = async (eventId: number): Promise<void> => {
 	if (!res.ok && res.status !== 404) return handleMeError(res);
 };
 
-/** Hides one notification for good (reading it too). A 404 means it is already gone. */
+/** Also marks it read. A 404 means it is already gone. */
 export const dismissNotification = async (eventId: number): Promise<void> => {
 	const res = await apiFetch(`/me/notifications/${eventId}/dismiss`, {
 		method: "POST",

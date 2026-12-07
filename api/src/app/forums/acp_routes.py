@@ -26,7 +26,6 @@ async def get_moderated_forum(
 async def get_moderated_game(
     forum_id: int, db_session: AsyncSession, principal: User
 ) -> Game:
-    """The game whose root forum this is, for a moderator of that forum."""
     forum = await get_moderated_forum(forum_id, db_session, principal)
     if not is_game_root_forum(forum):
         raise ValidationError("Roles are managed on the game's forum")

@@ -25,16 +25,12 @@ interface CollapsibleScope {
 	toggle(name: string): void;
 	/** Record a region's initial state — first call per `name` wins. */
 	register(name: string, open: boolean): void;
-	/** Stable DOM id for `name`'s region body, derived the same on both ends. */
+	/** Derived the same for the region and its toggle (`aria-controls`). */
 	bodyId(name: string): string;
 }
 
 const CollapsibleScopeContext = createContext<CollapsibleScope | null>(null);
 
-/**
- * Provides one collapsible scope to its subtree. Rendered at the sheet root and
- * wrapped around every repeater / grid row.
- */
 export function CollapsibleScopeProvider({ children }: { children: ReactNode }) {
 	const scopeId = useId();
 	const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -69,10 +65,8 @@ function useCollapsibleScope(): CollapsibleScope {
 }
 
 /**
- * State for a `collapsible` region: registers its initial open state (from
- * `collapsed`) with the scope, then reports the live open flag and body id. The
- * registration runs in a layout effect, so the very first render falls back to
- * `!collapsed` and the DOM settles before paint.
+ * Registers in a layout effect, so the first render falls back to `!collapsed`
+ * and the DOM settles before paint.
  */
 export function useCollapsible(name: string, collapsed: boolean) {
 	const scope = useCollapsibleScope();
@@ -83,10 +77,6 @@ export function useCollapsible(name: string, collapsed: boolean) {
 	return { open: scope.isOpen(name, !collapsed), bodyId: scope.bodyId(name) };
 }
 
-/**
- * State for a `collapsible-toggle`: the target region's open flag, its body id
- * (for `aria-controls`), and the flip handler.
- */
 export function useCollapsibleToggle(target: string) {
 	const scope = useCollapsibleScope();
 	return {

@@ -110,10 +110,6 @@
 	border-color: var(--gp-red);
 }
 
-/*
- * Marks the character's current primary avatar. Starter idea below (a
- * corner star badge) — replace or remove freely.
- */
 .primary::after {
 	content: "★";
 	position: absolute;

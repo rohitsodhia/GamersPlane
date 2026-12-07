@@ -9,7 +9,6 @@ from pydantic import ConfigDict, Field
 from app.models import Character
 from app.schema_base import SchemaBase, filtered_str
 
-# A game must allow at least one character sheet.
 AllowedCharSheets = Annotated[list[str], Len(min_length=1)]
 
 
@@ -39,8 +38,8 @@ class BackgroundSettings(SchemaBase):
 
 class BackgroundOptions(BackgroundSettings):
     """The stored shape. ``image`` is only ever set by the upload endpoint.
-    Extra keys are ignored on read so a setting we've since dropped (``repeat``)
-    doesn't make an already-stored background disappear."""
+    Extra keys are ignored on read so a dropped setting (``repeat``) doesn't make
+    an already-stored background disappear."""
 
     model_config = ConfigDict(extra="ignore")
 
