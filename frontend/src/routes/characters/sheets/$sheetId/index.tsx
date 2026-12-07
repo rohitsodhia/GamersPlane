@@ -27,6 +27,7 @@ import {
 	type CharacterSheetStatus,
 	characterSheetQueryOptions,
 	characterSheetVersionsQueryOptions,
+	copyCharacterSheet,
 	discardCharacterSheetDraft,
 	publishCharacterSheet,
 	toggleCharacterSheetFavorite,
@@ -638,7 +639,14 @@ function ViewerControls({
 			queryClient.invalidateQueries({ queryKey: ["characterSheets"] });
 		},
 	});
-	const error = createMutation.error ?? favoriteMutation.error;
+	const copyMutation = useMutation({
+		mutationFn: () => copyCharacterSheet(sheetId),
+		onSuccess: ({ id }) => {
+			queryClient.invalidateQueries({ queryKey: ["characterSheets"] });
+			navigate({ to: "/characters/sheets/$sheetId", params: { sheetId: id } });
+		},
+	});
+	const error = createMutation.error ?? favoriteMutation.error ?? copyMutation.error;
 
 	return (
 		<>
@@ -653,6 +661,13 @@ function ViewerControls({
 						disabled={createMutation.isPending}
 					>
 						Create Character
+					</button>
+					<button
+						type="button"
+						onClick={() => copyMutation.mutate()}
+						disabled={copyMutation.isPending}
+					>
+						Copy Sheet
 					</button>
 					<button
 						type="button"
