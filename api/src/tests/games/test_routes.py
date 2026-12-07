@@ -903,41 +903,55 @@ class TestGetMyGames(_GameFixtures):
         response = await client.get("/games/my")
 
         games = response.json()["games"]
-        assert [g["title"] for g in games] == ["Game A", "Game B"]
-        assert games[0]["is_gm"] is True
-        assert games[0]["favorited"] is False
-        assert games[0]["player_count"] == 0
-        assert games[1]["is_gm"] is False
-        assert games[1]["favorited"] is True
-        assert games[1]["player_count"] == 1
+        by_title = {g["title"]: g for g in games}
+        assert by_title["Game A"]["is_gm"] is True
+        assert by_title["Game A"]["favorited"] is False
+        assert by_title["Game A"]["player_count"] == 0
+        assert by_title["Game B"]["is_gm"] is False
+        assert by_title["Game B"]["favorited"] is True
+        assert by_title["Game B"]["player_count"] == 1
 
-    async def test_get_my_games_orders_by_last_activity_then_title(
+    async def test_get_my_games_orders_favorited_first_then_system_then_title(
+        self, auth_as, client, create, gm, make_game
+    ):
+        system_a = await create(SystemFactory, id="zzz", sort_name="AAA System")
+        system_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
+        await make_game(gm, title="Alpha", system_id=system_a.id)
+        await make_game(gm, title="Aardvark", system_id=system_z.id)
+        aaron = await make_game(gm, title="Aaron", system_id=system_z.id)
+        yan = await make_game(gm, title="Yan", system_id=system_z.id)
+        zoe = await make_game(gm, title="Zoe", system_id=system_a.id)
+        client = auth_as(gm)
+        for game in (aaron, yan, zoe):
+            await client.post(f"/games/{game.id}/favorite")
+
+        response = await client.get("/games/my")
+
+        assert [g["title"] for g in response.json()["games"]] == [
+            "Zoe",
+            "Aaron",
+            "Yan",
+            "Alpha",
+            "Aardvark",
+        ]
+
+    async def test_get_my_games_reports_last_activity(
         self, auth_as, client, db_session, create, gm, make_game
     ):
-        older = await make_game(gm, title="Older")
-        newer = await make_game(gm, title="Newer")
-        await make_game(gm, title="Zeta quiet")
-        await make_game(gm, title="Alpha quiet")
-        threads = {}
-        for game, hours in ((older, 5), (newer, 1)):
-            forum = await db_session.get(Forum, game.root_forum_id)
-            threads[game.id] = await add_thread(create, db_session, forum, hours=hours)
+        active = await make_game(gm, title="Active")
+        await make_game(gm, title="Quiet")
+        forum = await db_session.get(Forum, active.root_forum_id)
+        thread = await add_thread(create, db_session, forum)
         client = auth_as(gm)
 
         response = await client.get("/games/my")
 
-        games = response.json()["games"]
-        assert [g["title"] for g in games] == [
-            "Newer",
-            "Older",
-            "Alpha quiet",
-            "Zeta quiet",
-        ]
+        by_title = {g["title"]: g for g in response.json()["games"]}
         assert (
-            datetime.fromisoformat(games[0]["last_activity"])
-            == threads[newer.id].last_post_at
+            datetime.fromisoformat(by_title["Active"]["last_activity"])
+            == thread.last_post_at
         )
-        assert games[2]["last_activity"] is None
+        assert by_title["Quiet"]["last_activity"] is None
 
     async def test_get_my_games_has_unread_follows_the_games_forum_threads(
         self, auth_as, client, db_session, create, gm, make_game

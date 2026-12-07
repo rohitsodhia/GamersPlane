@@ -386,9 +386,10 @@ class CharacterSheetRepository:
         include_favorited: bool = False,
         published_only: bool = False,
     ) -> list[tuple[CharacterSheet, bool]]:
+        favorited = CharacterSheetFavorite.user_id.is_not(None)
         query = (
             self._list_query(search, system_id, include_favorited, published_only)
-            .add_columns(CharacterSheetFavorite.user_id.is_not(None).label("favorited"))
+            .add_columns(favorited.label("favorited"))
             .outerjoin(
                 CharacterSheetFavorite,
                 and_(
@@ -397,7 +398,9 @@ class CharacterSheetRepository:
                 ),
             )
             .join(CharacterSheet.system)
-            .order_by(System.sort_name.asc(), CharacterSheet.name.asc())
+            .order_by(
+                favorited.desc(), System.sort_name.asc(), CharacterSheet.name.asc()
+            )
             .options(
                 selectinload(CharacterSheet.creator),
                 selectinload(CharacterSheet.system),

@@ -55,6 +55,7 @@ export type CharacterListItem = {
 		system: { id: string; name: string; has_logo: boolean };
 	};
 	sheet_deleted: boolean;
+	favorited: boolean;
 };
 
 export type GetCharactersResponse = {

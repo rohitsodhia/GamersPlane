@@ -1,7 +1,7 @@
 import json
 from datetime import UTC, datetime
 
-from sqlalchemy import ScalarResult, and_, delete, func, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, undefer
 
@@ -19,7 +19,6 @@ from app.models import (
     CharacterFavorite,
     CharacterSheet,
     CharacterSheetVersion,
-    FavoriteCharacter,
     System,
     User,
 )
@@ -207,11 +206,6 @@ class CharacterRepository:
                 CharacterFavorite.character_id == character.id
             )
         )
-        await self.db_session.execute(
-            delete(FavoriteCharacter).where(
-                FavoriteCharacter.character_id == character.id
-            )
-        )
         await self.db_session.flush()
 
     async def get(self, id: int) -> Character | None:
@@ -322,11 +316,20 @@ class CharacterRepository:
         page: int = 1,
         limit: int = configs.PAGINATE_PER_PAGE,
         include_favorited: bool = False,
-    ) -> ScalarResult[Character]:
+    ) -> list[tuple[Character, bool]]:
+        favorited = CharacterFavorite.user_id.is_not(None)
         query = (
             self._list_query(search, type, system_ids, in_game, include_favorited)
+            .add_columns(favorited.label("favorited"))
+            .outerjoin(
+                CharacterFavorite,
+                and_(
+                    CharacterFavorite.character_id == Character.id,
+                    CharacterFavorite.user_id == self.principal.id,
+                ),
+            )
             .join(CharacterSheet.system)
-            .order_by(System.sort_name.asc(), Character.label.asc())
+            .order_by(favorited.desc(), System.sort_name.asc(), Character.label.asc())
             .options(
                 selectinload(Character.character_sheet).selectinload(
                     CharacterSheet.system
@@ -337,7 +340,8 @@ class CharacterRepository:
             .offset((page - 1) * limit)
             .execution_options(skip_filter=True)
         )
-        return await self.db_session.scalars(query)
+        result = await self.db_session.execute(query)
+        return [(character, favorited) for character, favorited in result]
 
     async def count_all(
         self,

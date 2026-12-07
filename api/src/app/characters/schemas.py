@@ -119,6 +119,7 @@ class CharacterListItem(SchemaBase):
     character_sheet_id: int
     character_sheet: CharacterListSheetData
     sheet_deleted: bool
+    favorited: bool
 
 
 class GetCharactersResponse(SchemaBase):

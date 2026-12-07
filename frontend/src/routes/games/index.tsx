@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
 import { useHbMargined } from "#/lib/use-hb-margined";
-import { favoriteGame, myGamesQueryOptions } from "#/queries/game";
+import { favoriteGame, type MyGameListItem, myGamesQueryOptions } from "#/queries/game";
 import { GameRow } from "./-game-row";
 import gameRowStyles from "./-game-row.module.css";
 import styles from "./index.module.css";
@@ -30,9 +30,17 @@ function RouteComponent() {
 			setFavoriteOverrides((prev) => ({ ...prev, [gameId]: data.favorite })),
 	});
 
-	const playing = games.filter((game) => !game.is_gm && !game.is_retired);
-	const running = games.filter((game) => game.is_gm && !game.is_retired);
-	const retired = games.filter((game) => game.is_retired);
+	const isFavorited = (game: MyGameListItem) =>
+		favoriteOverrides[game.id] ?? game.favorited;
+	// The API sends title order within a system, which the stable sort keeps.
+	const sorted = [...games].sort(
+		(a, b) =>
+			Number(isFavorited(b)) - Number(isFavorited(a)) ||
+			a.system_sort_name.localeCompare(b.system_sort_name),
+	);
+	const playing = sorted.filter((game) => !game.is_gm && !game.is_retired);
+	const running = sorted.filter((game) => game.is_gm && !game.is_retired);
+	const retired = sorted.filter((game) => game.is_retired);
 
 	const playingHb = useHbMargined<HTMLHeadingElement>();
 	const runningHb = useHbMargined<HTMLHeadingElement>();

@@ -10,6 +10,7 @@ import { type CSSProperties, useState } from "react";
 import { z } from "zod";
 import { Autocomplete } from "#/components/Autocomplete";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
+import { FavoriteStar } from "#/components/FavoriteStar";
 import { ListFilters, singleSystemFilterSearchSchema } from "#/components/ListFilters";
 import { ListResults } from "#/components/ListResults";
 import { RowList, RowListItem, rowLinksClassName } from "#/components/RowList";
@@ -270,6 +271,7 @@ function SheetList() {
 									<Link to="/characters/sheets/$sheetId" params={{ sheetId: sheet.id }}>
 										{sheet.name}
 									</Link>
+									{sheet.favorited && <FavoriteStar />}
 								</div>
 								<div>{sheet.system.name}</div>
 								<div className={rowLinksClassName}>

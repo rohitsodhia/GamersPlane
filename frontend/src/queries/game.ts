@@ -107,6 +107,7 @@ export type GameListItem = {
 
 export type MyGameListItem = GameListItem & {
 	is_gm: boolean;
+	system_sort_name: string;
 	// Datetime of the game's newest post; null if it has none.
 	last_activity: string | null;
 	// Whether the game's forum (or a readable subforum) has unread posts.
