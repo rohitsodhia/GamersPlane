@@ -245,7 +245,7 @@
 }
 
 .role-unsaved {
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 	font-size: 0.85em;
 	font-weight: bold;
 }
@@ -366,7 +366,7 @@
 }
 
 .unsaved-note {
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 	font-weight: bold;
 	margin-bottom: 0.75em;
 }

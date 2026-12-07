@@ -25,7 +25,7 @@
 		color: var(--text-muted);
 
 		&[aria-pressed="true"] {
-			color: var(--gp-red);
+			color: var(--gp-red-text);
 		}
 
 		&:hover:not(:disabled) svg {
@@ -187,7 +187,7 @@
 
 	.post-title {
 		font-size: 1.1em;
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 		flex-grow: 1;
 	}
 

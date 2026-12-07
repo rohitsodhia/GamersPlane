@@ -119,7 +119,7 @@
 	position: absolute;
 	top: -0.6em;
 	right: -0.6em;
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 	font-size: 0.9em;
 	line-height: 1;
 	text-shadow: 0 0 2px var(--bg);

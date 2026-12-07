@@ -149,7 +149,7 @@
 	:global(.ra) {
 		flex-shrink: 0;
 		margin-top: 0.1em;
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 		font-size: 1.4em;
 	}
 

@@ -50,7 +50,7 @@
 
 .error {
 	margin: 0.25em 0;
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 	font-weight: bold;
 }
 

@@ -237,7 +237,7 @@
 
 .error {
 	font-weight: bold;
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 	padding: 0.5em 1em;
 }
 

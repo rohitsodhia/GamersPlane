@@ -36,7 +36,7 @@
 }
 
 .field-error {
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 	font-size: 0.85em;
 }
 

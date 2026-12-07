@@ -17,7 +17,7 @@
 }
 
 .banned {
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 }
 
 .entry {
@@ -49,7 +49,7 @@
 }
 
 .badge-ban {
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 }
 
 .badge-unban {
