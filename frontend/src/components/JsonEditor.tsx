@@ -34,6 +34,12 @@ const theme = EditorView.theme({
 		color: "light-dark(#888, #999)",
 		borderRight: "1px solid light-dark(#ddd, #444)",
 	},
+	// CodeMirror's built-in selection colors are light-only; it doesn't know
+	// about `color-scheme`, so they glare in dark mode.
+	"&.cm-editor .cm-selectionBackground, &.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
+		{
+			backgroundColor: "light-dark(#d7d4f0, #3a4a6b)",
+		},
 	".cm-activeLine": {
 		backgroundColor: "light-dark(#0000000a, #ffffff0d)",
 	},
