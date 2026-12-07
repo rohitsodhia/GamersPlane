@@ -58,7 +58,7 @@ Copy `.env.example` to `.env` on the droplet and fill it in. `.env.example` is m
 Generate fresh (never reuse dev values):
 
 - [ ] `JWT_SECRET_KEY` (e.g. `openssl rand -hex 32`)
-- [ ] `PVAR`: the v1 password pepper, used only by `app/models/legacy/user.py`. Leave it empty for staging round 1 (fresh registrations only). **Needs decision (tied to the migration):** for migrated users, either a legacy-hash fallback (needs the prod `PVAR`) or a forced password reset.
+- [ ] `PVAR`: the v1 password pepper. Nothing in the API reads it now that the legacy code is deleted; it is kept for the migration. Leave it empty for staging round 1 (fresh registrations only). **Needs decision (tied to the migration):** for migrated users, either a legacy-hash fallback (needs the prod `PVAR`) or a forced password reset.
 - [ ] `DATABASE_PASSWORD` (note `compose.dev.yml` hardcodes `POSTGRES_PASSWORD=test123`; the base `compose.yml` uses `DATABASE_PASSWORD`, which is right for staging)
 
 Set per environment:
@@ -84,7 +84,7 @@ Not in `.env.example` (add them to the example too):
 
 - [x] `IMAGES_HOST_NAME` (the URL), `IMAGES_SERVER_NAMES` (compose passes it to Caddy), `IMAGES_DIR` (the filesystem path, `/var/www/images`, never the URL: that gave `PermissionError: 'https:'` on avatar upload). All three are in `.env.example`.
 - [ ] `V1_HOST_NAME`: used only as an extra CORS origin; leave unset unless v1 needs to call v2
-- [ ] `LEGACY_DATABASE_*`: only for the legacy routes; **Needs decision:** whether staging needs the legacy MySQL at all (the legacy code is slated for deletion).
+- [x] `LEGACY_DATABASE_*`: gone with the legacy code; staging needs no MySQL.
 
 ## 6. Bring-up
 

@@ -40,9 +40,7 @@ def test_only_expected_routes_are_public():
     public_routes = {
         (method, route.path)
         for route in app.routes
-        if isinstance(route, APIRoute)
-        and ".legacy" not in route.endpoint.__module__
-        and getattr(route.endpoint, "is_public", False)
+        if isinstance(route, APIRoute) and getattr(route.endpoint, "is_public", False)
         for method in route.methods
     }
 

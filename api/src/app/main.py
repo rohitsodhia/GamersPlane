@@ -8,7 +8,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import middleware
-from app.auth.legacy_routes import auth as legacy_auth
 from app.auth.routes import auth
 from app.character_sheets.routes import character_sheets
 from app.characters.routes import characters
@@ -16,8 +15,6 @@ from app.configs import configs
 from app.contact.routes import contact
 from app.database import (
     get_db_session,
-    get_legacy_db_session,
-    legacy_session_manager,
     session_manager,
 )
 from app.deck_types.routes import deck_types
@@ -32,22 +29,18 @@ from app.exceptions import (
 from app.faqs.routes import faqs
 from app.forums.acp_routes import forums_acp
 from app.forums.routes import forums
-from app.gamers.legacy_routes import gamers as legacy_gamers
 from app.gamers.routes import gamers
 from app.games.routes import games
 from app.genres.routes import genres
 from app.helpers.functions import error_response
-from app.me.legacy_routes import me as legacy_me
 from app.me.routes import me
-from app.pms.legacy_routes import pms as legacy_pms
 from app.pms.routes import pms
 from app.posts.routes import posts
-from app.rbac.routes import rbac
 from app.publishers.routes import publishers
+from app.rbac.routes import rbac
 from app.referral_links.routes import referral_links
 from app.reports.routes import reports
 from app.schemas import ErrorItem
-from app.systems.legacy_routes import systems as legacy_systems
 from app.systems.acp_routes import systems_acp
 from app.systems.routes import systems
 from app.threads.routes import threads
@@ -109,34 +102,12 @@ def create_app(init_db=True) -> FastAPI:
             ssh_config=ssh_config,
         )
 
-        legacy_ssh_config = {}
-        if (
-            configs.LEGACY_DATABASE_SSH_USERNAME
-            and configs.LEGACY_DATABASE_SSH_PKEY
-            and Path(configs.LEGACY_DATABASE_SSH_PKEY).exists()
-        ):
-            legacy_ssh_config = {
-                "ssh_user": configs.LEGACY_DATABASE_SSH_USERNAME,
-                "ssh_pkey": configs.LEGACY_DATABASE_SSH_PKEY,
-            }
-        legacy_session_manager.init(
-            host=configs.LEGACY_DATABASE_HOST,
-            port=configs.LEGACY_DATABASE_PORT,
-            user=configs.LEGACY_DATABASE_USER,
-            password=configs.LEGACY_DATABASE_PASSWORD,
-            database=configs.LEGACY_DATABASE_DATABASE,
-            dialect=configs.LEGACY_DATABASE_DIALECT,
-            ssh_config=legacy_ssh_config,
-        )
-
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         yield
         if init_db:
             if session_manager._engine is not None:
                 await session_manager.close()
-            if legacy_session_manager._engine is not None:
-                await legacy_session_manager.close()
 
     is_dev = configs.ENVIRONMENT == "dev"
     app = FastAPI(
@@ -146,7 +117,6 @@ def create_app(init_db=True) -> FastAPI:
         dependencies=[
             Depends(middleware.validate_jwt),
             Depends(get_db_session),
-            Depends(get_legacy_db_session),
             Depends(middleware.check_authorization),
         ],
         lifespan=lifespan,
@@ -205,12 +175,6 @@ def create_app(init_db=True) -> FastAPI:
         return error_response(
             status_code=409, errors=[ErrorItem(code="conflict", detail=str(exc))]
         )
-
-    app.include_router(legacy_auth)
-    app.include_router(legacy_me)
-    app.include_router(legacy_gamers)
-    app.include_router(legacy_pms)
-    app.include_router(legacy_systems)
 
     app.include_router(auth)
     app.include_router(referral_links)

@@ -10,7 +10,6 @@ const MONTHS_PER_YEAR = 12;
 /**
  * The "Inactive for ..." text for a user's last activity, or null while they're
  * still active (under 14 days). No recorded activity counts as over a year.
- * Ported from the legacy `User::inactive`.
  */
 export function inactiveLabel(
 	lastActivity: string | null,
