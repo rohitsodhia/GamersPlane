@@ -85,7 +85,6 @@ import { NpcChooser } from "#/components/NpcChooser";
 import { ArrowLeftIcon } from "#/components/tiptap/tiptap-icons/arrow-left-icon";
 import { CaseSensitiveIcon } from "#/components/tiptap/tiptap-icons/case-sensitive-icon";
 import { HorizontalRuleIcon } from "#/components/tiptap/tiptap-icons/horizontal-rule-icon";
-import { ImagePlusIcon } from "#/components/tiptap/tiptap-icons/image-plus-icon";
 import { LinkIcon } from "#/components/tiptap/tiptap-icons/link-icon";
 // --- Tiptap UI ---
 import { BlockquoteButton } from "#/components/tiptap/tiptap-ui/blockquote-button";
@@ -98,6 +97,7 @@ import { ColumnsDropdown } from "#/components/tiptap/tiptap-ui/columns-dropdown/
 import { HeadingDropdownMenu } from "#/components/tiptap/tiptap-ui/heading-dropdown-menu";
 import { HighlightPopover } from "#/components/tiptap/tiptap-ui/highlight-popover/highlight-popover";
 import { ImageLinkPopover } from "#/components/tiptap/tiptap-ui/image-link-popover/image-link-popover";
+import { ImageUrlPopover } from "#/components/tiptap/tiptap-ui/image-url-popover/image-url-popover";
 import {
 	LinkButton,
 	LinkContent,
@@ -368,32 +368,6 @@ function NpcRosterButton({ editor }: { editor: TiptapEditor | null }) {
 	);
 }
 
-// The template's ImageUploadButton needs a real upload endpoint we don't have
-// yet. Inserting by URL needs no backend, so wire that up with the installed
-// Image extension instead, matching markItUp's "By URL..." option.
-function ImageUrlButton({ editor }: { editor: TiptapEditor | null }) {
-	const handleClick = useCallback(() => {
-		if (!editor) return;
-		const url = window.prompt("Image URL");
-		if (!url) return;
-		editor.chain().focus().setImage({ src: url }).run();
-	}, [editor]);
-
-	if (!editor) return null;
-
-	return (
-		<Button
-			type="button"
-			variant="ghost"
-			tooltip="Image by URL"
-			aria-label="Image by URL"
-			onClick={handleClick}
-		>
-			<ImagePlusIcon className="tiptap-button-icon" />
-		</Button>
-	);
-}
-
 const MainToolbarContent = ({
 	editor,
 	onTextColorClick,
@@ -441,7 +415,7 @@ const MainToolbarContent = ({
 
 				<ToolbarGroup>
 					{!isMobile ? <LinkPopover /> : <LinkButton onClick={onLinkClick} />}
-					<ImageUrlButton editor={editor} />
+					<ImageUrlPopover editor={editor} />
 					<YoutubePopover editor={editor} />
 				</ToolbarGroup>
 
