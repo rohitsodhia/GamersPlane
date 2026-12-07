@@ -17,7 +17,7 @@
 	}
 
 	.field-error {
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 	}
 
 	.captcha-wrapper {

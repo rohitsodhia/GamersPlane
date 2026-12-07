@@ -11,7 +11,7 @@
 
 	&[data-active] {
 		font-weight: bold;
-		border-bottom-color: light-dark(var(--gp-red), var(--gp-light-red));
+		border-bottom-color: var(--gp-red-text);
 	}
 }
 

@@ -25,7 +25,7 @@
 		color: var(--text-muted);
 
 		&[aria-pressed="true"] {
-			color: var(--gp-red);
+			color: var(--gp-red-text);
 		}
 
 		&:hover:not(:disabled) svg {

@@ -473,7 +473,7 @@ h2.headerbar {
 	column-gap: 0.2em;
 
 	button {
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 
 		&.current-page {
 			border: 1px solid #ccc;
@@ -715,7 +715,7 @@ a.badge:active {
 .forum-icon {
 	width: 26px;
 	max-height: 30px;
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 
 	&.read {
 		color: #ccc;

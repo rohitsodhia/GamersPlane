@@ -155,7 +155,7 @@
 	}
 
 	.header-login a {
-		color: light-dark(var(--gp-red), var(--gp-light-red));
+		color: var(--gp-red-text);
 	}
 
 	.header-register,

@@ -40,7 +40,7 @@
 .field-error {
 	margin: 0;
 	font-size: 0.85em;
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 }
 
 /* Off-screen and out of flow, so it never affects layout */

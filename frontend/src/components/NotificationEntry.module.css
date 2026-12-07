@@ -18,7 +18,7 @@
 
 	&:hover,
 	&[data-focus-visible] {
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 	}
 
 	&[data-disabled] {
