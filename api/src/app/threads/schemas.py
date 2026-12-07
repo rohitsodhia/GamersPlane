@@ -127,6 +127,10 @@ class GetThreadResponse(SchemaBase):
     # null for guests and when the thread is fully read.
     first_unread_post_id: int | None
     first_unread_page: int | None
+    # The newest published post and its page, for jumping to the end of a
+    # thread with nothing unread.
+    last_post_id: int
+    last_page: int
     # The principal subscribes to this thread itself (false for guests).
     subscribed: bool = False
     # The principal's verbs on the thread's forum.

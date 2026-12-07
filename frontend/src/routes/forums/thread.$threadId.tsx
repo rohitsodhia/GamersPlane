@@ -144,14 +144,15 @@ export const Route = createFileRoute("/forums/thread/$threadId")({
 		});
 
 		if (wantsNewPost) {
-			// Drops `view`; with nothing unread this stays on page 1.
+			// Drops `view`; with nothing unread (including guests) it lands on the
+			// last post.
+			const page = thread.first_unread_page ?? thread.last_page;
+			const postId = thread.first_unread_post_id ?? thread.last_post_id;
 			throw redirect({
 				to: "/forums/thread/$threadId",
 				params: { threadId: params.threadId },
-				search: thread.first_unread_page ? { page: thread.first_unread_page } : {},
-				hash: thread.first_unread_post_id
-					? `post-${thread.first_unread_post_id}`
-					: undefined,
+				search: page > 1 ? { page } : {},
+				hash: `post-${postId}`,
 				replace: true,
 			});
 		}

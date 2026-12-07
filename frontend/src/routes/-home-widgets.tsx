@@ -69,8 +69,7 @@ function ThreadRow({ thread }: { thread: Thread & { forum?: ThreadForum } }) {
 				<Link
 					to="/forums/thread/$threadId"
 					params={{ threadId: thread.id }}
-					// Same as the forum listings: unread threads open at the first new post.
-					search={thread.has_unread ? { view: "new-post" } : undefined}
+					search={{ view: "new-post" }}
 					className={styles["thread-title"]}
 				>
 					{thread.first_post.title}

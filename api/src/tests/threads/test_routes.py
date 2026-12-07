@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.configs import configs
 from app.models import Post, RolePermission, Thread
 from app.repositories import ThreadRepository
 from tests.conftest import SITE_ROOT_FORUM_ID
@@ -617,6 +618,30 @@ class TestGetThreadFirstUnread:
 
         assert body["first_unread_post_id"] is None
         assert body["first_unread_page"] is None
+
+
+class TestGetThreadLastPost:
+    async def test_points_at_last_post_on_last_page(
+        self, authed_client, create, db_session
+    ):
+        client, _user = authed_client
+        forum = await create(ForumFactory, heritage=[SITE_ROOT_FORUM_ID])
+        days = range(1, configs.PAGINATE_PER_PAGE + 2)
+        thread, posts = await make_thread(create, db_session, forum, *days)
+
+        body = (await client.get(f"/threads/{thread.id}")).json()
+
+        assert body["last_post_id"] == posts[-1].id
+        assert body["last_page"] == 2
+
+    async def test_guest_gets_last_post(self, client, create, db_session):
+        forum = await create(ForumFactory, heritage=[SITE_ROOT_FORUM_ID])
+        thread, posts = await make_thread(create, db_session, forum, 1, 2)
+
+        body = (await client.get(f"/threads/{thread.id}")).json()
+
+        assert body["last_post_id"] == posts[-1].id
+        assert body["last_page"] == 1
 
 
 class TestMarkThreadViewed:

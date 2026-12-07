@@ -172,10 +172,13 @@ async def get_thread(
     thread, permissions = await get_readable_thread(db_session, principal, thread_id)
     assert thread.first_post is not None
 
+    assert thread.last_post is not None
+    post_repository = PostRepository(db_session, principal=principal)
+    last_page = await post_repository.get_page_number(thread.last_post)
+
     first_unread_post = None
     first_unread_page = None
     if principal:
-        post_repository = PostRepository(db_session, principal=principal)
         read_point = await ReadTrackingRepository(
             db_session, principal=principal
         ).thread_read_point(thread)
@@ -197,6 +200,8 @@ async def get_thread(
         first_post_id=thread.first_post.id,
         first_unread_post_id=first_unread_post.id if first_unread_post else None,
         first_unread_page=first_unread_page,
+        last_post_id=thread.last_post.id,
+        last_page=last_page,
         subscribed=principal is not None
         and await ForumSubscriptionRepository(db_session).is_subscribed(
             principal.id, thread_id=thread.id
