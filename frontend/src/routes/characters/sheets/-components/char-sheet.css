@@ -15,17 +15,13 @@
 	display: flex;
 	flex-direction: column;
 	gap: 1rem;
-	/* Baseline for every element in the sheet. An author-positioned overlay
-	   (`styles: { position: "absolute" }`) gets `z-index: 5` automatically — see
-	   `style-allowlist.ts` — so it reliably stacks above ordinary flow content
-	   without exposing manual stacking-order control. */
+	/* Baseline for every sheet element; an absolutely positioned overlay gets
+	   `z-index: 5` (see `style-allowlist.ts`) so it stacks above flow content. */
 	z-index: 1;
 }
 
 .char-sheet-section {
 	display: flex;
-	/* Stack by default, matching `.char-sheet` and `.char-sheet-group`. Authors
-	   opt into a row with `char-sheet-section--row`. */
 	flex-direction: column;
 	gap: 0.75rem;
 	padding: 0.75rem;
@@ -89,7 +85,6 @@
 	min-height: var(--char-sheet-control-h);
 }
 
-/* In a stacked group the box sits centered under its label. */
 .char-sheet-group:not(.char-sheet-group--inline) > .char-sheet-field--checkbox {
 	align-self: center;
 }
@@ -132,12 +127,10 @@
 
 /* --- Live fields (editable in display mode) ---------------------------------- */
 
-/* A live field's save is in flight. */
 .char-sheet-live--saving {
 	opacity: 0.6;
 }
 
-/* Why a live field's save failed, right after the control. */
 .char-sheet-live-error {
 	color: var(--gp-error-accent);
 	font-size: var(--font-size-sm);
@@ -152,7 +145,6 @@
 	max-width: 100%;
 }
 
-/* Inputs keep their natural width but never outgrow a narrow container. */
 .char-sheet input[type="text"] {
 	max-width: 100%;
 }
@@ -169,7 +161,6 @@
 	field-sizing: fixed;
 }
 
-/* Display mode: keep the author's newlines instead of collapsing them. */
 .char-sheet-value--multiline {
 	white-space: pre-wrap;
 }
@@ -361,10 +352,8 @@
 
 .char-sheet-grid {
 	display: grid;
-	/* Generic fallback tracks: a label column plus one flexible content column.
-	   A grid normally sets its own layout — a validated `columns` on the element
-	   (inline style, wins), or a `char-sheet-grid--*` helper class if the vocab
-	   grows one from real demand. */
+	/* Fallback tracks (label column plus one flexible column); a validated
+	   `columns` on the element wins as inline style. */
 	grid-template-columns: var(--char-sheet-label-col) 1fr;
 	gap: 0.4rem 0.75rem;
 }
@@ -403,7 +392,6 @@
 	font-size: var(--font-size-sm);
 }
 
-/* Row cells are label-less — center the control in its track and let it fill. */
 .char-sheet-grid-row > .char-sheet-field {
 	display: flex;
 	align-items: center;
@@ -428,7 +416,6 @@
 	text-align: center;
 }
 
-/* The value display of a computed `text` (formula result). */
 .char-sheet-text-value {
 	font-variant-numeric: tabular-nums;
 }
@@ -440,8 +427,7 @@
 	padding-left: 1.5rem;
 }
 
-/* One iteration of a `loop` that is NOT inside a `list` (inside a list each
-   iteration is an <li>). Block so iterations stack. */
+/* A `loop` iteration outside a `list` (inside one, each iteration is an `<li>`). */
 .char-sheet-loop-item {
 	display: block;
 }
@@ -528,7 +514,6 @@ button.char-sheet-roll-icon {
 	}
 }
 
-/* Why the composer refused a roll, shown under the icon until it times out. */
 .char-sheet-roll-notice {
 	position: absolute;
 	z-index: 3;

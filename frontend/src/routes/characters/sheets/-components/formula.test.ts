@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { type Expr, evaluate, FormulaError, type RefResolver } from "./formula";
 
-/** A resolver backed by a plain record; unknown names come back `undefined`. */
 const from =
 	(values: Record<string, unknown>): RefResolver =>
 	(name) =>

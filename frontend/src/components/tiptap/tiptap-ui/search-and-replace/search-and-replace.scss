@@ -64,14 +64,12 @@
   display: none;
 }
 
-/* On narrow screens the panel may stretch to the available width */
 @media (max-width: 480px) {
   .tiptap-search-replace {
     width: 100%;
   }
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
 .tiptap-card-header.tiptap-search-replace-header {
   gap: 0.25rem;
   border: 0;
@@ -93,7 +91,6 @@
   margin-left: auto;
 }
 
-/* ── Fields and options ─────────────────────────────────────── */
 .tiptap-search-replace-inputs,
 .tiptap-search-replace-options,
 .tiptap-search-replace-regex-toggle {
@@ -117,7 +114,6 @@
   border-color: var(--tiptap-search-replace-focus-border);
 }
 
-/* The ↵ badge is only shown while its input is focused */
 .tiptap-search-replace-keyboard-hint-addon {
   display: none;
 }
@@ -159,7 +155,6 @@
   transition: background-color 150ms ease;
 }
 
-/* ── Regex toggle & explanation box ─────────────────────────── */
 .tiptap-search-replace-regex-toggle-row {
   padding: 0.5rem 0.625rem;
 }
@@ -193,8 +188,6 @@
   color: var(--tiptap-search-replace-help-label-color);
 }
 
-/* Local to this box on purpose: a small ghost button whose label mixes
-   plain text with code chips is too specific for a shared primitive. */
 .tiptap-search-replace-regex-example-list.tiptap-button-group:has(
     > [data-slot="tiptap-button-group"]
   ) {
@@ -260,7 +253,6 @@
   color: var(--tiptap-search-replace-option-icon-color);
 }
 
-/* ── Actions ────────────────────────────────────────────────── */
 .tiptap-search-replace-actions {
   display: flex;
   justify-content: flex-end;
@@ -268,7 +260,6 @@
   padding: 0.125rem 0.75rem 0.625rem;
 }
 
-/* ── Reduced motion ─────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .tiptap-search-replace,
   .tiptap-search-replace * {
@@ -277,12 +268,8 @@
   }
 }
 
-/* ── Result highlights ──────────────────────────────────────── */
-
-/* The extension's injected CSS is disabled (`injectCSS: false`); results
-   are tinted from the brand color, the current one twice as strong. Layout
-   concerns (keeping the scrolled-to match clear of sticky chrome) are the
-   consumer's — e.g. pass `scrollIntoViewOptions={{ block: "center" }}`. */
+/* The extension's own CSS is disabled (`injectCSS: false`), so results are styled
+   here: tinted from the brand color, the current one twice as strong. */
 .find-and-replace-result {
   background-color: color-mix(
     in srgb,

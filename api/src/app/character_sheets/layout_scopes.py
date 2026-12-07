@@ -32,7 +32,6 @@ class GridRow:
 class Field:
     kind: Literal["value", "repeater", "grid"]
     id: str
-    # The node's `type` (`input`, `select`, `text`, `repeater`, ...).
     element_type: str
     # Repeater only: the scope each row's fields live in.
     row_scope: Scope | None = None

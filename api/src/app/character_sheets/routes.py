@@ -428,8 +428,8 @@ async def publish_char_sheet(
 
     version, id_diff = await char_sheet_repository.publish_draft(char_sheet)
 
-    # Publishing always leaves `version` as the newest published one (a no-op
-    # publish returns the latest).
+    # A no-op publish returns the latest, so `version` is always the newest
+    # published.
     return schemas.PublishCharSheetResponse(
         **_char_sheet_response(char_sheet, version, version.number).model_dump(),
         added_field_ids=id_diff.added,

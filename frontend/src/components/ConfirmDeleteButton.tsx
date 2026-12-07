@@ -5,13 +5,11 @@ import styles from "./ConfirmDeleteButton.module.css";
 type Props = {
 	/** Alt text for the cross icon, e.g. "Delete Character". */
 	label: string;
-	/** Explains what deleting does; shown in the confirm popover. */
 	message: ReactNode;
 	onConfirm: () => void;
 	isDisabled?: boolean;
 };
 
-/** Cross icon that opens a confirm/cancel popover before calling `onConfirm`. */
 export function ConfirmDeleteButton({ label, message, onConfirm, isDisabled }: Props) {
 	return (
 		<DialogTrigger>

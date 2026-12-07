@@ -11,13 +11,10 @@ import {
 } from "react-aria-components";
 import { NO_PASSWORD_MANAGER_ATTRS } from "#/lib/constants";
 
-// The HTML `size` attribute (default 20) sets an <input>'s intrinsic width in
-// characters. A percentage CSS width can't override that for the grid's
-// intrinsic-sizing pass below (percentages fall back to intrinsic size there),
-// so the sizer span would lose to this default. 1 is the smallest legal value
-// (the HTML spec requires >= 1) — it neutralizes the attribute's influence;
-// the actual rendered width still comes from CSS width: 100% once the grid
-// column is sized.
+// `size` defaults to 20 and sets the input's intrinsic width, which beats a
+// percentage CSS width in the grid's intrinsic-sizing pass and so the sizer span.
+// 1 is the smallest legal value; the rendered width still comes from CSS
+// `width: 100%`.
 const MIN_INPUT_SIZE = 1;
 
 export function Autocomplete<T>({
@@ -54,7 +51,6 @@ export function Autocomplete<T>({
 	// rather than picking an item — lets a single-value filter clear itself
 	// without a dedicated "All ..." menu item.
 	onClear?: () => void;
-	/** Extra classes on the wrapper (the "autocomplete" default class is kept). */
 	className?: string;
 	/** Adds each password manager's ignore hint, for fields that hold usernames of other people. */
 	noPasswordManager?: boolean;
@@ -78,13 +74,9 @@ export function Autocomplete<T>({
 		? items.length > 0
 		: items.some((item) => contains(getLabel(item), inputValue));
 
-	// Measure the (hidden) sizer's widest row and feed it back in as a CSS
-	// variable, rather than leaning on the grid-overlap trick .react-aria-Select
-	// uses: an <input>'s own default intrinsic width (the `size` attribute,
-	// 20 by default) still out-sizes that trick for the field's auto-computed
-	// track width, even at size=1 — Chrome's `type="search"` reserves extra
-	// space for its native clear button regardless. Measuring directly
-	// sidesteps that rather than fighting more browser-specific quirks.
+	// Measure the hidden sizer's widest row into a CSS variable: an <input>'s
+	// intrinsic width (`size`, and Chrome's search-type clear-button space)
+	// out-sizes the grid-overlap trick .react-aria-Select uses.
 	const sizerRef = useRef<HTMLSpanElement>(null);
 	const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
 	// items/placeholder aren't referenced directly below — they're read back via
@@ -156,9 +148,7 @@ export function Autocomplete<T>({
 					<Menu
 						items={items}
 						onAction={(key) => {
-							// Behave like an input: keep the picked item's label in the box.
-							// The caller can override via controls.clear(). Controlled callers
-							// drive the value themselves through onInputChange.
+							// Controlled callers drive the value themselves through onInputChange.
 							if (controlledValue === undefined) {
 								const picked = items.find((item) => getId(item) === String(key));
 								if (picked) setUncontrolledValue(getLabel(picked));

@@ -4,7 +4,6 @@ import type { SheetElement } from "./types";
 
 const nodes = (list: unknown[]) => list as SheetElement[];
 
-/** `name` -> id, for comparing a scope's map against a plain object. */
 const ids = (keys: ScopeKeys) =>
 	Object.fromEntries([...keys].map(([name, entry]) => [name, entry.id]));
 
@@ -116,7 +115,6 @@ describe("scopeKeysFor", () => {
 		const keys = scopeKeysFor(nodes([{ type: "input", name: "legacy" }]));
 		expect(storeKey(keys, "legacy")).toBe("legacy");
 		expect(warn).toHaveBeenCalledOnce();
-		// A name the scope doesn't know at all also falls back to itself.
 		expect(storeKey(keys, "unknown")).toBe("unknown");
 	});
 

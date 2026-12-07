@@ -146,7 +146,6 @@ class TestGetModerators:
     async def test_public_and_lists_moderators_alphabetically(
         self, client, db_session, create, monkeypatch
     ):
-        # No auth on the client: the endpoint is public.
         mod_role = RoleFactory.build()
         db_session.add(mod_role)
         await db_session.flush()

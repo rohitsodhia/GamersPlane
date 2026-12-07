@@ -41,13 +41,10 @@ import type {
 } from "./types";
 import { WhenStyled } from "./when-styling";
 
-/** Schema `classes` map, threaded through `renderNode` so any element can expand a bundle. */
 type StyleBundles = Record<string, StyleBundle> | undefined;
 
-// Maps a node's `type` to the component that renders it. Add new element types
-// here. Components receive the node's remaining keys as props (with `class`
-// forwarded as `className`); container output from `content` arrives as
-// `children`.
+// Components receive the node's remaining keys as props (`class` as
+// `className`); `content` output arrives as `children`.
 // biome-ignore lint/suspicious/noExplicitAny: registry is heterogeneous by design
 const REGISTRY: Record<string, ComponentType<any>> = {
 	section: Section,
@@ -82,11 +79,8 @@ const RESERVED_KEYS = new Set([
 ]);
 
 /**
- * `className` + `style` for a node, shared by the generic `REGISTRY` path and
- * the three manually-wired containers (`Repeater`/`Group`/`Grid`) below, so a
- * new common prop only needs to be taught here once instead of at every call
- * site. `bundles` is the schema's `classes` map (a `class` token naming one
- * expands to inline style); `path` is only for DEV warnings.
+ * Shared by the `REGISTRY` path and the manually wired containers. `bundles` is
+ * the schema's `classes` map; `path` is for DEV warnings.
  */
 function commonDomProps(
 	node: BaseElement,
@@ -106,10 +100,8 @@ function commonDomProps(
 }
 
 /**
- * A container's row / add-control class string (`row_class`, `add_class`, a
- * `grid_row`'s `class`) reduced to the tokens the `char-sheet-*` allowlist
- * permits — the same rule `resolveElementStyles` applies to an element's own
- * `class`. Returns undefined when nothing survives.
+ * Reduces a container's row / add-control class string to tokens the
+ * `char-sheet-*` allowlist permits, like `resolveElementStyles` does for `class`.
  */
 function sanitizeClassAttr(
 	raw: string | undefined,
@@ -121,11 +113,8 @@ function sanitizeClassAttr(
 }
 
 /**
- * Wraps `element` in `<WhenStyled>` when the node carries `class_when` /
- * `style_when`, so its conditions are evaluated reactively against the value
- * scope and the merged `className` / `style` are cloned onto it. `base` is the
- * static `className` / `style` from `commonDomProps` (the conditional set layers
- * on top). A no-op — returns `element` untouched — when neither key is present.
+ * `base` is the static `className` / `style` from `commonDomProps`; the
+ * conditional set layers on top.
  */
 function maybeWrapWhen(
 	node: BaseElement,
@@ -174,7 +163,6 @@ function groupLabelTarget(content: SheetElement[]): string | undefined {
 	return bound.length === 1 ? bound[0].name : undefined;
 }
 
-/** A rollable `group`'s default reason: the text of its first literal `label` / `text` child. */
 function groupRollReason(content: SheetElement[]): string {
 	for (const child of content) {
 		if ((child.type === "label" || child.type === "text") && child.text) {
@@ -241,11 +229,9 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 	const key = node.id ?? path;
 	const dom = commonDomProps(node, path, bundles);
 
-	// The repeater renders its template dynamically (N rows, runtime state) and
-	// owns its own add/remove controls, so it can't go through the static
-	// REGISTRY path. This is the one sanctioned place a container gets handed a
-	// render callback instead of pre-rendered `children`; recursion and keying
-	// still live here.
+	// The repeater renders its template dynamically and owns its add/remove
+	// controls, so it can't use the static `REGISTRY` path; it gets render
+	// callbacks instead of `children`.
 	if (node.type === "repeater") {
 		return maybeWrapWhen(
 			node,
@@ -280,9 +266,7 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 		);
 	}
 
-	// A group provides the DOM id that ties its `label` children to its bound
-	// control. The renderer picks which control owns that id (schema knowledge);
-	// recursion and keying still live here.
+	// The renderer picks which control owns the group's label id.
 	if (node.type === "group") {
 		return maybeWrapWhen(
 			node,
@@ -301,10 +285,8 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 		);
 	}
 
-	// grid renders a fixed set of author-named rows, each into its own
-	// string-keyed sub-scope, on a shared CSS grid. Like the repeater it needs
-	// render callbacks rather than pre-rendered children; recursion and keying
-	// still live here. Both authoring forms are flattened by `normalizeGrid`.
+	// Like the repeater, grid needs render callbacks rather than pre-rendered
+	// children.
 	if (node.type === "grid") {
 		const { header, rows } = normalizeGrid(node);
 		return maybeWrapWhen(
@@ -328,11 +310,9 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 		);
 	}
 
-	// loop repeats its template per iteration and needs render callbacks +
-	// per-iteration `LoopIterationProvider` wrapping, so it can't go through the
-	// static REGISTRY path. Its `class` / `styles` / `class_when` / `style_when`
-	// apply per iteration (a condition can key off `$index`), so they are handed
-	// to `Loop` rather than wrapped here via `maybeWrapWhen`.
+	// `loop` needs render callbacks and per-iteration providers. Its `class` /
+	// `styles` / `class_when` / `style_when` apply per iteration (a condition can
+	// key off `$index`), so they go to `Loop`, not `maybeWrapWhen`.
 	if (node.type === "loop") {
 		return (
 			<Loop
@@ -383,9 +363,7 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 }
 
 /**
- * Renders a parsed character-sheet schema into its component tree. Must be
- * rendered inside a `<SheetValuesProvider>` (see `sheet-values`): element
- * components bind their values through it and read the edit/display mode from it.
+ * Must be rendered inside a `<SheetValuesProvider>`.
  */
 export function SheetRenderer({
 	schema,

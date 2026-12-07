@@ -41,7 +41,6 @@ from app.repositories.game_repository import GAMES_ROOT_FORUM_ID
 
 forums = APIRouter(prefix="/forums")
 
-# A search query: trimmed, and between 1 and 200 characters after that.
 SearchText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
 ]

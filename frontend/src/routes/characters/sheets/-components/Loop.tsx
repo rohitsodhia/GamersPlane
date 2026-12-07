@@ -16,10 +16,8 @@ import { WhenStyled } from "./when-styling";
 export const MAX_LOOP_ITERATIONS = 200;
 
 /**
- * A `loop`'s `count` → an integer iteration count: a literal passes through, a
- * formula is evaluated against `resolve`. Floored, and clamped to
- * `[0, MAX_LOOP_ITERATIONS]`; a non-finite / negative result or a malformed
- * formula yields 0 (DEV-warned).
+ * Floors and clamps to `[0, MAX_LOOP_ITERATIONS]`; a non-finite / negative
+ * result or malformed formula yields 0 (DEV-warned).
  */
 export function resolveLoopCount(
 	count: number | Expr,
@@ -87,19 +85,14 @@ export function computeLoopIterations(
 interface LoopProps {
 	items?: Record<string, string | number | boolean | null>[];
 	count?: number | Expr;
-	/** The template, rendered once per iteration. */
 	template: SheetElement[];
-	/** Static class for each iteration's element (from the node's `class`). */
 	itemClassName?: string;
-	/** Static style for each iteration's element (from the node's `styles`). */
 	itemStyle?: CSSProperties;
 	/** Per-iteration conditional class (the node's `class_when`), evaluated with `$index` in scope. */
 	classWhen?: Record<string, Expr>;
-	/** Per-iteration conditional style (the node's `style_when`). */
 	styleWhen?: StyleWhen[];
 	/** Node path, for DEV warnings. */
 	context: string;
-	/** Renders one template node for the given iteration. Owned by the renderer. */
 	renderBody: (cell: SheetElement, index: number, cellIndex: number) => ReactNode;
 }
 

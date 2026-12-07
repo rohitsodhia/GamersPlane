@@ -166,9 +166,6 @@ async def count_unread_notifications(db_session: AsyncSession, user: User) -> in
     )
 
 
-# Game events
-
-
 async def _notify_game_gms(
     db_session: AsyncSession,
     actor: User,
@@ -245,7 +242,6 @@ async def notify_game_gm_transfer(
 async def notify_game_application(
     db_session: AsyncSession, applicant: User, game_id: int
 ) -> None:
-    """Tell the game's GMs the applicant applied."""
     await _notify_game_gms(
         db_session,
         applicant,
@@ -258,7 +254,6 @@ async def notify_game_application(
 async def notify_character_submitted(
     db_session: AsyncSession, owner: User, game_id: int, character_id: int
 ) -> None:
-    """Tell the game's GMs the owner submitted a character for approval."""
     await _notify_game_gms(
         db_session,
         owner,

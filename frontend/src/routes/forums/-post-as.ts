@@ -119,7 +119,6 @@ function orderRecent<T>(
 	};
 }
 
-// A pickable row of a list: a character or a quick NPC.
 export type ListedEntry =
 	| { kind: "character"; key: string; character: PostableCharacter }
 	| { kind: "npc"; key: string; npc: QuickNpc };
@@ -295,7 +294,6 @@ export function selectOnOpen(
 	return first ? pickEntry(first) : null;
 }
 
-// The poster fields of a new post or thread.
 export function postAsPayload(value: PostAsValue): {
 	posted_as_id?: number | null;
 	posted_avatar_id?: number | null;

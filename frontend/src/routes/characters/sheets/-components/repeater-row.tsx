@@ -24,18 +24,13 @@ export interface RepeaterRowParams {
 	/** From `useHeaderCellIds`: which header id (if any) each headerable cell picks up. */
 	headerIds: string[];
 	isHeaderable: (type: string) => boolean;
-	/** Renders one non-marker template node for this row. See `Repeater`'s `renderCell`. */
 	renderCell: (cell: SheetElement, rowKey: string, cellIndex: number) => ReactNode;
 }
 
 /**
- * Builds one repeater row: walks `template` in order, wiring headerable cells to
- * their header's `aria-labelledby` id, then wraps the result in the row's value
- * scope and its add/remove-action context (a `button` with
- * `on_click: { row: … }` anywhere in the subtree reads its callbacks from
- * there). Pulled out of `Repeater` so this per-row cell logic — the part most
- * likely to grow new branches as the schema gains node types — can be read and
- * (eventually) tested independently of the add/remove/layout state that owns it.
+ * Walks `template` in order, wiring headerable cells to their header's
+ * `aria-labelledby` id, then wraps the row in its value scope and
+ * add/remove-action context.
  */
 export function buildRepeaterRow({
 	name,
@@ -74,7 +69,6 @@ export function buildRepeaterRow({
 		cells.push(renderCell(node, rowKey, i));
 	});
 
-	// "row-end" with no template-placed add button: the add control trails the cells.
 	if (isLast && addButtonPos === "row-end" && addButton) {
 		cells.push(
 			<span key="add-end" className="char-sheet-repeater-add-cell">

@@ -327,7 +327,7 @@ const ImageUploadDragArea: React.FC<ImageUploadDragAreaProps> = ({
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: a drop zone; opening the picker by keyboard isn't supported yet
 		<div
-			className={`tiptap-image-upload-drag-area${isDragActive ? "drag-active" : ""} ${isDragOver ? "drag-over" : ""}`}
+			className={`tiptap-image-upload-drag-area ${isDragActive ? "drag-active" : ""} ${isDragOver ? "drag-over" : ""}`}
 			onDragEnter={handleDragEnter}
 			onDragLeave={handleDragLeave}
 			onDragOver={handleDragOver}

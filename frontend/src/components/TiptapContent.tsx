@@ -75,10 +75,10 @@ import "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node.scss";
 import "#/components/tiptap/tiptap-node/table-node/table-node.scss";
 import "#/components/tiptap/tiptap-node/youtube-node/youtube-node.scss";
 
-// Mirrors the node/mark extensions registered in #/components/Editor.tsx so
-// read-only content renders identically to how it was authored, without the
-// cost of mounting a full ProseMirror editor view per message. `npcs` are the
-// quick NPCs the content's speech and roster blocks name (the document only holds their ids).
+// Mirrors the extensions registered in #/components/Editor.tsx so read-only
+// content renders as authored without mounting a ProseMirror view per message.
+// `npcs` are the quick NPCs its speech and roster blocks name (the document holds
+// only ids).
 export const extensionsFor = (
 	npcs: SpeakerLookup,
 	users: MentionLookup,
@@ -135,9 +135,7 @@ export function TiptapContent({
 }: {
 	content: JSONContent;
 	className?: string;
-	// The post's `content_npcs`.
 	npcs?: readonly ContentNpc[];
-	// The post's `content_mentions`.
 	mentions?: readonly ContentMention[];
 	// The post's `note_recipients`: who its notes are addressed to.
 	noteRecipients?: readonly ContentMention[];

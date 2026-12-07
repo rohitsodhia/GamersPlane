@@ -1,7 +1,3 @@
-// Maps each field `name` in one value scope to where its value is stored: the
-// field's server-minted `id` (see `BaseElement.id`), plus — for a `grid` — its
-// rows and each row's own scope, so a ref path can walk into it.
-//
 // Values are stored by id, not name, so renaming a field in the sheet doesn't
 // orphan what characters already typed into it. Authors (and formulas,
 // `on_click.set`, component bindings) still address fields by `name`; this map
@@ -15,22 +11,18 @@
 
 import type { GridElement, SheetElement } from "./types";
 
-/** One grid row: its store key and the scope its cells' fields live in. */
 export interface GridRowEntry {
 	id: string;
 	scope: ScopeKeys;
 }
 
-/** What a `name` in a scope refers to. */
 export type FieldEntry =
 	| { kind: "value"; id: string }
 	| { kind: "repeater"; id: string }
 	| { kind: "grid"; id: string; rows: ReadonlyMap<string, GridRowEntry> };
 
-/** `name` → field, for one scope. */
 export type ScopeKeys = ReadonlyMap<string, FieldEntry>;
 
-/** Scalar field types; each stores one value under its own key. */
 const SCALAR_FIELD_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
 
 function isValueNode(node: SheetElement): node is SheetElement & { name: string } {
@@ -40,14 +32,12 @@ function isValueNode(node: SheetElement): node is SheetElement & { name: string 
 	return node.type === "text" && node.formula != null;
 }
 
-/** One grid row: its store key and the nodes whose fields make up its scope. */
 export interface GridRowNodes {
 	key: string;
 	id: string;
 	nodes: readonly SheetElement[];
 }
 
-/** A grid's rows in render order, in either authoring form. */
 export function gridRowNodes(node: GridElement): GridRowNodes[] {
 	if (node.items != null) {
 		return node.items.map((item) => ({
@@ -65,7 +55,6 @@ export function gridRowNodes(node: GridElement): GridRowNodes[] {
 	return rows;
 }
 
-/** A grid's rows, keyed by their author-facing `key`, in either authoring form. */
 function gridRows(node: GridElement): Map<string, GridRowEntry> {
 	const rows = new Map<string, GridRowEntry>();
 	for (const row of gridRowNodes(node)) {
@@ -128,7 +117,6 @@ const NO_NODES: readonly SheetElement[] = [];
 // (a context value) keeps its identity across renders.
 const cache = new WeakMap<readonly SheetElement[], ScopeKeys>();
 
-/** The `name` → field map for the scope whose top-level nodes are `nodes`. */
 export function scopeKeysFor(nodes: readonly SheetElement[]): ScopeKeys {
 	let keys = cache.get(nodes);
 	if (keys == null) {
@@ -140,7 +128,6 @@ export function scopeKeysFor(nodes: readonly SheetElement[]): ScopeKeys {
 	return keys;
 }
 
-/** The store key for `name` in a scope: its id, or the name itself if unknown. */
 export function storeKey(keys: ScopeKeys, name: string): string {
 	return keys.get(name)?.id ?? name;
 }

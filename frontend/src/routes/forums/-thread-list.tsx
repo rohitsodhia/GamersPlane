@@ -156,9 +156,8 @@ function ThreadRow({ thread }: { thread: Thread & { forum?: ThreadForum } }) {
 }
 
 /**
- * The thread grid: column titles plus rows. The caller measures the margin of the
- * header (`headerRef`) and applies it to the rest of the page; `margin` insets the
- * rows to match.
+ * The caller measures the header's margin (`headerRef`) and applies it to the
+ * rest of the page; `margin` insets the rows to match.
  */
 export function ThreadList({
 	threads,

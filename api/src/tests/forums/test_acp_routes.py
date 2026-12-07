@@ -67,7 +67,6 @@ async def board(create, site):
 
 
 async def make_role(db_session, *, name=None, grants=(), game=None, members=()):
-    """A role holding ``(verb, forum_id, effect)`` grants."""
     role = RoleFactory.build(**({"name": name} if name else {}))
     if game is not None:
         role.game_role = game.id
@@ -93,7 +92,6 @@ async def grants_on(db_session, forum, role):
 
 @pytest.fixture
 async def moderator(authed_client, db_session, board):
-    """A client whose user moderates General (so not an admin)."""
     client, user = authed_client
     await make_role(
         db_session,

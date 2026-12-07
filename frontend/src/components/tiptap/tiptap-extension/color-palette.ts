@@ -1,13 +1,9 @@
 export type PaletteColor = { name: string; value: string };
 
 // Two 14-color palettes (the swatch grid is 7 wide, so two full rows), each spread
-// across the hue wheel with no near-duplicates, as the hex values the color and
-// highlight marks store. v1's `[color=blue]` and friends were bare CSS names, many
-// of them close together (red, maroon, darkred, brown, saddlebrown); old posts keep
-// whatever color they have, and anything else is still reachable from the picker.
+// across the hue wheel with no near-duplicates, stored as hex values.
 
-// Text colors: mid-tones that stay readable on the light and dark page. The greys
-// come first as a lightness ramp, then the hues in wheel order.
+// Text colors: mid-tones that stay readable on the light and dark page.
 export const TEXT_PALETTE: readonly PaletteColor[] = [
 	{ name: "Black", value: "#000000" },
 	{ name: "Dark grey", value: "#555555" },
@@ -25,9 +21,8 @@ export const TEXT_PALETTE: readonly PaletteColor[] = [
 	{ name: "Brown", value: "#7a4a21" },
 ];
 
-// Highlight colors: brighter fills, since the text on them is switched to black or
-// white by contrast (see highlight-extension.ts). Hues in wheel order, then the
-// neutrals.
+// Highlight colors: brighter fills; the text on them is switched to black or white
+// by contrast (see highlight-extension.ts).
 export const HIGHLIGHT_PALETTE: readonly PaletteColor[] = [
 	{ name: "Yellow", value: "#ffeb3b" },
 	{ name: "Lime", value: "#d4e157" },

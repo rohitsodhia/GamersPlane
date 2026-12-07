@@ -127,7 +127,6 @@ function renderBar() {
 		</QueryClientProvider>
 	);
 	const view = render(ui());
-	// Re-renders at a new `pathname`, as a navigation would.
 	const navigate = (to: string) => {
 		pathname = to;
 		view.rerender(ui());

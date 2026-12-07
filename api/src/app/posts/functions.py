@@ -98,7 +98,6 @@ async def validate_posted_as(
 def require_one_poster(
     posted_as_id: int | None, posted_npc: PostedNPCInput | None
 ) -> None:
-    """A post is as a character or as a quick NPC, never both."""
     if posted_as_id is not None and posted_npc is not None:
         raise ValidationError("Choose either a character or a quick NPC, not both")
 
@@ -183,9 +182,8 @@ async def validate_content_npcs(
     """Raise ``ValidationError`` unless every quick NPC speaker and roster block in
     ``body`` is well-formed and names a live NPC of the right library: the game's
     (and ``principal`` an accepted player) in a game forum, else ``principal``'s
-    own. Ids already in
-    ``previous_body`` (an edit) aren't re-checked, so an old post stays editable
-    after its NPC is deleted or its author leaves the game."""
+    own. Ids already in ``previous_body`` (an edit) aren't re-checked, so an old
+    post stays editable after its NPC is deleted or its author leaves the game."""
     for attrs in roster_attrs(body):
         validate_roster(attrs)
     raw_ids = raw_content_npc_ids(body)
@@ -383,7 +381,6 @@ async def validate_content_notes(db_session: AsyncSession, body: dict) -> None:
 
 
 def is_same_npc(npc: QuickNPC | None, posted_npc: PostedNPCInput | None) -> bool:
-    """Whether ``posted_npc`` (as sent) is the NPC a post already has."""
     if npc is None or posted_npc is None:
         return npc is None and posted_npc is None
     return npc.name == posted_npc.name and npc.image_id == posted_npc.image_id
@@ -433,7 +430,6 @@ def posted_avatar(
 
 
 def posted_avatar_url(character: Character, avatar_id: int | None = None) -> str | None:
-    """The URL of ``posted_avatar``, if there is one."""
     chosen = posted_avatar(character, avatar_id)
     return avatar_url(chosen) if chosen is not None else None
 

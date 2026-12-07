@@ -69,7 +69,6 @@ function SheetPanelContent({
 	const label = character
 		? characterDisplayName(character)
 		: (fallbackLabel ?? "Character");
-	// The private label is only the owner's to see.
 	const ownerLabel = character
 		? ownerLabelHint(character, !!me && me.id === character.user_id)
 		: null;

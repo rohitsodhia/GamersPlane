@@ -12,7 +12,6 @@ afterEach(() => {
 });
 
 const ctx = "text /1/2";
-/** Resolver over a fixed value map, matching `evaluate`'s resolver contract. */
 const from = (values: Record<string, unknown>) => (ref: string) => values[ref];
 
 describe("resolveWhen — nothing to apply", () => {

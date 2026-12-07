@@ -29,8 +29,7 @@ declare module "@tiptap/core" {
 	interface Commands<ReturnType> {
 		quote: {
 			/**
-			 * Wrap the current selection (or insert at the cursor) in a Quote
-			 * block, optionally naming who is being quoted.
+			 * Inserts at an empty cursor; otherwise wraps the selection.
 			 */
 			setQuote: (attributes?: {
 				quotee?: string;
@@ -61,9 +60,6 @@ function legacyOocContent(element: HTMLElement): HTMLElement {
 	return clone;
 }
 
-// Editable view: renders the quotee name as a single text field in the
-// header, rather than the removable-chip list note-node-extension.tsx uses
-// for its (multi-value) `users` attribute.
 function QuoteView({ node, updateAttributes, deleteNode, editor }: NodeViewProps) {
 	const quotee = (node.attrs.quotee as string) ?? "";
 	const isOoc = quoteVariant(node.attrs.variant) === "ooc";
@@ -114,11 +110,6 @@ function QuoteView({ node, updateAttributes, deleteNode, editor }: NodeViewProps
 	);
 }
 
-// A block node whose `quotee` attribute names who is being quoted.
-// Equivalent to the BBCode `[quote="alice"]...[/quote]` block (see
-// _tag_quote in api/src/app/helpers/bbcode.py), modeled the same way the
-// Note extension models `[note]` — a typed node with an attribute plus
-// child content, instead of a regex pair.
 export const Quote = Node.create<QuoteOptions>({
 	name: "quote",
 	group: "block",
@@ -166,7 +157,6 @@ export const Quote = Node.create<QuoteOptions>({
 				priority: 60,
 				contentElement: ".quote-node-content",
 			},
-			// v1's `[ooc]`, as stored HTML.
 			{
 				tag: "blockquote.oocText, div.oocText",
 				priority: 60,

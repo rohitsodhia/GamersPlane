@@ -34,7 +34,6 @@ const SHEET_ROWS = 5;
 const MINI_SCALE = 0.48; // 100x125 -> 48x60
 const MID_SCALE = 0.6; // 100x125 -> 60x75
 
-// Row order in the sprite sheet: hearts, spades, diamonds, clubs, joker
 const SUIT_ROWS: Record<CardSuit | "joker", number> = {
 	hearts: 0,
 	spades: 1,
@@ -43,7 +42,6 @@ const SUIT_ROWS: Record<CardSuit | "joker", number> = {
 	joker: 4,
 };
 
-// Column order in the sprite sheet: ace, 2-10, jack, queen, king
 const RANK_COLS: Record<CardRank, number> = {
 	ace: 0,
 	"2": 1,
@@ -60,7 +58,6 @@ const RANK_COLS: Record<CardRank, number> = {
 	king: 12,
 };
 
-// Column order for jokers: black, then red
 const JOKER_COLS: Record<JokerColor, number> = {
 	black: 0,
 	red: 1,

@@ -26,8 +26,6 @@ class ForumSubscriptionRepository:
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
-    # A user's own subscriptions
-
     async def is_subscribed(
         self, user_id: int, *, forum_id: int | None = None, thread_id: int | None = None
     ) -> bool:
@@ -81,8 +79,6 @@ class ForumSubscriptionRepository:
             else:
                 thread_ids.append(thread_id)
         return forum_ids, thread_ids
-
-    # Who to notify
 
     async def subscribers(self, thread: Thread) -> dict[int, SubscriptionKind]:
         """Each user subscribed to the thread, or to its forum directly (not an
@@ -226,8 +222,6 @@ class ForumSubscriptionRepository:
                 },
             )
         )
-
-    # The Manage Subscriptions page
 
     async def get_subscribed_threads(self, thread_ids: Collection[int]) -> list[Thread]:
         if not thread_ids:

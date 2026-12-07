@@ -33,7 +33,6 @@ const isEnum =
 	(v: string): v is T =>
 		(values as readonly string[]).includes(v);
 
-/** Up to `maxTokens` whitespace-separated values (e.g. `"4px 8px"`), each valid per `tokenOk`. */
 const isSpaceSeparated =
 	(tokenOk: (t: string) => boolean, maxTokens: number) => (v: string) => {
 		const tokens = v.trim().split(/\s+/);
@@ -118,12 +117,7 @@ const STYLE_RULES: Record<StyleProp, StyleRule> = {
 };
 
 /**
- * Resolves an element's `styles` into real inline CSS: drops (and DEV-warns
- * on) any property not in `STYLE_RULES` or whose value fails its rule.
- * `context` is a path/id, used only in the warning message.
- *
- * `position: "absolute"` automatically gets `z-index: 5` — see the `StyleProp`
- * doc comment in `types.ts` for why that's not an author-settable value.
+ * `position: "absolute"` gets `z-index: 5`; see `StyleProp` in `types.ts`.
  */
 export function resolveStyles(
 	styles: Partial<Record<StyleProp, string>> | undefined,
@@ -156,8 +150,6 @@ export function resolveStyles(
 	return Object.keys(resolved).length > 0 ? (resolved as CSSProperties) : undefined;
 }
 
-// --- `class` token allowlist ----------------------------------------------
-//
 // A sheet is user-authored, so — like `styles` — `class` is an allowlist. A
 // token that names a `classes` bundle never reaches the DOM (it expands to
 // inline style); every other token must be one of the curated `char-sheet-*`
@@ -170,16 +162,13 @@ export function resolveStyles(
 
 const UTILITY_CLASS_RE = /^char-sheet-[a-z0-9-]+$/;
 
-/** A curated `char-sheet-*` utility, or `headerbar`. */
 export function isAllowedUtilityClass(token: string): boolean {
 	return token === "headerbar" || UTILITY_CLASS_RE.test(token);
 }
 
 /**
- * Filters raw author class strings down to the tokens `isAllowedUtilityClass`
- * permits, DEV-warning on every drop. Each input string may itself hold
- * whitespace-separated tokens (a `class_when` key can), so every entry is
- * split and checked token by token. `context` is only used in the warning.
+ * Each input string may hold several whitespace-separated tokens (a
+ * `class_when` key can), so every entry is split and checked per token.
  */
 export function filterUtilityClasses(raw: Iterable<string>, context: string): string[] {
 	const out: string[] = [];
@@ -198,16 +187,9 @@ export function filterUtilityClasses(raw: Iterable<string>, context: string): st
 }
 
 /**
- * Resolves an element's `class` + `styles` into `{ className, style }`.
- *
- * `class` tokens are split on whitespace: a token that names a `bundles` entry
- * (from `SheetSchema.classes`) contributes that bundle's properties; every
- * other token survives only if `filterUtilityClasses` allows it (a
- * `char-sheet-*` utility or `headerbar`) — anything else is dropped and
- * DEV-warned. The final inline style layers, per-property: earlier bundle <
- * later bundle < the element's own `styles`. The merged bag goes through
- * `resolveStyles`, so a bad value in a bundle is dropped and DEV-warned
- * exactly as an inline one would be.
+ * A `class` token naming a `bundles` entry contributes its properties; others
+ * must pass `filterUtilityClasses`. Layering per property: earlier bundle <
+ * later bundle < the element's own `styles`.
  */
 export function resolveElementStyles(
 	classAttr: string | undefined,
@@ -232,8 +214,6 @@ export function resolveElementStyles(
 	};
 }
 
-// --- Grid track lists (`columns` on `grid` / `repeater`) --------------------
-//
 // `grid-template-columns` is deliberately NOT a `StyleProp` above — its value
 // grammar (minmax / repeat / calc / custom-property soup) is far too open to
 // validate as one style property. Instead a `columns` array is checked here one
@@ -244,14 +224,12 @@ export function resolveElementStyles(
 
 const FR_RE = /^\d+(?:\.\d+)?fr$/;
 const CHAR_SHEET_VAR_RE = /^var\(--char-sheet-[a-z0-9-]+\)$/i;
-// repeat() count: a positive integer 1–50, or the auto keywords.
 const REPEAT_COUNT_RE = /^(?:auto-fill|auto-fit|[1-9]|[1-4]\d|50)$/;
 const TRACK_KEYWORDS = new Set(["auto", "min-content", "max-content"]);
 
 /** A non-negative `<length-percentage>` (reuses the length rule, bars a leading `-`). */
 const isTrackLength = (v: string) => v === "0" || (isLength(v) && !v.startsWith("-"));
 
-/** Split `input` on `sep` (a comma, or any whitespace) at paren depth 0 only. */
 function splitTopLevel(input: string, sep: "," | " "): string[] {
 	const out: string[] = [];
 	let depth = 0;
@@ -270,7 +248,6 @@ function splitTopLevel(input: string, sep: "," | " "): string[] {
 	return out;
 }
 
-/** A fixed track breadth: length | `<n>fr` | auto/min-content/max-content | `var(--char-sheet-*)`. */
 const isSizeToken = (t: string) =>
 	isTrackLength(t) ||
 	FR_RE.test(t) ||
@@ -305,11 +282,8 @@ function isTrackToken(raw: string): boolean {
 }
 
 /**
- * Validates a `columns` array (one whole track token per entry) and joins the
- * good entries into a `grid-template-columns` value. Returns `undefined` for an
- * empty or all-invalid list, so a bad `columns` falls back to the element's CSS
- * default (a helper class or the stylesheet fallback) instead of breaking the
- * layout. `context` is only used in the DEV warning.
+ * Returns `undefined` for an empty or all-invalid list so the element falls back
+ * to its CSS default tracks instead of breaking the layout.
  */
 export function validateColumns(
 	columns: readonly string[] | undefined,

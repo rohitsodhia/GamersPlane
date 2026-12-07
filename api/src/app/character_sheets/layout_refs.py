@@ -68,9 +68,6 @@ def validate_layout_refs(layout: dict) -> None:
     _check_nodes(elements, context, path="elements")
 
 
-# --- walking the layout -------------------------------------------------------
-
-
 def _check_nodes(nodes: object, context: _Context, *, path: str) -> None:
     if not isinstance(nodes, list):
         return
@@ -187,9 +184,6 @@ def _check_formula(expr: object, context: _Context, *, path: str) -> None:
     if isinstance(args, list):
         for index, arg in enumerate(args):
             _check_formula(arg, context, path=f"{path}.args[{index}]")
-
-
-# --- resolving one ref (mirrors `refs.ts` + `createRefResolver`) ---------------
 
 
 class _Unresolved(Exception):

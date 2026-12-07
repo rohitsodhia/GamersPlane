@@ -94,7 +94,6 @@ export function completeDisplayValues(
 }
 
 function fillComputed(store: SheetStore, fields: readonly ComputedField[]) {
-	// Only fields still unset when this runs; a stored result is never recomputed.
 	const mine = fields.filter((f) => store.get(f.path) === undefined);
 	for (let pass = 0; pass < MAX_PASSES; pass++) {
 		let changed = false;

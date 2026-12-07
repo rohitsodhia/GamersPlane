@@ -1,9 +1,6 @@
 // Pure evaluator for character-sheet computed-field formulas.
 //
-// A formula is a small expression TREE (AST) authored directly as JSON — there
-// is no string syntax yet. A later pass may add a readable string DSL, but it
-// will parse down to exactly these nodes, so this evaluator is the stable half
-// and can be built now.
+// A formula is a small expression TREE (AST) authored directly as JSON.
 //
 //   Expr :=
 //     | number                        literal, e.g. 10
@@ -22,11 +19,6 @@
 // iteration) and `$item.x` (its current `items` entry) are "magic": they never
 // touch the store. The evaluator does not special-case any of these —
 // resolution is entirely the caller's resolver's job.
-//
-// Not here (deferred, by design): the dependency graph / topological recompute
-// order / cycle detection that a full spreadsheet-style engine needs. This
-// function just evaluates one expression given a way to resolve refs. Chained
-// `computed`s and cycle detection are the graph layer's job.
 
 export type Expr = number | boolean | RefExpr | OpExpr;
 
@@ -40,33 +32,24 @@ export interface OpExpr {
 	args: Expr[];
 }
 
-/**
- * Every operator / function the evaluator understands. Kept as a const array so
- * it doubles as the validation whitelist.
- */
+/** Doubles as the validation whitelist. */
 export const OP_NAMES = [
-	// arithmetic (binary)
 	"+",
 	"-",
 	"*",
 	"/",
 	"%",
-	// arithmetic (unary)
 	"neg",
-	// comparison (binary) -> boolean
 	"==",
 	"!=",
 	"<",
 	"<=",
 	">",
 	">=",
-	// logical -> boolean
 	"&&",
 	"||",
 	"!",
-	// conditional: if(cond, then, else)
 	"if",
-	// numeric functions
 	"floor",
 	"ceil",
 	"round",
@@ -79,13 +62,9 @@ export const OP_NAMES = [
 
 export type OpName = (typeof OP_NAMES)[number];
 
-/**
- * Resolves a `ref` to its value. Supplied by the caller (`createRefResolver`,
- * which resolves ref paths via `refs.ts`). The evaluator never sees the store.
- */
+/** The evaluator never sees the store; the caller resolves refs. */
 export type RefResolver = (name: string) => unknown;
 
-/** A fully evaluated formula value. */
 export type FormulaValue = number | boolean;
 
 export class FormulaError extends Error {
@@ -182,8 +161,6 @@ export function evaluate(expr: Expr, resolve: RefResolver): FormulaValue {
 	}
 }
 
-// --- operator tables -------------------------------------------------------
-
 const NUMERIC_BINARY: Record<string, (a: number, b: number) => number> = {
 	"+": (a, b) => a + b,
 	"-": (a, b) => a - b,
@@ -201,8 +178,6 @@ const COMPARISON: Record<string, (a: number, b: number) => boolean> = {
 	">=": (a, b) => a >= b,
 };
 
-// --- coercion & arity helpers ----------------------------------------------
-
 /** Store value (unknown, usually a string from an <input>) -> number. */
 function toNumber(raw: unknown): number {
 	if (raw === null || raw === undefined || raw === "") return 0;
@@ -211,12 +186,10 @@ function toNumber(raw: unknown): number {
 	return Number.isNaN(n) ? 0 : n;
 }
 
-/** Evaluated value -> number, for use in an arithmetic context. */
 function num(v: FormulaValue): number {
 	return typeof v === "boolean" ? (v ? 1 : 0) : v;
 }
 
-/** Evaluated value -> boolean, for use in a conditional / logical context. */
 function truthy(v: FormulaValue): boolean {
 	return typeof v === "boolean" ? v : v !== 0 && !Number.isNaN(v);
 }

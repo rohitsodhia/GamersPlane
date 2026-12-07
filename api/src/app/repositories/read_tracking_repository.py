@@ -43,8 +43,6 @@ class ReadTrackingRepository:
         self.db_session = db_session
         self.principal = principal
 
-    # Reads
-
     async def thread_read_point(self, thread: Thread) -> datetime | None:
         """Posts published up to this moment are read; None means nothing is."""
         thread_read = await self._thread_read(thread.id)
@@ -182,8 +180,6 @@ class ReadTrackingRepository:
             )
         )
 
-    # Writes
-
     async def mark_viewed(self, thread: Thread, up_to: datetime) -> None:
         """Record that the user has seen the thread up to ``up_to`` (a page view,
         or their own new post). Never moves the read point backwards, and leaves
@@ -271,8 +267,6 @@ class ReadTrackingRepository:
         await self.db_session.execute(
             statement.on_conflict_do_nothing(index_elements=["user_id", "forum_id"])
         )
-
-    # Internals
 
     async def _forum_cutoffs(self, heritages: dict[int, list[int]]) -> Values:
         """A VALUES list of each forum's read cutoff (``_NO_CUTOFF`` when it has

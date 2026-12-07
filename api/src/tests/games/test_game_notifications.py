@@ -76,8 +76,6 @@ def events(db_session):
 
 @pytest.fixture
 def listed(auth_as):
-    """The user's notifications as the API lists them."""
-
     async def _listed(user):
         return (await auth_as(user).get("/me/notifications")).json()
 

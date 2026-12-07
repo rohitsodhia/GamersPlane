@@ -569,7 +569,6 @@ class TestGetCharacters:
 
         assert response.status_code == 200
         assert response.json()["total"] == 1
-        # The list items leave out the layout and values.
         assert response.json()["characters"] == [
             {
                 "id": character.id,
@@ -1270,7 +1269,6 @@ class TestUpdateCharacter:
 
         assert response.status_code == 200
         assert response.json()["values"] == new_values
-        # PATCH returns the full sheet-bearing serializer, not just the id.
         assert response.json()["character_sheet"]["id"] == public_sheet.id
 
         await db_session.refresh(character, ["values"])
@@ -1435,7 +1433,6 @@ class TestUpdateCharacterLiveValue:
 
         assert response.status_code == 200
         body = response.json()
-        # The response is the full character, like GET /characters/{id}.
         assert body["id"] == character.id
         assert body["can_edit_live"] is True
         stored = {"hp1": "7", "itm1": [{"qty1": "1"}, {"qty1": "2"}]}

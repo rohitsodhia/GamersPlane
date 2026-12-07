@@ -27,7 +27,6 @@ def _grant_description(grant, scope_names: dict) -> str:
 
 
 async def _get_visible_role(rbac_repository: RBACkRepository, role_id: int) -> Role:
-    """Load a role, 404ing if it's missing or the principal can't see it."""
     role = await rbac_repository.get_role(role_id)
     if role is None or not rbac_repository.can_view_role(role):
         raise NotFoundException("Role not found")

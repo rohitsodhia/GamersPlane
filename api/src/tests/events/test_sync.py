@@ -167,7 +167,6 @@ class TestEdits:
         await grant(mentioned, closed, Verbs.FORUM_READ)
         post = await make_post(thread, author, mentioning_doc(mentioned.id))
         await sync(db_session, post)
-        # Their access is revoked, and an unrelated edit follows.
         for role in list(mentioned.roles):
             mentioned.roles.remove(role)
         await db_session.flush()

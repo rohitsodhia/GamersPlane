@@ -4,7 +4,6 @@
 	font-weight: bold;
 }
 
-/* The cross beside a mention's link, stretching to the row's height. */
 .dismiss {
 	flex: none;
 	align-self: stretch;

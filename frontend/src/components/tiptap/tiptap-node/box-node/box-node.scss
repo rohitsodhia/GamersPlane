@@ -1,7 +1,7 @@
-// The box node's looks (ported from v1's gpFormat-border and gpFormat-fancy-*) and
-// the float rules shared by boxes and images. The document stores only keys
-// (`data-variant`, `data-float`); an unknown key matches nothing and renders as a
-// plain box. Global on purpose: the editor and the read-only content both use these.
+// The box node's looks and the float rules shared by boxes and images. The document
+// stores only keys (`data-variant`, `data-float`); an unknown key matches nothing and
+// renders as a plain box. Global on purpose: the editor and the read-only content both
+// use these.
 //
 // The paper, parchment, and terminal variants are fixed-color props, like a sheet of
 // paper or a terminal screen, so they look the same in light and dark themes.
@@ -11,7 +11,6 @@
   box-sizing: border-box;
   margin: 0.75rem 0;
 
-  // Keep the box's own padding the only space around its content.
   > :first-child {
     margin-top: 0;
   }
@@ -40,7 +39,7 @@
 
 // The rough-edged sheet is the ::before layer, behind the text: `isolation: isolate`
 // gives the box its own stacking context, so the layer's z-index -1 sits above the
-// page but below the box's content (v1 got the same with z-index: 1).
+// page but below the box's content.
 [data-type="box"][data-variant="parchment"] {
   position: relative;
   isolation: isolate;
@@ -85,7 +84,6 @@
   caret-color: #41ff00;
   font-family: "Press Start 2P", monospace;
 
-  // The scanlines, over the text but never catching a click.
   &::before {
     content: " ";
     position: absolute;
@@ -100,8 +98,6 @@
       3px 100%;
   }
 
-  // The cursor sits at the end of the last block, like v1's at the end of its text.
-  // A block as tall as the letters, sitting on the baseline.
   > :last-child::after {
     content: " ";
     display: inline-block;
@@ -113,13 +109,12 @@
     animation: gp-box-blink 1s step-start 0s infinite;
   }
 
-  // Not while editing: a blinking block that is not where you are typing reads as a
-  // second text cursor. It shows in the posted result only.
+  // Hidden while editing: a blinking block away from the real caret reads as a
+  // second text cursor.
   .ProseMirror[contenteditable="true"] & > :last-child::after {
     display: none;
   }
 
-  // A steady cursor for readers who ask for less motion.
   @media (prefers-reduced-motion: reduce) {
     > :last-child::after {
       animation: none;
@@ -127,9 +122,8 @@
   }
 }
 
-// Floats, for boxes and images alike (v1's gpFormat-float-left and -right). Written
-// last, and under `.ProseMirror` so they out-rank the variants' own widths and the
-// editor's stock `img { max-width: 100% }`.
+// Floats, for boxes and images alike. Written last, and under `.ProseMirror` so they
+// out-rank the variants' own widths and the editor's stock `img { max-width: 100% }`.
 .ProseMirror :is([data-type="box"], img)[data-float="left"],
 .ProseMirror :is([data-type="box"], img)[data-float="right"] {
   box-sizing: border-box;
@@ -146,8 +140,6 @@
   margin: 0 0 0 1rem;
 }
 
-// Too narrow to share a line with text: drop the float and let the box or image
-// take the full width.
 @media (max-width: 480px) {
   .ProseMirror :is([data-type="box"], img)[data-float="left"],
   .ProseMirror :is([data-type="box"], img)[data-float="right"] {

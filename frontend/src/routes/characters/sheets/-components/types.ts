@@ -1,13 +1,5 @@
-// Types for the character-sheet element tree.
-//
-// The sheet is stored as JSON (see `-test-design.tsx` for a mock). Each node has
-// a `type` discriminator; the renderer maps that to a component. Container nodes
-// carry their children in `content`; the renderer walks that recursively and
-// hands the result to the component as `children`.
-
 import type { Expr } from "./formula";
 
-/** How a repeater arranges the fields inside a single row. */
 export type RowLayout = "stack" | "row";
 
 /**
@@ -20,16 +12,9 @@ export type RowLayout = "stack" | "row";
 export type AddButtonPos = "top" | "bottom" | "header" | "row-end";
 
 /**
- * CSS properties an element's `styles` may set, authored kebab-case (matching
- * the property name) so the JSON reads like CSS. This is a real allowlist, not
- * "any string reaches the DOM" — see `style-allowlist.ts` for the per-property
- * value rules and how each maps to a real inline style.
- *
- * `z-index` is deliberately absent: it's not author-settable. Every sheet
- * element sits at a baseline `z-index: 1` (see `char-sheet.css`); setting
- * `position: "absolute"` here automatically stamps `z-index: 5`, which is
- * enough for the one supported use (fields overlaid on a `background-image`)
- * without opening up manual stacking-order fights between elements.
+ * Authored kebab-case so the JSON reads like CSS. `z-index` is absent on
+ * purpose: elements sit at a baseline `z-index: 1`, and `position: "absolute"`
+ * stamps `z-index: 5` for fields overlaid on a `background-image`.
  */
 export type StyleProp =
 	| "position"
@@ -73,16 +58,10 @@ export interface StyleWhen {
 /** Keys every element may carry, regardless of `type`. */
 export interface BaseElement {
 	/**
-	 * Stable id, used as the React key and (later) as the handle for builder
-	 * operations. Optional here so hand-written mocks work; the renderer falls
-	 * back to the tree path for keys.
-	 *
-	 * On a value-bearing node -- `input`/`textarea`/`select`/`checkbox`, a
-	 * computed `text`, or a `repeater`/`grid` (which each own one array/object
-	 * under their `name`) -- this is also the server-minted field id the API
-	 * fills in on save (see the backend's `layout_ids.py`). Leave it blank on
-	 * new fields; the API mints one, and publish uses it (not `name`) to tell
-	 * that a field survived a rename from one that changed kind entirely.
+	 * Used as the React key; the renderer falls back to the tree path. On
+	 * value-bearing nodes it is the server-minted field id (see `layout_ids.py`):
+	 * leave it blank on new fields. Publish uses it, not `name`, to tell a renamed
+	 * field from one that changed kind.
 	 */
 	id?: string;
 	/**
@@ -179,12 +158,9 @@ export interface SectionElement extends BaseElement {
 }
 
 /**
- * A generic grouping container. This is where label wiring lives now that it is
- * off the input itself: a `group` mints one DOM id, the bound control inside it
- * claims that id (automatically when it is the only one, or the one flagged
- * `attach_label` when there are several), and every `label` child points its
- * `htmlFor` at it. Layout — stacked, inline, gapped — is a `class` on the group
- * (`char-sheet-group--inline`, …), not an enum.
+ * Mints one DOM id; the bound control inside claims it (automatically when
+ * sole, else the one flagged `attach_label`), and every `label` child points
+ * `htmlFor` at it. Layout is a `class` on the group, not an enum.
  */
 export interface GroupElement extends BaseElement {
 	type: "group";
@@ -194,8 +170,8 @@ export interface GroupElement extends BaseElement {
 }
 
 /**
- * A `<label>`. Only meaningful inside a `group`: it wires its `htmlFor` to that
- * group's bound control. Carries no value.
+ * Only meaningful inside a `group`, where it wires `htmlFor` to the group's
+ * bound control.
  */
 export interface LabelElement extends BaseElement {
 	type: "label";
@@ -205,9 +181,7 @@ export interface LabelElement extends BaseElement {
 
 export interface InputElement extends BaseElement, LiveCapable {
 	type: "input";
-	/** Form-field name; the key this field's value lives under in sheet state. */
 	name: string;
-	/** Forwarded to the `<input>`'s `maxLength` (e.g. a 2-char ability score). */
 	maxlength?: number;
 	/**
 	 * Seed value used while nothing is stored (and written into the value
@@ -223,17 +197,14 @@ export interface InputElement extends BaseElement, LiveCapable {
 }
 
 /**
- * A multi-line text field. Label wiring is the same as `input`: no label of its
- * own — a sibling `label` in the enclosing `group` binds to it. Value doc:
- * `name -> "<text>"`, or `name -> <Tiptap JSON document>` when `richtext` is set.
+ * Value doc: `name -> "<text>"`, or a Tiptap JSON document when `richtext` is set.
  */
 export interface TextareaElement extends BaseElement, LiveCapable {
 	type: "textarea";
-	/** Form-field name; the key this field's value lives under in sheet state. */
 	name: string;
-	/** Visible row count; forwarded to the `<textarea>`'s `rows`. Ignored when `richtext`. */
+	/** Ignored when `richtext`. */
 	rows?: number;
-	/** Forwarded to the `<textarea>`'s `maxLength`. Ignored when `richtext`. */
+	/** Ignored when `richtext`. */
 	maxlength?: number;
 	/**
 	 * When `true`, the edit control is the full rich-text `Editor` (Tiptap)
@@ -272,30 +243,21 @@ export interface RepeaterElement extends BaseElement {
 	 */
 	content: SheetElement[];
 	/**
-	 * Rendered once, above the rows: column headers (usually literal `text`).
-	 * Never a real `label` element — a header describes a whole column across
-	 * every row, and `htmlFor`/`group` can only ever wire to one control, so
-	 * associating it with a control is done via `aria-labelledby` (see
-	 * `Repeater`'s header/row id matching), not label-for-control wiring. The
-	 * row template itself should carry no `label`s when `header` is set — the
-	 * header is now the only place column labels are authored, never inferred
-	 * from a row's own fields.
+	 * Column headers, usually literal `text`. Never a `label`: a header describes
+	 * a column across every row and `htmlFor` wires to one control, so
+	 * association is via `aria-labelledby`. Row templates should carry no
+	 * `label`s when `header` is set.
 	 */
 	header?: SheetElement[];
 	/** Field arrangement within a row. Default "stack". */
 	row_layout?: RowLayout;
 	/**
-	 * Column tracks, one entry per track (one whole track token each — not
-	 * whitespace-split), one per header cell plus one for every non-header cell a
-	 * row can render (`collapsible`, markers, etc., in template order) — same
-	 * idea as `grid`'s `columns`. Each entry is validated against a closed
-	 * vocabulary (length · `<n>fr` · `auto`/`min-content`/`max-content` ·
-	 * `var(--char-sheet-*)` · `minmax(…)` · `repeat(…)`; see `validateColumns`);
-	 * a bad entry is dropped with a DEV warning. Only meaningful with
-	 * `row_layout: "row"`. When any entry survives, `header` and every row lay
-	 * out as CSS-grid subgrids of these tracks (see `Grid`) instead of flexing,
-	 * so header text actually sits over its column's inputs. Omit to keep the
-	 * plain flex row layout (fine when there's no `header` to line up against).
+	 * Column tracks, one whole token per entry: one per header cell plus one for
+	 * every non-header cell a row can render. Validated against a closed
+	 * vocabulary (see `validateColumns`); bad entries are dropped with a DEV
+	 * warning. Only meaningful with `row_layout: "row"`. When any entry
+	 * survives, header and rows become subgrids of these tracks; omit for plain
+	 * flex rows.
 	 */
 	columns?: string[];
 	/** Extra allowlisted class applied to each row wrapper. */
@@ -322,16 +284,14 @@ export type ComputedFormat = "signed" | "number" | "text";
  * Text the user never types. Two mutually exclusive forms, discriminated by
  * `formula`:
  *  - **literal** — `text` is rendered as-is: a column header inside a `grid`
- *    header, a note between fields, a row label. Carries no value, touches no
- *    store.
+ *    header, a note between fields, a row label.
  *  - **computed** — `formula` (an AST, see `formula.ts`) is evaluated against
  *    the sheet's values, recomputed whenever a referenced field changes,
  *    and the result is written back to the store under `name` so other formulas
  *    (and the saved character) can read it. `format` shapes the rendered result.
  *
  * `name` and `format` are only meaningful in the computed form; `name` is
- * required there (the write-back key). The validation layer enforces the
- * `text` xor `formula` / `name` iff `formula` rules — the renderer trusts them.
+ * required there (the write-back key).
  */
 export interface TextElement extends BaseElement {
 	type: "text";
@@ -410,8 +370,7 @@ export interface LoopElement extends BaseElement {
  * On click, write the scalar that `to` evaluates to into the field at ref path
  * `set` (same syntax as a formula ref — see `refs.ts`). `to` is a formula (see
  * `formula.ts`) evaluated at click time — so it can read `$index` (inside a
- * `loop`), the target field's current value, and any other field. It is data,
- * not code: no statement list, no second target, no JS.
+ * `loop`), the target field's current value, and any other field.
  */
 export interface SetValueAction {
 	/** Ref path of the scalar field to write (`harm`, `$row.used`, …). */
@@ -421,19 +380,14 @@ export interface SetValueAction {
 }
 
 /**
- * On click, add or remove a row of the enclosing `repeater`. Valid only inside a
- * repeater's row template — it binds to that repeater by position, no `name`
- * reference (the old `repeater_add` / `repeater_remove` markers, re-spelled as a
- * `button` so they pick up `class_when` / `style_when` / display-inertness). The
- * repeater still owns the control: an `"add"` button renders once (on the last
- * row) and is hidden at `max`; a `"remove"` button renders on every row and is
- * hidden at `min`.
+ * Valid only inside a repeater's row template; binds by position. The repeater
+ * owns the control: `"add"` renders once (on the last row) and hides at `max`;
+ * `"remove"` renders on every row and hides at `min`.
  */
 export interface RepeaterRowAction {
 	row: "add" | "remove";
 }
 
-/** One declarative click action for a `button`. Data, never code. */
 export type ClickAction = SetValueAction | RepeaterRowAction;
 
 /**
@@ -444,22 +398,13 @@ export type ClickAction = SetValueAction | RepeaterRowAction;
  *    of `$index + 1`, and clicking segment N sets a shared counter to N while
  *    the segments render "filled" via `class_when` / `style_when` comparing
  *    `$index` to that counter. A `clock` is this composition, not its own type.
- *  - `{ row: "add" | "remove" }` — add / remove a row of the enclosing
- *    `repeater` (see `RepeaterRowAction`).
- *
- * Carries no value of its own. In display mode it renders inert.
  */
 export interface ButtonElement extends BaseElement {
 	type: "button";
-	/** Button text. */
 	label: string;
 	on_click: ClickAction;
 }
 
-/**
- * A section heading — renders an `<h2>`. Carries no value and reads nothing
- * from the store.
- */
 export interface HeaderElement extends BaseElement {
 	type: "header";
 	text: string;
@@ -469,7 +414,6 @@ export interface HeaderElement extends BaseElement {
 
 export interface CheckboxElement extends BaseElement, LiveCapable {
 	type: "checkbox";
-	/** Form-field name; the key this checkbox's boolean lives under. */
 	name: string;
 	/**
 	 * Seed value used while nothing is stored (and written into the value
@@ -492,14 +436,11 @@ export interface CheckboxElement extends BaseElement, LiveCapable {
 export type SelectOption = string | { value: string; label: string };
 
 /**
- * A single-choice dropdown. Built on the shared React-Aria `Select`. Label
- * wiring is the same as `input`: no label of its own — a sibling `label` in the
- * enclosing `group` binds to it. A blank choice is offered unless `default`
- * picks one. Value doc: `name -> "<chosen value>"`.
+ * A blank choice is offered unless `default` picks one. Value doc:
+ * `name -> "<chosen value>"`.
  */
 export interface SelectElement extends BaseElement, LiveCapable {
 	type: "select";
-	/** Form-field name; the key this field's value lives under in sheet state. */
 	name: string;
 	/** The choices, in menu order. */
 	values: SelectOption[];
@@ -518,10 +459,8 @@ export interface SelectElement extends BaseElement, LiveCapable {
 }
 
 /**
- * A region that collapses/expands. Has NO trigger of its own — a
- * `collapsible-toggle` elsewhere in the same scope (a sibling, or another cell
- * in the same repeater / grid row) drives it by `name`. The trigger is kept
- * outside so it stays visible while the region is closed. Carries no value.
+ * Driven by a `collapsible-toggle` elsewhere in the same scope, matched by
+ * `name`; the trigger lives outside so it stays visible while closed.
  */
 export interface CollapsibleElement extends BaseElement {
 	type: "collapsible";
@@ -532,20 +471,13 @@ export interface CollapsibleElement extends BaseElement {
 	content: SheetElement[];
 }
 
-/**
- * The external trigger for a `collapsible`: a text button (link styling by
- * default) that toggles the `collapsible` whose `name` equals `target` in the
- * nearest shared scope. Carries no value.
- */
 export interface CollapsibleToggleElement extends BaseElement {
 	type: "collapsible-toggle";
 	/** `name` of the `collapsible` this toggles. */
 	target: string;
-	/** Button text. */
 	label: string;
 }
 
-/** One fixed row of a `grid`'s compact form: a sub-scope key plus its label. */
 export interface GridItem {
 	/**
 	 * Stable, server-minted id (see `BaseElement.id`) identifying this row
@@ -593,15 +525,11 @@ export interface GridElement extends BaseElement {
 	/** Explicit form: an optional `grid_header` then the `grid_row`s. Excludes `items`/`row`. */
 	content?: (GridHeaderElement | GridRowElement)[];
 	/**
-	 * Grid track sizes, one entry per column (one whole track token each — not
-	 * whitespace-split), e.g. `["var(--char-sheet-label-col)", "3rem",
-	 * "max-content"]`. Each entry is validated against a closed vocabulary
-	 * (length · `<n>fr` · `auto`/`min-content`/`max-content` ·
-	 * `var(--char-sheet-*)` · `minmax(…)` · `repeat(…)`; see `validateColumns`);
-	 * a bad entry is dropped with a DEV warning. Omit to fall back to the
-	 * `.char-sheet-grid` default tracks, or (if the vocab ever grows one from real
-	 * demand) a `char-sheet-grid--*` helper class; a valid `columns` wins over
-	 * either, applied as inline style.
+	 * Track sizes, one whole token per entry, e.g.
+	 * `["var(--char-sheet-label-col)", "3rem", "max-content"]`. Validated against
+	 * a closed vocabulary (see `validateColumns`); bad entries are dropped with a
+	 * DEV warning. A valid `columns` wins over the `.char-sheet-grid` default
+	 * tracks, applied as inline style.
 	 */
 	columns?: string[];
 	/** Extra allowlisted class applied to every row wrapper. */
@@ -611,8 +539,7 @@ export interface GridElement extends BaseElement {
 /**
  * One row of a `grid`'s explicit `content`. `key` is the sub-scope coordinate
  * (`stats.str.*`); `content` is the row's cells in column order — the first is
- * usually a `label` / `text` acting as the row header. Consumed by the
- * grid renderer; meaningless outside a `grid`.
+ * usually a `label` / `text` acting as the row header.
  */
 export interface GridRowElement extends BaseElement {
 	type: "grid_row";
@@ -624,7 +551,7 @@ export interface GridRowElement extends BaseElement {
 /**
  * The optional header row of a `grid`'s explicit `content`, rendered once on the
  * grid's tracks. Each child cell may carry `col` to pin it over a specific
- * column. Consumed by the grid renderer; meaningless outside a `grid`.
+ * column.
  */
 export interface GridHeaderElement extends BaseElement {
 	type: "grid_header";
@@ -654,15 +581,10 @@ export type SheetElement =
 export interface SheetSchema {
 	schema_version: number;
 	/**
-	 * Named, reusable `styles` bundles, keyed by name. An element references one
-	 * (or several, space-separated) by putting the name in its `class` alongside
-	 * any `char-sheet-*` utility classes; the renderer expands the bundle's
-	 * properties inline (see `commonDomProps`). Later class tokens win over
-	 * earlier ones, and the element's own `styles` wins over all of them, all
-	 * per-property. Deliberately narrow: a bundle is the same `StyleBundle`
-	 * allowlist as `styles`, produces inline style only, and can't carry a
-	 * selector, pseudo-class, or media query — broaden the allowlist first if
-	 * that's ever needed.
+	 * Reference one by putting its name in an element's `class`; later class
+	 * tokens win over earlier ones, and the element's own `styles` wins over all,
+	 * per-property. Produces inline style only (no selector, pseudo-class, or
+	 * media query).
 	 */
 	classes?: Record<string, StyleBundle>;
 	elements: SheetElement[];

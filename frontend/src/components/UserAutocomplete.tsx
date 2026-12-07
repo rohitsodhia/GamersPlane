@@ -6,11 +6,9 @@ import { type SearchUser, searchUsers } from "#/queries/users";
 export type UserRef = { username: string; id: number | null };
 
 /**
- * Debounced username search backed by /users/autocomplete. Fills exactly one
- * user: type to search, then either click a result or type a username that
- * exactly matches one. The chosen username stays in the search box while its id
- * is reported alongside it; `id` is null until a match is confirmed. `exclude`
- * drops candidates that are already chosen elsewhere.
+ * Fills exactly one user: pick a result or type an exact username. The chosen
+ * username stays in the box; `id` is null until a match is confirmed. `exclude`
+ * drops candidates already chosen elsewhere.
  */
 export function UserAutocomplete({
 	id,

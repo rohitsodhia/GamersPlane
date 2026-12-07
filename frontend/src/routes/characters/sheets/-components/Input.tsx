@@ -14,13 +14,8 @@ interface InputProps {
 }
 
 /**
- * A single-line scalar field — just the control. Any label is a sibling `label`
- * element in the enclosing `group`, which wires the two together (see `Group`).
- *
- * The value is bound to the sheet value store by `name`, scoped to the field's
- * position in the tree (see `sheet-values`). In display mode it renders the
- * stored value as static text instead of an input, unless it is `live` and the
- * viewer can edit it: then it stays an input and saves on blur or Enter.
+ * In display mode renders the stored value as static text, unless `live` and
+ * the viewer can edit it: then it stays an input saving on blur or Enter.
  */
 export function Input({
 	name,

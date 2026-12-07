@@ -4,7 +4,6 @@
 	list-style: none;
 }
 
-/* Version and date on the left, notes on the right. */
 .version {
 	display: grid;
 	grid-template-columns: 10em minmax(0, 1fr);
@@ -43,7 +42,6 @@
 	font-style: italic;
 }
 
-/* Stacked on narrow screens: version, date and tag on one line above the notes. */
 @media (max-width: 600px) {
 	.version {
 		grid-template-columns: minmax(0, 1fr);

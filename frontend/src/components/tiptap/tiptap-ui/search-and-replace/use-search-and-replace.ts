@@ -2,22 +2,15 @@ import type { FindAndReplaceStorage } from "@tiptap/extension-find-and-replace";
 import type { Editor } from "@tiptap/react";
 import { useCurrentEditor } from "@tiptap/react";
 import { useCallback, useEffect, useState } from "react";
-// --- Icons ---
 import { SearchIcon } from "#/components/tiptap/tiptap-icons/search-icon";
-// --- Hooks ---
 import { useTiptapEditor } from "#/hooks/use-tiptap-editor";
-
-// --- Lib ---
 import { isExtensionAvailable } from "#/lib/tiptap-utils";
 
 export const SEARCH_AND_REPLACE_SHORTCUT_KEY = "mod+f";
 export const NEXT_RESULT_SHORTCUT_KEY = "mod+shift+f";
 export const PREVIOUS_RESULT_SHORTCUT_KEY = "mod+shift+d";
 
-/**
- * CSS classes rendered by the Find and Replace extension for result
- * decorations inside the editor.
- */
+/** Classes the Find and Replace extension puts on result decorations. */
 export const SEARCH_RESULT_CLASS = "find-and-replace-result";
 export const SEARCH_RESULT_CURRENT_CLASS = "find-and-replace-result-current";
 
@@ -26,13 +19,7 @@ export const DEFAULT_SCROLL_INTO_VIEW_OPTIONS: ScrollIntoViewOptions = {
 	inline: "nearest",
 };
 
-/**
- * Configuration for the search and replace functionality
- */
 export interface UseSearchAndReplaceConfig {
-	/**
-	 * The Tiptap editor instance.
-	 */
 	editor?: Editor | null;
 	/**
 	 * Whether the trigger should hide when the Find and Replace extension
@@ -48,13 +35,7 @@ export interface UseSearchAndReplaceConfig {
 	scrollIntoViewOptions?: ScrollIntoViewOptions;
 }
 
-/**
- * Reactive snapshot of the Find and Replace extension storage.
- */
 export interface SearchAndReplaceEditorState {
-	/**
-	 * Number of results for the applied search term.
-	 */
 	total: number;
 	/**
 	 * Zero-based index of the current result, or `null` when none is selected.
@@ -64,17 +45,8 @@ export interface SearchAndReplaceEditorState {
 	 * The search term the extension has applied (post-debounce).
 	 */
 	appliedSearchTerm: string;
-	/**
-	 * Whether the search is case sensitive.
-	 */
 	caseSensitive: boolean;
-	/**
-	 * Whether only whole words are matched.
-	 */
 	wholeWord: boolean;
-	/**
-	 * Whether the search term is treated as a regular expression.
-	 */
 	useRegex: boolean;
 }
 
@@ -87,16 +59,10 @@ const EMPTY_EDITOR_STATE: SearchAndReplaceEditorState = {
 	useRegex: false,
 };
 
-/**
- * Checks if the Find and Replace extension is registered on the editor
- */
 export function isFindAndReplaceAvailable(editor: Editor | null): boolean {
 	return isExtensionAvailable(editor, "findAndReplace");
 }
 
-/**
- * Returns the Find and Replace extension storage, or `null` when unavailable
- */
 export function getFindAndReplaceStorage(
 	editor: Editor | null,
 ): FindAndReplaceStorage | null {
@@ -104,9 +70,6 @@ export function getFindAndReplaceStorage(
 	return editor?.storage.findAndReplace ?? null;
 }
 
-/**
- * Determines if the search and replace trigger should be shown
- */
 export function shouldShowSearchAndReplace(props: {
 	editor: Editor | null;
 	hideWhenUnavailable: boolean;
@@ -200,39 +163,11 @@ export function scrollCurrentResultIntoView(
 }
 
 /**
- * Main hook that provides search and replace functionality for a Tiptap editor.
- *
  * The `searchTerm`/`replaceTerm` values mirror the inputs immediately, while
  * search execution is forwarded to the extension's `setSearchTerm`, which
  * applies its own debounce (`searchDebounceMs`) — no additional UI debounce is
  * added. An empty search cancels pending work and clears highlights
  * immediately.
- *
- * @example
- * ```tsx
- * function MySearchPanel() {
- *   const {
- *     isVisible,
- *     resultCountLabel,
- *     searchTerm,
- *     setSearchTerm,
- *     goToNext,
- *   } = useSearchAndReplace()
- *
- *   if (!isVisible) return null
- *
- *   return (
- *     <div>
- *       <input
- *         value={searchTerm}
- *         onChange={(event) => setSearchTerm(event.target.value)}
- *       />
- *       <span>{resultCountLabel}</span>
- *       <button onClick={goToNext}>Next</button>
- *     </div>
- *   )
- * }
- * ```
  */
 export function useSearchAndReplace(config?: UseSearchAndReplaceConfig) {
 	const {

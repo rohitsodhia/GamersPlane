@@ -184,7 +184,6 @@ class GetForumCharactersResponse(SchemaBase):
     # The quick NPC the principal last posted as in the requested thread, when
     # they can still post as it.
     default_npc_id: int | None = None
-    # The forum's game, if it has one.
     game_id: int | None = None
     # Whether the principal can make quick NPCs here: an accepted player of the
     # game, which isn't retired; always, outside game forums.

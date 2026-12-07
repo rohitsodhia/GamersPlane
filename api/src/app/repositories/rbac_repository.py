@@ -15,10 +15,9 @@ from app.exceptions import (
 from app.forums.permissions import is_site_moderator
 from app.models import Forum, Game, Role, RolePermission, User, UserRole
 
-# Role #1 is the bootstrap "site owner" role and user #1 its permanent member.
-# Both are hard-locked below so no API caller can rename, delete, re-own, or
-# re-grant the role, or drop the primary account out of it — the goal is that
-# the primary user can never be locked out, even by another admin.
+# Role 1 and its member user 1 are hard-locked so no API caller can lock the
+# primary account out: the role can't be renamed, deleted, re-owned, or
+# re-granted, and user 1 can't be removed from it.
 PROTECTED_ROLE_ID = Role.ADMIN_ID
 PROTECTED_ROLE_MEMBER_ID = 1
 # Registered/Guest membership is implicit, so they can't be deleted and their

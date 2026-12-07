@@ -13,9 +13,6 @@
   }
 }
 
-/* =====================
-     QUOTE
-     ===================== */
 :is(.tiptap.ProseMirror, .tiptap-content) {
   blockquote.quote,
   .quote-node {
@@ -112,12 +109,9 @@
   }
 }
 
-/* =====================
-     OOC
-     The out-of-character variant of the quote (v1's [ooc]): no box, an indented
-     italic aside in a muted blue, labelled "OOC:". Applies to the editor and the
-     read-only content alike, so it is scoped to .ProseMirror.
-     ===================== */
+/* The out-of-character variant: no box, an indented italic aside in a muted blue,
+   labelled "OOC:". Scoped to .ProseMirror so the editor and read-only content both
+   get it. */
 .ProseMirror {
   --ooc-color: #44b;
 
@@ -144,7 +138,7 @@
       font-variant: small-caps;
     }
 
-    // Emphasis inside an italic aside reads as upright, like v1.
+    // Emphasis inside an italic aside reads as upright.
     em {
       font-style: normal;
     }

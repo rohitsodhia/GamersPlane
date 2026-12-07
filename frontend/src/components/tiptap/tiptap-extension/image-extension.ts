@@ -9,16 +9,11 @@ import {
 declare module "@tiptap/core" {
 	interface Commands<ReturnType> {
 		imageFloat: {
-			/** Float the selected image left or right, or back to none. */
 			setImageFloat: (float: "none" | "left" | "right") => ReturnType;
 		};
 		imageLink: {
-			/**
-			 * Make the selected image a link to a bigger image or a page. Returns false
-			 * (and changes nothing) when the address isn't a plain http(s) URL.
-			 */
+			/** Returns false (and changes nothing) when the address isn't a plain http(s) URL. */
 			setImageLink: (href: string) => ReturnType;
-			/** Take the link off the selected image. */
 			unsetImageLink: () => ReturnType;
 		};
 	}
@@ -70,9 +65,9 @@ function hrefFromElement(element: HTMLElement): string | null {
 }
 
 // The stock image plus a `float` attribute (key only, see float-attribute.ts) and an
-// optional `href`. A linked image renders as `<a><img></a>`; the address is also
-// kept on the img as `data-href`, which is what parsing reads back first. Only
-// validated http(s) addresses are ever rendered, and nothing is read from styles.
+// optional `href`, also kept on the img as `data-href`, which parsing reads back
+// first. Only validated http(s) addresses are rendered, and nothing is read from
+// styles.
 export const FloatImage = Image.extend({
 	addAttributes() {
 		return {

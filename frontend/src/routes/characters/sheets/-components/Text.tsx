@@ -16,15 +16,9 @@ interface TextProps {
 }
 
 /**
- * Text the user never types — the renderer entry for the `text` element. Two
- * forms, discriminated by `formula`:
- *  - literal: `text` rendered as-is (grid header, note, row label); no store contact.
- *  - computed: `formula` evaluated against the value scope, recomputed on any
- *    referenced-field change, result written back under `name`.
- *
- * The two are separate impls (`StaticText` / `Computed`) behind this dispatcher
- * so the computed path — and the reactivity engine that will rewrite it — stays
- * isolated from the trivial literal one.
+ * Dispatches on `formula`: computed (`Computed`, result written back under
+ * `name`) or literal (`StaticText`, no store contact). Kept as separate
+ * components so the computed path stays isolated.
  */
 export function Text({
 	text,

@@ -545,8 +545,6 @@ class _GameFixtures:
 
 
 class TestGetGames(_GameFixtures):
-    """GET /games/ - the public "browse games" listing."""
-
     async def test_get_games_returns_all_games(self, client, gm, make_game, create):
         other_gm = await create(ActivatedUserFactory)
         game_a = await make_game(gm, title="A Game")
@@ -711,8 +709,6 @@ class TestGetGames(_GameFixtures):
 
 
 class TestGetLatestGames(_GameFixtures):
-    """GET /games/latest - the landing page's newest games for one system."""
-
     @pytest.fixture
     def make_dated_game(self, db_session, make_game):
         # Every game in a test shares one transaction, and Postgres now() is
@@ -807,8 +803,6 @@ class TestGetLatestGames(_GameFixtures):
 
 
 class TestGetMyGames(_GameFixtures):
-    """GET /games/my - the authenticated "My Games" listing."""
-
     async def test_get_my_games_excludes_other_users_games(
         self, auth_as, client, gm, make_game, create
     ):

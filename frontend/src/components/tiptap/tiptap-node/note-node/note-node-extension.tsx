@@ -38,8 +38,7 @@ declare module "@tiptap/core" {
 	interface Commands<ReturnType> {
 		note: {
 			/**
-			 * Wrap the current selection (or insert at the cursor) in a Note
-			 * block for the users with the given ids.
+			 * Inserts at an empty cursor; otherwise wraps the selection.
 			 */
 			setNote: (attributes?: { userIds?: number[]; mode?: NoteMode }) => ReturnType;
 		};
@@ -78,7 +77,7 @@ function HiddenNoteView({ node }: NodeViewProps) {
 	);
 }
 
-// Editable view. The document only keeps the recipients' ids.
+// Names come from MentionContext; the document keeps only ids.
 function NoteView(props: NodeViewProps) {
 	const { node, updateAttributes, deleteNode, editor } = props;
 	const names = useContext(MentionContext);
@@ -164,12 +163,10 @@ function NoteView(props: NodeViewProps) {
 	);
 }
 
-// A block node whose `userIds` attribute names who the note is for, and whose `mode`
-// says what everyone else sees: a "note" leaves a stub saying it exists, a
-// "private" one leaves nothing. Equivalent to the old BBCode `[note]` and
-// `[private]` blocks. Hiding is done by the API, which strips the text of any note
-// the viewer can't read before it sends the post (`hidden: true` marks the stub it
-// leaves); the frontend only draws what it is sent.
+// `userIds` names who the note is for; `mode` says what everyone else sees: a "note"
+// leaves a stub saying it exists, a "private" one leaves nothing. The API strips the
+// text of any note the viewer can't read before sending the post (`hidden: true`
+// marks the stub); the frontend only draws what it is sent.
 export const Note = Node.create<NoteOptions>({
 	name: "note",
 	group: "block",
@@ -219,9 +216,7 @@ export const Note = Node.create<NoteOptions>({
 		return [
 			{
 				tag: `div[data-type="${this.name}"]`,
-				// The header (recipient chips) isn't editable document content,
-				// so point parseHTML at the inner content wrapper instead of
-				// letting it read every child element as block content.
+				// Skips the header chips, which aren't document content.
 				contentElement: ".note-node-content",
 			},
 		];

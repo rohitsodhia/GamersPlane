@@ -36,8 +36,7 @@ export function TableDropdown({ editor: providedEditor }: { editor?: Editor | nu
 	const state = useEditorState({
 		editor,
 		selector: ({ editor }) => {
-			// The button renders whenever the editor exists; this state can still be
-			// empty on the first render, which is why it is not used to hide it.
+			// Empty on the first render, before the editor exists; the button renders regardless.
 			if (!editor) {
 				return {
 					inTable: false,

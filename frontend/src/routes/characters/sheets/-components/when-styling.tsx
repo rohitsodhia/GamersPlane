@@ -13,12 +13,9 @@ import { filterUtilityClasses, resolveStyles } from "./style-allowlist";
 import type { StyleBundle, StyleWhen } from "./types";
 
 /**
- * Pure part of `class_when` / `style_when`: given a ref resolver, returns the
- * currently-active class tokens (filtered to the `char-sheet-*` allowlist, same
- * as an element's static `class`) and the merged conditional style bundle. A
- * formula that throws (`FormulaError`) counts as falsy (DEV-warned), matching
- * `computed`'s leniency. Kept resolver-injected — like `evaluate` — so it can be
- * unit-tested without the store or React.
+ * A formula that throws `FormulaError` counts as falsy (DEV-warned), like
+ * `computed`. Active class tokens are filtered to the `char-sheet-*` allowlist,
+ * as for a static `class`.
  */
 export function resolveWhen(
 	classWhen: Record<string, Expr> | undefined,
@@ -56,20 +53,16 @@ export function resolveWhen(
 interface WhenStyledProps {
 	classWhen?: Record<string, Expr>;
 	styleWhen?: StyleWhen[];
-	/** Static `className` / `style` already resolved by `commonDomProps`. */
 	base: { className?: string; style?: CSSProperties };
 	/** Path string, for DEV warnings only. */
 	context: string;
-	/** Rendered with the merged `className` / `style` to spread onto the element. */
 	children: (merged: { className?: string; style?: CSSProperties }) => ReactNode;
 }
 
 /**
- * Wraps one element so its `class_when` / `style_when` conditions are evaluated
- * against the current value scope and re-applied whenever a referenced value
- * changes. Subscribes to the whole sheet (like `computed`) so any write a
- * condition's ref paths might see re-runs the conditions. Returns a stable merged object while the active
- * set is unchanged, so it is safe as a `useSyncExternalStore` snapshot.
+ * Subscribes to the whole sheet, like `computed`, because a condition's refs can
+ * see any write. Returns a stable merged object while the active set is
+ * unchanged, so it is safe as a `useSyncExternalStore` snapshot.
  */
 export function WhenStyled({
 	classWhen,

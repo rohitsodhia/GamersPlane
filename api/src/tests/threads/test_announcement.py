@@ -23,7 +23,6 @@ async def announcements(create, db_session):
     return forum
 
 
-# Which thread is chosen is covered by ThreadRepository.get_featured's tests.
 class TestGetAnnouncement:
     async def test_shows_the_threads_title_and_first_post(
         self, authed_client, create, db_session, announcements

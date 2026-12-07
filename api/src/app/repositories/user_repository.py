@@ -25,7 +25,6 @@ from app.models import (
 GamerSort = Literal["name", "newest", "oldest"]
 GAMERS_PER_PAGE = 25
 ACTIVE_GAME_WINDOW = timedelta(days=7)
-# No activity for this long and a gamer counts as inactive.
 GAMER_INACTIVE_AFTER = timedelta(days=14)
 
 

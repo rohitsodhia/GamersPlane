@@ -13,13 +13,8 @@ interface CheckboxProps {
 }
 
 /**
- * A single boolean field — just the control. Renders a checkbox in edit mode and
- * a read-only ✓ / — marker in display mode. Any label is a sibling `label`
- * element in the enclosing `group`, wired to the input by shared DOM id (see
- * `Group`); a repeater `header` cell above it is picked up as `aria-labelledby`.
- *
- * The value is bound to the sheet value store by `name`, scoped to the
- * element's position in the tree (see `sheet-values`).
+ * Renders a checkbox in edit mode and a read-only ✓ / — marker in display mode.
+ * A repeater `header` cell above it is picked up as `aria-labelledby`.
  */
 export function Checkbox({
 	name,

@@ -159,7 +159,6 @@ TEST_PROSE_NPC_NAMES = ["Barkeep Marta", "Hooded Stranger", "Captain Ilsa"]
 
 
 def remap_npc_ids(node, npc_ids: dict[int, int]):
-    """Swap the placeholder NPC ids in a doc's speaker and roster nodes for real ones."""
     if isinstance(node, list):
         for child in node:
             remap_npc_ids(child, npc_ids)

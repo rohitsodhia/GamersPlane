@@ -505,7 +505,6 @@ async def delete_post(
     post, permissions = await _get_readable_post(
         post_repository, db_session, principal, post_id
     )
-    # Deleting the first post deletes the whole thread.
     check_post_change(
         permissions,
         post,

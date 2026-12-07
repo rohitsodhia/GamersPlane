@@ -29,11 +29,9 @@ declare module "@tiptap/core" {
 	}
 }
 
-// Deliberately its own mark rather than an attribute on TextStyle: TextStyle only
-// parses spans that carry an inline `style`, so a `data-` only span would not
-// round-trip, and keeping the attribute off TextStyle means pasted inline
-// `font-size` styles can never reach this mark. Parsing reads `data-font-size`
-// alone, and only an allowlisted key.
+// Its own mark rather than an attribute on TextStyle: TextStyle only parses spans
+// that carry an inline `style`, so a `data-` only span would not round-trip, and
+// pasted inline `font-size` styles can never reach this mark.
 export const FontSize = Mark.create({
 	name: "fontSize",
 

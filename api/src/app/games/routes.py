@@ -952,7 +952,6 @@ async def delete_player(
     was_state, was_gm = player.state, player.is_gm
     await player_repository.delete_player(player)
 
-    # Declining an invite, or a GM withdrawing one, isn't mailed to anyone.
     if was_state is Player.States.INVITED:
         return
 
@@ -1154,8 +1153,6 @@ async def remove_character(
     was_approved = character.approved
     await character_repository.remove_from_game(character)
 
-    # An owner withdrawing their own character isn't mailed (queue_player_email
-    # skips the actor).
     if was_approved:
         subject = "Character removed"
         message = f'{principal.username} removed your character "{character.name}".'

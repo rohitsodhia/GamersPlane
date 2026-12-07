@@ -18,9 +18,8 @@ import {
 } from "#/queries/quick-npcs";
 import styles from "./NpcImageChooser.module.css";
 
-// Picks a quick NPC's image from a library (a game's or the viewer's own), or adds
-// one to it (an upload, or a link the server downloads a copy of). A new image is
-// selected on arrival. `value` is the chosen image's id; null is no image.
+// `value` is the chosen image's id; null is no image. A newly added image (upload
+// or server-downloaded link) is selected on arrival.
 export function NpcImageChooser({
 	library,
 	value,

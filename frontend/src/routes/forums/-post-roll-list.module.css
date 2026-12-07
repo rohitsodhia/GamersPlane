@@ -7,7 +7,6 @@
 		padding-bottom: 0.1em;
 		font-size: 0.9em;
 		font-weight: bold;
-		/* Short underline that fades out to the right. */
 		border-bottom: 1px solid;
 		border-image: linear-gradient(to right, var(--gp-red) 0, transparent 100%) 1;
 		padding-right: 8em;

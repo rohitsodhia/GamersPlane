@@ -31,7 +31,6 @@ type Props = {
 	targetLabel: string;
 };
 
-/** Controlled modal for reporting content to staff. */
 export function ReportDialog({
 	isOpen,
 	onOpenChange,

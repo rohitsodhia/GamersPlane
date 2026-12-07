@@ -66,7 +66,6 @@ async def autocomplete_users(
     limit: int = 10,
 ):
     user_repository = UserRepository(db_session)
-    # The searcher never gets themselves back.
     users = await user_repository.search_users_by_username_prefix(
         username, limit=min(limit, 25), exclude_user_id=principal.id
     )

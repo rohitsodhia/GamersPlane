@@ -1,10 +1,6 @@
-// Render-context plumbing for `loop` / `list`, plus the shared ref resolver that
-// every formula-evaluation site uses.
-//
-// A `loop` adds no *value* scope (see `LoopElement` in `types.ts`) — it only
-// publishes an iteration index (and, for the `items` form, the current entry) so
-// the body's formulas can read `$index` and the entry's fields (`$item.<key>`). `list` publishes
-// a flag so a `loop` nested inside it knows to emit `<li>` elements.
+// A `loop` adds no value scope: it only publishes the iteration index (and, for
+// `items`, the entry) so formulas can read `$index` / `$item.<key>`. `list`
+// publishes a flag so a nested `loop` emits `<li>`s.
 
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import type { RefResolver } from "./formula";
@@ -12,7 +8,6 @@ import { resolveRefPath } from "./refs";
 import { type Path, type Scope, useScope, useSheetStore } from "./sheet-values";
 
 interface LoopCtx {
-	/** 0-based iteration index of the nearest enclosing `loop`. */
 	index: number;
 	/** The current `items` entry (author data), or null for a `count` loop. */
 	item: Record<string, unknown> | null;
@@ -21,10 +16,8 @@ interface LoopCtx {
 const LoopContext = createContext<LoopCtx | null>(null);
 
 /**
- * Wraps one `loop` iteration's subtree so its body can resolve `$index` and the
- * current `items` entry's fields. A fresh context object per render is fine here:
- * this wraps a single small iteration, not the whole sheet, and `index` / `item`
- * are stable for a given rendered iteration.
+ * A fresh context object per render is fine: it wraps one small iteration, not
+ * the whole sheet.
  */
 export function LoopIterationProvider({
 	index,
@@ -40,26 +33,19 @@ export function LoopIterationProvider({
 	);
 }
 
-/** The nearest enclosing `loop`'s iteration context, or null outside any loop. */
 export function useLoopContext(): LoopCtx | null {
 	return useContext(LoopContext);
 }
 
-// --- list mode --------------------------------------------------------------
-
 const ListModeContext = createContext(false);
 
-/** Marks the subtree as being inside a `list`, so a `loop` emits `<li>`s. */
 export function ListModeProvider({ children }: { children: ReactNode }) {
 	return <ListModeContext.Provider value={true}>{children}</ListModeContext.Provider>;
 }
 
-/** True when rendered inside a `list` (a `loop` should emit `<li>` elements). */
 export function useListMode(): boolean {
 	return useContext(ListModeContext);
 }
-
-// --- ref resolver ---------------------------------------------------------------
 
 const ITEM_PREFIX = "$item.";
 
@@ -91,7 +77,6 @@ export function createRefResolver(
 	return resolve;
 }
 
-/** `createRefResolver` bound to the current store, scope, and loop. */
 export function useRefResolver(): RefResolver {
 	const store = useSheetStore();
 	const scope = useScope();

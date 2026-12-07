@@ -11,14 +11,9 @@ interface CollapsibleProps {
 }
 
 /**
- * A region that shows/hides in response to a sibling `collapsible-toggle` with
- * a matching `target`. It renders no trigger of its own — the control has to sit
- * outside the region so it stays visible when the region is closed.
- *
- * The open flag lives in the nearest disclosure scope (sheet root, or one per
- * repeater / grid row), keyed by `name`; `collapsed` sets the initial state.
- * Closed = the body collapsed to zero height (a CSS grid-rows transition) and
- * `inert`, so its fields leave the tab order.
+ * Renders no trigger of its own: the toggle must sit outside the region so it
+ * stays visible when closed. Open state lives in the nearest disclosure scope,
+ * keyed by `name`. Closed is `inert` so its fields leave the tab order.
  */
 export function Collapsible({
 	name,

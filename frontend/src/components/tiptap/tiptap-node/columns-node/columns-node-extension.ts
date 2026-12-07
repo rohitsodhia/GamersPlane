@@ -7,10 +7,9 @@ import {
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { closestNode } from "#/components/tiptap/tiptap-extension/closest-node";
 
-// The v1 `[2column]` and `[3column]` containers holding `[col]` children. The
-// document stores a `columns` node (with `count` 2 or 3) holding that many `column`
-// nodes, each with block content. A document that ends in columns still has
-// somewhere to type: StarterKit's trailing node adds an empty paragraph after it.
+// The document stores a `columns` node (with `count` 2 or 3) holding that many
+// `column` nodes. StarterKit's trailing node adds an empty paragraph after a final
+// columns node, so there is somewhere to type.
 export const COLUMN_COUNTS = [2, 3] as const;
 export type ColumnCount = (typeof COLUMN_COUNTS)[number];
 
@@ -36,7 +35,6 @@ declare module "@tiptap/core" {
 			 * one kept, so nothing is lost.
 			 */
 			setColumnCount: (count: ColumnCount) => ReturnType;
-			/** Take the content out of the columns around the selection, as plain blocks. */
 			unsetColumns: () => ReturnType;
 		};
 	}
@@ -48,7 +46,6 @@ function emptyColumn(type: NodeType): ProseMirrorNode {
 	return column;
 }
 
-// The columns node with `count` columns, built from the existing ones.
 function resized(
 	node: ProseMirrorNode,
 	count: ColumnCount,
@@ -70,7 +67,6 @@ function resized(
 	return node.type.create({ ...node.attrs, count }, next);
 }
 
-// The blocks inside every column of a columns node, in order.
 function flattened(node: ProseMirrorNode): Fragment {
 	let blocks = Fragment.empty;
 	node.forEach((column) => {
@@ -81,7 +77,6 @@ function flattened(node: ProseMirrorNode): Fragment {
 
 const columnsGuardKey = new PluginKey("columnsGuard");
 
-// `count` of a parsed container: how many `column` children the HTML has.
 function parsedCount(element: HTMLElement): ColumnCount {
 	const fromData = Number(element.getAttribute("data-count"));
 	if (isColumnCount(fromData)) return fromData;
@@ -116,9 +111,9 @@ export const Column = Node.create({
 	},
 });
 
-// A row of two or three columns. Rendered with plain `renderHTML` (no node view)
-// so the editor and the read-only content produce identical markup. Parsing reads
-// `div[data-type="columns"]` and the v1 `layout-columns-*` classes only.
+// Plain `renderHTML` (no node view), so the editor and the read-only content produce
+// identical markup. Parsing reads `div[data-type="columns"]` and the v1
+// `layout-columns-*` classes only.
 export const Columns = Node.create({
 	name: COLUMNS_NODE_NAME,
 	group: "block",

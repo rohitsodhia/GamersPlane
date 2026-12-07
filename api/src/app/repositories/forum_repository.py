@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.exceptions import NotFoundException, ValidationError
 from app.models import Forum, User
 
-# The forum index; every other forum descends from it.
 SITE_ROOT_FORUM_ID = 0
 # The index, General, Game Forums and Announcements: the site's structure hangs
 # off these, so they can't be deleted or renamed.

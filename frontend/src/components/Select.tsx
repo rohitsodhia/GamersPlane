@@ -32,9 +32,7 @@ export function Select<T>({
 	selectedId: string;
 	onChange: (id: string) => void;
 	isDisabled?: boolean;
-	/** Forwarded to the trigger button's `aria-label`, for a select with no visible label. */
 	ariaLabel?: string;
-	/** Forwarded to the trigger button's `aria-labelledby`. */
 	ariaLabelledBy?: string;
 	/** Extra classes on the RAC Select wrapper (the RAC default class is kept). */
 	className?: string;

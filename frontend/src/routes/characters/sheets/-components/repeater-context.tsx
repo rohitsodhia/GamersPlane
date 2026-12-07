@@ -1,11 +1,6 @@
-// Render-context plumbing for a `repeater`'s add / remove controls.
-//
-// The controls are owned by the `Repeater` component, never authorable elements.
-// A `button` with an `on_click` of `{ row: "add" }` / `{ row: "remove" }` only
-// *marks the spot* in the row template: it binds to the enclosing repeater by
-// position (no `name` reference — the rejected `ref`/`for` design), reading the
-// actual add / remove callbacks and the `min`/`max` gating state from this
-// context, which `Repeater` publishes once per row.
+// A `button` with `on_click: { row }` only marks the spot in the row template;
+// it binds to the enclosing repeater by position and reads the callbacks and
+// `min`/`max` gating from this context, which `Repeater` publishes once per row.
 
 import { createContext, type ReactNode, useContext } from "react";
 import type { RepeaterRowAction, SheetElement } from "./types";
@@ -15,9 +10,7 @@ export interface RepeaterRowActions {
 	addRow: () => void;
 	/** Remove the row this context wraps (no-op at `min`). */
 	removeRow: () => void;
-	/** False at `max` — an "add" button hides. */
 	canAdd: boolean;
-	/** False at `min` — a "remove" button hides. */
 	canRemove: boolean;
 	/** True only for the last row — where the single "add" button renders. */
 	isLastRow: boolean;
@@ -25,7 +18,6 @@ export interface RepeaterRowActions {
 
 const RepeaterRowActionsContext = createContext<RepeaterRowActions | null>(null);
 
-/** Wraps one repeater row so a `row`-action `button` inside it finds its controls. */
 export function RepeaterRowActionsProvider({
 	value,
 	children,
@@ -40,7 +32,6 @@ export function RepeaterRowActionsProvider({
 	);
 }
 
-/** The enclosing repeater row's add / remove controls, or null outside a repeater. */
 export function useRepeaterRowActions(): RepeaterRowActions | null {
 	return useContext(RepeaterRowActionsContext);
 }
@@ -55,10 +46,8 @@ export function isRepeaterRowAction(action: unknown): action is RepeaterRowActio
 }
 
 /**
- * Whether a `row`-action button should render this row, given the row's context.
- * Mirrors the old marker rules: the single "add" button shows on the last row
- * only and hides at `max`; a "remove" button shows on every row and hides at
- * `min`.
+ * The single "add" button shows on the last row only and hides at `max`;
+ * "remove" shows on every row and hides at `min`.
  */
 export function shouldRenderRowAction(
 	row: "add" | "remove",
@@ -68,10 +57,8 @@ export function shouldRenderRowAction(
 }
 
 /**
- * True when `nodes` (a repeater's row template, walked recursively) places its
- * own add button — in which case `Repeater` suppresses the auto-rendered one and
- * its `add_button_pos`. Only "add" matters here: there is no auto-rendered
- * remove control to suppress.
+ * True when the row template (walked recursively) places its own add button, so
+ * `Repeater` suppresses the auto-rendered one and its `add_button_pos`.
  */
 export function templatePlacesAddButton(nodes: SheetElement[]): boolean {
 	return nodes.some((node) => {

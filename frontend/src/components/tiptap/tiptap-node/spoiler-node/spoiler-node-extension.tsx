@@ -39,9 +39,7 @@ declare module "@tiptap/core" {
 		spoiler: {
 			/** Wrap the selected blocks in a spoiler, or insert an empty one at the cursor. */
 			setSpoiler: (attributes?: { title?: string }) => ReturnType;
-			/** Take the content out of the spoiler the caret is in. */
 			unsetSpoiler: () => ReturnType;
-			/** Unwrap the spoiler the caret is in, or wrap the selection in a new one. */
 			toggleSpoiler: () => ReturnType;
 		};
 	}
@@ -86,7 +84,6 @@ function SpoilerView({ node, updateAttributes, deleteNode, editor }: NodeViewPro
 	);
 }
 
-// A collapsible block with a title: v1's `[spoiler]`, with `[snippet]` folded in.
 // Rendered as `<details>`/`<summary>` so it works with no script in the read-only
 // content. The title is a plain text attribute, capped and trimmed on both read and
 // write; the parse rules read `data-title` (or v1's tag text) and nothing else.

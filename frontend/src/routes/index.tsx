@@ -39,9 +39,8 @@ export const Route = createFileRoute("/")({
 function Index() {
 	const token = useAuthStore((state) => state.token);
 
-	// Mirrors __root.tsx's mount gating: the persisted token isn't available
-	// during SSR/first hydration, so wait until mounted to avoid flashing
-	// the wrong subpage.
+	// Mirrors __root.tsx's mount gating: the persisted token isn't known in the
+	// shell or first commit, so wait to avoid flashing the wrong subpage.
 	const [mounted, setMounted] = useState(false);
 	useEffect(() => setMounted(true), []);
 	if (!mounted) return null;

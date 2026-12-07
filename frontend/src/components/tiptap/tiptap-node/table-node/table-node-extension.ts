@@ -2,12 +2,10 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { closestNode } from "#/components/tiptap/tiptap-extension/closest-node";
 
-// The v1 `[table]` flags that survive the port. v1's `center` and `right` aligned the
-// text in the cells, so they become one `align` choice. `ht`, `hl`, and `htl` (a
-// dark first row, first column, or both) become one `header` choice. `stats` was a
-// header row plus right-aligned cells, which is those two choices together, so it
-// is not a flag of its own. `dnd5e` (a character-sheet look) and `rolls`, `d20`,
-// and `pool` (which needed the old sheet's JavaScript) are dropped.
+// v1's `center` and `right` aligned the cells' text, so they become one `align`
+// choice; `ht`, `hl`, and `htl` (a dark first row, first column, or both) become one
+// `header` choice. `stats` was a header row plus right-aligned cells, so it is those
+// two choices together, not a flag.
 export const TABLE_HEADERS = [
 	{ key: "none", label: "No header" },
 	{ key: "row", label: "Header row" },
@@ -52,7 +50,6 @@ export type TableStyle = {
 
 export const TABLE_NODE_NAME = "table";
 
-// Every `data-*` attribute the table can carry.
 const TABLE_DATA_ATTRIBUTES = [
 	"data-compact",
 	"data-grid",
@@ -79,7 +76,6 @@ export function tableDataAttributes(
 	return out;
 }
 
-// A boolean flag, read from `data-<key>` or from the v1 markup's class.
 function flagAttribute(key: TableFlagKey, legacyClass: string) {
 	const name = `data-${key}`;
 	return {
@@ -96,7 +92,6 @@ function flagAttribute(key: TableFlagKey, legacyClass: string) {
 declare module "@tiptap/core" {
 	interface Commands<ReturnType> {
 		tableStyle: {
-			/** Change the style choices of the table the selection is in. */
 			setTableStyle: (style: Partial<TableStyle>) => ReturnType;
 			/**
 			 * Insert a 3x3 table at the cursor (with the first row as a header unless
@@ -198,7 +193,6 @@ export const GpTableHeader = TableHeader.extend({
 // classes the v1 renderer emitted, and nothing else: never inline styles or widths.
 // The wrapper (`div.tableWrapper`) is what scrolls sideways on a narrow screen.
 export const GpTable = Table.extend({
-	// `resizable` stays at Tiptap's default of false: no column resizing.
 	addAttributes() {
 		return {
 			compact: flagAttribute("compact", "bbTableCompact"),
@@ -295,5 +289,4 @@ export const GpTable = Table.extend({
 	},
 });
 
-// The table nodes together, for both the editor and the read-only renderer.
 export const TABLE_EXTENSIONS = [GpTable, TableRow, GpTableCell, GpTableHeader];

@@ -1,10 +1,7 @@
-/* =====================
-     SPOILER
-     A titled block that reads collapsed. Read-only content is a plain
-     <details data-type="spoiler"> (the browser does the folding); the editor shows
-     .spoiler-node, always open, with an editable title. Scoped to .ProseMirror so
-     both get it. Colors come from the page's light/dark tokens.
-     ===================== */
+/* Read-only content is a plain <details data-type="spoiler"> (the browser does the
+   folding); the editor shows .spoiler-node, always open, with an editable title.
+   Scoped to .ProseMirror so both get it. Colors come from the page's light/dark
+   tokens. */
 .ProseMirror {
   --spoiler-border-color: color-mix(in srgb, var(--text) 25%, transparent);
   --spoiler-header-bg: color-mix(in srgb, var(--text) 8%, transparent);
@@ -29,7 +26,6 @@
 
   details[data-type="spoiler"] > summary {
     cursor: pointer;
-    // Keep the browser's disclosure triangle; the title sits after it.
     border-radius: 0.5rem;
   }
 

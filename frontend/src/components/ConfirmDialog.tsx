@@ -6,10 +6,8 @@ import styles from "./ConfirmDialog.module.css";
 type Props = {
 	isOpen: boolean;
 	onOpenChange: (isOpen: boolean) => void;
-	/** Explains what confirming does. */
 	message: ReactNode;
 	onConfirm: () => void;
-	/** Accessible name for the dialog. */
 	label?: string;
 };
 

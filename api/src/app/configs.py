@@ -58,7 +58,6 @@ class ConfigStore:
             else mass_email_enabled.strip().lower() in ("1", "true", "yes", "on")
         )
 
-        # Where the Contact Us form delivers
         self.CONTACT_EMAIL = os.getenv("CONTACT_EMAIL", "contact@gamersplane.com")
 
         self.TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")

@@ -4,7 +4,6 @@ import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { KeyedScopeProvider } from "./sheet-values";
 import type { SheetElement } from "./types";
 
-/** One data row, already normalised from either authoring form by the renderer. */
 export interface GridRow {
 	/** The row's author-facing key (`str` in `stats.str.*`). */
 	key: string;
@@ -25,7 +24,6 @@ export interface GridRow {
 	rowClass?: string;
 }
 
-/** The optional header row, normalised from `header` / `grid_header`. */
 export interface GridHeader {
 	cells: SheetElement[];
 }
@@ -55,20 +53,10 @@ interface GridProps {
 }
 
 /**
- * A fixed-layout table. Each row renders into its own string-keyed sub-scope
- * (via <KeyedScopeProvider>), so the value doc nests as
- * `<grid id>: { <row id>: { <field id>: value, … } }`.
- *
- * Laid out as a CSS grid: `gridTemplateColumns` (or a helper class / the
- * stylesheet fallback) sets the tracks on the container, and the header plus
- * each row is a subgrid row (see `char-sheet.css`) so cells line up
- * across rows while every row stays its own styleable box. A header cell may
- * carry `col` to pin it over a specific column (e.g. "Save Prof?" over the
- * checkbox column).
- *
- * Both authoring forms (`items` + `row`, or explicit `grid_row`s) are flattened
- * to `rows` by the renderer before they reach here — Grid never sees the
- * distinction.
+ * Each row renders into its own keyed sub-scope, so values nest as
+ * `<grid id>: { <row id>: { <field id>: value } }`. The header and each row are
+ * subgrids (see `char-sheet.css`) so cells align across rows; a header cell may
+ * pin itself with `col`.
  */
 export function Grid({
 	name,
@@ -81,10 +69,8 @@ export function Grid({
 	renderCell,
 	renderHeaderCell,
 }: GridProps) {
-	// `gridTemplateColumns` is already validated + joined by the renderer
-	// (`validateColumns`). Applied after the author's `styles` (via `style`) so a
-	// schema-set `styles` can't clobber the structural track list, and as inline
-	// style so it wins over any helper class on the grid.
+	// Applied after the author's `styles`, and inline, so neither a schema
+	// `styles` nor a helper class can override the track list.
 	const gridStyle: CSSProperties | undefined = gridTemplateColumns
 		? { ...style, gridTemplateColumns }
 		: style;

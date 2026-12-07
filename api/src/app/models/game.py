@@ -62,8 +62,8 @@ class Game(Base, SoftDeleteMixin, TimestampMixin):
     gm_role: Mapped[Role] = relationship(foreign_keys=[gm_role_id])
     player_role_id: Mapped[int] = mapped_column(ForeignKey("roles.id"))
     player_role: Mapped[Role] = relationship(foreign_keys=[player_role_id])
-    # Roles created within this game (Role.game_role points back here). The game's
-    # GM and player roles are above; this collection is every role scoped to the game.
+    # Every role scoped to the game (Role.game_role points back here), including
+    # the GM and player roles above.
     game_roles: Mapped[list[Role]] = relationship(
         "Role", foreign_keys="Role.game_role", back_populates="game"
     )

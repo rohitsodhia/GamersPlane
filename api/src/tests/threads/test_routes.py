@@ -19,7 +19,6 @@ Verbs = RolePermission.ValidPermissions
 
 
 async def grant(db_session, user, forum, *verbs):
-    """Give ``user`` a role holding ``verbs`` on ``forum``."""
     role = RoleFactory.build()
     db_session.add(role)
     for verb in verbs:

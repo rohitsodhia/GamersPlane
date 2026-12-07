@@ -49,10 +49,8 @@ const theme = EditorView.theme({
 });
 
 /**
- * JSON code editor (CodeMirror) with line numbers, highlighting, and a
- * parse-error lint. CodeMirror needs the DOM, so it's built in an effect (SSR
- * renders the empty host) — import this lazily so its bundle only loads when
- * shown.
+ * CodeMirror needs the DOM, so it's built in an effect (SSR renders the empty
+ * host). Import this lazily so its bundle loads only when shown.
  */
 export default function JsonEditor({
 	value,

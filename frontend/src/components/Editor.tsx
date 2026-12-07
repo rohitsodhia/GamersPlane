@@ -139,10 +139,8 @@ import type { ContentNpc, NpcLibrary } from "#/queries/quick-npcs";
 // --- Styles ---
 import "#/components/tiptap/tiptap-templates/simple/simple-editor.scss";
 
-// The default Link extension marks itself inclusive (tied to the `autolink`
-// option), which extends the link mark to the cursor placed right after a
-// link. That makes it impossible to type plain text immediately after a
-// link, so it's overridden here to behave like a normal exclusive mark.
+// The default Link mark is inclusive (tied to the `autolink` option), which
+// makes it impossible to type plain text right after a link; make it exclusive.
 const NonInclusiveLink = Link.extend({
 	inclusive() {
 		return false;
@@ -162,11 +160,9 @@ export function isContentEmpty(content: JSONContent | null | undefined): boolean
 	return (content.content ?? []).every(isContentEmpty);
 }
 
-// StarterKit's TrailingNode extension appends an empty paragraph after a
-// document-final node that can't otherwise be typed into directly (e.g. our
-// isolating Note node), purely so there's somewhere to click while editing.
-// It carries no meaning outside the editor, so read-only rendering should
-// drop it rather than showing a stray empty line.
+// StarterKit's TrailingNode appends an empty paragraph after a final node that
+// can't be typed into (e.g. the isolating Note), so there's somewhere to click.
+// It means nothing outside the editor, so read-only rendering drops it.
 export function trimTrailingEmptyParagraph(content: JSONContent): JSONContent {
 	const nodes = content.content ?? [];
 	const last = nodes[nodes.length - 1];
@@ -180,8 +176,6 @@ const SEARCH_AND_REPLACE_SCROLL_OPTIONS: ScrollIntoViewOptions = {
 	block: "center",
 };
 
-// No dedicated horizontal rule button ships with the tiptap templates either;
-// wire up the custom HorizontalRule extension's command directly.
 function HorizontalRuleButton({ editor }: { editor: TiptapEditor | null }) {
 	if (!editor) return null;
 
@@ -198,8 +192,6 @@ function HorizontalRuleButton({ editor }: { editor: TiptapEditor | null }) {
 	);
 }
 
-// No dedicated note button ships with the tiptap templates either; wire up
-// the custom Note extension's command directly, same as the horizontal rule.
 function NoteButton({ editor }: { editor: TiptapEditor | null }) {
 	if (!editor) return null;
 
@@ -216,8 +208,6 @@ function NoteButton({ editor }: { editor: TiptapEditor | null }) {
 	);
 }
 
-// No dedicated quote button ships with the tiptap templates either; wire up
-// the custom Quote extension's command directly, same as the note button.
 function QuoteButton({ editor }: { editor: TiptapEditor | null }) {
 	if (!editor) return null;
 
@@ -234,10 +224,8 @@ function QuoteButton({ editor }: { editor: TiptapEditor | null }) {
 	);
 }
 
-// Out-of-character aside: a variant of the quote node. Marked on while the caret is
-// in one; clicking then takes the content back out, and in a plain quote it turns
-// that quote into an OOC block. Always rendered once the editor exists: the editor
-// state below is empty on the first render, so it must not decide visibility.
+// Always rendered once the editor exists: the editor state below is empty on the
+// first render, so it must not decide visibility.
 function OocButton({ editor }: { editor: TiptapEditor | null }) {
 	const isActive = useEditorState({
 		editor,
@@ -260,7 +248,6 @@ function OocButton({ editor }: { editor: TiptapEditor | null }) {
 	);
 }
 
-// A collapsible block with a title. Same on/off behavior as the OOC button.
 function SpoilerButton({ editor }: { editor: TiptapEditor | null }) {
 	const isActive = useEditorState({
 		editor,
@@ -283,11 +270,9 @@ function SpoilerButton({ editor }: { editor: TiptapEditor | null }) {
 	);
 }
 
-// Marks where the thread's poll appears in the post. Only passed the thread's first
-// post (see `pollAvailable`); a document holds one marker, so the button is disabled
-// once there is one. Whether it is disabled is read from the editor on each render
-// (the subscription below only triggers that render), since the subscribed state is
-// empty on the first one.
+// Disabled when the doc already has a poll marker. That is read from the editor
+// on each render; the subscription only triggers the render, since subscribed
+// state is empty on the first one.
 function PollButton({ editor }: { editor: TiptapEditor | null }) {
 	useEditorState({
 		editor,
@@ -391,8 +376,8 @@ const MainToolbarContent = ({
 }) => {
 	return (
 		<>
-			{/* Row 1: structure and inserts. Groups are divided by CSS borders that
-			    hide themselves at a wrap point (see toolbar.scss). */}
+			{/* Groups are divided by CSS borders that hide themselves at a wrap point
+			    (see toolbar.scss). */}
 			<div className="tiptap-toolbar-row">
 				<ToolbarGroup>
 					<UndoRedoButton action="undo" />
@@ -436,7 +421,6 @@ const MainToolbarContent = ({
 				</ToolbarGroup>
 			</div>
 
-			{/* Row 2: text formatting. */}
 			<div className="tiptap-toolbar-row">
 				<ToolbarGroup>
 					<MarkButton type="bold" />
@@ -515,32 +499,15 @@ type EditorProps = {
 	className?: string;
 	/** Forwarded to the editable element as `aria-labelledby`. */
 	ariaLabelledBy?: string;
-	/**
-	 * The quick NPC library speech blocks may name. Only when set does the toolbar
-	 * get an NPC button and a block's speaker become changeable; leave it unset for
-	 * editors that have no NPCs to offer.
-	 */
+	/** Unset for editors with no NPCs to offer: that hides the NPC buttons and locks speakers. */
 	npcLibrary?: NpcLibrary | null;
-	/**
-	 * The edited post's own `content_npcs`, so a block whose NPC has since left the
-	 * library still shows its name and image.
-	 */
+	/** The post's own NPCs, so a block whose NPC has left the library still shows its name and image. */
 	contentNpcs?: readonly ContentNpc[];
-	/**
-	 * The edited post's own `content_mentions`, so a mention in an old post shows
-	 * its user's current name.
-	 */
+	/** The post's own mentions, so an old mention shows its user's current name. */
 	contentMentions?: readonly ContentMention[];
-	/**
-	 * Whether `@` opens a user picker and the document may hold mention nodes. Only
-	 * for post editors: the API validates mentions on posts alone.
-	 */
+	/** Post editors only: the API validates mentions on posts alone. */
 	mentions?: boolean;
-	/**
-	 * Whether the toolbar offers a Poll button, which marks where the thread's poll
-	 * appears in the post. Only for the first post of a thread that has (or is getting)
-	 * a poll.
-	 */
+	/** Only for the first post of a thread that has (or is getting) a poll. */
 	pollAvailable?: boolean;
 };
 
@@ -634,10 +601,8 @@ const Editor = ({
 		onBlur: () => {
 			onBlur?.();
 		},
-		// Clicking into (or tabbing into) an editor whose doc has no real
-		// content resolves to an AllSelection covering the whole (empty) doc
-		// instead of a collapsed cursor, which visually looks like the empty
-		// area got ctrl+a'd. Collapse it to a normal cursor at the start.
+		// Focusing an empty doc selects the whole doc (AllSelection) rather than a
+		// cursor, which looks like ctrl+a. Collapse it to a cursor at the start.
 		onFocus: ({ editor }) => {
 			if (editor.isEmpty && editor.state.selection instanceof AllSelection) {
 				editor.commands.setTextSelection(0);
@@ -713,12 +678,9 @@ const Editor = ({
 		const next = JSON.stringify(value ?? emptyContent);
 		if (current !== next) {
 			editor.commands.setContent(value ?? emptyContent);
-			// setContent doesn't remap the old selection onto the new doc in a
-			// useful way — left alone it can resolve to an AllSelection or a
-			// NodeSelection wrapping an isolating node (e.g. Quote) rather than a
-			// normal text cursor, which breaks click-to-place and arrow-key
-			// navigation until the user manually reselects. Put the cursor at a
-			// definite, normal spot instead.
+			// setContent leaves the old selection as an AllSelection or a NodeSelection
+			// on an isolating node (e.g. Quote), which breaks click-to-place and arrow
+			// keys. Put the cursor at a definite text position.
 			editor.commands.setTextSelection(editor.state.doc.content.size);
 		}
 	}, [editor, value]);
@@ -741,7 +703,6 @@ const Editor = ({
 		openSearchAndReplace();
 	}, [closeSearchAndReplace, isSearchAndReplaceOpen, openSearchAndReplace]);
 
-	// Memoize the provider value to avoid unnecessary re-renders
 	const providerValue = useMemo(() => ({ editor }), [editor]);
 	const speakerContext = { library: npcLibrary, fallback: contentNpcs };
 	// A note's recipient picked in this editor gets a name before the post is saved,

@@ -54,7 +54,7 @@ export type PostDraw = {
 export type PostedAs = {
 	id: number;
 	name: string;
-	// The avatar shown (the chosen one, else the primary), and its URL.
+	// The avatar shown: the chosen one, else the primary.
 	avatar_id: number | null;
 	avatar: string | null;
 	can_view: boolean;
@@ -244,8 +244,7 @@ export const editPost = async (
 	return res.json();
 };
 
-// Flips whether one drawn card is shown to everyone; returns the draw as its
-// author sees it.
+// Returns the draw as its author sees it.
 export const toggleDrawCard = async (
 	postId: number,
 	drawId: number,

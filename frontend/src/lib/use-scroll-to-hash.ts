@@ -2,19 +2,11 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 /**
- * Scrolls to the element matching the current URL hash once it's in the DOM.
- * Needed because these routes render client-only (`ssr: false` under the SPA
- * build): TanStack Router's built-in hash scrollIntoView fires against the
- * pending fallback before the target element exists and never retries once
- * it mounts. Pass the data the target element depends on as `deps` so this
- * re-runs once that data (and the element) is actually rendered.
- *
- * On a fresh document load (not a client-side nav) our custom fonts are still
- * loading and swap in via `font-display: swap`, reflowing post text below the
- * fold after we've already scrolled. So we scroll again once fonts settle.
- *
- * Pair with `scroll-margin-top` on the target element(s) to offset for the
- * fixed header, since scrollIntoView respects it natively.
+ * TanStack Router's own hash scroll fires before client-rendered targets exist
+ * and never retries, so this scrolls once the target mounts; pass the data it
+ * depends on as `deps`. On a fresh load it scrolls again once fonts settle
+ * (`font-display: swap` reflows text below the fold). Pair with
+ * `scroll-margin-top` for the fixed header.
  */
 export function useScrollToHash(deps: unknown[]) {
 	const hash = useLocation({ select: (location) => location.hash });

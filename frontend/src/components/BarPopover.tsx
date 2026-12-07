@@ -5,11 +5,9 @@ import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { usePopoverToggle } from "#/lib/use-popover-toggle";
 import styles from "./GameBar.module.css";
 
-// A game-bar item that opens a popover sitting on the bar: the trigger fills the
-// bar's height like its links, and a second press on it closes the popover.
-// Non-modal so opening it doesn't lock page scrolling (see `ActionsMenu`), which
-// means an outside press and Escape close it by hand. `children` gets a `close`
-// for content that should dismiss it (picking a character). Navigating closes it.
+// Non-modal so opening it doesn't lock page scrolling (see `ActionsMenu`), so an
+// outside press and Escape close it by hand. `children` gets a `close` for
+// content that should dismiss it (picking a character).
 export default function BarPopover({
 	label,
 	placement,

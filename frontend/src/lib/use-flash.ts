@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Transient boolean that flips on when `flash()` is called and back off after
- * `duration` ms. Repeat calls re-arm the timer; the timer is cleared on
- * unmount. Drives fleeting post-action confirmations such as a "Saved"
- * indicator that fades out (pair with the `<FadeOut>` component).
+ * Flips on when `flash()` is called and off after `duration` ms; repeat calls
+ * re-arm the timer. Pair with `<FadeOut>`.
  */
 export function useFlash(duration = 3000) {
 	const [active, setActive] = useState(false);

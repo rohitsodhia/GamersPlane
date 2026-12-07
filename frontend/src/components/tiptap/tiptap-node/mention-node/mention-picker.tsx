@@ -11,7 +11,6 @@ type KeyHandler = (event: KeyboardEvent) => boolean;
 type PickerState = {
 	query: string;
 	rect: DOMRect | null;
-	// Inserts the mention for the user into the editor.
 	pick: (user: SearchUser) => void;
 };
 

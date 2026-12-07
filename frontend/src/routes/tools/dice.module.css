@@ -44,8 +44,6 @@
 	color: #fdd;
 }
 
-/* Basic */
-
 .basic-form {
 	display: flex;
 	flex-direction: column;
@@ -85,8 +83,6 @@
 		margin-inline: 0;
 	}
 }
-
-/* Star Wars FFG */
 
 .starwars-panel {
 	display: flex;
@@ -183,8 +179,6 @@
 	--die-color: light-dark(#000, #999);
 }
 
-/* Fate / Feng Shui */
-
 .simple-panel {
 	display: flex;
 	align-items: center;
@@ -197,8 +191,6 @@
 	width: 2.5rem;
 	text-align: center;
 }
-
-/* Results */
 
 .dice-space {
 	flex: 1 1 18rem;

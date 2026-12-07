@@ -33,10 +33,7 @@ export function requireAcpPermission(...verbs: string[]) {
 	};
 }
 
-/**
- * Loader guard for the forum ACP: redirects home unless the current user
- * moderates at least one forum. Which forums is up to the API.
- */
+/** Redirects home unless the user moderates at least one forum. */
 export async function requireForumModerator({
 	context,
 }: {
@@ -51,9 +48,8 @@ export async function requireForumModerator({
 }
 
 /**
- * Loader guard for the Roles ACP pages: redirects home unless the current user
- * can administer roles (admins, role owners, scoped `role_admin` holders). What
- * they may do on each role is up to the API.
+ * Redirects home unless the user can administer roles (admins, role owners,
+ * scoped `role_admin` holders).
  */
 export async function requireRoleAdmin({
 	context,
@@ -69,14 +65,9 @@ export async function requireRoleAdmin({
 }
 
 /**
- * Loader guard for data whose auth requirement isn't fixed by the route —
- * e.g. a resource that's sometimes public and sometimes only visible to its
- * owner. Wrap the loader's data-fetching promise in this: if it 403s AND we
- * don't currently hold a valid token, that means the resource needs a login
- * we don't have, so send the user to log in and back. If it 403s while we DO
- * hold a valid token, that's a real permission failure (wrong user, private
- * resource) that logging in again can't fix — let it surface as a normal
- * error instead of forcing the user out of their session.
+ * For data that is sometimes public and sometimes owner-only: a 403 without a
+ * valid token redirects to login and back; a 403 with a valid token is a real
+ * permission failure and surfaces as an error.
  */
 export function redirectToLoginOnAuthFailure<T>(
 	promise: Promise<T>,

@@ -21,7 +21,6 @@ WEBHOOK_URL = "https://discord.com/api/webhooks/123456789/abc-DEF_123"
 
 
 async def grant(db_session, user, forum, *verbs):
-    """Give ``user`` a role holding ``verbs`` on ``forum``."""
     role = RoleFactory.build()
     db_session.add(role)
     for verb in verbs:

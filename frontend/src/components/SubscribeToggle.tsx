@@ -7,8 +7,6 @@ import {
 import { forumQueryOptions } from "#/queries/forums";
 import { threadQueryOptions } from "#/queries/threads";
 
-// Subscribe/unsubscribe link-button for the forum or thread page. Shows an error
-// beneath it when the request fails.
 export function SubscribeToggle({
 	kind,
 	id,

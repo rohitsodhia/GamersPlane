@@ -20,9 +20,9 @@ const errorMessage = (exception: unknown) =>
 		? exception.errors[0].detail
 		: "Something went wrong.";
 
-// A game's quick NPCs. Any accepted player can add one; each can be renamed,
-// re-imaged or deleted by whoever `can_edit` it (the game's GMs and its creator).
-// Posts made as one change with it. `isReadOnly` (a retired game) hides all of that.
+// Any accepted player can add a quick NPC; whoever `can_edit` it (the game's GMs
+// and its creator) can rename, re-image, or delete it. `isReadOnly` (a retired
+// game) hides all of that.
 export function QuickNpcList({
 	gameId,
 	margin,

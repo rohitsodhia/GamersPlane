@@ -4,13 +4,11 @@ import { scopeKeysFor } from "./scope-keys";
 import type { Path, Scope } from "./sheet-values";
 import type { SheetElement } from "./types";
 
-/** A root scope over one `input` named `hp` with id `f1`. */
 const ROOT_KEYS = scopeKeysFor([
 	{ type: "input", name: "hp", id: "f1" },
 ] as SheetElement[]);
 const ROOT: Scope = { path: [], keys: ROOT_KEYS, root: ROOT_KEYS };
 
-/** A stub store `get` that records the paths it was asked for. */
 function fakeGet(values: Record<string, unknown> = {}) {
 	const calls: Path[] = [];
 	const get = (path: Path) => {

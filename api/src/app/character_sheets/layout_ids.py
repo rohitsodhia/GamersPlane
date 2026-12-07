@@ -1,7 +1,6 @@
 """Server-minted ids for value-bearing sheet nodes.
 
-Step 1 of the sheet-versioning design ([[character_sheet_versioning_and_ids]]
-in the assistant's memory, not a code doc): every node that owns a slot in the
+Every node that owns a slot in the
 value store -- a scalar field (`input`/`textarea`/`select`/`checkbox`/a
 computed `text`) or a whole array/object (`repeater`/`grid`), plus a grid's
 per-row entries (a compact `items[]` item or an explicit `grid_row`) -- gets a

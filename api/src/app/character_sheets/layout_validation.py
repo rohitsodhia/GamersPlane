@@ -117,9 +117,6 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
             _validate_node(child, path=f"{path}.{key}[{index}]", depth=depth + 1)
 
 
-# --- `live` -------------------------------------------------------------------
-
-
 def _validate_live(node_type: str, node: dict, *, path: str) -> None:
     if node_type not in SCALAR_FIELD_TYPES:
         raise ValidationError(
@@ -131,8 +128,6 @@ def _validate_live(node_type: str, node: dict, *, path: str) -> None:
     if node["live"] and node_type == "textarea" and node.get("richtext") is True:
         raise ValidationError(f"'live' at {path} isn't allowed on a richtext textarea")
 
-
-# --- `roll` -------------------------------------------------------------------
 
 # Element types that may carry a `roll` (a group makes its whole row clickable).
 _ROLLABLE_TYPES = frozenset({"text", "label", "group"})

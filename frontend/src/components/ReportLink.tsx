@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { ReportTargetType } from "#/queries/reports";
 import { ReportDialog } from "./ReportDialog";
 
-/** A link-styled button that owns a ReportDialog for one target. */
 export function ReportLink({
 	targetType,
 	targetId,

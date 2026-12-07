@@ -35,7 +35,6 @@ class PostRollData(SchemaBase):
     reason: str | None
     input: str | None
     options: dict | None
-    # The full ``RollResult`` dump.
     result: dict | None
     # Only the total-ish values (no faces), sent instead of ``result`` when the dice
     # are hidden but the result isn't.
@@ -193,7 +192,6 @@ class EditPostInput(SchemaBase):
     # New rolls/draws to attach; existing ones are never touched by an edit.
     rolls: list[NewRollInput] = Field(default=[], max_length=MAX_ROLLS_PER_REQUEST)
     draws: list[NewDrawInput] = Field(default=[], max_length=MAX_DRAWS_PER_REQUEST)
-    # Visibility changes for rolls already on the post.
     roll_visibility: list[RollVisibilityInput] = []
     # Changes to the thread's options; only accepted when editing its first post.
     thread_options: ThreadOptionsUpdate | None = None

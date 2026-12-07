@@ -12,8 +12,6 @@ interface ListProps {
 }
 
 /**
- * An `<ol>` / `<ul>` wrapper (see `ListElement`). `variant` picks the tag;
- * `marker` overrides `list-style-type` from the bounded `ListMarker` set.
  * Provides `ListModeProvider` so a `loop` inside emits one `<li>` per iteration.
  */
 export function List({ variant, marker, className, style, children }: ListProps) {
