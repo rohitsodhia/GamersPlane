@@ -170,7 +170,7 @@ Briefing a subagent from this file covers these; they were corrections the user 
 
 ### Route organization
 
-Each domain has its own directory under `src/app/` (list the directory for the current set) with `routes.py` (new API), and for older domains `legacy_routes.py` (compatibility shim for the old PHP frontend). Newer domains (`threads`, `posts`, `events`, `reports`, `quick_npcs`, `character_sheets`, `forum_subscriptions`, and others) have no legacy routes.
+Each domain has its own directory under `src/app/` (list the directory for the current set) with `routes.py`.
 
 ### Auth flow
 
@@ -179,16 +179,10 @@ All routes require authentication by default. Mark a route handler with the `@pu
 ### Models
 
 - `src/app/models/base.py` defines `Base` (SQLAlchemy `DeclarativeBase`), `SoftDeleteMixin` (adds `deleted` timestamp; automatically filtered from all SELECTs via a session event listener), and `TimestampMixin` (`created_at`, `updated_at`)
-- `src/app/models/legacy/` — read-only models mapping to the existing MySQL/PostgreSQL schema from the legacy PHP app; used by legacy routes
-- `src/app/models/` (non-legacy) — new normalized models for the rebuilt API
 
 ### Repositories
 
-`src/app/repositories/` contains data access classes. `legacy/` subdirectory holds repositories for the legacy schema.
-
-### Legacy code
-
-Anything under a `legacy/` directory or `legacy_routes.py` (routes, models, repositories) is compatibility scaffolding for the old PHP frontend and will be deleted once the rebuild is complete. It is not under active development. Do not write tests for it, refactor it, or otherwise touch it unless explicitly asked to.
+`src/app/repositories/` contains data access classes.
 
 ## Frontend Architecture
 
