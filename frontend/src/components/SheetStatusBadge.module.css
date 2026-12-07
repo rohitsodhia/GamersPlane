@@ -1,0 +1,16 @@
+.badge {
+	display: inline-block;
+	margin-left: 0.5em;
+	padding: 0 0.5em;
+	border: 1px solid var(--border-strong);
+	border-radius: 1em;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+	vertical-align: middle;
+
+	&[data-status="public"],
+	&[data-status="official"] {
+		border-color: var(--gp-success-green);
+		color: var(--gp-success-green);
+	}
+}

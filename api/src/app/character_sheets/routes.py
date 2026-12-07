@@ -159,6 +159,7 @@ async def get_char_sheets(
                     has_logo=char_sheet.system.has_logo,
                 ),
                 description=char_sheet.description,
+                status=char_sheet.status,
                 favorited=favorited,
             )
             for char_sheet, favorited in char_sheets
@@ -402,6 +403,49 @@ async def update_char_sheet(
     )
 
     latest = await char_sheet_repository.get_latest_published(char_sheet.id)
+    return _char_sheet_response(
+        char_sheet,
+        version,
+        latest.number if latest is not None else None,
+        latest,
+    )
+
+
+@character_sheets.patch(
+    "/{char_sheet_id}/status", response_model=schemas.GetCharSheetResponse
+)
+async def update_char_sheet_status(
+    char_sheet_id: int,
+    db_session: DBSessionDependency,
+    principal: Principal,
+    data: schemas.UpdateCharSheetStatusInput,
+):
+    """List the sheet in the public library, or take it back out. Characters
+    pinned to a version keep working either way."""
+    char_sheet_repository = CharacterSheetRepository(db_session, principal=principal)
+    char_sheet = await _get_own_sheet(
+        char_sheet_repository,
+        char_sheet_id,
+        principal,
+        "Only the creator can change this character sheet's visibility",
+    )
+    if char_sheet.status not in (
+        CharacterSheet.Status.PRIVATE,
+        CharacterSheet.Status.PUBLIC,
+    ):
+        raise ForbiddenException("This character sheet's status can't be changed")
+
+    latest = await char_sheet_repository.get_latest_published(char_sheet.id)
+    if data.status == CharacterSheet.Status.PUBLIC and latest is None:
+        raise ConflictException(
+            "Publish a version of this character sheet before listing it publicly"
+        )
+
+    char_sheet = await char_sheet_repository.set_status(char_sheet, data.status)
+
+    # The creator's view: their draft when there is one, else the latest
+    # published version.
+    version = await char_sheet_repository.get_draft(char_sheet.id) or latest
     return _char_sheet_response(
         char_sheet,
         version,
