@@ -9,6 +9,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
 import { z } from "zod";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
+import { FavoriteStar } from "#/components/FavoriteStar";
 import { FilterableListBox } from "#/components/FilterableListBox";
 import {
 	ListFilters,
@@ -276,6 +277,7 @@ function RouteComponent() {
 												? styles["others-sheet"]
 												: undefined
 										}
+										getSuffix={(sheet) => (sheet.favorited ? <FavoriteStar /> : null)}
 										selectedId={field.state.value || null}
 										onChange={(id) => field.handleChange(id ?? "")}
 										emptyState={sheetsEmptyState}
@@ -412,6 +414,7 @@ function CharacterList() {
 									>
 										{character.label}
 									</Link>
+									{character.favorited && <FavoriteStar />}
 								</div>
 								<div className={styles["char-type"]}>
 									{character.type.toLocaleUpperCase()}

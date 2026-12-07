@@ -7,7 +7,7 @@ from .character_sheet_version import CharacterSheetVersion
 from .decks import Deck, DeckPermission, DeckType
 from .event import Event, EventRecipient
 from .faq import FAQ
-from .favorites import FavoriteCharacter, FavoriteGame
+from .favorites import FavoriteGame
 from .forum import Forum
 from .forum_read import ForumRead
 from .forum_subscription import ForumSubscription, ForumSubscriptionNotice

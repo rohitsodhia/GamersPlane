@@ -10,7 +10,6 @@ from app.models import (
     Character,
     CharacterFavorite,
     CharacterSheet,
-    FavoriteCharacter,
     Player,
     UserMeta,
 )
@@ -586,6 +585,7 @@ class TestGetCharacters:
                     "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
                 },
                 "sheet_deleted": False,
+                "favorited": False,
             }
         ]
 
@@ -679,6 +679,74 @@ class TestGetCharacters:
             "Alpha",
             "Beta",
             "Zed",
+        ]
+
+    async def test_orders_favorited_first_then_system_then_label(
+        self,
+        client,
+        owner,
+        sheet_creator,
+        create,
+        auth_as,
+        db_session,
+        wrap_in_savepoint,
+    ):
+        system_a = await create(SystemFactory, id="zzz", sort_name="AAA System")
+        system_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
+        sheet_a = await _make_sheet(
+            db_session, sheet_creator, system_a, status=CharacterSheet.Status.PUBLIC
+        )
+        sheet_z = await _make_sheet(
+            db_session, sheet_creator, system_z, status=CharacterSheet.Status.PUBLIC
+        )
+        await self._make_character(db_session, owner, sheet_a, "Alpha")
+        await self._make_character(db_session, owner, sheet_z, "Aardvark")
+        fav_z = await self._make_character(db_session, owner, sheet_z, "Aaron")
+        fav_a = await self._make_character(db_session, owner, sheet_a, "Zoe")
+        fav_z2 = await self._make_character(db_session, owner, sheet_z, "Yan")
+        db_session.add_all(
+            CharacterFavorite(user_id=owner.id, character_id=c.id)
+            for c in (fav_z, fav_a, fav_z2)
+        )
+        await db_session.flush()
+        auth_as(owner)
+
+        response = await client.get("/characters")
+
+        body = response.json()
+        assert [(c["label"], c["favorited"]) for c in body["characters"]] == [
+            ("Zoe", True),
+            ("Aaron", True),
+            ("Yan", True),
+            ("Alpha", False),
+            ("Aardvark", False),
+        ]
+        assert body["total"] == 5
+
+    async def test_other_users_favorites_do_not_affect_the_order(
+        self,
+        client,
+        public_sheet,
+        owner,
+        create,
+        auth_as,
+        db_session,
+        wrap_in_savepoint,
+    ):
+        stranger = await create(ActivatedUserFactory)
+        await self._make_character(db_session, owner, public_sheet, "Alpha")
+        later = await self._make_character(db_session, owner, public_sheet, "Zed")
+        db_session.add(CharacterFavorite(user_id=stranger.id, character_id=later.id))
+        await db_session.flush()
+        auth_as(owner)
+
+        response = await client.get("/characters")
+
+        assert [
+            (c["label"], c["favorited"]) for c in response.json()["characters"]
+        ] == [
+            ("Alpha", False),
+            ("Zed", False),
         ]
 
     async def test_filters_by_search(
@@ -1752,8 +1820,6 @@ class TestDeleteCharacter:
         other = await create(ActivatedUserFactory)
         db_session.add_all(
             [
-                FavoriteCharacter(user_id=owner.id, character_id=character.id),
-                FavoriteCharacter(user_id=other.id, character_id=character.id),
                 CharacterFavorite(user_id=owner.id, character_id=character.id),
                 CharacterFavorite(user_id=other.id, character_id=character.id),
             ]
@@ -1773,17 +1839,11 @@ class TestDeleteCharacter:
         assert row.deleted is not None
         assert row.in_library is False
         favorites = await db_session.scalars(
-            select(FavoriteCharacter).where(
-                FavoriteCharacter.character_id == character.id
-            )
-        )
-        assert favorites.all() == []
-        character_favorites = await db_session.scalars(
             select(CharacterFavorite).where(
                 CharacterFavorite.character_id == character.id
             )
         )
-        assert character_favorites.all() == []
+        assert favorites.all() == []
 
     async def test_deleted_character_is_no_longer_fetchable(
         self, client, character, owner, auth_as

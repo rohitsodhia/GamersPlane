@@ -111,8 +111,9 @@ async def get_characters(
                     ),
                 ),
                 sheet_deleted=character.character_sheet.deleted is not None,
+                favorited=favorited,
             )
-            for character in characters
+            for character, favorited in characters
         ],
         total=total,
         page=page,

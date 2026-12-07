@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useFilter } from "react-aria";
 import {
 	Autocomplete,
@@ -37,6 +37,7 @@ type CommonProps<T> = {
 	getLabel: (item: T) => string;
 	// Extra classes for an item's row, to mark some items apart from the rest.
 	getClassName?: (item: T) => string | undefined;
+	getSuffix?: (item: T) => ReactNode;
 	emptyState?: string;
 	// Cap the visible list at roughly this many rows before it scrolls. Rows are
 	// measured in `--rac-list-item-height` units (see rac.css); leave unset to
@@ -78,6 +79,7 @@ export function FilterableListBox<T>(props: FilterableListBoxProps<T>) {
 		getId,
 		getLabel,
 		getClassName,
+		getSuffix,
 		emptyState = "No matches",
 		maxVisibleItems,
 	} = props;
@@ -145,6 +147,7 @@ export function FilterableListBox<T>(props: FilterableListBoxProps<T>) {
 							className={clsx("react-aria-ListBoxItem", getClassName?.(item))}
 						>
 							{getLabel(item)}
+							{getSuffix?.(item)}
 						</ListBoxItem>
 					)}
 				</ListBox>

@@ -186,6 +186,49 @@ class TestGetMyCharSheets:
             "Alpha",
         ]
 
+    async def test_orders_favorited_first_then_system_then_name(
+        self, client, user, other, create, db_session, auth_as
+    ):
+        sys_a = await create(SystemFactory, id="zzz", sort_name="AAA System")
+        sys_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
+        await _make_sheet(db_session, user, sys_a, "Alpha")
+        await _make_sheet(db_session, user, sys_z, "Aardvark")
+        fav_z = await _make_sheet(db_session, user, sys_z, "Aaron")
+        fav_a = await _make_sheet(db_session, user, sys_a, "Zoe")
+        fav_z2 = await _make_sheet(db_session, user, sys_z, "Yan")
+        for sheet in (fav_z, fav_a, fav_z2):
+            await _favorite(db_session, user, sheet)
+        auth_as(user)
+
+        response = await client.get("/character_sheets/my")
+
+        body = response.json()
+        assert [(s["name"], s["favorited"]) for s in body["char_sheets"]] == [
+            ("Zoe", True),
+            ("Aaron", True),
+            ("Yan", True),
+            ("Alpha", False),
+            ("Aardvark", False),
+        ]
+        assert body["total"] == 5
+
+    async def test_other_users_favorites_do_not_affect_the_order(
+        self, client, system, user, other, db_session, auth_as
+    ):
+        await _make_sheet(db_session, user, system, "Alpha")
+        later = await _make_sheet(db_session, user, system, "Zed")
+        await _favorite(db_session, other, later)
+        auth_as(user)
+
+        response = await client.get("/character_sheets/my")
+
+        assert [
+            (s["name"], s["favorited"]) for s in response.json()["char_sheets"]
+        ] == [
+            ("Alpha", False),
+            ("Zed", False),
+        ]
+
     async def test_filters_by_search(self, client, system, user, db_session, auth_as):
         await _make_sheet(db_session, user, system, "Fighter")
         await _make_sheet(db_session, user, system, "Wizard")

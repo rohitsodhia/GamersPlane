@@ -156,6 +156,8 @@ class GameData(SchemaBase):
 
 class MyGameData(GameData):
     is_gm: bool
+    # Lets the client re-sort after a favorite toggle with the same key as the API.
+    system_sort_name: str
     # The latest post in any of the game's forums; null if it has none.
     last_activity: datetime.datetime | None
     # Whether the game's forum (with its readable subforums) has unread posts.

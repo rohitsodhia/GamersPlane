@@ -1,5 +1,4 @@
 import secrets
-from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, File, Query, UploadFile, status
@@ -219,17 +218,16 @@ async def get_my_games(db_session: DBSessionDependency, principal: Principal):
     last_activity = await game_repository.get_last_activity(game_ids)
     unread_ids = await unread_game_ids(db_session, principal, games)
 
-    # Games come back by title; the sort is stable, so ties on activity (and games
-    # without any, last) stay in title order.
+    # Games come back by title; the sort is stable, so ties stay in title order.
     games.sort(
-        key=lambda game: last_activity.get(game.id, datetime.min.replace(tzinfo=UTC)),
-        reverse=True,
+        key=lambda game: (game.id not in favorited_ids, game.system.sort_name),
     )
     return schemas.GetMyGamesResponse(
         games=[
             schemas.MyGameData(
                 **_game_to_data(game, player_counts, favorited_ids).model_dump(),
                 is_gm=game.id in gm_game_ids,
+                system_sort_name=game.system.sort_name,
                 last_activity=last_activity.get(game.id),
                 has_unread=game.id in unread_ids,
             )
