@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 import styles from "./ActionsMenu.module.css";
+import GearIcon from "./GearIcon";
 
 export type MenuAction = {
 	label: string;
@@ -42,7 +43,7 @@ export function ActionsMenu({
 	return (
 		<MenuTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
 			<Button className={styles["trigger"]} aria-label={label}>
-				<img src="/images/icons/gear.png" alt="" />
+				<GearIcon />
 			</Button>
 			<Popover ref={popoverRef} placement="bottom end" isNonModal>
 				<Menu

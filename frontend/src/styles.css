@@ -22,6 +22,7 @@
 		oklch(0.7 0.19 26)
 	);
 	--gp-dark-red: oklch(from var(--gp-red) calc(l * 0.7) c h);
+	--gp-red-text: light-dark(var(--gp-red), var(--gp-light-red));
 	--gp-orange: oklch(0.62 0.16 53.46);
 	--gp-light-blue: light-dark(#06f, oklch(0.76 0.12 255));
 
@@ -681,7 +682,7 @@ a.badge:active {
 	}
 
 	.error {
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 	}
 }
 

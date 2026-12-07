@@ -9,7 +9,7 @@
 	background: var(--poll-bg);
 
 	:global(.error) {
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 		margin-top: 0.5em;
 	}
 }
@@ -25,7 +25,7 @@
 
 	h2 {
 		font-size: 1.1em;
-		color: var(--gp-red);
+		color: var(--gp-red-text);
 	}
 }
 
@@ -110,7 +110,7 @@
 
 .poll-mine {
 	font-size: var(--font-size-sm);
-	color: var(--gp-red);
+	color: var(--gp-red-text);
 }
 
 .poll-bar {
