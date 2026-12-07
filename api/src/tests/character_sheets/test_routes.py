@@ -1368,6 +1368,25 @@ class TestUpdateCharSheetStatus:
         )
 
         assert response.status_code == 403
+        assert "visibility" in response.json()["errors"][0]["detail"]
+
+    async def test_returns_the_creators_open_draft(
+        self, client, sheet, creator, auth_as
+    ):
+        auth_as(creator)
+        await client.post(f"/character_sheets/{sheet.id}/publish")
+        await client.patch(
+            f"/character_sheets/{sheet.id}",
+            json={"name": "Fighter", "layout": _add_input_field(VALID_LAYOUT)},
+        )
+
+        response = await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "public"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["is_draft"] is True
+        assert response.json()["latest_version_number"] == 1
 
     @pytest.mark.parametrize(
         "current", [CharacterSheet.Status.OFFICIAL, CharacterSheet.Status.RETIRED]
