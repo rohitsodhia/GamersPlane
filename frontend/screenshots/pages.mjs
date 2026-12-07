@@ -12,6 +12,7 @@ export const pages = [
 	{ name: "forum-search", path: "/forums/search?q=governance", auth: "in" },
 	{ name: "forum-subscriptions", path: "/forums/subscriptions", auth: "in" },
 	{ name: "forum-thread", path: "/forums/thread/1", auth: "in" },
+	{ name: "forum-thread-prose", path: "/forums/thread/5", auth: "in" },
 	{ name: "new-thread", path: "/forums/new-thread/4", auth: "in" },
 	{ name: "edit-post", path: "/forums/edit-post/1", auth: "in" },
 	{ name: "dice", path: "/tools/dice", auth: "in" },

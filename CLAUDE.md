@@ -98,6 +98,24 @@ When referencing an imported CSS module class, always use index/bracket notation
 
 Any time you need to interact with the running frontend dev server — via Claude in Chrome, curl, or any other CLI tool — always target `http://gamersplane.local:3000`. If nothing is running on port 3000, prompt the user to start it (`npm run dev` in `frontend/`) rather than starting it yourself. Never kill or restart the server on port 3000.
 
+## Screenshots and Responsive Checks (Playwright)
+
+Playwright is a devDependency of `frontend/`. Use it for any light/dark or responsive visual review instead of Claude in Chrome: resizing the Chrome window does not change the viewport, so Chrome can't test narrow widths, and its JS tool blocks some page reads.
+
+```bash
+# From frontend/, with the dev server running on :3000
+npm run screenshots                          # every page in pages.mjs, 3 viewports x 2 schemes
+npm run screenshots -- forum-thread-prose    # pages whose name contains the argument
+npm run screenshots -- forum-thread --viewport mobile --scheme light
+```
+
+- `frontend/screenshots/run.mjs` is the runner. Viewports are mobile 360x800, tablet 768x1024, and desktop 1280x800 (`--viewport`); schemes are light and dark (`--scheme`, set with Playwright's `colorScheme`).
+- `frontend/screenshots/pages.mjs` lists the pages (`name`, `path`, `auth`: `out`, `in`, or `both`). Add an entry to cover a new page.
+- Logged-in pages sign in as the seeded `Keleth` user and cache the session in `screenshots/.auth.json`.
+- Output is full-page PNGs named `{page}-{viewport}-{scheme}.png` in `screenshots/out/`, plus `report.json`. The console also reports horizontal overflow (with the offending elements) and console errors per shot. `out/` and `.auth.json` are gitignored.
+- Full-page shots of long pages can be over 10,000 pixels tall, so crop them into screen-sized slices (PIL) before viewing.
+- `/forums/thread/5` (page `forum-thread-prose`) is the seeded "Test All Elements" thread, with every prose element, for reviewing prose styling.
+
 ## Testing Workflow
 
 After writing or substantially changing a suite of tests (a new test file, or a batch of new tests added to an existing one), spawn a subagent to audit the suite before considering the work done. Run the audit agent after tests are written or updated, but before running the tests. Ask it to flag tests that are low-value: ones that just re-assert a stdlib/framework guarantee rather than our code's behavior, trivial wrappers that don't exercise any real logic or branching, and redundant tests that cover the exact same code path as another test with no meaningfully different input or assertion. It should distinguish that from tests that look similar but exercise genuinely distinct branches (e.g. keep-highest vs. keep-lowest, or three variants of a type flag) — those should be kept. Have it report a verdict (KEEP/CUT/MERGE) per test rather than editing anything itself, then apply the agreed-on edits and re-run the suite.
