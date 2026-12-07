@@ -8,12 +8,15 @@ export type NewCharacterSheetInput = {
 	system_id: string;
 };
 
+export type CharacterSheetStatus = "private" | "public" | "official" | "retired";
+
 export type BasicCharacterSheet = {
 	id: number;
 	name: string;
 	creator: { id: number; username: string };
 	system: { id: string; name: string; has_logo: boolean };
 	description: JSONContent | null;
+	status: CharacterSheetStatus;
 	favorited: boolean;
 };
 
@@ -75,8 +78,6 @@ export const myCharacterSheetsListQueryOptions = (
 		},
 		placeholderData: keepPreviousData,
 	});
-
-export type CharacterSheetStatus = "private" | "public" | "official" | "retired";
 
 export type CharacterSheet = {
 	id: number;
@@ -251,6 +252,21 @@ export const updateCharacterSheet = async (
 	const res = await apiFetch(`/character_sheets/${sheetId}`, {
 		method: "PATCH",
 		body: JSON.stringify(data),
+	});
+	if (!res.ok) {
+		const { errors } = await res.json();
+		throw new ApiError(res.status, errors);
+	}
+	return res.json();
+};
+
+export const updateCharacterSheetStatus = async (
+	sheetId: number,
+	status: "private" | "public",
+): Promise<CharacterSheet> => {
+	const res = await apiFetch(`/character_sheets/${sheetId}/status`, {
+		method: "PATCH",
+		body: JSON.stringify({ status }),
 	});
 	if (!res.ok) {
 		const { errors } = await res.json();

@@ -9,9 +9,11 @@ import type { JSONContent } from "@tiptap/core";
 import clsx from "clsx";
 import { lazy, type ReactNode, Suspense, useState } from "react";
 import { z } from "zod";
+import { Checkbox } from "#/components/Checkbox";
 import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { FadeOut } from "#/components/FadeOut";
 import LoadingSpinner from "#/components/LoadingSpinner";
+import { SheetStatusBadge } from "#/components/SheetStatusBadge";
 import { TiptapContent } from "#/components/TiptapContent";
 import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
@@ -22,12 +24,14 @@ import { useHbMargined } from "#/lib/use-hb-margined";
 import { createCharacter } from "#/queries/character";
 import {
 	type CharacterSheet,
+	type CharacterSheetStatus,
 	characterSheetQueryOptions,
 	characterSheetVersionsQueryOptions,
 	discardCharacterSheetDraft,
 	publishCharacterSheet,
 	toggleCharacterSheetFavorite,
 	updateCharacterSheet,
+	updateCharacterSheetStatus,
 } from "#/queries/characterSheet";
 import { meQueryOptions } from "#/queries/me";
 import { SheetRenderer } from "../-components/SheetRenderer";
@@ -85,6 +89,7 @@ function RouteComponent() {
 			changelog={sheet.changelog}
 			isDraft={sheet.is_draft}
 			removedFields={sheet.removed_fields}
+			status={sheet.status}
 			isOwner={isOwner}
 			from={from}
 		/>
@@ -133,6 +138,7 @@ function SheetEditor({
 	changelog,
 	isDraft,
 	removedFields,
+	status,
 	isOwner,
 	from,
 }: {
@@ -148,6 +154,7 @@ function SheetEditor({
 	changelog: JSONContent | null;
 	isDraft: boolean;
 	removedFields: CharacterSheet["removed_fields"];
+	status: CharacterSheetStatus;
 	isOwner: boolean;
 	from: "library" | undefined;
 }) {
@@ -359,6 +366,10 @@ function SheetEditor({
 							onChange={setDescriptionInput}
 						/>
 					</div>
+					{latestVersionNumber !== null &&
+					(status === "private" || status === "public") ? (
+						<LibraryListing sheetId={sheetId} isPublic={status === "public"} />
+					) : null}
 					{showChangelog ? (
 						<div>
 							<label htmlFor="sheet-changelog" className="push-down">
@@ -378,6 +389,7 @@ function SheetEditor({
 
 			<div className={styles["sheet-version"]}>
 				Current Version: {versionLabel}
+				<SheetStatusBadge status={status} />
 				{/* Nothing is logged until the first publish. */}
 				{latestVersionNumber !== null ? (
 					<>
@@ -541,6 +553,41 @@ function SheetEditor({
 					</Suspense>
 				</div>
 			)}
+		</div>
+	);
+}
+
+function LibraryListing({ sheetId, isPublic }: { sheetId: number; isPublic: boolean }) {
+	const queryClient = useQueryClient();
+	const mutation = useMutation({
+		mutationFn: (listed: boolean) =>
+			updateCharacterSheetStatus(sheetId, listed ? "public" : "private"),
+		onSuccess: (updated) => {
+			queryClient.setQueryData(characterSheetQueryOptions(sheetId).queryKey, updated);
+			queryClient.invalidateQueries({ queryKey: ["characterSheets"] });
+		},
+	});
+
+	return (
+		<div>
+			<span aria-hidden="true" />
+			<div className={styles["library-listing"]}>
+				<Checkbox
+					id="sheet-public"
+					name="sheet_public"
+					checked={isPublic}
+					onChange={(listed) => mutation.mutate(listed)}
+					disabled={mutation.isPending}
+				/>
+				<label htmlFor="sheet-public">List in the public library</label>
+				{mutation.error ? (
+					<div className="error" role="alert">
+						{mutation.error instanceof ApiError
+							? mutation.error.errors.map((err) => err.detail).join(" ")
+							: "Something went wrong. Please try again."}
+					</div>
+				) : null}
+			</div>
 		</div>
 	);
 }

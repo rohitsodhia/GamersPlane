@@ -526,6 +526,13 @@ class CharacterSheetRepository:
         await self.db_session.flush()
         return True
 
+    async def set_status(
+        self, char_sheet: CharacterSheet, status: CharacterSheet.Status
+    ) -> CharacterSheet:
+        char_sheet.status = status
+        await self.db_session.flush()
+        return char_sheet
+
     async def delete(self, char_sheet: CharacterSheet) -> None:
         char_sheet.deleted = datetime.now(UTC)
         await self.db_session.execute(

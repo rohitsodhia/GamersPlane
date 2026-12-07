@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from pydantic import field_validator
+
 from app.models import CharacterSheet
 from app.schema_base import SchemaBase, filtered_str
 
@@ -44,6 +46,7 @@ class BasicCharSheetData(SchemaBase):
     creator: UserData
     system: SystemData
     description: dict | None
+    status: CharacterSheet.Status
     favorited: bool
 
 
@@ -88,6 +91,18 @@ class UpdateCharSheetInput(SchemaBase):
     layout: dict
     # Saved on the draft; ignored when the save doesn't start or update one.
     changelog: dict | None = None
+
+
+class UpdateCharSheetStatusInput(SchemaBase):
+    status: CharacterSheet.Status
+
+    # Official and retired are admin-managed, so they can't be set here.
+    @field_validator("status")
+    @classmethod
+    def _user_settable(cls, value: CharacterSheet.Status) -> CharacterSheet.Status:
+        if value not in (CharacterSheet.Status.PRIVATE, CharacterSheet.Status.PUBLIC):
+            raise ValueError("Status must be private or public")
+        return value
 
 
 class RemovedFieldData(SchemaBase):

@@ -118,6 +118,7 @@ class TestGetMyCharSheets:
                     "creator": {"id": user.id, "username": user.username},
                     "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
                     "description": None,
+                    "status": "private",
                     "favorited": False,
                 }
             ],
@@ -1296,6 +1297,107 @@ class TestPublishCharSheet:
         assert "Ref 'nope'" in response.json()["errors"][0]["detail"]
         repository = CharacterSheetRepository(db_session, principal=creator)
         assert await repository.get_latest_published(sheet.id) is None
+
+
+class TestUpdateCharSheetStatus:
+    @pytest.fixture
+    async def creator(self, create):
+        return await create(ActivatedUserFactory)
+
+    @pytest.fixture
+    async def sheet(self, creator, create, db_session, wrap_in_savepoint):
+        system = await create(SystemFactory, id="dnd5e")
+        repository = CharacterSheetRepository(db_session, principal=creator)
+        return await repository.create(
+            name="Fighter", system_id=system.id, layout=VALID_LAYOUT
+        )
+
+    async def test_creator_lists_a_published_sheet_in_the_library(
+        self, client, sheet, creator, create, auth_as
+    ):
+        viewer = await create(ActivatedUserFactory)
+        auth_as(creator)
+        await client.post(f"/character_sheets/{sheet.id}/publish")
+
+        response = await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "public"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["status"] == "public"
+        auth_as(viewer)
+        library = await client.get("/character_sheets/library")
+        assert [s["id"] for s in library.json()["char_sheets"]] == [sheet.id]
+
+    async def test_going_back_to_private_leaves_the_library(
+        self, client, sheet, creator, create, auth_as
+    ):
+        viewer = await create(ActivatedUserFactory)
+        auth_as(creator)
+        await client.post(f"/character_sheets/{sheet.id}/publish")
+        await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "public"}
+        )
+
+        response = await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "private"}
+        )
+
+        assert response.status_code == 200
+        assert response.json()["status"] == "private"
+        auth_as(viewer)
+        library = await client.get("/character_sheets/library")
+        assert library.json()["char_sheets"] == []
+
+    async def test_conflicts_when_the_sheet_has_no_published_version(
+        self, client, sheet, creator, auth_as
+    ):
+        auth_as(creator)
+
+        response = await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "public"}
+        )
+
+        assert response.status_code == 409
+
+    async def test_forbids_non_creator(self, client, sheet, create, auth_as):
+        auth_as(await create(ActivatedUserFactory))
+
+        response = await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "public"}
+        )
+
+        assert response.status_code == 403
+
+    @pytest.mark.parametrize(
+        "current", [CharacterSheet.Status.OFFICIAL, CharacterSheet.Status.RETIRED]
+    )
+    async def test_forbids_changing_an_admin_managed_status(
+        self, client, sheet, creator, db_session, auth_as, current
+    ):
+        auth_as(creator)
+        await client.post(f"/character_sheets/{sheet.id}/publish")
+        sheet.status = current
+        await db_session.flush()
+
+        response = await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "private"}
+        )
+
+        assert response.status_code == 403
+        await db_session.refresh(sheet)
+        assert sheet.status == current
+
+    async def test_rejects_statuses_users_cannot_set(
+        self, client, sheet, creator, auth_as
+    ):
+        auth_as(creator)
+
+        response = await client.patch(
+            f"/character_sheets/{sheet.id}/status", json={"status": "official"}
+        )
+
+        assert response.status_code == 422
 
 
 class TestDiscardCharSheetDraft:

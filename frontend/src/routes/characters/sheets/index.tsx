@@ -14,6 +14,7 @@ import { FavoriteStar } from "#/components/FavoriteStar";
 import { ListFilters, singleSystemFilterSearchSchema } from "#/components/ListFilters";
 import { ListResults } from "#/components/ListResults";
 import { RowList, RowListItem, rowLinksClassName } from "#/components/RowList";
+import { SheetStatusBadge } from "#/components/SheetStatusBadge";
 import { ApiError } from "#/lib/api";
 import { requireAuth } from "#/lib/auth-route";
 import { removeFromCachedLists } from "#/lib/cached-lists";
@@ -272,6 +273,7 @@ function SheetList() {
 										{sheet.name}
 									</Link>
 									{sheet.favorited && <FavoriteStar />}
+									{!favoritedOnly && <SheetStatusBadge status={sheet.status} />}
 								</div>
 								<div>{sheet.system.name}</div>
 								<div className={rowLinksClassName}>

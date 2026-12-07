@@ -50,6 +50,13 @@ h1:has(+ .top-links) {
 	margin-bottom: 1em;
 }
 
+.library-listing {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+}
+
 .link-button {
 	padding: 0;
 	border: none;
