@@ -73,6 +73,12 @@
 	align-items: flex-start;
 }
 
+/* Meant for a stacked group: centres the label and the value under it. */
+.char-sheet-group--centered {
+	align-items: center;
+	text-align: center;
+}
+
 .char-sheet-label {
 	font-weight: 600;
 	font-size: var(--font-size-sm);
@@ -162,6 +168,13 @@
    width and height) must keep its size. */
 .char-sheet-group > .char-sheet-field--checkbox,
 .char-sheet-repeater-row--row > .char-sheet-field--checkbox {
+	min-height: var(--char-sheet-control-h);
+}
+
+/* A computed value beside or under an input centres on the input's line. */
+.char-sheet-group > .char-sheet-field--text,
+.char-sheet-repeater-row--row > .char-sheet-field--text {
+	align-items: center;
 	min-height: var(--char-sheet-control-h);
 }
 

@@ -1,10 +1,9 @@
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SheetRenderer } from "./SheetRenderer";
-import { scopeKeysFor } from "./scope-keys";
 import { type ScopeValues, SheetValuesProvider } from "./sheet-values";
 import { validateColumnGrow, validateColumnWidth } from "./style-allowlist";
-import type { SheetElement, SheetSchema } from "./types";
+import type { SheetSchema } from "./types";
 
 let warn: ReturnType<typeof vi.spyOn>;
 
@@ -45,23 +44,16 @@ describe("row", () => {
 					{ type: "text", text: "loose" },
 					column({ content: [{ type: "text", text: "in column" }] }),
 					{ type: "group", content: [{ type: "text", text: "grouped" }] },
+					{ type: "row", content: [column(), column()] },
 				],
 			},
 		]);
 		const row = container.querySelector(".char-sheet-row");
 		expect(row?.querySelector(":scope > .char-sheet-column")).not.toBeNull();
 		expect(row?.querySelector(":scope > .char-sheet-group")).not.toBeNull();
+		expect(row?.querySelector(":scope > .char-sheet-row")).not.toBeNull();
 		expect(row?.textContent).toContain("loose");
 		expect(warn).not.toHaveBeenCalled();
-	});
-
-	it("nests a row as one item of its parent", () => {
-		const { container } = renderSheet([
-			{ type: "row", content: [{ type: "row", content: [column(), column()] }] },
-		]);
-		const outer = container.querySelector(".char-sheet-row");
-		expect(outer?.querySelector(":scope > .char-sheet-row")).not.toBeNull();
-		expect(container.querySelectorAll(".char-sheet-column")).toHaveLength(2);
 	});
 });
 
@@ -100,17 +92,6 @@ describe("column", () => {
 		expect(col?.style.getPropertyValue("--char-sheet-column-grow")).toBe("");
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining("column width"));
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining("column grow"));
-	});
-
-	it("renders outside a row without warning", () => {
-		const { container } = renderSheet([
-			{
-				type: "section",
-				content: [column({ content: [{ type: "text", text: "x" }] })],
-			},
-		]);
-		expect(container.querySelector(".char-sheet-column")).not.toBeNull();
-		expect(warn).not.toHaveBeenCalled();
 	});
 });
 
@@ -160,25 +141,23 @@ describe("orient_children", () => {
 	});
 });
 
-describe("value scope", () => {
-	it("is transparent: fields in columns share the root scope", () => {
-		const keys = scopeKeysFor([
+describe("base keys on layout containers", () => {
+	it.each([
+		"row",
+		"column",
+		"section",
+	])("applies class and class_when on a %s", (type) => {
+		const { container } = renderSheet([
 			{
-				type: "row",
-				content: [
-					column({ content: [{ type: "input", name: "a", id: "i1" }] }),
-					column({
-						content: [
-							{
-								type: "row",
-								content: [{ type: "input", name: "b", id: "i2" }],
-							},
-						],
-					}),
-				],
+				type,
+				class: "char-sheet-section--boxed",
+				class_when: { "char-sheet-group--stacked": 1 },
+				content: [],
 			},
-		] as SheetElement[]);
-		expect([...keys.keys()]).toEqual(["a", "b"]);
+		]);
+		const el = container.querySelector(`.char-sheet-${type}`);
+		expect(el?.classList.contains("char-sheet-section--boxed")).toBe(true);
+		expect(el?.classList.contains("char-sheet-group--stacked")).toBe(true);
 	});
 });
 

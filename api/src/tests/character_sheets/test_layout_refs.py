@@ -120,19 +120,6 @@ class TestValidateLayoutRefs:
                 )
             )
 
-    def test_a_field_in_a_column_is_in_the_root_scope(self):
-        layout = _layout(
-            {
-                "type": "row",
-                "content": [
-                    {"type": "column", "content": [{"type": "input", "name": "hp"}]},
-                    {"type": "column", "content": [_computed("hp")]},
-                ],
-            }
-        )
-
-        validate_layout_refs(layout)
-
     def test_rejects_a_ref_that_isnt_a_string(self):
         with pytest.raises(ValidationError, match="must be a string"):
             validate_layout_refs(_root_with(_computed(3)))

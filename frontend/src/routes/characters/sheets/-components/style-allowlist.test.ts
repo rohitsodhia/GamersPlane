@@ -28,17 +28,14 @@ describe("isAllowedUtilityClass", () => {
 		expect(isAllowedUtilityClass("headerbar")).toBe(true);
 	});
 
-	it("rejects headerbar with anything appended", () => {
+	it("rejects headerbar with anything appended, and unrelated global classes", () => {
 		expect(isAllowedUtilityClass("headerbars")).toBe(false);
+		expect(isAllowedUtilityClass("headerbar-wrap")).toBe(false);
+		expect(isAllowedUtilityClass("btn-primary")).toBe(false);
 	});
 
 	it("rejects uppercase in the suffix (policy: [a-z], not [a-zA-Z])", () => {
 		expect(isAllowedUtilityClass("char-sheet-Foo")).toBe(false);
-	});
-
-	it("rejects an unrelated app / global class", () => {
-		expect(isAllowedUtilityClass("headerbar-wrap")).toBe(false);
-		expect(isAllowedUtilityClass("btn-primary")).toBe(false);
 	});
 
 	it("rejects a token that only embeds the prefix mid-string", () => {

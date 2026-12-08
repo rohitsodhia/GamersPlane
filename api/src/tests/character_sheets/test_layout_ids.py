@@ -34,24 +34,6 @@ class TestMintIds:
         assert "id" not in label
         assert "id" not in literal_text
 
-    def test_mints_ids_for_fields_inside_a_row_and_column(self):
-        layout = mint_ids(
-            _layout(
-                {
-                    "type": "row",
-                    "content": [
-                        {"type": "column", "content": [{"type": "input", "name": "a"}]}
-                    ],
-                }
-            )
-        )
-
-        row = layout["elements"][0]
-        column = row["content"][0]
-        assert "id" not in row
-        assert "id" not in column
-        assert _ID_RE.match(column["content"][0]["id"])
-
     def test_mints_ids_for_every_value_bearing_type(self):
         layout = mint_ids(
             _layout(

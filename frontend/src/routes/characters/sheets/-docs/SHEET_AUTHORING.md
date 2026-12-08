@@ -160,7 +160,10 @@ Layout is a `class` on the group, **not** an enum:
 - default — inline: label and control on one row, label pinned to a
   fixed-width column (`--char-sheet-label-col`, settable, §8.2) so a stack of
   groups lines up,
-- `char-sheet-group--stacked` — label above the control.
+- `char-sheet-group--stacked` — label above the control,
+- `char-sheet-group--centered`, together with `char-sheet-group--stacked` —
+  label above, with the label and the value or control centered under it. Use
+  it for short values such as a computed bonus.
 
 ```jsonc
 { "type": "group", "content": [
@@ -836,6 +839,7 @@ dark heading bar). This is the curated vocabulary sheets may reference:
 | Class | Use |
 |---|---|
 | `char-sheet-group--stacked` | Stack a `group` (label above the control) instead of the default label + control row. |
+| `char-sheet-group--centered` | With `char-sheet-group--stacked`: center the label and the control or value under it. |
 | `char-sheet-section` | Applied automatically to `section`; available for re-use. |
 | `char-sheet-section--boxed` | Draw a border, padding, and rounded corners around a `section` (sections are borderless by default). |
 | `char-sheet-row`, `char-sheet-column` | Applied automatically to `row` / `column`. |
@@ -1440,6 +1444,7 @@ actually reach for while authoring are marked **author knob**.
 | `char-sheet-orient-horizontal` | `row` / `column` / `section` per `orient_children` (auto) | Flex row with wrap, `gap: 0.75rem`; children are content-sized except `column`s. Default for `row`. |
 | `char-sheet-group` | `group` (auto) | Flex row (block-level, so a `full` control has width to fill), `align-items: center`, `gap: 0.35rem`; the label is pinned to `--char-sheet-label-col`. |
 | `char-sheet-group--stacked` | `group` — **author knob** | Switches the group to a column: label above the control, label not pinned to the label column. |
+| `char-sheet-group--centered` | `group` — **author knob** | Use with `char-sheet-group--stacked`: centers the label and the control or value horizontally. |
 | `char-sheet-label` | `label` (auto) | `font-weight: 600`, small font. |
 | `char-sheet-field` | wrapper around label-less controls — `checkbox`, computed `text` (auto); **author knob** if you wrap your own | Inline-flex, `gap: 0.35rem`. |
 
