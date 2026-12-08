@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
+import { Column } from "./Column";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
@@ -20,6 +21,7 @@ import { Label } from "./Label";
 import { List } from "./List";
 import { Loop } from "./Loop";
 import { Repeater } from "./Repeater";
+import { Row } from "./Row";
 import { type OnRoll, RollBlockedContext, RollContext } from "./roll-context";
 import { Section } from "./Section";
 import { Select } from "./Select";
@@ -27,7 +29,10 @@ import { RootScopeProvider, useSheetMode, useSheetStore } from "./sheet-values";
 import {
 	filterUtilityClasses,
 	resolveElementStyles,
+	resolveOrient,
+	validateColumnGrow,
 	validateColumns,
+	validateColumnWidth,
 } from "./style-allowlist";
 import { Text } from "./Text";
 import { Textarea } from "./Textarea";
@@ -47,7 +52,6 @@ type StyleBundles = Record<string, StyleBundle> | undefined;
 // `className`); `content` output arrives as `children`.
 // biome-ignore lint/suspicious/noExplicitAny: registry is heterogeneous by design
 const REGISTRY: Record<string, ComponentType<any>> = {
-	section: Section,
 	label: Label,
 	input: Input,
 	textarea: Textarea,
@@ -266,6 +270,65 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 		);
 	}
 
+	// Layout containers validate their own keys here rather than in the
+	// registry path, which forwards raw values.
+	if (node.type === "row") {
+		return maybeWrapWhen(
+			node,
+			path,
+			dom,
+			key,
+			<Row
+				key={key}
+				{...dom}
+				orient={resolveOrient(node.orient_children, "horizontal", `row at ${path}`)}
+			>
+				{(node.content ?? []).map((child, i) =>
+					renderNode(child, `${path}/${i}`, bundles),
+				)}
+			</Row>,
+		);
+	}
+
+	if (node.type === "section") {
+		return maybeWrapWhen(
+			node,
+			path,
+			dom,
+			key,
+			<Section
+				key={key}
+				{...dom}
+				orient={resolveOrient(node.orient_children, "vertical", `section at ${path}`)}
+			>
+				{(node.content ?? []).map((child, i) =>
+					renderNode(child, `${path}/${i}`, bundles),
+				)}
+			</Section>,
+		);
+	}
+
+	if (node.type === "column") {
+		const context = `column at ${path}`;
+		return maybeWrapWhen(
+			node,
+			path,
+			dom,
+			key,
+			<Column
+				key={key}
+				{...dom}
+				orient={resolveOrient(node.orient_children, "vertical", context)}
+				width={validateColumnWidth(node.width, context)}
+				grow={validateColumnGrow(node.grow, context)}
+			>
+				{(node.content ?? []).map((child, i) =>
+					renderNode(child, `${path}/${i}`, bundles),
+				)}
+			</Column>,
+		);
+	}
+
 	// The renderer picks which control owns the group's label id.
 	if (node.type === "group") {
 		return maybeWrapWhen(
@@ -392,18 +455,20 @@ export function SheetRenderer({
 	}
 
 	return (
-		<div className="char-sheet">
-			<RollContext.Provider value={onRoll}>
-				<RollBlockedContext.Provider value={rollBlockedReason}>
-					<RootScopeProvider nodes={schema.elements}>
-						<CollapsibleScopeProvider>
-							{schema.elements.map((node, i) =>
-								renderNode(node, `${i}`, schema.classes),
-							)}
-						</CollapsibleScopeProvider>
-					</RootScopeProvider>
-				</RollBlockedContext.Provider>
-			</RollContext.Provider>
+		<div className="char-sheet-container">
+			<div className="char-sheet">
+				<RollContext.Provider value={onRoll}>
+					<RollBlockedContext.Provider value={rollBlockedReason}>
+						<RootScopeProvider nodes={schema.elements}>
+							<CollapsibleScopeProvider>
+								{schema.elements.map((node, i) =>
+									renderNode(node, `${i}`, schema.classes),
+								)}
+							</CollapsibleScopeProvider>
+						</RootScopeProvider>
+					</RollBlockedContext.Provider>
+				</RollContext.Provider>
+			</div>
 		</div>
 	);
 }

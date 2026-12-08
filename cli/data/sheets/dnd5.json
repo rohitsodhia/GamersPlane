@@ -1,0 +1,1790 @@
+{
+	"schema_version": 1,
+	"elements": [
+		{
+			"type": "row",
+			"content": [
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Name"
+						},
+						{
+							"type": "input",
+							"name": "name",
+							"maxlength": 40,
+							"id": "7cc401cb",
+							"size": "lg"
+						}
+					],
+					"class": "char-sheet-group--stacked"
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Race"
+						},
+						{
+							"type": "input",
+							"name": "race",
+							"maxlength": 40,
+							"id": "05147b68",
+							"size": "lg"
+						}
+					],
+					"class": "char-sheet-group--stacked"
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Background"
+						},
+						{
+							"type": "input",
+							"name": "background",
+							"maxlength": 40,
+							"id": "398f1bda",
+							"size": "lg"
+						}
+					],
+					"class": "char-sheet-group--stacked"
+				},
+				{
+					"type": "repeater",
+					"name": "classes",
+					"row_layout": "row",
+					"columns": [
+						"10rem",
+						"4rem",
+						"max-content"
+					],
+					"header": [
+						{
+							"type": "text",
+							"text": "Class"
+						},
+						{
+							"type": "text",
+							"text": "Level"
+						}
+					],
+					"add_label": "[ Add Class ]",
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "input",
+									"name": "class",
+									"maxlength": 40,
+									"id": "b075ade5"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "input",
+									"name": "level",
+									"maxlength": 2,
+									"id": "0b4b1948"
+								}
+							]
+						},
+						{
+							"type": "button",
+							"label": "×",
+							"on_click": {
+								"row": "remove"
+							}
+						}
+					],
+					"id": "7777ce79"
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Alignment"
+						},
+						{
+							"type": "select",
+							"name": "alignment",
+							"default": "tn",
+							"values": [
+								{
+									"value": "lg",
+									"label": "Lawful Good"
+								},
+								{
+									"value": "ng",
+									"label": "Neutral Good"
+								},
+								{
+									"value": "cg",
+									"label": "Chaotic Good"
+								},
+								{
+									"value": "ln",
+									"label": "Lawful Neutral"
+								},
+								{
+									"value": "tn",
+									"label": "True Neutral"
+								},
+								{
+									"value": "cn",
+									"label": "Chaotic Neutral"
+								},
+								{
+									"value": "le",
+									"label": "Lawful Evil"
+								},
+								{
+									"value": "ne",
+									"label": "Neutral Evil"
+								},
+								{
+									"value": "ce",
+									"label": "Chaotic Evil"
+								}
+							],
+							"id": "0f4d9faa"
+						}
+					],
+					"class": "char-sheet-group--stacked"
+				}
+			]
+		},
+		{
+			"type": "row",
+			"content": [
+				{
+					"type": "column",
+					"width": "18rem",
+					"grow": 1.2,
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Inspiration"
+								},
+								{
+									"type": "checkbox",
+									"name": "inspiration",
+									"live": true,
+									"id": "8969f8fe"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Proficiency Bonus"
+								},
+								{
+									"type": "input",
+									"name": "prof_bonus",
+									"maxlength": 2,
+									"default": 2,
+									"id": "31fb5f2e",
+									"size": "xs"
+								}
+							]
+						},
+						{
+							"type": "grid",
+							"name": "abilities",
+							"columns": [
+								"5.5rem",
+								"2.5rem",
+								"2.5rem",
+								"2.75rem",
+								"2.5rem"
+							],
+							"items": [
+								{
+									"key": "str",
+									"label": "Strength",
+									"id": "38db1ad7"
+								},
+								{
+									"key": "dex",
+									"label": "Dexterity",
+									"id": "5584f1f3"
+								},
+								{
+									"key": "con",
+									"label": "Constitution",
+									"id": "a389a5dc"
+								},
+								{
+									"key": "int",
+									"label": "Intelligence",
+									"id": "645fc50c"
+								},
+								{
+									"key": "wis",
+									"label": "Wisdom",
+									"id": "14ee554d"
+								},
+								{
+									"key": "cha",
+									"label": "Charisma",
+									"id": "fa21efc3"
+								}
+							],
+							"header": [
+								{
+									"type": "text",
+									"text": "Score",
+									"col": 2
+								},
+								{
+									"type": "text",
+									"text": "Mod",
+									"col": 3
+								},
+								{
+									"type": "text",
+									"text": "Save Prof?",
+									"col": 4
+								},
+								{
+									"type": "text",
+									"text": "Save",
+									"col": 5
+								}
+							],
+							"row": [
+								{
+									"type": "input",
+									"name": "score",
+									"maxlength": 2,
+									"default": 10,
+									"id": "2b87b334"
+								},
+								{
+									"type": "text",
+									"name": "mod",
+									"format": "signed",
+									"formula": {
+										"op": "floor",
+										"args": [
+											{
+												"op": "/",
+												"args": [
+													{
+														"op": "-",
+														"args": [
+															{
+																"ref": "$row.score"
+															},
+															10
+														]
+													},
+													2
+												]
+											}
+										]
+									},
+									"id": "bccff341"
+								},
+								{
+									"type": "checkbox",
+									"name": "save_prof",
+									"id": "20f91941"
+								},
+								{
+									"type": "text",
+									"name": "save",
+									"format": "signed",
+									"formula": {
+										"op": "+",
+										"args": [
+											{
+												"ref": "$row.mod"
+											},
+											{
+												"op": "*",
+												"args": [
+													{
+														"ref": "$row.save_prof"
+													},
+													{
+														"ref": "prof_bonus"
+													}
+												]
+											}
+										]
+									},
+									"id": "d6dd2c92"
+								}
+							],
+							"id": "e9ac6d3a"
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Total HP"
+								},
+								{
+									"type": "input",
+									"name": "hp_total",
+									"maxlength": 4,
+									"id": "385305f2",
+									"size": "sm"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Temp HP"
+								},
+								{
+									"type": "input",
+									"name": "hp_temp",
+									"maxlength": 4,
+									"live": true,
+									"id": "6009b1aa",
+									"size": "sm"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Current HP"
+								},
+								{
+									"type": "input",
+									"name": "hp_current",
+									"maxlength": 4,
+									"live": true,
+									"id": "d54d3841",
+									"size": "sm"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "AC"
+								},
+								{
+									"type": "input",
+									"name": "ac",
+									"maxlength": 3,
+									"id": "8bb045c2",
+									"size": "xs"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Initiative"
+								},
+								{
+									"type": "input",
+									"name": "initiative",
+									"maxlength": 3,
+									"id": "dc21831b",
+									"size": "xs"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Speed"
+								},
+								{
+									"type": "input",
+									"name": "speed",
+									"maxlength": 3,
+									"id": "e42cd265",
+									"size": "xs"
+								}
+							]
+						}
+					],
+					"styles": {
+						"--char-sheet-label-col": "6rem"
+					}
+				},
+				{
+					"type": "column",
+					"width": "20rem",
+					"grow": 1.6,
+					"content": [
+						{
+							"type": "section",
+							"content": [
+								{
+									"type": "header",
+									"text": "Skills"
+								},
+								{
+									"type": "grid",
+									"name": "skills",
+									"columns": [
+										"9rem",
+										"3rem",
+										"3.5rem",
+										"3rem"
+									],
+									"content": [
+										{
+											"type": "grid_header",
+											"content": [
+												{
+													"type": "text",
+													"text": "Skill"
+												},
+												{
+													"type": "text",
+													"text": "Prof?"
+												},
+												{
+													"type": "text",
+													"text": "Bonus"
+												},
+												{
+													"type": "text",
+													"text": "Stat"
+												}
+											]
+										},
+										{
+											"type": "grid_row",
+											"key": "acrobatics",
+											"content": [
+												{
+													"type": "text",
+													"text": "Acrobatics"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "b124e7dd"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.dex.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "b8357a9e"
+												},
+												{
+													"type": "text",
+													"text": "Dex"
+												}
+											],
+											"id": "08ff468b"
+										},
+										{
+											"type": "grid_row",
+											"key": "animal_handling",
+											"content": [
+												{
+													"type": "text",
+													"text": "Animal Handling"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "004c32e2"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.wis.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "2c53c8d1"
+												},
+												{
+													"type": "text",
+													"text": "Wis"
+												}
+											],
+											"id": "dc13d8d1"
+										},
+										{
+											"type": "grid_row",
+											"key": "arcana",
+											"content": [
+												{
+													"type": "text",
+													"text": "Arcana"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "ccf96081"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.int.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "11a41e0b"
+												},
+												{
+													"type": "text",
+													"text": "Int"
+												}
+											],
+											"id": "67d494db"
+										},
+										{
+											"type": "grid_row",
+											"key": "athletics",
+											"content": [
+												{
+													"type": "text",
+													"text": "Athletics"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "e3553ea3"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.str.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "c185a6eb"
+												},
+												{
+													"type": "text",
+													"text": "Str"
+												}
+											],
+											"id": "78b5869d"
+										},
+										{
+											"type": "grid_row",
+											"key": "deception",
+											"content": [
+												{
+													"type": "text",
+													"text": "Deception"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "3cb754f7"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.cha.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "12b83a6f"
+												},
+												{
+													"type": "text",
+													"text": "Cha"
+												}
+											],
+											"id": "1254c06a"
+										},
+										{
+											"type": "grid_row",
+											"key": "history",
+											"content": [
+												{
+													"type": "text",
+													"text": "History"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "e07524c3"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.int.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "9ea6caf4"
+												},
+												{
+													"type": "text",
+													"text": "Int"
+												}
+											],
+											"id": "e727fd05"
+										},
+										{
+											"type": "grid_row",
+											"key": "insight",
+											"content": [
+												{
+													"type": "text",
+													"text": "Insight"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "5d3c6934"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.wis.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "4ce71a79"
+												},
+												{
+													"type": "text",
+													"text": "Wis"
+												}
+											],
+											"id": "6d61b815"
+										},
+										{
+											"type": "grid_row",
+											"key": "intimidation",
+											"content": [
+												{
+													"type": "text",
+													"text": "Intimidation"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "2f64b89e"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.cha.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "203a8bd1"
+												},
+												{
+													"type": "text",
+													"text": "Cha"
+												}
+											],
+											"id": "74b8380d"
+										},
+										{
+											"type": "grid_row",
+											"key": "investigation",
+											"content": [
+												{
+													"type": "text",
+													"text": "Investigation"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "13a739bb"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.int.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "caa2eb52"
+												},
+												{
+													"type": "text",
+													"text": "Int"
+												}
+											],
+											"id": "aa5b287e"
+										},
+										{
+											"type": "grid_row",
+											"key": "medicine",
+											"content": [
+												{
+													"type": "text",
+													"text": "Medicine"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "52034592"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.wis.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "1da69450"
+												},
+												{
+													"type": "text",
+													"text": "Wis"
+												}
+											],
+											"id": "5adf304b"
+										},
+										{
+											"type": "grid_row",
+											"key": "nature",
+											"content": [
+												{
+													"type": "text",
+													"text": "Nature"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "a09e9b5a"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.int.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "6a2419c3"
+												},
+												{
+													"type": "text",
+													"text": "Int"
+												}
+											],
+											"id": "4ea7050a"
+										},
+										{
+											"type": "grid_row",
+											"key": "perception",
+											"content": [
+												{
+													"type": "text",
+													"text": "Perception"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "cf7da9bb"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.wis.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "d207a762"
+												},
+												{
+													"type": "text",
+													"text": "Wis"
+												}
+											],
+											"id": "b58534b6"
+										},
+										{
+											"type": "grid_row",
+											"key": "performance",
+											"content": [
+												{
+													"type": "text",
+													"text": "Performance"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "99392d2d"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.cha.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "7858a608"
+												},
+												{
+													"type": "text",
+													"text": "Cha"
+												}
+											],
+											"id": "1f087fa8"
+										},
+										{
+											"type": "grid_row",
+											"key": "persuasion",
+											"content": [
+												{
+													"type": "text",
+													"text": "Persuasion"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "81d6257c"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.cha.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "ab3dfbcf"
+												},
+												{
+													"type": "text",
+													"text": "Cha"
+												}
+											],
+											"id": "c5646a8e"
+										},
+										{
+											"type": "grid_row",
+											"key": "religion",
+											"content": [
+												{
+													"type": "text",
+													"text": "Religion"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "a0ab9d20"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.int.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "3622af5a"
+												},
+												{
+													"type": "text",
+													"text": "Int"
+												}
+											],
+											"id": "e30a3d23"
+										},
+										{
+											"type": "grid_row",
+											"key": "sleight_of_hand",
+											"content": [
+												{
+													"type": "text",
+													"text": "Sleight of Hand"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "7abf5260"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.dex.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "12131da9"
+												},
+												{
+													"type": "text",
+													"text": "Dex"
+												}
+											],
+											"id": "b8036b00"
+										},
+										{
+											"type": "grid_row",
+											"key": "stealth",
+											"content": [
+												{
+													"type": "text",
+													"text": "Stealth"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "6c730531"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.dex.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "dd845ab6"
+												},
+												{
+													"type": "text",
+													"text": "Dex"
+												}
+											],
+											"id": "7b9fbb11"
+										},
+										{
+											"type": "grid_row",
+											"key": "survival",
+											"content": [
+												{
+													"type": "text",
+													"text": "Survival"
+												},
+												{
+													"type": "checkbox",
+													"name": "prof",
+													"id": "726a9b7e"
+												},
+												{
+													"type": "text",
+													"name": "bonus",
+													"format": "signed",
+													"formula": {
+														"op": "+",
+														"args": [
+															{
+																"ref": "abilities.wis.mod"
+															},
+															{
+																"op": "*",
+																"args": [
+																	{
+																		"ref": "$row.prof"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															}
+														]
+													},
+													"id": "8b79718f"
+												},
+												{
+													"type": "text",
+													"text": "Wis"
+												}
+											],
+											"id": "7e0e43f5"
+										}
+									],
+									"id": "cf2b7bb4"
+								},
+								{
+									"type": "repeater",
+									"name": "other_skills",
+									"row_layout": "row",
+									"columns": [
+										"7rem",
+										"2.5rem",
+										"4rem",
+										"3rem",
+										"max-content"
+									],
+									"header": [
+										{
+											"type": "text",
+											"text": "Other Skill"
+										},
+										{
+											"type": "text",
+											"text": "Prof?"
+										},
+										{
+											"type": "text",
+											"text": "Stat"
+										},
+										{
+											"type": "text",
+											"text": "Bonus"
+										}
+									],
+									"add_label": "[ Add Skill ]",
+									"content": [
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "input",
+													"name": "skill",
+													"maxlength": 40,
+													"id": "db55db42"
+												}
+											]
+										},
+										{
+											"type": "checkbox",
+											"name": "prof",
+											"id": "999cada1"
+										},
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "select",
+													"name": "stat",
+													"values": [
+														{
+															"value": "str",
+															"label": "Str"
+														},
+														{
+															"value": "dex",
+															"label": "Dex"
+														},
+														{
+															"value": "con",
+															"label": "Con"
+														},
+														{
+															"value": "int",
+															"label": "Int"
+														},
+														{
+															"value": "wis",
+															"label": "Wis"
+														},
+														{
+															"value": "cha",
+															"label": "Cha"
+														}
+													],
+													"id": "393701f9"
+												}
+											]
+										},
+										{
+											"type": "text",
+											"name": "bonus",
+											"format": "signed",
+											"formula": {
+												"op": "+",
+												"args": [
+													{
+														"ref": "abilities.$($row.stat).mod"
+													},
+													{
+														"op": "*",
+														"args": [
+															{
+																"ref": "$row.prof"
+															},
+															{
+																"ref": "prof_bonus"
+															}
+														]
+													}
+												]
+											},
+											"id": "22bf64fe"
+										},
+										{
+											"type": "button",
+											"label": "×",
+											"on_click": {
+												"row": "remove"
+											}
+										}
+									],
+									"id": "38ebc94e"
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "column",
+					"width": "16rem",
+					"grow": 1.3,
+					"content": [
+						{
+							"type": "section",
+							"content": [
+								{
+									"type": "header",
+									"text": "Feats/Abilities"
+								},
+								{
+									"type": "repeater",
+									"name": "feats",
+									"row_layout": "stack",
+									"add_label": "[ Add Feat/Ability ]",
+									"content": [
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "label",
+													"text": "Feat"
+												},
+												{
+													"type": "input",
+													"name": "name",
+													"maxlength": 60,
+													"id": "3e02609b"
+												}
+											]
+										},
+										{
+											"type": "collapsible-toggle",
+											"target": "notes",
+											"label": "Notes"
+										},
+										{
+											"type": "collapsible",
+											"name": "notes",
+											"collapsed": true,
+											"content": [
+												{
+													"type": "textarea",
+													"name": "notes",
+													"rows": 3,
+													"id": "f5993b19"
+												}
+											]
+										},
+										{
+											"type": "button",
+											"label": "[ Remove ]",
+											"on_click": {
+												"row": "remove"
+											}
+										}
+									],
+									"id": "ffdb11b7"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "row",
+			"content": [
+				{
+					"type": "column",
+					"width": "26rem",
+					"grow": 1.3,
+					"content": [
+						{
+							"type": "section",
+							"content": [
+								{
+									"type": "header",
+									"text": "Weapons"
+								},
+								{
+									"type": "repeater",
+									"name": "weapons",
+									"row_layout": "row",
+									"columns": [
+										"1fr",
+										"4.5rem",
+										"5rem",
+										"1fr",
+										"max-content"
+									],
+									"header": [
+										{
+											"type": "text",
+											"text": "Name"
+										},
+										{
+											"type": "text",
+											"text": "Attack Bonus"
+										},
+										{
+											"type": "text",
+											"text": "Damage"
+										},
+										{
+											"type": "text",
+											"text": "Notes"
+										}
+									],
+									"min": 2,
+									"add_label": "[ Add Weapon ]",
+									"content": [
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "input",
+													"name": "name",
+													"maxlength": 40,
+													"id": "935b2c51"
+												}
+											]
+										},
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "input",
+													"name": "ab",
+													"maxlength": 4,
+													"id": "24870768"
+												}
+											]
+										},
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "input",
+													"name": "damage",
+													"maxlength": 20,
+													"id": "7562c487"
+												}
+											]
+										},
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "input",
+													"name": "notes",
+													"maxlength": 200,
+													"id": "2daa4ee5"
+												}
+											]
+										},
+										{
+											"type": "button",
+											"label": "×",
+											"on_click": {
+												"row": "remove"
+											}
+										}
+									],
+									"id": "6ce23181"
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "column",
+					"width": "22rem",
+					"grow": 1,
+					"content": [
+						{
+							"type": "section",
+							"content": [
+								{
+									"type": "header",
+									"text": "Spells"
+								},
+								{
+									"type": "repeater",
+									"name": "spells",
+									"row_layout": "stack",
+									"add_label": "[ Add Spell ]",
+									"content": [
+										{
+											"type": "row",
+											"content": [
+												{
+													"type": "group",
+													"content": [
+														{
+															"type": "label",
+															"text": "Spell"
+														},
+														{
+															"type": "input",
+															"name": "name",
+															"maxlength": 60,
+															"id": "006a077a"
+														}
+													],
+													"class": "char-sheet-group--stacked"
+												},
+												{
+													"type": "group",
+													"content": [
+														{
+															"type": "label",
+															"text": "Stat"
+														},
+														{
+															"type": "select",
+															"name": "stat",
+															"values": [
+																{
+																	"value": "str",
+																	"label": "Str"
+																},
+																{
+																	"value": "dex",
+																	"label": "Dex"
+																},
+																{
+																	"value": "con",
+																	"label": "Con"
+																},
+																{
+																	"value": "int",
+																	"label": "Int"
+																},
+																{
+																	"value": "wis",
+																	"label": "Wis"
+																},
+																{
+																	"value": "cha",
+																	"label": "Cha"
+																}
+															],
+															"id": "3b4da3c6"
+														}
+													],
+													"class": "char-sheet-group--stacked"
+												},
+												{
+													"type": "group",
+													"content": [
+														{
+															"type": "label",
+															"text": "AB"
+														},
+														{
+															"type": "text",
+															"name": "ab",
+															"format": "signed",
+															"formula": {
+																"op": "+",
+																"args": [
+																	{
+																		"ref": "abilities.$($row.stat).mod"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															},
+															"id": "281bbd24"
+														}
+													],
+													"class": "char-sheet-group--stacked char-sheet-group--centered"
+												},
+												{
+													"type": "group",
+													"content": [
+														{
+															"type": "label",
+															"text": "Save DC"
+														},
+														{
+															"type": "text",
+															"name": "dc",
+															"formula": {
+																"op": "+",
+																"args": [
+																	8,
+																	{
+																		"ref": "abilities.$($row.stat).mod"
+																	},
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															},
+															"id": "afd8b45f"
+														}
+													],
+													"class": "char-sheet-group--stacked char-sheet-group--centered"
+												}
+											]
+										},
+										{
+											"type": "collapsible-toggle",
+											"target": "notes",
+											"label": "Notes"
+										},
+										{
+											"type": "collapsible",
+											"name": "notes",
+											"collapsed": true,
+											"content": [
+												{
+													"type": "textarea",
+													"name": "notes",
+													"rows": 3,
+													"id": "a681ed65"
+												}
+											]
+										},
+										{
+											"type": "button",
+											"label": "[ Remove ]",
+											"on_click": {
+												"row": "remove"
+											}
+										}
+									],
+									"id": "966e0091"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "section",
+			"content": [
+				{
+					"type": "header",
+					"text": "Items"
+				},
+				{
+					"type": "textarea",
+					"name": "items",
+					"richtext": true,
+					"id": "0ea5af69"
+				}
+			]
+		},
+		{
+			"type": "section",
+			"content": [
+				{
+					"type": "header",
+					"text": "Notes"
+				},
+				{
+					"type": "textarea",
+					"name": "notes",
+					"richtext": true,
+					"id": "6839de21"
+				}
+			]
+		}
+	]
+}

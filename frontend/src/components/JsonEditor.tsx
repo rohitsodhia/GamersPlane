@@ -40,6 +40,11 @@ const theme = EditorView.theme({
 		{
 			backgroundColor: "light-dark(#d7d4f0, #3a4a6b)",
 		},
+	".cm-tooltip": {
+		backgroundColor: "var(--bg)",
+		color: "var(--text)",
+		border: "1px solid var(--border-strong)",
+	},
 	".cm-activeLine": {
 		backgroundColor: "light-dark(#0000000a, #ffffff0d)",
 	},

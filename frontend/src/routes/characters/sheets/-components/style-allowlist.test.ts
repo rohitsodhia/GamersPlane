@@ -3,6 +3,7 @@ import {
 	filterUtilityClasses,
 	isAllowedUtilityClass,
 	resolveStyles,
+	sizeClass,
 } from "./style-allowlist";
 
 // `filterUtilityClasses` DEV-warns on every dropped token; silence it so the
@@ -20,24 +21,21 @@ const ctx = 'input "score"';
 describe("isAllowedUtilityClass", () => {
 	it("accepts a char-sheet-* token, including a BEM double-hyphen suffix", () => {
 		expect(isAllowedUtilityClass("char-sheet-field")).toBe(true);
-		expect(isAllowedUtilityClass("char-sheet-group--inline")).toBe(true);
+		expect(isAllowedUtilityClass("char-sheet-group--stacked")).toBe(true);
 	});
 
 	it("accepts headerbar, the one non-prefixed exception", () => {
 		expect(isAllowedUtilityClass("headerbar")).toBe(true);
 	});
 
-	it("rejects headerbar with anything appended", () => {
+	it("rejects headerbar with anything appended, and unrelated global classes", () => {
 		expect(isAllowedUtilityClass("headerbars")).toBe(false);
+		expect(isAllowedUtilityClass("headerbar-wrap")).toBe(false);
+		expect(isAllowedUtilityClass("btn-primary")).toBe(false);
 	});
 
 	it("rejects uppercase in the suffix (policy: [a-z], not [a-zA-Z])", () => {
 		expect(isAllowedUtilityClass("char-sheet-Foo")).toBe(false);
-	});
-
-	it("rejects an unrelated app / global class", () => {
-		expect(isAllowedUtilityClass("headerbar-wrap")).toBe(false);
-		expect(isAllowedUtilityClass("btn-primary")).toBe(false);
 	});
 
 	it("rejects a token that only embeds the prefix mid-string", () => {
@@ -91,5 +89,40 @@ describe("background-image", () => {
 		["https://example.com/a b.png", "whitespace in the URL"],
 	])("rejects url(%s) — %s", (inner) => {
 		expect(resolveStyles({ "background-image": `url(${inner})` }, ctx)).toBeUndefined();
+	});
+});
+
+describe("--char-sheet-label-col", () => {
+	it.each(["11rem", "7.5em", "120px", "0"])("accepts %s", (value) => {
+		expect(resolveStyles({ "--char-sheet-label-col": value }, ctx)).toEqual({
+			"--char-sheet-label-col": value,
+		});
+	});
+
+	it.each([
+		"-1rem",
+		"50%",
+		"auto",
+		"var(--x)",
+		"10vw",
+		"calc(1rem + 2px)",
+	])("rejects %s", (value) => {
+		expect(resolveStyles({ "--char-sheet-label-col": value }, ctx)).toBeUndefined();
+	});
+});
+
+describe("sizeClass", () => {
+	it.each(["xs", "full"])("maps %s to its class", (size) => {
+		expect(sizeClass(size, ctx)).toBe(`char-sheet-size-${size}`);
+	});
+
+	it("returns undefined without warning when absent", () => {
+		expect(sizeClass(undefined, ctx)).toBeUndefined();
+		expect(warnSpy).not.toHaveBeenCalled();
+	});
+
+	it("drops an unknown value with a warning", () => {
+		expect(sizeClass("huge", ctx)).toBeUndefined();
+		expect(warnSpy).toHaveBeenCalledTimes(1);
 	});
 });

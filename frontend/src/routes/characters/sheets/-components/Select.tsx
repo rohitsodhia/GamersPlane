@@ -3,7 +3,8 @@ import type { CSSProperties } from "react";
 import { Select as RACSelect } from "#/components/Select";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
-import type { SelectOption } from "./types";
+import { sizeClass } from "./style-allowlist";
+import type { SelectOption, SheetSize } from "./types";
 
 interface SelectProps {
 	name: string;
@@ -11,6 +12,7 @@ interface SelectProps {
 	default?: string;
 	/** Editable in display mode too, saving on change (see `useLiveField`). */
 	live?: boolean;
+	size?: SheetSize;
 	className?: string;
 	style?: CSSProperties;
 }
@@ -40,9 +42,11 @@ export function Select({
 	values,
 	default: defaultValue,
 	live: liveField,
-	className,
+	size,
+	className: authorClassName,
 	style,
 }: SelectProps) {
+	const className = clsx(sizeClass(size, `select "${name}"`), authorClassName);
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
 		string | undefined
 	>(name, defaultValue);

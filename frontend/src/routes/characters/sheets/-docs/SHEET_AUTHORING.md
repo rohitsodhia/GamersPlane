@@ -64,8 +64,8 @@ nesting, not its visual nesting:
 
 - A scalar control (`input`, `select`, `textarea`, `checkbox`, computed `text`)
   contributes **one key** to its current scope: `name → value`.
-- `section`, `group`, `list`, `loop` are **transparent** — their children write
-  into the parent scope. They add no nesting.
+- `section`, `row`, `column`, `group`, `list`, `loop` are **transparent** — their
+  children write into the parent scope. They add no nesting.
 - A `repeater` contributes one key holding an **array**, one entry per row:
   `name → [ { ...row }, { ...row } ]`.
 - A `grid` contributes one key holding an **object**, one entry per fixed row,
@@ -114,8 +114,13 @@ Regardless of `type`, any node may include:
 
 ### 2.1 `section`
 
-A plain grouping box with visual separation (border, padding) and a styling
-hook. Transparent for values.
+The organization element: a titled-by-convention block (usually a `header`
+followed by content) with a styling hook. It is borderless by default; add
+`char-sheet-section--boxed` to draw a border, padding, and rounded corners
+around it. A `section` stacks its children vertically by default. To place
+things side by side, use a `row` with `column`s (§2.4), or set
+`orient_children: "horizontal"` on the section itself (see below). Transparent
+for values.
 
 ```jsonc
 { "type": "section", "content": [
@@ -127,8 +132,19 @@ hook. Transparent for values.
 ] }
 ```
 
-Children stack (flex column) by default, like `group`. Add
-`char-sheet-section--row` to lay them out on one row instead.
+Children stack, one per line (flex column). A boxed section:
+
+```jsonc
+{ "type": "section", "class": "char-sheet-section--boxed", "content": [ /* ... */ ] }
+```
+
+| Key | Type | Notes |
+|---|---|---|
+| `orient_children` | `"horizontal"` \| `"vertical"` | Optional. How the immediate children flow (§2.6). Default `"vertical"`. |
+| `content` | array | Child elements. |
+
+A section with `"orient_children": "horizontal"` lays its children side by side
+and wraps them onto the next line when there isn't room, exactly like a `row`.
 
 ### 2.2 `group`
 
@@ -141,12 +157,16 @@ The label-wiring container. A `group`:
 
 Layout is a `class` on the group, **not** an enum:
 
-- default — stacked (label above control),
-- `char-sheet-group--inline` — label and control on one row, label pinned to a
-  fixed-width column so a stack of inline groups lines up.
+- default — inline: label and control on one row, label pinned to a
+  fixed-width column (`--char-sheet-label-col`, settable, §8.2) so a stack of
+  groups lines up,
+- `char-sheet-group--stacked` — label above the control,
+- `char-sheet-group--centered`, together with `char-sheet-group--stacked` —
+  label above, with the label and the value or control centered under it. Use
+  it for short values such as a computed bonus.
 
 ```jsonc
-{ "type": "group", "class": "char-sheet-group--inline", "content": [
+{ "type": "group", "content": [
   { "type": "label", "text": "Class" },
   { "type": "input", "name": "class" }
 ] }
@@ -180,6 +200,102 @@ An `<ol>` or `<ul>` wrapper. Transparent for values. Typical use is a single
 ```jsonc
 { "type": "list", "variant": "ordered", "content": [
   { "type": "loop", "count": 5, "content": [ { "type": "text", "text": "Wound" } ] }
+] }
+```
+
+### 2.4 `row`
+
+Layout only: a horizontal band with no border and no title. Its children sit
+side by side and **wrap onto the next line when there isn't room**. There is no
+breakpoint and nothing lines up across lines: each item simply takes its place
+after the previous one, and the ones that don't fit drop underneath.
+Transparent for values, like `section`.
+
+The primary tool is a row of `column`s (§2.5), each with a preferred `width`
+and a `grow` share of any leftover space:
+
+```jsonc
+{ "type": "row", "content": [
+  { "type": "column", "width": "20rem", "grow": 2, "content": [ /* ... */ ] },
+  { "type": "column", "width": "12rem", "content": [ /* ... */ ] }
+] }
+```
+
+On a wide sheet the two columns share the line. When the sheet is too narrow
+for both, the second wraps underneath and the columns stretch to fill their
+lines.
+
+A row accepts **any** children, mixed freely: groups, sections, nested rows,
+columns, fields. A child that is not a `column` is content-sized (it takes only
+the room it needs) and is rendered directly, not wrapped. This is the quick way
+to put a few small items on one line, for example a row of three stacked groups
+for label-above fields side by side:
+
+```jsonc
+{ "type": "row", "content": [
+  { "type": "group", "class": "char-sheet-group--stacked", "content": [
+    { "type": "label", "text": "HP" }, { "type": "input", "name": "hp", "size": "sm" }
+  ] },
+  { "type": "group", "class": "char-sheet-group--stacked", "content": [
+    { "type": "label", "text": "AC" }, { "type": "input", "name": "ac", "size": "sm" }
+  ] },
+  { "type": "group", "class": "char-sheet-group--stacked", "content": [
+    { "type": "label", "text": "Speed" }, { "type": "input", "name": "speed", "size": "sm" }
+  ] }
+] }
+```
+
+Wrapping is driven by the width available to the sheet itself (its container),
+not the browser window, so the same sheet lays out correctly in a narrow panel
+beside a forum post. Rows nest: a nested `row` is one item of its parent row,
+and its own children wrap inside it.
+
+| Key | Type | Notes |
+|---|---|---|
+| `orient_children` | `"horizontal"` \| `"vertical"` | Optional. Default `"horizontal"`. See §2.6. |
+| `content` | array | Child elements. |
+
+### 2.5 `column`
+
+Layout only: a vertical stack of its content. Transparent for values. Its
+`width` and `grow` matter when it sits in a horizontal parent (a `row`, or a
+`section` or `column` set to `orient_children: "horizontal"`). A column
+elsewhere is allowed and just stacks its children; `width` and `grow` are then
+ignored.
+
+| Key | Type | Notes |
+|---|---|---|
+| `width` | string | Optional. The preferred width: **one** non-negative length in `px`, `rem`, or `em` (or `0`). Not `fr`, `%`, `auto`, `minmax()`, `calc()`, or `var()`. The column never grows wider than its container. Default `15rem`. |
+| `grow` | number | Optional. How leftover space on the line is shared: a column with `grow: 2` takes twice the extra room of one with `grow: 1`; `0` keeps the column at its `width`. Non-negative. Default `1`. |
+| `orient_children` | `"horizontal"` \| `"vertical"` | Optional. Default `"vertical"`. See §2.6. |
+| `content` | array | Child elements: sections, rows, groups, or anything else. |
+
+A column shrinks below its `width` when the container is narrower than it, and
+wraps to its own line when the line is full. With the defaults, columns of equal
+standing simply share each line equally and wrap beneath each other as the sheet
+narrows.
+
+### 2.6 `orient_children`
+
+`row`, `column`, and `section` accept `orient_children`, which sets how their
+**immediate children** flow:
+
+- `"vertical"`: one per line, stacked, each stretched to the container's width.
+  The default for `column` and `section`.
+- `"horizontal"`: side by side, wrapping onto the next line when there isn't
+  room. Children are content-sized except `column`s, which size from their
+  `width` and `grow`. The default for `row`.
+
+Both orientations use the same `0.75rem` gap. The key is not valid on any other
+type (the API rejects it on save), and any other value is rejected on save. The
+renderer ignores an unknown value and uses the default. A `group` is unaffected
+by this key: its own orientation (label beside the control, or
+`char-sheet-group--stacked` for label above) is separate.
+
+```jsonc
+{ "type": "section", "orient_children": "horizontal", "content": [
+  { "type": "group", "class": "char-sheet-group--stacked", "content": [ /* ... */ ] },
+  { "type": "group", "class": "char-sheet-group--stacked", "content": [ /* ... */ ] }
 ] }
 ```
 
@@ -230,6 +346,7 @@ A read-only value derived from other fields. Use `formula` + `name` and **not**
 | `formula` | expression | Required. An expression tree (§7) that reads other fields by ref path (§7.2); recomputed whenever a referenced field changes. |
 | `name` | string | Required with `formula`. The result is written back into the store under this key (edit mode) so other formulas and the saved character can read it. |
 | `format` | string | Optional. `"number"` (default) → the number as-is; `"signed"` → non-negatives get a leading `+`; `"text"` → stringified. Booleans render `yes` / `no`. |
+| `size` | string | Optional. A width token (§4.1). Default: the value's natural width. Not allowed on a literal `text`. |
 
 ```jsonc
 // In a grid row, next to that row's `score` input:
@@ -260,11 +377,31 @@ Single-line text field.
 | `name` | string | Required. Storage key. |
 | `maxlength` | number | Optional. Forwarded to the input's `maxLength`. |
 | `default` | string \| number | Optional. Coerced to a string. |
+| `size` | string | Optional. A width token, below. Default `full`. |
 | `attach_label` | boolean | Optional. See §2.2. |
 
 ```jsonc
-{ "type": "input", "name": "score", "maxlength": 2, "default": 10 }
+{ "type": "input", "name": "score", "maxlength": 2, "default": 10, "size": "xs" }
 ```
+
+**Sizes.** `input`, `select`, and computed `text` (§3.4) take one `size` token
+from this closed set; anything else is ignored (dev-warned) and rejected when
+the sheet is saved. The token sizes the control and its display-mode value
+alike, so a sheet looks the same in both modes.
+
+| `size` | Width | Fits |
+|---|---|---|
+| `xs` | `2.5rem` | a score, a level, a two-digit number |
+| `sm` | `3.75rem` | a modifier, a three-digit number |
+| `md` | `6.25rem` | a short word or a name fragment |
+| `lg` | `12.5rem` | a name, a title |
+| `full` | all the available space | a field that should fill its line or cell |
+
+Widths never exceed the container. Defaults without a `size`: an `input` is
+`full` (in a `group` that is the space beside the label column; in a `column`,
+the column); a `select` and a computed `text` keep their natural content width.
+Inside a `grid` or a grid-mode `repeater` the track decides the width and `size`
+has no effect.
 
 ### 4.2 `textarea`
 
@@ -295,6 +432,7 @@ one.
 | `name` | string | Required. |
 | `values` | array | Required. Each entry is a bare string (value === label) or a `{ "value", "label" }` pair (use the pair when the stored value differs from the visible text). |
 | `default` | string | Optional. Must match one option's `value`. When set, no blank choice is offered. |
+| `size` | string | Optional. A width token (§4.1). Default: the widest option's width; `full` fills the available space. Display mode shows the label in the same width. |
 | `attach_label` | boolean | Optional. |
 
 ```jsonc
@@ -700,9 +838,12 @@ dark heading bar). This is the curated vocabulary sheets may reference:
 
 | Class | Use |
 |---|---|
-| `char-sheet-group--inline` | Lay a `group` out as label + control on one row, label in a fixed column. |
+| `char-sheet-group--stacked` | Stack a `group` (label above the control) instead of the default label + control row. |
+| `char-sheet-group--centered` | With `char-sheet-group--stacked`: center the label and the control or value under it. |
 | `char-sheet-section` | Applied automatically to `section`; available for re-use. |
-| `char-sheet-section--row` | Lay a `section`'s children out on one row instead of stacked. |
+| `char-sheet-section--boxed` | Draw a border, padding, and rounded corners around a `section` (sections are borderless by default). |
+| `char-sheet-row`, `char-sheet-column` | Applied automatically to `row` / `column`. |
+| `char-sheet-orient-horizontal`, `char-sheet-orient-vertical` | Applied automatically to a `row` / `column` / `section` from `orient_children` (§2.6). Set the key, not the class. |
 | `char-sheet-label` | Applied automatically to `label`. |
 | `char-sheet-field` | The bare wrapper around label-less controls (`checkbox`, computed `text`). |
 | `char-sheet-textarea` | Applied automatically to `textarea` (full width, vertical resize). |
@@ -745,8 +886,24 @@ dropped (dev-warned), never sent to the DOM.
 | `background-repeat` | `repeat` \| `repeat-x` \| `repeat-y` \| `no-repeat` \| `space` \| `round` |
 | `border-width` `border-radius` | 1–4 space-separated lengths |
 | `border-style` | 1–4 tokens of `none`/`solid`/`dashed`/`dotted`/`double`/`groove`/`ridge`/`inset`/`outset` |
+| `--char-sheet-label-col` | a non-negative length: `<n>px`/`rem`/`em`, or `0` (no `%`). The width of the label column for the element's descendants. |
 
 Notes:
+
+- `--char-sheet-label-col` is the one custom property a sheet may set. It
+  inherits, so put it on the `column` or `section` whose groups and grids
+  should share a different label width; the nearest ancestor's value wins, and
+  `grid` `columns` that reference `var(--char-sheet-label-col)` follow it. It
+  also beats the narrow-container `7rem` default for that subtree.
+
+  ```jsonc
+  { "type": "column", "styles": { "--char-sheet-label-col": "6rem" }, "content": [
+    { "type": "group", "content": [
+      { "type": "label", "text": "Level" },
+      { "type": "input", "name": "level", "size": "xs" }
+    ] }
+  ] }
+  ```
 
 - `z-index` is not settable. Setting `position: "absolute"` automatically stamps
   `z-index: 5` — enough to overlay fields on a `background-image` without manual
@@ -791,8 +948,8 @@ Allowed per entry:
 - `<n>fr` (`1fr`, `2.5fr`)
 - `auto` \| `min-content` \| `max-content`
 - `var(--char-sheet-*)` — notably `var(--char-sheet-label-col)`, the shared
-  label-column width (default `11rem`) that inline `group`s also use, so a stack
-  of grids and inline groups lines up
+  label-column width (default `11rem`) that `group`s also use, so a stack
+  of grids and groups lines up
 - `minmax(<size>, <size>)`
 - `repeat(<1–50 | auto-fill | auto-fit>, <size|minmax> ...)`
 
@@ -801,6 +958,19 @@ Allowed per entry:
 ```jsonc
 "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ]
 ```
+
+### 8.5 Narrow sheets (container queries)
+
+The sheet adapts to the width of **its own box**, not the browser window, so it
+behaves the same on a full page, in the narrow game-bar panel, and on a phone.
+
+- A `row` has no breakpoint: its items wrap onto the next line whenever the
+  available width runs out (§2.4).
+- At 37.5rem (600px) or narrower, `--char-sheet-label-col` shrinks to `7rem`
+  (unless an element sets its own, §8.2),
+  groups (other than `char-sheet-group--stacked`) wrap their label above the control, and
+  `grid` / `repeater` tables scroll inside their own box instead of widening the
+  page.
 
 ---
 
@@ -986,7 +1156,7 @@ icon shows an error.
 
 // A repeater row: the whole row rolls, with the row's name in the reason.
 { "type": "repeater", "name": "attacks", "content": [
-  { "type": "group", "class": "char-sheet-group--inline",
+  { "type": "group",
     "roll": { "dice": "1d20+${$row.bonus}",
               "reason": "${$row.name} check",
               "advantage": true, "icon": { "x": "end", "y": "middle" } },
@@ -1025,15 +1195,17 @@ way (it needs `$index` / `$item`).
 
 | `type` | Value? | Container? | Key required keys |
 |---|---|---|---|
-| `section` | — | yes (transparent) | `content` |
+| `section` | — | yes (transparent) | `content`; optional `orient_children` |
+| `row` | — | yes (transparent) | `content` (any children); optional `orient_children` |
+| `column` | — | yes (transparent) | `content`; optional `width`, `grow`, `orient_children` |
 | `group` | — | yes (transparent) | `content` |
 | `label` | — | — | `text` |
 | `header` | — | — | `text` |
 | `text` (literal) | — | — | `text` |
-| `text` (computed) | writes `name` | — | `formula`, `name` |
-| `input` | `name → string` | — | `name` |
+| `text` (computed) | writes `name` | — | `formula`, `name`; optional `size` |
+| `input` | `name → string` | — | `name`; optional `size` |
 | `textarea` | `name → string` (Tiptap JSON doc when `richtext`) | — | `name` |
-| `select` | `name → string` | — | `name`, `values` |
+| `select` | `name → string` | — | `name`, `values`; optional `size` |
 | `checkbox` | `name → boolean` | — | `name` |
 | `repeater` | `name → array` | yes | `name`, `content` |
 | `grid` | `name → object` | yes | `name` + (`items`+`row`) or `content` |
@@ -1058,17 +1230,18 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
   "elements": [
     {
       "type": "section",
+      "class": "char-sheet-section--boxed",
       "content": [
         { "type": "header", "text": "Identity", "headerbar": true },
         { "type": "group", "content": [
           { "type": "label", "text": "Name" },
           { "type": "input", "name": "name" }
         ] },
-        { "type": "group", "class": "char-sheet-group--inline", "content": [
+        { "type": "group", "content": [
           { "type": "label", "text": "Ancestry" },
           { "type": "input", "name": "ancestry" }
         ] },
-        { "type": "group", "class": "char-sheet-group--inline", "content": [
+        { "type": "group", "content": [
           { "type": "label", "text": "Alignment" },
           { "type": "select", "name": "alignment", "default": "tn", "values": [
             { "value": "lg", "label": "Lawful Good" },
@@ -1081,6 +1254,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
+      "class": "char-sheet-section--boxed",
       "content": [
         { "type": "header", "text": "Abilities" },
         {
@@ -1122,6 +1296,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
+      "class": "char-sheet-section--boxed",
       "content": [
         { "type": "header", "text": "Skills" },
         {
@@ -1145,9 +1320,10 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
+      "class": "char-sheet-section--boxed",
       "content": [
         { "type": "header", "text": "Harm" },
-        { "type": "group", "class": "char-sheet-group--inline", "content": [
+        { "type": "group", "content": [
           {
             "type": "loop",
             "count": 6,
@@ -1179,7 +1355,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
             ]
           }
         ] },
-        { "type": "group", "class": "char-sheet-group--inline", "content": [
+        { "type": "group", "content": [
           { "type": "label", "text": "Harm" },
           { "type": "text", "name": "harm_readout", "formula": { "ref": "harm" } },
           { "type": "button", "label": "Reset", "on_click": { "set": "harm", "to": 0 } }
@@ -1189,6 +1365,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
+      "class": "char-sheet-section--boxed",
       "content": [
         { "type": "header", "text": "Notes" },
         { "type": "group", "content": [
@@ -1252,16 +1429,22 @@ actually reach for while authoring are marked **author knob**.
 
 | Class | Applied to | Notes |
 |---|---|---|
-| `char-sheet` | the renderer's outer `<div>` | Sets `--char-sheet-label-col` (default `11rem`), flex column, `gap: 1rem`, baseline `z-index: 1`. Not author-usable. |
+| `char-sheet-container` | wrapper around `char-sheet` (auto) | The size container (`container-type: inline-size`) all the sheet's `@container` rules query (§8.5). Not author-usable. |
+| `char-sheet` | the renderer's outer `<div>`, inside the container | Sets `--char-sheet-label-col` (default `11rem`, `7rem` at 37.5rem and narrower), flex column, `gap: 1rem`, baseline `z-index: 1`. Not author-usable. |
 
-### Section / group / label
+### Section / row / column / group / label
 
 | Class | Applied to | Notes |
 |---|---|---|
-| `char-sheet-section` | `section` (auto) | Border, padding, `gap: 0.75rem`, flex column. |
-| `char-sheet-section--row` | `section` — **author knob** | Switches the section to a row (`align-items: flex-start`). |
-| `char-sheet-group` | `group` (auto) | Inline-flex column, `align-items: flex-start`, `gap: 0.35rem`. |
-| `char-sheet-group--inline` | `group` — **author knob** | Switches the group to a row: label + control on one line, label pinned to `--char-sheet-label-col`. |
+| `char-sheet-section` | `section` (auto) | Styling hook; flow comes from the orient class. No border. |
+| `char-sheet-section--boxed` | `section` — **author knob** | Border, `0.75rem` padding, rounded corners. |
+| `char-sheet-row` | `row` (auto) | Styling hook; flow comes from the orient class. |
+| `char-sheet-column` | `column` (auto) | Styling hook; flow comes from the orient class. Inside a horizontal parent it is a flex item: `flex: <grow> 1 min(<width>, 100%)` (defaults `1` and `15rem`, set inline from `grow` / `width`), `min-width: 0`. |
+| `char-sheet-orient-vertical` | `row` / `column` / `section` per `orient_children` (auto) | Flex column, `gap: 0.75rem`; children stretch. Default for `column` and `section`. |
+| `char-sheet-orient-horizontal` | `row` / `column` / `section` per `orient_children` (auto) | Flex row with wrap, `gap: 0.75rem`; children are content-sized except `column`s. Default for `row`. |
+| `char-sheet-group` | `group` (auto) | Flex row (block-level, so a `full` control has width to fill), `align-items: center`, `gap: 0.35rem`; the label is pinned to `--char-sheet-label-col`. |
+| `char-sheet-group--stacked` | `group` — **author knob** | Switches the group to a column: label above the control, label not pinned to the label column. |
+| `char-sheet-group--centered` | `group` — **author knob** | Use with `char-sheet-group--stacked`: centers the label and the control or value horizontally. |
 | `char-sheet-label` | `label` (auto) | `font-weight: 600`, small font. |
 | `char-sheet-field` | wrapper around label-less controls — `checkbox`, computed `text` (auto); **author knob** if you wrap your own | Inline-flex, `gap: 0.35rem`. |
 
@@ -1270,6 +1453,7 @@ actually reach for while authoring are marked **author knob**.
 | Class | Applied to | Notes |
 |---|---|---|
 | `char-sheet-select` | `select` (auto) | `max-width: 100%`; the dropdown itself is styled globally. |
+| `char-sheet-size-xs` `-sm` `-md` `-lg` `-full` | `input`, `select`, computed `text`, and their display-mode value, from the `size` key (auto) | Width `2.5rem` / `3.75rem` / `6.25rem` / `12.5rem` / `100%`, capped at the container. `full` in a group's row (or a `row` repeater row) shares the line with the label and wraps under it when narrow. Set `size`, not the class. |
 | `char-sheet-textarea` | `textarea` (auto) | Full width, `resize: vertical`, inherits font. |
 | `char-sheet-textarea--richtext` | `richtext` `textarea` edit-mode wrapper (auto) | Full width; the shared `Editor` supplies its own chrome. |
 | `char-sheet-value--multiline` | display-mode `textarea` value (auto); **author knob** elsewhere | `white-space: pre-wrap` so newlines survive in display mode. |
@@ -1332,7 +1516,7 @@ actually reach for while authoring are marked **author knob**.
 
 | Class | Applied to | Notes |
 |---|---|---|
-| `char-sheet-value` | the `<span>` a control renders in display mode (auto) | No rules of its own in the stylesheet today — a stable hook for display-mode styling. |
+| `char-sheet-value` | the `<span>` a control renders in display mode (auto) | No rules of its own in the stylesheet today — a stable hook for display-mode styling (a sized value also gets the size class's box). |
 | `char-sheet-live--saving` | a `live` control while its save is in flight (auto) | Dims the control. |
 | `char-sheet-live-error` | the message after a `live` control whose save failed (auto) | Error colour, small text. |
 

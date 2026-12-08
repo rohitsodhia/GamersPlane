@@ -20,7 +20,24 @@ class TestValidatePublishableLayout:
     def test_accepts_the_default_layout(self):
         validate_publishable_layout(default_sheet_layout())
 
-    @pytest.mark.parametrize("container", ["section", "group", "list", "collapsible"])
+    def test_rejects_a_required_field_repeated_across_columns(self):
+        with pytest.raises(ValidationError, match="more than one 'name'"):
+            validate_publishable_layout(
+                _layout(
+                    NOTES,
+                    {
+                        "type": "row",
+                        "content": [
+                            {"type": "column", "content": [NAME]},
+                            {"type": "column", "content": [NAME]},
+                        ],
+                    },
+                )
+            )
+
+    @pytest.mark.parametrize(
+        "container", ["section", "row", "column", "group", "list", "collapsible"]
+    )
     def test_accepts_required_fields_inside_value_transparent_containers(
         self, container
     ):
@@ -202,6 +219,115 @@ class TestValidateSheetLayoutRejects:
 
         with pytest.raises(ValidationError, match="nests too deeply"):
             validate_sheet_layout({"schema_version": 1, "elements": [root]})
+
+
+def _row(*children):
+    return _layout({"type": "row", "content": list(children)})
+
+
+def _column(**keys):
+    return {"type": "column", "content": [], **keys}
+
+
+class TestValidateRowAndColumn:
+    def test_accepts_a_row_of_columns_with_nesting(self):
+        validate_sheet_layout(
+            _row(
+                _column(width="12rem"),
+                {
+                    "type": "column",
+                    "content": [
+                        {
+                            "type": "section",
+                            "content": [
+                                {"type": "row", "content": [_column(), _column()]}
+                            ],
+                        }
+                    ],
+                },
+                NAME,
+                {"type": "group", "content": [NOTES]},
+            )
+        )
+
+    @pytest.mark.parametrize("width", ["12rem", "200px", "1.5em", "0", " 8rem "])
+    def test_accepts_a_length_width(self, width):
+        validate_sheet_layout(_row(_column(width=width)))
+
+    @pytest.mark.parametrize(
+        "width",
+        ["1fr", "minmax(0, 2fr)", "auto", "50%", "-1rem", "calc(1rem + 2px)", 3, None],
+        ids=["fr", "minmax", "auto", "percent", "negative", "calc", "number", "null"],
+    )
+    def test_rejects_a_bad_width(self, width):
+        with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].width"):
+            validate_sheet_layout(_row(_column(width=width)))
+
+    @pytest.mark.parametrize("grow", [0, 1, 2.5])
+    def test_accepts_a_non_negative_grow(self, grow):
+        validate_sheet_layout(_row(_column(grow=grow)))
+
+    @pytest.mark.parametrize(
+        "grow",
+        [-1, "2", True, None, float("nan")],
+        ids=["negative", "string", "boolean", "null", "nan"],
+    )
+    def test_rejects_a_bad_grow(self, grow):
+        with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].grow"):
+            validate_sheet_layout(_row(_column(grow=grow)))
+
+
+class TestValidateOrientChildren:
+    @pytest.mark.parametrize("node_type", ["row", "column", "section"])
+    @pytest.mark.parametrize("value", ["horizontal", "vertical"])
+    def test_accepts_each_value_on_the_layout_containers(self, node_type, value):
+        validate_sheet_layout(
+            _layout({"type": node_type, "content": [], "orient_children": value})
+        )
+
+    @pytest.mark.parametrize("value", ["diagonal", "Horizontal", 1, None, ["vertical"]])
+    def test_rejects_a_value_outside_the_set(self, value):
+        with pytest.raises(
+            ValidationError, match=r"elements\[0\]\.orient_children.*one of"
+        ):
+            validate_sheet_layout(
+                _layout({"type": "row", "content": [], "orient_children": value})
+            )
+
+    def test_rejects_the_key_on_other_types(self):
+        with pytest.raises(ValidationError, match="isn't allowed on a 'group'"):
+            validate_sheet_layout(
+                _layout(
+                    {"type": "group", "content": [], "orient_children": "horizontal"}
+                )
+            )
+
+
+class TestValidateSize:
+    @pytest.mark.parametrize("size", ["xs", "sm", "md", "lg", "full"])
+    def test_accepts_each_token_on_the_sized_types(self, size):
+        validate_sheet_layout(
+            _layout(
+                {"type": "input", "name": "a", "size": size},
+                {"type": "select", "name": "b", "values": ["x"], "size": size},
+                {"type": "text", "name": "c", "formula": 1, "size": size},
+            )
+        )
+
+    @pytest.mark.parametrize("size", ["huge", "XS", 3, None, ["xs"]])
+    def test_rejects_a_value_outside_the_set(self, size):
+        with pytest.raises(ValidationError, match=r"elements\[0\]\.size.*one of"):
+            validate_sheet_layout(_layout({"type": "input", "name": "a", "size": size}))
+
+    def test_rejects_size_on_other_types(self):
+        with pytest.raises(ValidationError, match="isn't allowed on a 'checkbox'"):
+            validate_sheet_layout(
+                _layout({"type": "checkbox", "name": "a", "size": "xs"})
+            )
+
+    def test_rejects_size_on_a_literal_text(self):
+        with pytest.raises(ValidationError, match="only allowed on a computed text"):
+            validate_sheet_layout(_layout({"type": "text", "text": "hi", "size": "xs"}))
 
 
 class TestValidateLive:

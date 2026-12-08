@@ -3,6 +3,12 @@ import type { Expr } from "./formula";
 export type RowLayout = "stack" | "row";
 
 /**
+ * Width token for `input`, `select`, and computed `text`: 2.5rem, 3.75rem,
+ * 6.25rem, 12.5rem, or the available space. Sizes the display-mode value too.
+ */
+export type SheetSize = "xs" | "sm" | "md" | "lg" | "full";
+
+/**
  * Where a repeater's "add" control sits when the row template does NOT place its
  * own add button (`on_click: { "row": "add" }`, which always wins over this).
  * - "top" / "bottom": its own line, before / after the rows
@@ -35,7 +41,8 @@ export type StyleProp =
 	| "border-style"
 	| "border-color"
 	| "border-radius"
-	| "color";
+	| "color"
+	| "--char-sheet-label-col";
 
 /**
  * A named, reusable set of `styles`. Same allowlist and validation as an
@@ -152,8 +159,43 @@ export interface RollSpec {
 	icon?: { x?: RollIconAnchor; y?: RollIconAnchor };
 }
 
+/** How a container flows its immediate children. */
+export type OrientChildren = "horizontal" | "vertical";
+
 export interface SectionElement extends BaseElement {
 	type: "section";
+	/** Default `"vertical"`. */
+	orient_children?: OrientChildren;
+	content: SheetElement[];
+}
+
+/**
+ * Layout only: a horizontal band whose children sit side by side and wrap
+ * onto the next line when there isn't room. Transparent for values, like
+ * `section`.
+ */
+export interface RowElement extends BaseElement {
+	type: "row";
+	/** Default `"horizontal"`. */
+	orient_children?: OrientChildren;
+	content: SheetElement[];
+}
+
+/**
+ * Layout only: a vertical stack. Inside a horizontal parent it is a flex item
+ * sized by `width` and `grow`.
+ */
+export interface ColumnElement extends BaseElement {
+	type: "column";
+	/**
+	 * Preferred width: one non-negative px, rem, or em length (or `0`). Never
+	 * exceeds the container. Default `15rem`.
+	 */
+	width?: string;
+	/** Share of leftover space the column takes; a non-negative number. Default `1`. */
+	grow?: number;
+	/** Default `"vertical"`. */
+	orient_children?: OrientChildren;
 	content: SheetElement[];
 }
 
@@ -188,6 +230,8 @@ export interface InputElement extends BaseElement, LiveCapable {
 	 * document on first mount, in edit mode). Coerced to a string.
 	 */
 	default?: string | number;
+	/** Default `"full"`. */
+	size?: SheetSize;
 	/**
 	 * When the enclosing `group` holds more than one bound control, marks this
 	 * one as the target of the group's `label`(s). Ignored when it is the only
@@ -306,6 +350,8 @@ export interface TextElement extends BaseElement {
 	 * `+`. Ignored for a literal.
 	 */
 	format?: ComputedFormat;
+	/** Computed form only. Default: the value's natural width. */
+	size?: SheetSize;
 	roll?: RollSpec;
 }
 
@@ -450,6 +496,8 @@ export interface SelectElement extends BaseElement, LiveCapable {
 	 * when set, no blank choice is offered.
 	 */
 	default?: string;
+	/** Default: the widest option's width. */
+	size?: SheetSize;
 	/**
 	 * When the enclosing `group` holds more than one bound control, marks this
 	 * one as the target of the group's `label`(s). Ignored when it is the only
@@ -560,6 +608,8 @@ export interface GridHeaderElement extends BaseElement {
 
 export type SheetElement =
 	| SectionElement
+	| RowElement
+	| ColumnElement
 	| GroupElement
 	| LabelElement
 	| InputElement
