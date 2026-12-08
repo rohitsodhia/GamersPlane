@@ -4,6 +4,10 @@ import {
 	youtubeEmbedUrl,
 } from "#/components/tiptap/tiptap-node/youtube-node/youtube";
 
+// Prose is sanitized here on render, and the frontend is the source of truth. Any new
+// TipTap node that renders an inline `style`, a new iframe host, or a new URL scheme
+// must be allowed below, or it is silently stripped.
+
 // DOMPurify's own default also admits tel:, ftp:, sms:, and so on; this is the same
 // shape (a scheme must be listed, scheme-less values pass) with the list narrowed to
 // what the Link extension allows.

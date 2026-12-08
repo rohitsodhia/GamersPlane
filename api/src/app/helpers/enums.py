@@ -16,6 +16,9 @@ class LabelEnum(Enum):
 
 
 class LabelEnumType(TypeDecorator):
+    # Use this for model enum columns, never SQLAlchemy's native Enum: that creates a
+    # Postgres CREATE TYPE which survives a table drop and breaks re-running
+    # migrations. Alembic revisions write the raw `sa.*` type, not the enum class.
     cache_ok = True
     impl = TypeEngine
 

@@ -106,6 +106,8 @@ class DatabaseSessionManager:
         session = self._sessionmaker()
         try:
             yield session
+            # Commits here after the handler returns, so routes and repositories only
+            # flush() and never commit() or rollback() themselves.
             await session.commit()
         except Exception:
             await session.rollback()

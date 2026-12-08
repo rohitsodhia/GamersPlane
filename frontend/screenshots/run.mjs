@@ -1,3 +1,8 @@
+// Full-page screenshots of every page in pages.mjs across viewports and color schemes.
+// Usage (dev server on :3000): npm run screenshots -- [name-filter] [--viewport mobile|tablet|desktop] [--scheme light|dark]
+// Writes {page}-{viewport}-{scheme}.png and report.json to out/, and reports horizontal
+// overflow and console errors per shot. Logged-in pages sign in as the seeded Keleth
+// user and cache the session in .auth.json. out/ and .auth.json are gitignored.
 import { existsSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

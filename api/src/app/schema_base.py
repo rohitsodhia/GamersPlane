@@ -20,6 +20,8 @@ def strip_whitespace(v: str) -> str:
     return v.strip()
 
 
+# Stored strings are raw: only whitespace stripping and newline-to-<br> run by default,
+# so templates must escape on output. escape_html is opt-in per field.
 PipelineMap = list[Callable[[str], str]]
 DEFAULT_PIPELINES = [strip_whitespace, nl2br]
 

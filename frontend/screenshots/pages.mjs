@@ -1,4 +1,6 @@
+// Add an entry here to cover a new page.
 // auth: "out" (logged out), "in" (logged in), or "both" (one set of shots each)
+// /forums/thread/5 is the seeded "Test All Elements" thread, with every prose element.
 export const pages = [
 	{ name: "landing", path: "/", auth: "out" },
 	{ name: "home", path: "/", auth: "in" },
