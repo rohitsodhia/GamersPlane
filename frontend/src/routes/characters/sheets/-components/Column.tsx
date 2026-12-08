@@ -1,26 +1,38 @@
 import clsx from "clsx";
-import { type CSSProperties, createContext, type ReactNode, useContext } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { Orient } from "./style-allowlist";
 
 interface ColumnProps {
 	className?: string;
 	style?: CSSProperties;
+	orient: Orient;
+	/** Pre-validated length; the stylesheet supplies the default. */
+	width?: string;
+	/** Pre-validated; the stylesheet supplies the default. */
+	grow?: number;
 	children?: ReactNode;
 }
 
-/** True only directly inside a `row` that lays out `column`s. */
-export const InColumnRowContext = createContext(false);
+export const COLUMN_WIDTH_VAR = "--char-sheet-column-width";
+export const COLUMN_GROW_VAR = "--char-sheet-column-grow";
 
-// `width` is read by the parent `row` for its tracks; it never styles the column.
-export function Column({ className, style, children }: ColumnProps) {
-	const inRow = useContext(InColumnRowContext);
-	if (!inRow && import.meta.env.DEV) {
-		console.warn("[sheet] column outside a row; rendering it as a plain stack");
-	}
+export function Column({
+	className,
+	style,
+	orient,
+	width,
+	grow,
+	children,
+}: ColumnProps) {
+	const vars: Record<string, string | number> = {};
+	if (width != null) vars[COLUMN_WIDTH_VAR] = width;
+	if (grow != null) vars[COLUMN_GROW_VAR] = grow;
 	return (
-		<div className={clsx("char-sheet-column", className)} style={style}>
-			<InColumnRowContext.Provider value={false}>
-				{children}
-			</InColumnRowContext.Provider>
+		<div
+			className={clsx("char-sheet-column", `char-sheet-orient-${orient}`, className)}
+			style={{ ...style, ...vars } as CSSProperties}
+		>
+			{children}
 		</div>
 	);
 }

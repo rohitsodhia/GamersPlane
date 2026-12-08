@@ -159,32 +159,43 @@ export interface RollSpec {
 	icon?: { x?: RollIconAnchor; y?: RollIconAnchor };
 }
 
+/** How a container flows its immediate children. */
+export type OrientChildren = "horizontal" | "vertical";
+
 export interface SectionElement extends BaseElement {
 	type: "section";
+	/** Default `"vertical"`. */
+	orient_children?: OrientChildren;
 	content: SheetElement[];
 }
 
 /**
- * Layout only: a full-width band. Holds either only `column`s (laid out side by
- * side, one column when narrow) or no `column`s (a plain vertical stack).
- * Transparent for values, like `section`.
+ * Layout only: a horizontal band whose children sit side by side and wrap
+ * onto the next line when there isn't room. Transparent for values, like
+ * `section`.
  */
 export interface RowElement extends BaseElement {
 	type: "row";
+	/** Default `"horizontal"`. */
+	orient_children?: OrientChildren;
 	content: SheetElement[];
 }
 
 /**
- * Layout only: a vertical stack, valid only as a direct child of a `row`.
+ * Layout only: a vertical stack. Inside a horizontal parent it is a flex item
+ * sized by `width` and `grow`.
  */
 export interface ColumnElement extends BaseElement {
 	type: "column";
 	/**
-	 * One grid track (a length, `<n>fr`, `auto`, `min-content`, `max-content`,
-	 * `var(--char-sheet-*)`, or `minmax(...)`; no `repeat()` or `calc()`).
-	 * Default `minmax(0, 1fr)`.
+	 * Preferred width: one non-negative px, rem, or em length (or `0`). Never
+	 * exceeds the container. Default `15rem`.
 	 */
 	width?: string;
+	/** Share of leftover space the column takes; a non-negative number. Default `1`. */
+	grow?: number;
+	/** Default `"vertical"`. */
+	orient_children?: OrientChildren;
 	content: SheetElement[];
 }
 

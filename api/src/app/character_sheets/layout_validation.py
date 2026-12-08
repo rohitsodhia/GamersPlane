@@ -17,10 +17,10 @@ pointer to the offending node.
 
 from __future__ import annotations
 
+import math
 import re
 
 from app.character_sheets.layout_scopes import SCALAR_FIELD_TYPES
-from app.character_sheets.layout_tracks import is_single_track_token
 from app.character_sheets.roll_template import (
     TemplateSyntaxError,
     has_single_d20,
@@ -87,12 +87,10 @@ def validate_sheet_layout(layout: object) -> None:
         raise ValidationError("Sheet layout 'elements' must be an array")
 
     for index, node in enumerate(elements):
-        _validate_node(node, path=f"elements[{index}]", depth=1, parent_type=None)
+        _validate_node(node, path=f"elements[{index}]", depth=1)
 
 
-def _validate_node(
-    node: object, *, path: str, depth: int, parent_type: str | None
-) -> None:
+def _validate_node(node: object, *, path: str, depth: int) -> None:
     if depth > _MAX_DEPTH:
         raise ValidationError(f"Sheet layout nests too deeply at {path}")
 
@@ -106,10 +104,11 @@ def _validate_node(
     if node_type not in KNOWN_ELEMENT_TYPES:
         raise ValidationError(f"Sheet element at {path} has unknown type '{node_type}'")
 
-    if node_type == "row":
-        _validate_row_children(node, path=path)
-    elif node_type == "column":
-        _validate_column(node, parent_type=parent_type, path=path)
+    if node_type == "column":
+        _validate_column(node, path=path)
+
+    if "orient_children" in node:
+        _validate_orient(node_type, node, path=f"{path}.orient_children")
 
     if "size" in node:
         _validate_size(node_type, node, path=f"{path}.size")
@@ -131,31 +130,48 @@ def _validate_node(
                 child,
                 path=f"{path}.{key}[{index}]",
                 depth=depth + 1,
-                parent_type=node_type,
             )
 
 
-def _validate_row_children(node: dict, *, path: str) -> None:
-    content = node.get("content")
-    if not isinstance(content, list):
-        return
-    kinds = {isinstance(c, dict) and c.get("type") == "column" for c in content}
-    if len(kinds) > 1:
+_ORIENT_TYPES = frozenset({"row", "column", "section"})
+_ORIENTS = ("horizontal", "vertical")
+
+
+def _validate_orient(node_type: str, node: dict, *, path: str) -> None:
+    if node_type not in _ORIENT_TYPES:
         raise ValidationError(
-            f"'row' at {path} mixes 'column' children with other elements; "
-            "a row holds only columns or no columns"
+            f"'orient_children' at {path} isn't allowed on a '{node_type}' "
+            "(only row, column, and section)"
+        )
+    if node["orient_children"] not in _ORIENTS:
+        raise ValidationError(
+            f"Sheet 'orient_children' at {path} must be one of {', '.join(_ORIENTS)}"
         )
 
 
-def _validate_column(node: dict, *, parent_type: str | None, path: str) -> None:
-    if parent_type != "row":
-        raise ValidationError(f"'column' at {path} must be a direct child of a 'row'")
-    if "width" in node and not is_single_track_token(node["width"]):
-        raise ValidationError(
-            f"Sheet 'width' at {path}.width isn't an allowed column width "
-            "(a length, <n>fr, auto, min-content, max-content, "
-            "var(--char-sheet-*), or minmax(<size>, <size>))"
-        )
+# A single non-negative px, rem, or em length; `0` needs no unit.
+_COLUMN_WIDTH_RE = re.compile(r"(\d+(\.\d+)?(px|rem|em)|0)")
+
+
+def _validate_column(node: dict, *, path: str) -> None:
+    if "width" in node:
+        width = node["width"]
+        if not isinstance(width, str) or not _COLUMN_WIDTH_RE.fullmatch(width.strip()):
+            raise ValidationError(
+                f"Sheet 'width' at {path}.width must be a non-negative "
+                "px, rem, or em length"
+            )
+    if "grow" in node:
+        grow = node["grow"]
+        if (
+            isinstance(grow, bool)
+            or not isinstance(grow, (int, float))
+            or not math.isfinite(grow)
+            or grow < 0
+        ):
+            raise ValidationError(
+                f"Sheet 'grow' at {path}.grow must be a non-negative number"
+            )
 
 
 _SIZES = ("xs", "sm", "md", "lg", "full")

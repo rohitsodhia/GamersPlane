@@ -138,6 +138,8 @@
 					"content": [
 						{
 							"type": "column",
+							"width": "8rem",
+							"grow": 0,
 							"content": [
 								{
 									"type": "group",
@@ -166,6 +168,8 @@
 						},
 						{
 							"type": "column",
+							"width": "8rem",
+							"grow": 0,
 							"content": [
 								{
 									"type": "group",
@@ -179,6 +183,7 @@
 						},
 						{
 							"type": "column",
+							"width": "12rem",
 							"content": [
 								{
 									"type": "group",
@@ -193,6 +198,35 @@
 										}
 									]
 								}
+							]
+						}
+					]
+				},
+				{
+					"type": "row",
+					"content": [
+						{
+							"type": "group",
+							"class": "char-sheet-group--stacked",
+							"content": [
+								{ "type": "label", "text": "Stacked A" },
+								{ "type": "input", "name": "stack_a", "size": "md" }
+							]
+						},
+						{
+							"type": "group",
+							"class": "char-sheet-group--stacked",
+							"content": [
+								{ "type": "label", "text": "Stacked B" },
+								{ "type": "input", "name": "stack_b", "size": "md" }
+							]
+						},
+						{
+							"type": "group",
+							"class": "char-sheet-group--stacked",
+							"content": [
+								{ "type": "label", "text": "Stacked C" },
+								{ "type": "input", "name": "stack_c", "size": "md" }
 							]
 						}
 					]

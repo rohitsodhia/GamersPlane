@@ -29,6 +29,8 @@ import { RootScopeProvider, useSheetMode, useSheetStore } from "./sheet-values";
 import {
 	filterUtilityClasses,
 	resolveElementStyles,
+	resolveOrient,
+	validateColumnGrow,
 	validateColumns,
 	validateColumnWidth,
 } from "./style-allowlist";
@@ -36,7 +38,6 @@ import { Text } from "./Text";
 import { Textarea } from "./Textarea";
 import type {
 	BaseElement,
-	ColumnElement,
 	GridElement,
 	GridRowElement,
 	SheetElement,
@@ -47,14 +48,10 @@ import { WhenStyled } from "./when-styling";
 
 type StyleBundles = Record<string, StyleBundle> | undefined;
 
-const DEFAULT_COLUMN_TRACK = "minmax(0, 1fr)";
-
 // Components receive the node's remaining keys as props (`class` as
 // `className`); `content` output arrives as `children`.
 // biome-ignore lint/suspicious/noExplicitAny: registry is heterogeneous by design
 const REGISTRY: Record<string, ComponentType<any>> = {
-	section: Section,
-	column: Column,
 	label: Label,
 	input: Input,
 	textarea: Textarea,
@@ -273,35 +270,62 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 		);
 	}
 
-	// Its tracks come from its `column` children's widths, which the registry
-	// path can't see.
+	// Layout containers validate their own keys here rather than in the
+	// registry path, which forwards raw values.
 	if (node.type === "row") {
-		const content = node.content ?? [];
-		const columns = content.filter((c): c is ColumnElement => c.type === "column");
-		const hasColumns = columns.length > 0;
-		if (hasColumns && columns.length < content.length && import.meta.env.DEV) {
-			console.warn(
-				`[sheet] row at ${path} mixes "column" children with other elements; rendering it as a plain stack`,
-			);
-		}
-		const tracks =
-			hasColumns && columns.length === content.length
-				? columns
-						.map(
-							(c) =>
-								validateColumnWidth(c.width, `column at ${path}`) ??
-								DEFAULT_COLUMN_TRACK,
-						)
-						.join(" ")
-				: undefined;
 		return maybeWrapWhen(
 			node,
 			path,
 			dom,
 			key,
-			<Row key={key} {...dom} columns={tracks}>
-				{content.map((child, i) => renderNode(child, `${path}/${i}`, bundles))}
+			<Row
+				key={key}
+				{...dom}
+				orient={resolveOrient(node.orient_children, "horizontal", `row at ${path}`)}
+			>
+				{(node.content ?? []).map((child, i) =>
+					renderNode(child, `${path}/${i}`, bundles),
+				)}
 			</Row>,
+		);
+	}
+
+	if (node.type === "section") {
+		return maybeWrapWhen(
+			node,
+			path,
+			dom,
+			key,
+			<Section
+				key={key}
+				{...dom}
+				orient={resolveOrient(node.orient_children, "vertical", `section at ${path}`)}
+			>
+				{(node.content ?? []).map((child, i) =>
+					renderNode(child, `${path}/${i}`, bundles),
+				)}
+			</Section>,
+		);
+	}
+
+	if (node.type === "column") {
+		const context = `column at ${path}`;
+		return maybeWrapWhen(
+			node,
+			path,
+			dom,
+			key,
+			<Column
+				key={key}
+				{...dom}
+				orient={resolveOrient(node.orient_children, "vertical", context)}
+				width={validateColumnWidth(node.width, context)}
+				grow={validateColumnGrow(node.grow, context)}
+			>
+				{(node.content ?? []).map((child, i) =>
+					renderNode(child, `${path}/${i}`, bundles),
+				)}
+			</Column>,
 		);
 	}
 

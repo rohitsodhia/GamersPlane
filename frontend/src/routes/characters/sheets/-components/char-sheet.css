@@ -27,38 +27,34 @@
 	z-index: 1;
 }
 
-.char-sheet-section {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-}
-
 .char-sheet-section--boxed {
 	padding: 0.75rem;
 	border: 1px solid var(--border-subtle);
 	border-radius: var(--radius);
 }
 
-/* --- Row / column (layout only) ------------------------------------------ */
+/* --- Orientation of a `row` / `column` / `section`'s children ---------------- */
 
-.char-sheet-row,
-.char-sheet-column {
+.char-sheet-orient-vertical,
+.char-sheet-orient-horizontal {
 	display: flex;
-	flex-direction: column;
 	gap: 0.75rem;
 }
 
-/* Tracks come from `--char-sheet-row-cols`, set inline from the columns'
-   `width`s. The narrow-screen rule replaces this property, not the inline
-   variable, so it wins without `!important`. */
-.char-sheet-row--columns {
-	display: grid;
-	grid-template-columns: var(--char-sheet-row-cols);
+.char-sheet-orient-vertical {
+	flex-direction: column;
 }
 
-/* A grid item's automatic minimum is its content width, which would stop a
-   wide input from shrinking with its track. */
-.char-sheet-column {
+.char-sheet-orient-horizontal {
+	flex-flow: row wrap;
+}
+
+/* Width and grow come from `--char-sheet-column-*`, set inline from the
+   column's keys. `min()` keeps a wide column from overflowing a narrow
+   container; the zero minimum lets it shrink below its content. */
+.char-sheet-orient-horizontal > .char-sheet-column {
+	flex: var(--char-sheet-column-grow, 1) 1
+		min(var(--char-sheet-column-width, 15rem), 100%);
 	min-width: 0;
 }
 
@@ -643,12 +639,6 @@ button.char-sheet-roll-icon {
 }
 
 /* --- Narrow screens ------------------------------------------------------- */
-
-@container char-sheet (max-width: 40rem) {
-	.char-sheet-row--columns {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
 
 @container char-sheet (max-width: 37.5rem) {
 	/* Grids reference this for their first track too, so the shorter column

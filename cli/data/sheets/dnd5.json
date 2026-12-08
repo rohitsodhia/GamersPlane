@@ -2,156 +2,165 @@
 	"schema_version": 1,
 	"elements": [
 		{
-			"type": "group",
-			"content": [
-				{
-					"type": "label",
-					"text": "Name"
-				},
-				{
-					"type": "input",
-					"name": "name",
-					"maxlength": 40,
-					"id": "7cc401cb",
-					"size": "lg"
-				}
-			]
-		},
-		{
-			"type": "group",
-			"content": [
-				{
-					"type": "label",
-					"text": "Race"
-				},
-				{
-					"type": "input",
-					"name": "race",
-					"maxlength": 40,
-					"id": "05147b68",
-					"size": "lg"
-				}
-			]
-		},
-		{
-			"type": "group",
-			"content": [
-				{
-					"type": "label",
-					"text": "Background"
-				},
-				{
-					"type": "input",
-					"name": "background",
-					"maxlength": 40,
-					"id": "398f1bda",
-					"size": "lg"
-				}
-			]
-		},
-		{
-			"type": "repeater",
-			"name": "classes",
-			"row_layout": "row",
-			"columns": [
-				"10rem",
-				"4rem",
-				"max-content"
-			],
-			"header": [
-				{
-					"type": "text",
-					"text": "Class"
-				},
-				{
-					"type": "text",
-					"text": "Level"
-				}
-			],
-			"add_label": "[ Add Class ]",
+			"type": "row",
 			"content": [
 				{
 					"type": "group",
 					"content": [
 						{
+							"type": "label",
+							"text": "Name"
+						},
+						{
 							"type": "input",
-							"name": "class",
+							"name": "name",
 							"maxlength": 40,
-							"id": "b075ade5"
-						}
-					]
-				},
-				{
-					"type": "group",
-					"content": [
-						{
-							"type": "input",
-							"name": "level",
-							"maxlength": 2,
-							"id": "0b4b1948"
-						}
-					]
-				},
-				{
-					"type": "button",
-					"label": "×",
-					"on_click": {
-						"row": "remove"
-					}
-				}
-			],
-			"id": "7777ce79"
-		},
-		{
-			"type": "group",
-			"content": [
-				{
-					"type": "label",
-					"text": "Alignment"
-				},
-				{
-					"type": "select",
-					"name": "alignment",
-					"default": "tn",
-					"values": [
-						{
-							"value": "lg",
-							"label": "Lawful Good"
-						},
-						{
-							"value": "ng",
-							"label": "Neutral Good"
-						},
-						{
-							"value": "cg",
-							"label": "Chaotic Good"
-						},
-						{
-							"value": "ln",
-							"label": "Lawful Neutral"
-						},
-						{
-							"value": "tn",
-							"label": "True Neutral"
-						},
-						{
-							"value": "cn",
-							"label": "Chaotic Neutral"
-						},
-						{
-							"value": "le",
-							"label": "Lawful Evil"
-						},
-						{
-							"value": "ne",
-							"label": "Neutral Evil"
-						},
-						{
-							"value": "ce",
-							"label": "Chaotic Evil"
+							"id": "7cc401cb",
+							"size": "lg"
 						}
 					],
-					"id": "0f4d9faa"
+					"class": "char-sheet-group--stacked"
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Race"
+						},
+						{
+							"type": "input",
+							"name": "race",
+							"maxlength": 40,
+							"id": "05147b68",
+							"size": "lg"
+						}
+					],
+					"class": "char-sheet-group--stacked"
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Background"
+						},
+						{
+							"type": "input",
+							"name": "background",
+							"maxlength": 40,
+							"id": "398f1bda",
+							"size": "lg"
+						}
+					],
+					"class": "char-sheet-group--stacked"
+				},
+				{
+					"type": "repeater",
+					"name": "classes",
+					"row_layout": "row",
+					"columns": [
+						"10rem",
+						"4rem",
+						"max-content"
+					],
+					"header": [
+						{
+							"type": "text",
+							"text": "Class"
+						},
+						{
+							"type": "text",
+							"text": "Level"
+						}
+					],
+					"add_label": "[ Add Class ]",
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "input",
+									"name": "class",
+									"maxlength": 40,
+									"id": "b075ade5"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "input",
+									"name": "level",
+									"maxlength": 2,
+									"id": "0b4b1948"
+								}
+							]
+						},
+						{
+							"type": "button",
+							"label": "×",
+							"on_click": {
+								"row": "remove"
+							}
+						}
+					],
+					"id": "7777ce79"
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Alignment"
+						},
+						{
+							"type": "select",
+							"name": "alignment",
+							"default": "tn",
+							"values": [
+								{
+									"value": "lg",
+									"label": "Lawful Good"
+								},
+								{
+									"value": "ng",
+									"label": "Neutral Good"
+								},
+								{
+									"value": "cg",
+									"label": "Chaotic Good"
+								},
+								{
+									"value": "ln",
+									"label": "Lawful Neutral"
+								},
+								{
+									"value": "tn",
+									"label": "True Neutral"
+								},
+								{
+									"value": "cn",
+									"label": "Chaotic Neutral"
+								},
+								{
+									"value": "le",
+									"label": "Lawful Evil"
+								},
+								{
+									"value": "ne",
+									"label": "Neutral Evil"
+								},
+								{
+									"value": "ce",
+									"label": "Chaotic Evil"
+								}
+							],
+							"id": "0f4d9faa"
+						}
+					],
+					"class": "char-sheet-group--stacked"
 				}
 			]
 		},
@@ -160,7 +169,8 @@
 			"content": [
 				{
 					"type": "column",
-					"width": "minmax(0, 1.2fr)",
+					"width": "18rem",
+					"grow": 1.2,
 					"content": [
 						{
 							"type": "group",
@@ -430,7 +440,8 @@
 				},
 				{
 					"type": "column",
-					"width": "minmax(0, 1.6fr)",
+					"width": "20rem",
+					"grow": 1.6,
 					"content": [
 						{
 							"type": "section",
@@ -1407,7 +1418,8 @@
 				},
 				{
 					"type": "column",
-					"width": "minmax(0, 1.3fr)",
+					"width": "16rem",
+					"grow": 1.3,
 					"content": [
 						{
 							"type": "section",
@@ -1476,7 +1488,8 @@
 			"content": [
 				{
 					"type": "column",
-					"width": "minmax(0, 1fr)",
+					"width": "26rem",
+					"grow": 1.3,
 					"content": [
 						{
 							"type": "section",
@@ -1577,7 +1590,8 @@
 				},
 				{
 					"type": "column",
-					"width": "minmax(0, 1fr)",
+					"width": "22rem",
+					"grow": 1,
 					"content": [
 						{
 							"type": "section",
@@ -1596,139 +1610,115 @@
 											"type": "row",
 											"content": [
 												{
-													"type": "column",
-													"width": "minmax(0, 2fr)",
+													"type": "group",
 													"content": [
 														{
-															"type": "group",
-															"content": [
-																{
-																	"type": "label",
-																	"text": "Spell"
-																},
-																{
-																	"type": "input",
-																	"name": "name",
-																	"maxlength": 60,
-																	"id": "006a077a"
-																}
-															],
-															"class": "char-sheet-group--stacked"
+															"type": "label",
+															"text": "Spell"
+														},
+														{
+															"type": "input",
+															"name": "name",
+															"maxlength": 60,
+															"id": "006a077a"
 														}
-													]
+													],
+													"class": "char-sheet-group--stacked"
 												},
 												{
-													"type": "column",
-													"width": "minmax(0, 1fr)",
+													"type": "group",
 													"content": [
 														{
-															"type": "group",
-															"content": [
+															"type": "label",
+															"text": "Stat"
+														},
+														{
+															"type": "select",
+															"name": "stat",
+															"values": [
 																{
-																	"type": "label",
-																	"text": "Stat"
+																	"value": "str",
+																	"label": "Str"
 																},
 																{
-																	"type": "select",
-																	"name": "stat",
-																	"values": [
-																		{
-																			"value": "str",
-																			"label": "Str"
-																		},
-																		{
-																			"value": "dex",
-																			"label": "Dex"
-																		},
-																		{
-																			"value": "con",
-																			"label": "Con"
-																		},
-																		{
-																			"value": "int",
-																			"label": "Int"
-																		},
-																		{
-																			"value": "wis",
-																			"label": "Wis"
-																		},
-																		{
-																			"value": "cha",
-																			"label": "Cha"
-																		}
-																	],
-																	"id": "3b4da3c6"
+																	"value": "dex",
+																	"label": "Dex"
+																},
+																{
+																	"value": "con",
+																	"label": "Con"
+																},
+																{
+																	"value": "int",
+																	"label": "Int"
+																},
+																{
+																	"value": "wis",
+																	"label": "Wis"
+																},
+																{
+																	"value": "cha",
+																	"label": "Cha"
 																}
 															],
-															"class": "char-sheet-group--stacked"
+															"id": "3b4da3c6"
 														}
-													]
+													],
+													"class": "char-sheet-group--stacked"
 												},
 												{
-													"type": "column",
-													"width": "minmax(0, 1fr)",
+													"type": "group",
 													"content": [
 														{
-															"type": "group",
-															"content": [
-																{
-																	"type": "text",
-																	"text": "AB"
-																},
-																{
-																	"type": "text",
-																	"name": "ab",
-																	"format": "signed",
-																	"formula": {
-																		"op": "+",
-																		"args": [
-																			{
-																				"ref": "abilities.$($row.stat).mod"
-																			},
-																			{
-																				"ref": "prof_bonus"
-																			}
-																		]
+															"type": "text",
+															"text": "AB"
+														},
+														{
+															"type": "text",
+															"name": "ab",
+															"format": "signed",
+															"formula": {
+																"op": "+",
+																"args": [
+																	{
+																		"ref": "abilities.$($row.stat).mod"
 																	},
-																	"id": "281bbd24"
-																}
-															],
-															"class": "char-sheet-group--stacked"
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															},
+															"id": "281bbd24"
 														}
-													]
+													],
+													"class": "char-sheet-group--stacked"
 												},
 												{
-													"type": "column",
-													"width": "minmax(0, 1fr)",
+													"type": "group",
 													"content": [
 														{
-															"type": "group",
-															"content": [
-																{
-																	"type": "text",
-																	"text": "Save DC"
-																},
-																{
-																	"type": "text",
-																	"name": "dc",
-																	"formula": {
-																		"op": "+",
-																		"args": [
-																			8,
-																			{
-																				"ref": "abilities.$($row.stat).mod"
-																			},
-																			{
-																				"ref": "prof_bonus"
-																			}
-																		]
+															"type": "text",
+															"text": "Save DC"
+														},
+														{
+															"type": "text",
+															"name": "dc",
+															"formula": {
+																"op": "+",
+																"args": [
+																	8,
+																	{
+																		"ref": "abilities.$($row.stat).mod"
 																	},
-																	"id": "afd8b45f"
-																}
-															],
-															"class": "char-sheet-group--stacked"
+																	{
+																		"ref": "prof_bonus"
+																	}
+																]
+															},
+															"id": "afd8b45f"
 														}
-													]
+													],
+													"class": "char-sheet-group--stacked"
 												}
 											]
 										},

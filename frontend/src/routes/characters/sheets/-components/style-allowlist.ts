@@ -305,22 +305,52 @@ export function sizeClass(size: unknown, context: string): string | undefined {
 }
 
 /**
- * A `column`'s `width`: one track, so `repeat()` (several tracks) is refused.
+ * A `column`'s `width`: one non-negative px / rem / em length (or `0`).
  * `undefined` for an absent or invalid value, so the column takes its default.
  */
 export function validateColumnWidth(
-	width: string | undefined,
+	width: unknown,
 	context: string,
 ): string | undefined {
 	if (width == null) return undefined;
 	const tok = typeof width === "string" ? width.trim() : "";
-	if (isSizeToken(tok) || isMinmax(tok)) return tok;
+	if (isNonNegativeLength(tok)) return tok;
 	if (import.meta.env.DEV) {
 		console.warn(
-			`[sheet] ${context}: column width "${width}" is not an allowed track size`,
+			`[sheet] ${context}: column width "${String(width)}" is not a non-negative px, rem, or em length`,
 		);
 	}
 	return undefined;
+}
+
+/** A `column`'s `grow`: a non-negative finite number, else `undefined`. */
+export function validateColumnGrow(grow: unknown, context: string): number | undefined {
+	if (grow == null) return undefined;
+	if (typeof grow === "number" && Number.isFinite(grow) && grow >= 0) return grow;
+	if (import.meta.env.DEV) {
+		console.warn(
+			`[sheet] ${context}: column grow "${String(grow)}" is not a non-negative number`,
+		);
+	}
+	return undefined;
+}
+
+export type Orient = "horizontal" | "vertical";
+
+/** `orient_children`, falling back to `fallback` for an absent or unknown value. */
+export function resolveOrient(
+	value: unknown,
+	fallback: Orient,
+	context: string,
+): Orient {
+	if (value == null) return fallback;
+	if (value === "horizontal" || value === "vertical") return value;
+	if (import.meta.env.DEV) {
+		console.warn(
+			`[sheet] ${context}: orient_children "${String(value)}" is not horizontal or vertical`,
+		);
+	}
+	return fallback;
 }
 
 /**

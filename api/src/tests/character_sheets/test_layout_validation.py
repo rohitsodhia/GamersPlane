@@ -246,7 +246,7 @@ class TestValidateRowAndColumn:
     def test_accepts_a_row_of_columns_with_nesting(self):
         validate_sheet_layout(
             _row(
-                _column(width="minmax(0, 2fr)"),
+                _column(width="12rem"),
                 {
                     "type": "column",
                     "content": [
@@ -261,40 +261,72 @@ class TestValidateRowAndColumn:
             )
         )
 
-    def test_accepts_a_row_with_no_columns(self):
-        validate_sheet_layout(_row({"type": "section", "content": []}, NAME))
+    def test_accepts_a_row_mixing_columns_with_other_elements(self):
+        validate_sheet_layout(
+            _row(_column(), NAME, {"type": "group", "content": [NOTES]})
+        )
 
-    @pytest.mark.parametrize(
-        "width",
-        ["1fr", "minmax(0, 2fr)", "12rem", "auto", "var(--char-sheet-label-col)"],
-    )
-    def test_accepts_a_track_token_width(self, width):
+    def test_accepts_a_column_outside_a_row(self):
+        validate_sheet_layout(
+            _layout(_column(), {"type": "section", "content": [_column()]})
+        )
+
+    @pytest.mark.parametrize("width", ["12rem", "200px", "1.5em", "0", " 8rem "])
+    def test_accepts_a_length_width(self, width):
         validate_sheet_layout(_row(_column(width=width)))
 
     @pytest.mark.parametrize(
         "width",
-        ["calc(1rem + 2px)", "repeat(2, 1fr)", "-1rem", "wide", 3, None, "minmax(1fr)"],
-        ids=["calc", "repeat", "negative", "word", "number", "null", "minmax-arity"],
+        ["1fr", "minmax(0, 2fr)", "auto", "50%", "-1rem", "calc(1rem + 2px)", 3, None],
+        ids=["fr", "minmax", "auto", "percent", "negative", "calc", "number", "null"],
     )
     def test_rejects_a_bad_width(self, width):
         with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].width"):
             validate_sheet_layout(_row(_column(width=width)))
 
-    def test_rejects_a_row_mixing_columns_with_other_elements(self):
-        with pytest.raises(ValidationError, match=r"'row' at elements\[0\] mixes"):
-            validate_sheet_layout(_row(_column(), NAME))
+    @pytest.mark.parametrize("grow", [0, 1, 2.5])
+    def test_accepts_a_non_negative_grow(self, grow):
+        validate_sheet_layout(_row(_column(grow=grow)))
 
-    @pytest.mark.parametrize("parent", [None, "section"])
-    def test_rejects_a_column_outside_a_row(self, parent):
-        node = _column()
-        element = node if parent is None else {"type": parent, "content": [node]}
+    @pytest.mark.parametrize(
+        "grow",
+        [-1, "2", True, None, float("nan")],
+        ids=["negative", "string", "boolean", "null", "nan"],
+    )
+    def test_rejects_a_bad_grow(self, grow):
+        with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].grow"):
+            validate_sheet_layout(_row(_column(grow=grow)))
 
-        with pytest.raises(ValidationError, match="must be a direct child of a 'row'"):
-            validate_sheet_layout(_layout(element))
 
-    def test_rejects_a_column_nested_in_a_column(self):
-        with pytest.raises(ValidationError, match=r"content\[0\].content\[0\]"):
-            validate_sheet_layout(_row({"type": "column", "content": [_column()]}))
+class TestValidateOrientChildren:
+    @pytest.mark.parametrize("node_type", ["row", "column", "section"])
+    @pytest.mark.parametrize("value", ["horizontal", "vertical"])
+    def test_accepts_each_value_on_the_layout_containers(self, node_type, value):
+        validate_sheet_layout(
+            _layout({"type": node_type, "content": [], "orient_children": value})
+        )
+
+    @pytest.mark.parametrize("value", ["diagonal", "Horizontal", 1, None, ["vertical"]])
+    def test_rejects_a_value_outside_the_set(self, value):
+        with pytest.raises(
+            ValidationError, match=r"elements\[0\]\.orient_children.*one of"
+        ):
+            validate_sheet_layout(
+                _layout({"type": "row", "content": [], "orient_children": value})
+            )
+
+    @pytest.mark.parametrize("node_type", ["group", "list"])
+    def test_rejects_the_key_on_other_types(self, node_type):
+        with pytest.raises(ValidationError, match=f"isn't allowed on a '{node_type}'"):
+            validate_sheet_layout(
+                _layout(
+                    {
+                        "type": node_type,
+                        "content": [],
+                        "orient_children": "horizontal",
+                    }
+                )
+            )
 
 
 class TestValidateSize:
