@@ -1,9 +1,11 @@
+import clsx from "clsx";
 import type { CSSProperties } from "react";
 import { Computed } from "./Computed";
 import type { Expr } from "./formula";
 import { Rollable } from "./Rollable";
 import { StaticText } from "./StaticText";
-import type { ComputedFormat, RollSpec } from "./types";
+import { sizeClass } from "./style-allowlist";
+import type { ComputedFormat, RollSpec, SheetSize } from "./types";
 
 interface TextProps {
 	text?: string;
@@ -11,6 +13,7 @@ interface TextProps {
 	name?: string;
 	format?: ComputedFormat;
 	roll?: RollSpec;
+	size?: SheetSize;
 	className?: string;
 	style?: CSSProperties;
 }
@@ -26,9 +29,14 @@ export function Text({
 	name,
 	format,
 	roll,
-	className,
+	size,
+	className: authorClassName,
 	style,
 }: TextProps) {
+	const className =
+		formula != null
+			? clsx(sizeClass(size, `text "${name ?? ""}"`), authorClassName) || undefined
+			: authorClassName;
 	const render = (dom: { className?: string; style?: CSSProperties }) => {
 		if (formula != null) {
 			if (import.meta.env.DEV && !name) {

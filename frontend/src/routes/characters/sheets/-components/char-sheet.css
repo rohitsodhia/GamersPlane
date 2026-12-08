@@ -6,10 +6,17 @@
  * and additive — sheets in the wild will depend on these names.
  */
 
+/* The size container for every `@container` rule below. It wraps `.char-sheet`
+   rather than being it, because an element can't be styled by a query on
+   itself (the narrow-screen rules re-set a variable on `.char-sheet`). */
+.char-sheet-container {
+	container: char-sheet / inline-size;
+}
+
 .char-sheet {
 	/* Width of the leading label column, shared by inline `group`s
-	   (`char-sheet-group--inline`) and any `grid` whose `columns` references it,
-	   so a stack of both lines up. Sheets may re-set it on a `char-sheet-section`. */
+	   (all but `char-sheet-group--stacked`) and any `grid` whose `columns`
+	   references it, so a stack of both lines up. Sheets may re-set it on a `char-sheet-section`. */
 	--char-sheet-label-col: 11rem;
 
 	display: flex;
@@ -24,28 +31,50 @@
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
+}
+
+.char-sheet-section--boxed {
 	padding: 0.75rem;
 	border: 1px solid var(--border-subtle);
 	border-radius: var(--radius);
 }
 
-.char-sheet-section--row {
-	flex-direction: row;
-	align-items: flex-start;
+/* --- Row / column (layout only) ------------------------------------------ */
+
+.char-sheet-row,
+.char-sheet-column {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+/* Tracks come from `--char-sheet-row-cols`, set inline from the columns'
+   `width`s. The narrow-screen rule replaces this property, not the inline
+   variable, so it wins without `!important`. */
+.char-sheet-row--columns {
+	display: grid;
+	grid-template-columns: var(--char-sheet-row-cols);
+}
+
+/* A grid item's automatic minimum is its content width, which would stop a
+   wide input from shrinking with its track. */
+.char-sheet-column {
+	min-width: 0;
 }
 
 /* --- Group (label + control wrapper) ----------------------------------- */
 
+/* Block-level so a `full` control has the group's width to fill. */
 .char-sheet-group {
-	display: inline-flex;
-	flex-direction: column;
-	align-items: flex-start;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
 	gap: 0.35rem;
 }
 
-.char-sheet-group--inline {
-	flex-direction: row;
-	align-items: center;
+.char-sheet-group--stacked {
+	flex-direction: column;
+	align-items: flex-start;
 }
 
 .char-sheet-label {
@@ -53,10 +82,65 @@
 	font-size: var(--font-size-sm);
 }
 
-/* Fixed label column so a stack of inline groups aligns its controls (and lines
+/* Fixed label column so a stack of groups aligns its controls (and lines
    up with a sibling `grid`'s first track). */
-.char-sheet-group--inline > .char-sheet-label {
+.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-label {
 	flex: 0 0 var(--char-sheet-label-col);
+}
+
+/* --- Size tokens (`size` on input, select, computed text) ------------------- */
+
+.char-sheet-size-xs {
+	--char-sheet-size: 2.5rem;
+}
+
+.char-sheet-size-sm {
+	--char-sheet-size: 3.75rem;
+}
+
+.char-sheet-size-md {
+	--char-sheet-size: 6.25rem;
+}
+
+.char-sheet-size-lg {
+	--char-sheet-size: 12.5rem;
+}
+
+.char-sheet-size-full {
+	--char-sheet-size: 100%;
+}
+
+.char-sheet-size-xs,
+.char-sheet-size-sm,
+.char-sheet-size-md,
+.char-sheet-size-lg,
+.char-sheet-size-full {
+	box-sizing: border-box;
+	width: var(--char-sheet-size);
+	max-width: 100%;
+	/* The select's own width comes from this variable (see rac.css). */
+	--rac-select-width: var(--char-sheet-size);
+}
+
+/* A display-mode value is a plain span; give it the same box as its control. */
+.char-sheet-value:is(
+		.char-sheet-size-xs,
+		.char-sheet-size-sm,
+		.char-sheet-size-md,
+		.char-sheet-size-lg,
+		.char-sheet-size-full
+	) {
+	display: inline-block;
+	overflow-wrap: anywhere;
+}
+
+/* In a row of controls `width: 100%` would claim the whole line; a `full`
+   control takes what the label leaves. The basis is what makes it wrap under
+   its label when the container is narrow. */
+.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-size-full,
+.char-sheet-repeater-row--row > .char-sheet-size-full {
+	flex: 1 1 6rem;
+	min-width: 0;
 }
 
 /* Bare wrapper for the label-less controls that still render one (`checkbox`,
@@ -85,7 +169,7 @@
 	min-height: var(--char-sheet-control-h);
 }
 
-.char-sheet-group:not(.char-sheet-group--inline) > .char-sheet-field--checkbox {
+.char-sheet-group--stacked > .char-sheet-field--checkbox {
 	align-self: center;
 }
 
@@ -308,9 +392,9 @@
 }
 
 /* A `.char-sheet-group` stretches to fill its grid column (the default grid
-   `justify-items`), but it's a column-flex with `align-items: flex-start`, so
-   its own children stay content-sized unless told otherwise. Fill the column
-   width, mirroring `.char-sheet-grid-row`'s equivalent rules. */
+   `justify-items`), but its own children stay content-sized unless told
+   otherwise. Fill the column width, mirroring `.char-sheet-grid-row`'s
+   equivalent rules. */
 .char-sheet-repeater-row--grid .char-sheet-group > input[type="text"],
 .char-sheet-repeater-row--grid .char-sheet-group > .char-sheet-select {
 	width: 100%;
@@ -452,7 +536,7 @@ span.char-sheet-rollable {
 	display: inline-block;
 }
 
-.char-sheet-group--inline > .char-sheet-rollable--label {
+.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-rollable--label {
 	flex: 0 0 var(--char-sheet-label-col);
 }
 
@@ -560,27 +644,28 @@ button.char-sheet-roll-icon {
 
 /* --- Narrow screens ------------------------------------------------------- */
 
-@media (max-width: 600px) {
+@container char-sheet (max-width: 40rem) {
+	.char-sheet-row--columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@container char-sheet (max-width: 37.5rem) {
 	/* Grids reference this for their first track too, so the shorter column
 	   shrinks them along with the inline groups. */
 	.char-sheet {
 		--char-sheet-label-col: 7rem;
 	}
 
-	/* A label column plus a 13rem input never fits; the label goes above and any
+	/* A label column plus a control rarely fits; the label goes above and any
 	   controls (a value plus a unit, say) wrap beneath it. */
-	.char-sheet-group--inline {
+	.char-sheet-group:not(.char-sheet-group--stacked) {
 		flex-wrap: wrap;
-		align-items: center;
 	}
 
-	.char-sheet-group--inline > .char-sheet-label,
-	.char-sheet-group--inline > .char-sheet-rollable--label {
+	.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-label,
+	.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-rollable--label {
 		flex: 1 0 100%;
-	}
-
-	.char-sheet-section--row {
-		flex-wrap: wrap;
 	}
 
 	/* Author-set tracks (`3rem`, `12rem`) can total more than the screen, so the

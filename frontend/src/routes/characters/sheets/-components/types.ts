@@ -3,6 +3,12 @@ import type { Expr } from "./formula";
 export type RowLayout = "stack" | "row";
 
 /**
+ * Width token for `input`, `select`, and computed `text`: 2.5rem, 3.75rem,
+ * 6.25rem, 12.5rem, or the available space. Sizes the display-mode value too.
+ */
+export type SheetSize = "xs" | "sm" | "md" | "lg" | "full";
+
+/**
  * Where a repeater's "add" control sits when the row template does NOT place its
  * own add button (`on_click: { "row": "add" }`, which always wins over this).
  * - "top" / "bottom": its own line, before / after the rows
@@ -35,7 +41,8 @@ export type StyleProp =
 	| "border-style"
 	| "border-color"
 	| "border-radius"
-	| "color";
+	| "color"
+	| "--char-sheet-label-col";
 
 /**
  * A named, reusable set of `styles`. Same allowlist and validation as an
@@ -158,6 +165,30 @@ export interface SectionElement extends BaseElement {
 }
 
 /**
+ * Layout only: a full-width band. Holds either only `column`s (laid out side by
+ * side, one column when narrow) or no `column`s (a plain vertical stack).
+ * Transparent for values, like `section`.
+ */
+export interface RowElement extends BaseElement {
+	type: "row";
+	content: SheetElement[];
+}
+
+/**
+ * Layout only: a vertical stack, valid only as a direct child of a `row`.
+ */
+export interface ColumnElement extends BaseElement {
+	type: "column";
+	/**
+	 * One grid track (a length, `<n>fr`, `auto`, `min-content`, `max-content`,
+	 * `var(--char-sheet-*)`, or `minmax(...)`; no `repeat()` or `calc()`).
+	 * Default `minmax(0, 1fr)`.
+	 */
+	width?: string;
+	content: SheetElement[];
+}
+
+/**
  * Mints one DOM id; the bound control inside claims it (automatically when
  * sole, else the one flagged `attach_label`), and every `label` child points
  * `htmlFor` at it. Layout is a `class` on the group, not an enum.
@@ -188,6 +219,8 @@ export interface InputElement extends BaseElement, LiveCapable {
 	 * document on first mount, in edit mode). Coerced to a string.
 	 */
 	default?: string | number;
+	/** Default `"full"`. */
+	size?: SheetSize;
 	/**
 	 * When the enclosing `group` holds more than one bound control, marks this
 	 * one as the target of the group's `label`(s). Ignored when it is the only
@@ -306,6 +339,8 @@ export interface TextElement extends BaseElement {
 	 * `+`. Ignored for a literal.
 	 */
 	format?: ComputedFormat;
+	/** Computed form only. Default: the value's natural width. */
+	size?: SheetSize;
 	roll?: RollSpec;
 }
 
@@ -450,6 +485,8 @@ export interface SelectElement extends BaseElement, LiveCapable {
 	 * when set, no blank choice is offered.
 	 */
 	default?: string;
+	/** Default: the widest option's width. */
+	size?: SheetSize;
 	/**
 	 * When the enclosing `group` holds more than one bound control, marks this
 	 * one as the target of the group's `label`(s). Ignored when it is the only
@@ -560,6 +597,8 @@ export interface GridHeaderElement extends BaseElement {
 
 export type SheetElement =
 	| SectionElement
+	| RowElement
+	| ColumnElement
 	| GroupElement
 	| LabelElement
 	| InputElement

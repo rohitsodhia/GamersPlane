@@ -2,6 +2,8 @@ import clsx from "clsx";
 import type { CSSProperties } from "react";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
+import { sizeClass } from "./style-allowlist";
+import type { SheetSize } from "./types";
 
 interface InputProps {
 	name: string;
@@ -9,6 +11,7 @@ interface InputProps {
 	default?: string | number;
 	/** Editable in display mode too, saving on blur / Enter (see `useLiveField`). */
 	live?: boolean;
+	size?: SheetSize;
 	className?: string;
 	style?: CSSProperties;
 }
@@ -22,9 +25,14 @@ export function Input({
 	maxlength,
 	default: defaultValue,
 	live: liveField,
-	className,
+	size,
+	className: authorClassName,
 	style,
 }: InputProps) {
+	const className = clsx(
+		sizeClass(size, `input "${name}"`) ?? "char-sheet-size-full",
+		authorClassName,
+	);
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
 		string | undefined
 	>(name, defaultValue != null ? String(defaultValue) : undefined);

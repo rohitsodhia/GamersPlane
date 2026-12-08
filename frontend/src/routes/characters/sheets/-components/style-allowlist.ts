@@ -5,12 +5,14 @@
 // forwarded to the DOM.
 
 import type { CSSProperties } from "react";
-import type { StyleBundle, StyleProp } from "./types";
+import type { SheetSize, StyleBundle, StyleProp } from "./types";
 
 const NUMBER = String.raw`-?\d+(\.\d+)?`;
 const LENGTH_RE = new RegExp(`^(${NUMBER}(px|rem|em|%|ch|vh|vw|ex)|0)$`);
 const LENGTH_OR_AUTO_RE = new RegExp(`^(${NUMBER}(px|rem|em|%|ch|vh|vw|ex)|0|auto)$`);
+const NONNEG_LENGTH_RE = /^(\d+(\.\d+)?(px|rem|em)|0)$/;
 const isLength = (v: string) => LENGTH_RE.test(v);
+const isNonNegativeLength = (v: string) => NONNEG_LENGTH_RE.test(v);
 const isLengthOrAuto = (v: string) => LENGTH_OR_AUTO_RE.test(v);
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
@@ -114,6 +116,10 @@ const STYLE_RULES: Record<StyleProp, StyleRule> = {
 		valid: isSpaceSeparated(isLength, 4),
 	},
 	color: { cssProperty: "color", valid: isColor },
+	"--char-sheet-label-col": {
+		cssProperty: "--char-sheet-label-col",
+		valid: isNonNegativeLength,
+	},
 };
 
 /**
@@ -279,6 +285,42 @@ function isTrackToken(raw: string): boolean {
 		return tracks.length > 0 && tracks.every((t) => isSizeToken(t) || isMinmax(t));
 	}
 	return false;
+}
+
+const SIZES: readonly SheetSize[] = ["xs", "sm", "md", "lg", "full"];
+
+/**
+ * The class for a `size` token, or `undefined` for an absent or unknown value
+ * (DEV-warned), so the element keeps its default width.
+ */
+export function sizeClass(size: unknown, context: string): string | undefined {
+	if (size == null) return undefined;
+	if (SIZES.includes(size as SheetSize)) return `char-sheet-size-${size}`;
+	if (import.meta.env.DEV) {
+		console.warn(
+			`[sheet] ${context}: size "${String(size)}" is not one of ${SIZES.join(", ")}`,
+		);
+	}
+	return undefined;
+}
+
+/**
+ * A `column`'s `width`: one track, so `repeat()` (several tracks) is refused.
+ * `undefined` for an absent or invalid value, so the column takes its default.
+ */
+export function validateColumnWidth(
+	width: string | undefined,
+	context: string,
+): string | undefined {
+	if (width == null) return undefined;
+	const tok = typeof width === "string" ? width.trim() : "";
+	if (isSizeToken(tok) || isMinmax(tok)) return tok;
+	if (import.meta.env.DEV) {
+		console.warn(
+			`[sheet] ${context}: column width "${width}" is not an allowed track size`,
+		);
+	}
+	return undefined;
 }
 
 /**

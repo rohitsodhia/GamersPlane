@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
+import { Column } from "./Column";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
@@ -20,6 +21,7 @@ import { Label } from "./Label";
 import { List } from "./List";
 import { Loop } from "./Loop";
 import { Repeater } from "./Repeater";
+import { Row } from "./Row";
 import { type OnRoll, RollBlockedContext, RollContext } from "./roll-context";
 import { Section } from "./Section";
 import { Select } from "./Select";
@@ -28,11 +30,13 @@ import {
 	filterUtilityClasses,
 	resolveElementStyles,
 	validateColumns,
+	validateColumnWidth,
 } from "./style-allowlist";
 import { Text } from "./Text";
 import { Textarea } from "./Textarea";
 import type {
 	BaseElement,
+	ColumnElement,
 	GridElement,
 	GridRowElement,
 	SheetElement,
@@ -43,11 +47,14 @@ import { WhenStyled } from "./when-styling";
 
 type StyleBundles = Record<string, StyleBundle> | undefined;
 
+const DEFAULT_COLUMN_TRACK = "minmax(0, 1fr)";
+
 // Components receive the node's remaining keys as props (`class` as
 // `className`); `content` output arrives as `children`.
 // biome-ignore lint/suspicious/noExplicitAny: registry is heterogeneous by design
 const REGISTRY: Record<string, ComponentType<any>> = {
 	section: Section,
+	column: Column,
 	label: Label,
 	input: Input,
 	textarea: Textarea,
@@ -266,6 +273,38 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 		);
 	}
 
+	// Its tracks come from its `column` children's widths, which the registry
+	// path can't see.
+	if (node.type === "row") {
+		const content = node.content ?? [];
+		const columns = content.filter((c): c is ColumnElement => c.type === "column");
+		const hasColumns = columns.length > 0;
+		if (hasColumns && columns.length < content.length && import.meta.env.DEV) {
+			console.warn(
+				`[sheet] row at ${path} mixes "column" children with other elements; rendering it as a plain stack`,
+			);
+		}
+		const tracks =
+			hasColumns && columns.length === content.length
+				? columns
+						.map(
+							(c) =>
+								validateColumnWidth(c.width, `column at ${path}`) ??
+								DEFAULT_COLUMN_TRACK,
+						)
+						.join(" ")
+				: undefined;
+		return maybeWrapWhen(
+			node,
+			path,
+			dom,
+			key,
+			<Row key={key} {...dom} columns={tracks}>
+				{content.map((child, i) => renderNode(child, `${path}/${i}`, bundles))}
+			</Row>,
+		);
+	}
+
 	// The renderer picks which control owns the group's label id.
 	if (node.type === "group") {
 		return maybeWrapWhen(
@@ -392,18 +431,20 @@ export function SheetRenderer({
 	}
 
 	return (
-		<div className="char-sheet">
-			<RollContext.Provider value={onRoll}>
-				<RollBlockedContext.Provider value={rollBlockedReason}>
-					<RootScopeProvider nodes={schema.elements}>
-						<CollapsibleScopeProvider>
-							{schema.elements.map((node, i) =>
-								renderNode(node, `${i}`, schema.classes),
-							)}
-						</CollapsibleScopeProvider>
-					</RootScopeProvider>
-				</RollBlockedContext.Provider>
-			</RollContext.Provider>
+		<div className="char-sheet-container">
+			<div className="char-sheet">
+				<RollContext.Provider value={onRoll}>
+					<RollBlockedContext.Provider value={rollBlockedReason}>
+						<RootScopeProvider nodes={schema.elements}>
+							<CollapsibleScopeProvider>
+								{schema.elements.map((node, i) =>
+									renderNode(node, `${i}`, schema.classes),
+								)}
+							</CollapsibleScopeProvider>
+						</RootScopeProvider>
+					</RollBlockedContext.Provider>
+				</RollContext.Provider>
+			</div>
 		</div>
 	);
 }

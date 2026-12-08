@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 
 from app.character_sheets.layout_scopes import SCALAR_FIELD_TYPES
+from app.character_sheets.layout_tracks import is_single_track_token
 from app.character_sheets.roll_template import (
     TemplateSyntaxError,
     has_single_d20,
@@ -37,6 +38,8 @@ SCHEMA_VERSION = 1
 KNOWN_ELEMENT_TYPES = frozenset(
     {
         "section",
+        "row",
+        "column",
         "group",
         "label",
         "header",
@@ -84,10 +87,12 @@ def validate_sheet_layout(layout: object) -> None:
         raise ValidationError("Sheet layout 'elements' must be an array")
 
     for index, node in enumerate(elements):
-        _validate_node(node, path=f"elements[{index}]", depth=1)
+        _validate_node(node, path=f"elements[{index}]", depth=1, parent_type=None)
 
 
-def _validate_node(node: object, *, path: str, depth: int) -> None:
+def _validate_node(
+    node: object, *, path: str, depth: int, parent_type: str | None
+) -> None:
     if depth > _MAX_DEPTH:
         raise ValidationError(f"Sheet layout nests too deeply at {path}")
 
@@ -100,6 +105,14 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
 
     if node_type not in KNOWN_ELEMENT_TYPES:
         raise ValidationError(f"Sheet element at {path} has unknown type '{node_type}'")
+
+    if node_type == "row":
+        _validate_row_children(node, path=path)
+    elif node_type == "column":
+        _validate_column(node, parent_type=parent_type, path=path)
+
+    if "size" in node:
+        _validate_size(node_type, node, path=f"{path}.size")
 
     if "roll" in node:
         _validate_roll(node_type, node["roll"], path=f"{path}.roll")
@@ -114,7 +127,53 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
         if not isinstance(children, list):
             raise ValidationError(f"Sheet element at {path}.{key} must be an array")
         for index, child in enumerate(children):
-            _validate_node(child, path=f"{path}.{key}[{index}]", depth=depth + 1)
+            _validate_node(
+                child,
+                path=f"{path}.{key}[{index}]",
+                depth=depth + 1,
+                parent_type=node_type,
+            )
+
+
+def _validate_row_children(node: dict, *, path: str) -> None:
+    content = node.get("content")
+    if not isinstance(content, list):
+        return
+    kinds = {isinstance(c, dict) and c.get("type") == "column" for c in content}
+    if len(kinds) > 1:
+        raise ValidationError(
+            f"'row' at {path} mixes 'column' children with other elements; "
+            "a row holds only columns or no columns"
+        )
+
+
+def _validate_column(node: dict, *, parent_type: str | None, path: str) -> None:
+    if parent_type != "row":
+        raise ValidationError(f"'column' at {path} must be a direct child of a 'row'")
+    if "width" in node and not is_single_track_token(node["width"]):
+        raise ValidationError(
+            f"Sheet 'width' at {path}.width isn't an allowed column width "
+            "(a length, <n>fr, auto, min-content, max-content, "
+            "var(--char-sheet-*), or minmax(<size>, <size>))"
+        )
+
+
+_SIZES = ("xs", "sm", "md", "lg", "full")
+_SIZED_TYPES = frozenset({"input", "select", "text"})
+
+
+def _validate_size(node_type: str, node: dict, *, path: str) -> None:
+    if node_type not in _SIZED_TYPES:
+        raise ValidationError(
+            f"'size' at {path} isn't allowed on a '{node_type}' "
+            "(only input, select, and computed text)"
+        )
+    if node_type == "text" and "formula" not in node:
+        raise ValidationError(f"'size' at {path} is only allowed on a computed text")
+    if node["size"] not in _SIZES:
+        raise ValidationError(
+            f"Sheet 'size' at {path} must be one of {', '.join(_SIZES)}"
+        )
 
 
 def _validate_live(node_type: str, node: dict, *, path: str) -> None:
@@ -263,7 +322,9 @@ REQUIRED_FIELDS = {"name": "input", "notes": "textarea"}
 # Containers whose children write into the parent value scope, so a field
 # inside one is still a single root-level value. ``loop`` is transparent too but
 # can render its content many times, so a required field can't live in one.
-_ROOT_SCOPE_CONTAINERS = frozenset({"section", "group", "list", "collapsible"})
+_ROOT_SCOPE_CONTAINERS = frozenset(
+    {"section", "row", "column", "group", "list", "collapsible"}
+)
 
 
 def validate_publishable_layout(layout: object) -> None:

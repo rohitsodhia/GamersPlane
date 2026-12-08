@@ -4,6 +4,7 @@
     "elements": [
         {
             "type": "section",
+            "class": "char-sheet-section--boxed",
             "content": [
                 {
                     "type": "group",
@@ -16,6 +17,7 @@
         },
         {
             "type": "section",
+            "class": "char-sheet-section--boxed",
             "content": [
                 {
                     "type": "header",
