@@ -17,6 +17,11 @@ import { NO_PASSWORD_MANAGER_ATTRS } from "#/lib/constants";
 // `width: 100%`.
 const MIN_INPUT_SIZE = 1;
 
+/**
+ * A bare input-like field with no baked-in label or error markup. The picked value
+ * stays in the box. Callers build their own list UIs from `items`, `getId`,
+ * `getLabel`, and `onAction`.
+ */
 export function Autocomplete<T>({
 	id,
 	name,

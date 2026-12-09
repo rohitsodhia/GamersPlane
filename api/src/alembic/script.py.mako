@@ -1,3 +1,5 @@
+## Enum columns: write the raw sa.* type (sa.String, sa.Integer), never the app's
+## LabelEnumType or a native sa.Enum, which leaves a Postgres CREATE TYPE behind.
 """${message}
 
 Revision ID: ${up_revision}

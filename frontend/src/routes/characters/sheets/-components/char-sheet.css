@@ -3,7 +3,9 @@
  *
  * Every class here is prefixed `char-sheet-` and is the curated utility/layout
  * vocabulary that sheet JSON is allowed to reference via `class`. Keep it flat
- * and additive — sheets in the wild will depend on these names.
+ * and additive — sheets in the wild will depend on these names. Only reusable
+ * `char-sheet-*` vocabulary belongs here; a hook shaped for one demo sheet belongs
+ * in that sheet's schema JSON, not in a helper class.
  */
 
 /* The size container for every `@container` rule below. It wraps `.char-sheet`
