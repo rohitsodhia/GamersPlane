@@ -32,7 +32,7 @@
 
   &[data-variant="fixed"] {
     position: sticky;
-    top: 0;
+    top: var(--header-height, 0px);
     z-index: 50;
     width: 100%;
     min-height: var(--tt-toolbar-height);
