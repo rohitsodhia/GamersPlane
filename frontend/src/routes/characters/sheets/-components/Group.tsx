@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { type CSSProperties, type ReactNode, useId } from "react";
+import styles from "./char-sheet.module.css";
 import { useRollable } from "./Rollable";
 import { FieldDomIdContext } from "./sheet-values";
 import type { RollSpec } from "./types";
@@ -39,7 +40,7 @@ export function Group({
 	return (
 		<FieldDomIdContext.Provider value={{ id, ownerName: labelFor }}>
 			{roll == null ? (
-				<div className={clsx("char-sheet-group", className)} style={style}>
+				<div className={clsx(styles["group"], className)} style={style}>
 					{children}
 				</div>
 			) : (
@@ -80,7 +81,7 @@ function RollableGroup({
 		// biome-ignore lint/a11y/noStaticElementInteractions: the click is a pointer convenience over the icon button, which is the keyboard / assistive-tech route
 		// biome-ignore lint/a11y/useKeyWithClickEvents: see above
 		<div
-			className={clsx("char-sheet-group", rollable?.className, className)}
+			className={clsx(styles["group"], rollable?.className, className)}
 			style={{ ...style, ...rollable?.style }}
 			onClick={rollable?.onClick}
 		>

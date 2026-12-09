@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
+import styles from "./char-sheet.module.css";
 import { type Expr, evaluate, FormulaError, type RefResolver } from "./formula";
 import { useRefResolver } from "./loop-context";
 import { resolveRefPath } from "./refs";
@@ -113,7 +114,7 @@ function SetValueButton({
 	return (
 		<button
 			type="button"
-			className={clsx("char-sheet-button", className)}
+			className={clsx(styles["button"], className)}
 			style={style}
 			onClick={handleClick}
 			disabled={mode !== "edit"}
@@ -153,8 +154,8 @@ function RowActionButton({
 		<button
 			type="button"
 			className={clsx(
-				"char-sheet-button",
-				isRemove ? "char-sheet-repeater-remove" : "char-sheet-repeater-add",
+				styles["button"],
+				isRemove ? styles["repeater-remove"] : styles["repeater-add"],
 				className,
 			)}
 			style={style}

@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
+import styles from "./char-sheet.module.css";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 
@@ -31,11 +32,11 @@ export function Checkbox({
 
 	return (
 		<div
-			className={clsx("char-sheet-field", "char-sheet-field--checkbox", className)}
+			className={clsx(styles["field"], styles["field--checkbox"], className)}
 			style={style}
 		>
 			{mode === "display" && !live.editable ? (
-				<span id={domId} className="char-sheet-value">
+				<span id={domId} className={styles["value"]}>
 					{checked ? "✓" : "—"}
 				</span>
 			) : (
@@ -44,7 +45,7 @@ export function Checkbox({
 						id={domId}
 						name={name}
 						type="checkbox"
-						className={live.saving ? "char-sheet-live--saving" : undefined}
+						className={live.saving ? styles["live--saving"] : undefined}
 						checked={checked}
 						onChange={(e) => {
 							const next = e.target.checked;

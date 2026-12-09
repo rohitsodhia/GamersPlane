@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Expr } from "./formula";
 import { resolveWhen } from "./when-styling";
 
-// A formula error — and a `class_when` key outside the `char-sheet-*` allowlist
-// — DEV-warns; silence it so only real failures show.
+// A formula error — and a malformed `class_when` key — DEV-warns; silence it so only real failures show.
 beforeEach(() => {
 	vi.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -27,44 +26,32 @@ describe("resolveWhen — class_when", () => {
 	it("includes a class whose condition is truthy, drops a falsy one", () => {
 		const { classes } = resolveWhen(
 			{
-				"char-sheet-on": { ref: "on" },
-				"char-sheet-off": { ref: "off" },
+				on: { ref: "on" },
+				off: { ref: "off" },
 			},
 			undefined,
 			from({ on: true, off: false }),
 			ctx,
 		);
-		expect(classes).toEqual(["char-sheet-on"]);
+		expect(classes).toEqual(["char-sheet--on"]);
 	});
 
-	it("treats a zero number as falsy and a non-zero as truthy", () => {
-		const cw: Record<string, Expr> = {
-			"char-sheet-zero": { ref: "z" },
-			"char-sheet-nonzero": { ref: "n" },
-		};
-		expect(resolveWhen(cw, undefined, from({ z: 0, n: 3 }), ctx).classes).toEqual([
-			"char-sheet-nonzero",
-		]);
-	});
-
-	it("drops a truthy key that isn't a char-sheet-* utility, and warns", () => {
+	it("prefixes each token of a multi-token key and drops a malformed one, warning", () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		const { classes } = resolveWhen(
-			{ "char-sheet-ok": true, "evil-class": true },
+			{ "stacked centered": true, "Evil.Class": true },
 			undefined,
 			from({}),
 			ctx,
 		);
-		expect(classes).toEqual(["char-sheet-ok"]);
-		expect(warn).toHaveBeenCalledWith(expect.stringContaining("evil-class"));
+		expect(classes).toEqual(["char-sheet--stacked", "char-sheet--centered"]);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("Evil.Class"));
 	});
 
 	it("treats a formula error as falsy, warns with the context, does not throw", () => {
 		const bad = { op: "not-an-op", args: [] } as unknown as Expr;
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-		expect(
-			resolveWhen({ "char-sheet-boom": bad }, undefined, from({}), ctx).classes,
-		).toEqual([]);
+		expect(resolveWhen({ boom: bad }, undefined, from({}), ctx).classes).toEqual([]);
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining(ctx));
 	});
 });

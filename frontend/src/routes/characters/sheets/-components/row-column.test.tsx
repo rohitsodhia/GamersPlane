@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import styles from "./char-sheet.module.css";
 import { SheetRenderer } from "./SheetRenderer";
 import { type ScopeValues, SheetValuesProvider } from "./sheet-values";
 import { validateColumnGrow, validateColumnWidth } from "./style-allowlist";
@@ -23,6 +24,9 @@ function renderSheet(elements: unknown[], values?: ScopeValues) {
 	);
 }
 
+const sheetRoot = (container: HTMLElement) =>
+	container.querySelector(`.${styles["root"]}`);
+
 const column = (extra: Record<string, unknown> = {}) => ({
 	type: "column",
 	content: [],
@@ -32,8 +36,8 @@ const column = (extra: Record<string, unknown> = {}) => ({
 describe("row", () => {
 	it("flows its children horizontally by default", () => {
 		const { container } = renderSheet([{ type: "row", content: [column()] }]);
-		const row = container.querySelector(".char-sheet-row");
-		expect(row?.classList.contains("char-sheet-orient-horizontal")).toBe(true);
+		const row = sheetRoot(container)?.firstElementChild;
+		expect(row?.classList.contains(styles["orient-horizontal"])).toBe(true);
 	});
 
 	it("renders non-column children directly, mixed with columns", () => {
@@ -48,10 +52,12 @@ describe("row", () => {
 				],
 			},
 		]);
-		const row = container.querySelector(".char-sheet-row");
-		expect(row?.querySelector(":scope > .char-sheet-column")).not.toBeNull();
-		expect(row?.querySelector(":scope > .char-sheet-group")).not.toBeNull();
-		expect(row?.querySelector(":scope > .char-sheet-row")).not.toBeNull();
+		const row = sheetRoot(container)?.firstElementChild;
+		expect(row?.querySelector(`:scope > .${styles["column"]}`)).not.toBeNull();
+		expect(row?.querySelector(`:scope > .${styles["group"]}`)).not.toBeNull();
+		expect(
+			row?.querySelector(`:scope > .${styles["orient-horizontal"]}`),
+		).not.toBeNull();
 		expect(row?.textContent).toContain("loose");
 		expect(warn).not.toHaveBeenCalled();
 	});
@@ -60,17 +66,17 @@ describe("row", () => {
 describe("column", () => {
 	it("sets no inline width or grow by default, leaving the stylesheet defaults", () => {
 		const { container } = renderSheet([{ type: "row", content: [column()] }]);
-		const col = container.querySelector<HTMLElement>(".char-sheet-column");
+		const col = container.querySelector<HTMLElement>(`.${styles["column"]}`);
 		expect(col?.style.getPropertyValue("--char-sheet-column-width")).toBe("");
 		expect(col?.style.getPropertyValue("--char-sheet-column-grow")).toBe("");
-		expect(col?.classList.contains("char-sheet-orient-vertical")).toBe(true);
+		expect(col?.classList.contains(styles["orient-vertical"])).toBe(true);
 	});
 
 	it("exposes width and grow as inline custom properties", () => {
 		const { container } = renderSheet([
 			{ type: "row", content: [column({ width: "12rem", grow: 2 })] },
 		]);
-		const col = container.querySelector<HTMLElement>(".char-sheet-column");
+		const col = container.querySelector<HTMLElement>(`.${styles["column"]}`);
 		expect(col?.style.getPropertyValue("--char-sheet-column-width")).toBe("12rem");
 		expect(col?.style.getPropertyValue("--char-sheet-column-grow")).toBe("2");
 	});
@@ -79,7 +85,7 @@ describe("column", () => {
 		const { container } = renderSheet([
 			{ type: "row", content: [column({ grow: 0 })] },
 		]);
-		const col = container.querySelector<HTMLElement>(".char-sheet-column");
+		const col = container.querySelector<HTMLElement>(`.${styles["column"]}`);
 		expect(col?.style.getPropertyValue("--char-sheet-column-grow")).toBe("0");
 	});
 
@@ -87,7 +93,7 @@ describe("column", () => {
 		const { container } = renderSheet([
 			{ type: "row", content: [column({ width: "1fr", grow: -1 })] },
 		]);
-		const col = container.querySelector<HTMLElement>(".char-sheet-column");
+		const col = container.querySelector<HTMLElement>(`.${styles["column"]}`);
 		expect(col?.style.getPropertyValue("--char-sheet-column-width")).toBe("");
 		expect(col?.style.getPropertyValue("--char-sheet-column-grow")).toBe("");
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining("column width"));
@@ -103,28 +109,22 @@ describe("orient_children", () => {
 			{ type: "section", orient_children: "horizontal", content: [] },
 		]);
 		expect(
-			container
-				.querySelector(".char-sheet-row")
-				?.classList.contains("char-sheet-orient-vertical"),
+			sheetRoot(container)?.children[0].classList.contains(styles["orient-vertical"]),
 		).toBe(true);
 		expect(
-			container
-				.querySelector(".char-sheet-column")
-				?.classList.contains("char-sheet-orient-horizontal"),
+			sheetRoot(container)?.children[1].classList.contains(styles["orient-horizontal"]),
 		).toBe(true);
 		expect(
-			container
-				.querySelector(".char-sheet-section")
-				?.classList.contains("char-sheet-orient-horizontal"),
+			sheetRoot(container)?.children[2].classList.contains(styles["orient-horizontal"]),
 		).toBe(true);
 	});
 
 	it("defaults a section to vertical", () => {
 		const { container } = renderSheet([{ type: "section", content: [] }]);
 		expect(
-			container
-				.querySelector(".char-sheet-section")
-				?.classList.contains("char-sheet-orient-vertical"),
+			sheetRoot(container)?.firstElementChild?.classList.contains(
+				styles["orient-vertical"],
+			),
 		).toBe(true);
 	});
 
@@ -133,9 +133,9 @@ describe("orient_children", () => {
 			{ type: "row", orient_children: "diagonal", content: [] },
 		]);
 		expect(
-			container
-				.querySelector(".char-sheet-row")
-				?.classList.contains("char-sheet-orient-horizontal"),
+			sheetRoot(container)?.firstElementChild?.classList.contains(
+				styles["orient-horizontal"],
+			),
 		).toBe(true);
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining("orient_children"));
 	});
@@ -150,14 +150,14 @@ describe("base keys on layout containers", () => {
 		const { container } = renderSheet([
 			{
 				type,
-				class: "char-sheet-section--boxed",
-				class_when: { "char-sheet-group--stacked": 1 },
+				class: "boxed",
+				class_when: { stacked: 1 },
 				content: [],
 			},
 		]);
-		const el = container.querySelector(`.char-sheet-${type}`);
-		expect(el?.classList.contains("char-sheet-section--boxed")).toBe(true);
-		expect(el?.classList.contains("char-sheet-group--stacked")).toBe(true);
+		const el = sheetRoot(container)?.firstElementChild;
+		expect(el?.classList.contains("char-sheet--boxed")).toBe(true);
+		expect(el?.classList.contains("char-sheet--stacked")).toBe(true);
 	});
 });
 

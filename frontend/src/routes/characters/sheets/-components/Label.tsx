@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
+import styles from "./char-sheet.module.css";
 import { Rollable } from "./Rollable";
 import { useLabelDomId } from "./sheet-values";
 import type { RollSpec } from "./types";
@@ -19,7 +20,7 @@ export function Label({ text, roll, className, style }: LabelProps) {
 	const render = (dom: { className?: string; style?: CSSProperties }) => (
 		<label
 			htmlFor={htmlFor}
-			className={clsx("char-sheet-label", dom.className)}
+			className={clsx(styles["label"], dom.className)}
 			style={dom.style}
 		>
 			{text}

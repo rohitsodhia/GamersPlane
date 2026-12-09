@@ -136,7 +136,7 @@ These were corrections the user made in practice.
 - For an optional route param that is coerced and read in more than one place, use the route-level `params.parse` (e.g. `{-$forumId}` → `Number(params.forumId ?? 0)`); a value read once may be coerced inline.
 - Prose rendering is sanitized (`components/tiptap/sanitize-html.ts`): a new node that renders inline `style`, a new iframe host, or a new URL scheme must be added there or it is silently stripped.
 - When referencing an imported CSS module class, always use bracket notation (`styles["results"]`), even for a single-word name that would also work as `styles.results`.
-- Sheet CSS: `char-sheet.css` holds only the reusable `char-sheet-*` vocabulary; demo-shaped hooks belong in the sheet's schema JSON.
+- Sheet CSS: `char-sheet.css` is global and holds only author-facing `char-sheet--*` rules (the renderer prefixes every sheet `class` token with `char-sheet--`, so only these are reachable from JSON); all internal styling is in `char-sheet.module.css`. Move a rule to the global file only to make it authorable. Demo-shaped hooks belong in the sheet's schema JSON.
 
 ## API Architecture
 

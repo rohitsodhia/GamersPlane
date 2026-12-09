@@ -19,6 +19,7 @@ import {
 } from "react-aria-components";
 import DieOutlineIcon from "#/components/DieOutlineIcon";
 import { usePopoverToggle } from "#/lib/use-popover-toggle";
+import styles from "./char-sheet.module.css";
 import { useRefResolver } from "./loop-context";
 import {
 	type AdvantageChoice,
@@ -106,10 +107,7 @@ export function useRollable(
 	const y = roll.icon?.y ?? "middle";
 
 	return {
-		className: clsx(
-			"char-sheet-rollable",
-			clickable && "char-sheet-rollable--clickable",
-		),
+		className: clsx(styles["rollable"], clickable && styles["rollable--clickable"]),
 		style: {
 			"--roll-x": ANCHOR_PERCENT[x],
 			"--roll-y": ANCHOR_PERCENT[y],
@@ -131,7 +129,7 @@ export function useRollable(
 					setOpen={setOpen}
 				/>
 				{notice != null && (
-					<span role="alert" className="char-sheet-roll-notice">
+					<span role="alert" className={styles["roll-notice"]}>
 						{notice}
 					</span>
 				)}
@@ -170,7 +168,7 @@ function RollIcon({
 	const text = blockedReason ? `${description}. ${blockedReason}` : description;
 	const isError = "error" in built;
 	const tooltip = (
-		<Tooltip className="char-sheet-roll-tooltip" offset={6}>
+		<Tooltip className={styles["roll-tooltip"]} offset={6}>
 			{text}
 		</Tooltip>
 	);
@@ -182,10 +180,7 @@ function RollIcon({
 			<TooltipTrigger delay={200}>
 				<Focusable>
 					<span
-						className={clsx(
-							"char-sheet-roll-icon",
-							isError && "char-sheet-roll-icon--error",
-						)}
+						className={clsx(styles["roll-icon"], isError && styles["roll-icon--error"])}
 						role="img"
 						aria-label={text}
 					>
@@ -204,7 +199,7 @@ function RollIcon({
 	return (
 		<TooltipTrigger delay={200}>
 			<Button
-				className="char-sheet-roll-icon"
+				className={styles["roll-icon"]}
 				aria-label={text}
 				onPress={() => fire("normal")}
 			>
@@ -263,28 +258,28 @@ function AdvantageRoll({
 			<TooltipTrigger delay={200} isDisabled={open}>
 				<Button
 					ref={triggerRef}
-					className="char-sheet-roll-icon"
+					className={styles["roll-icon"]}
 					aria-label={text}
 					onPressStart={toggle.onPressStart}
 				>
 					<DieOutlineIcon />
 				</Button>
-				<Tooltip className="char-sheet-roll-tooltip" offset={6}>
+				<Tooltip className={styles["roll-tooltip"]} offset={6}>
 					{text}
 				</Tooltip>
 			</TooltipTrigger>
 			<Popover
 				ref={popoverRef}
-				className="char-sheet-roll-popover"
+				className={styles["roll-popover"]}
 				placement="bottom"
 				offset={6}
 				isNonModal
 			>
-				<Dialog className="char-sheet-roll-choices" aria-label="Roll with advantage?">
+				<Dialog className={styles["roll-choices"]} aria-label="Roll with advantage?">
 					{ADVANTAGE_CHOICES.map(({ choice, label }) => (
 						<Button
 							key={choice}
-							className="char-sheet-roll-choice"
+							className={styles["roll-choice"]}
 							onPress={() => fire(choice)}
 						>
 							{label}
@@ -331,7 +326,7 @@ export function Rollable({
 		<span
 			className={clsx(
 				rollable.className,
-				isLabel && "char-sheet-rollable--label",
+				isLabel && styles["rollable--label"],
 				className,
 			)}
 			style={{ ...style, ...rollable.style }}

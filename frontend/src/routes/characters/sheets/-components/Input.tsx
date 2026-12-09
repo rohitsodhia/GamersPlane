@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
+import styles from "./char-sheet.module.css";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 import { sizeClass } from "./style-allowlist";
@@ -30,7 +31,7 @@ export function Input({
 	style,
 }: InputProps) {
 	const className = clsx(
-		sizeClass(size, `input "${name}"`) ?? "char-sheet-size-full",
+		sizeClass(size, `input "${name}"`) ?? styles["size-full"],
 		authorClassName,
 	);
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
@@ -40,7 +41,7 @@ export function Input({
 
 	if (mode === "display" && !live.editable) {
 		return (
-			<span id={domId} className={clsx("char-sheet-value", className)} style={style}>
+			<span id={domId} className={clsx(styles["value"], className)} style={style}>
 				{value ?? ""}
 			</span>
 		);
@@ -52,9 +53,7 @@ export function Input({
 				id={domId}
 				name={name}
 				type="text"
-				className={
-					clsx(live.saving && "char-sheet-live--saving", className) || undefined
-				}
+				className={clsx(live.saving && styles["live--saving"], className) || undefined}
 				style={style}
 				maxLength={maxlength}
 				value={value ?? ""}

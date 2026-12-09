@@ -11,6 +11,7 @@ import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
 import { Column } from "./Column";
+import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
@@ -27,7 +28,7 @@ import { Section } from "./Section";
 import { Select } from "./Select";
 import { RootScopeProvider, useSheetMode, useSheetStore } from "./sheet-values";
 import {
-	filterUtilityClasses,
+	prefixClassTokens,
 	resolveElementStyles,
 	resolveOrient,
 	validateColumnGrow,
@@ -104,15 +105,15 @@ function commonDomProps(
 }
 
 /**
- * Reduces a container's row / add-control class string to tokens the
- * `char-sheet-*` allowlist permits, like `resolveElementStyles` does for `class`.
+ * Prefixes a container's row / add-control class string the way
+ * `resolveElementStyles` does for `class`, dropping malformed tokens.
  */
 function sanitizeClassAttr(
 	raw: string | undefined,
 	context: string,
 ): string | undefined {
 	if (raw == null) return undefined;
-	const kept = filterUtilityClasses([raw], context);
+	const kept = prefixClassTokens([raw], context);
 	return kept.length > 0 ? kept.join(" ") : undefined;
 }
 
@@ -202,14 +203,7 @@ function normalizeGrid(node: GridElement): {
 				key: item.key,
 				storeKey: item.id || item.key,
 				template: rowTemplate,
-				cells: [
-					{
-						type: "text",
-						text: item.label,
-						class: "char-sheet-grid-row-label",
-					} as SheetElement,
-					...rowTemplate,
-				],
+				cells: [{ type: "text", text: item.label } as SheetElement, ...rowTemplate],
 			})),
 		};
 	}
@@ -455,8 +449,8 @@ export function SheetRenderer({
 	}
 
 	return (
-		<div className="char-sheet-container">
-			<div className="char-sheet">
+		<div className={styles["container"]}>
+			<div className={styles["root"]}>
 				<RollContext.Provider value={onRoll}>
 					<RollBlockedContext.Provider value={rollBlockedReason}>
 						<RootScopeProvider nodes={schema.elements}>

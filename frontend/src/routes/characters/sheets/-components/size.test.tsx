@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import styles from "./char-sheet.module.css";
 import { SheetRenderer } from "./SheetRenderer";
 import { SheetValuesProvider } from "./sheet-values";
 import type { SheetSchema } from "./types";
@@ -27,10 +28,10 @@ describe("size", () => {
 			{ type: "input", name: "b", size: "xs" },
 		]);
 		expect(container.querySelector('[name="a"]')?.className).toContain(
-			"char-sheet-size-full",
+			styles["size-full"],
 		);
 		expect(container.querySelector('[name="b"]')?.className).toContain(
-			"char-sheet-size-xs",
+			styles["size-xs"],
 		);
 	});
 
@@ -42,9 +43,9 @@ describe("size", () => {
 			],
 			"display",
 		);
-		const values = container.querySelectorAll(".char-sheet-value");
-		expect(values[0].className).toContain("char-sheet-size-sm");
-		expect(values[1].className).toContain("char-sheet-size-lg");
+		const values = container.querySelectorAll(`.${styles["value"]}`);
+		expect(values[0].className).toContain(styles["size-sm"]);
+		expect(values[1].className).toContain(styles["size-lg"]);
 	});
 
 	it("leaves a select and a computed text at natural width without a size", () => {
@@ -52,7 +53,10 @@ describe("size", () => {
 			{ type: "select", name: "s", values: ["x"] },
 			{ type: "text", name: "t", formula: { op: "+", args: [1, 2] } },
 		]);
-		expect(container.querySelector('[class*="char-sheet-size-"]')).toBeNull();
+		const sizeSelector = ["xs", "sm", "md", "lg", "full"]
+			.map((size) => `.${styles[`size-${size}`]}`)
+			.join(",");
+		expect(container.querySelector(sizeSelector)).toBeNull();
 	});
 
 	it("sizes a computed text and ignores size on a literal one", () => {
@@ -60,6 +64,6 @@ describe("size", () => {
 			{ type: "text", name: "t", size: "md", formula: { op: "+", args: [1, 2] } },
 			{ type: "text", text: "hi", size: "md" },
 		]);
-		expect(container.querySelectorAll(".char-sheet-size-md")).toHaveLength(1);
+		expect(container.querySelectorAll(`.${styles["size-md"]}`)).toHaveLength(1);
 	});
 });

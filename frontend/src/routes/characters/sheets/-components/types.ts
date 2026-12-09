@@ -74,8 +74,8 @@ export interface BaseElement {
 	/**
 	 * Author-supplied CSS classes (authored as `class`, not `className`, so the
 	 * JSON reads like HTML). The renderer forwards it to the component as
-	 * `className`. MUST be validated against the `char-sheet-` allowlist in the
-	 * parse layer before it reaches here — the renderer trusts it.
+	 * `className`, after `resolveElementStyles` has resolved bundles and
+	 * prefixed every remaining token with `char-sheet--`.
 	 */
 	class?: string;
 	/**
@@ -304,11 +304,11 @@ export interface RepeaterElement extends BaseElement {
 	 * flex rows.
 	 */
 	columns?: string[];
-	/** Extra allowlisted class applied to each row wrapper. */
+	/** Extra author class (prefixed like `class`) applied to each row wrapper. */
 	row_class?: string;
 	/** Text for the auto-rendered add control. Default "Add". */
 	add_label?: string;
-	/** Extra allowlisted class for the add control. */
+	/** Extra author class (prefixed like `class`) for the add control. */
 	add_class?: string;
 	/**
 	 * Placement of the auto-rendered add control. Ignored when the template
@@ -576,11 +576,11 @@ export interface GridElement extends BaseElement {
 	 * Track sizes, one whole token per entry, e.g.
 	 * `["var(--char-sheet-label-col)", "3rem", "max-content"]`. Validated against
 	 * a closed vocabulary (see `validateColumns`); bad entries are dropped with a
-	 * DEV warning. A valid `columns` wins over the `.char-sheet-grid` default
+	 * DEV warning. A valid `columns` wins over the stylesheet's default
 	 * tracks, applied as inline style.
 	 */
 	columns?: string[];
-	/** Extra allowlisted class applied to every row wrapper. */
+	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
 	row_class?: string;
 }
 

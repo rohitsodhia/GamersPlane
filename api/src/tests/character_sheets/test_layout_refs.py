@@ -243,7 +243,7 @@ class TestValidateLayoutRefs:
                 {
                     "type": "loop",
                     "count": {"ref": "hp"},
-                    "class_when": {"char-sheet-filled": {"ref": "$index"}},
+                    "class_when": {"filled": {"ref": "$index"}},
                     "content": [],
                 },
             )
@@ -280,7 +280,7 @@ class TestValidateLayoutRefs:
     @pytest.mark.parametrize(
         ("styling", "where"),
         [
-            ({"class_when": {"char-sheet-filled": {"ref": "nope"}}}, r"class_when\."),
+            ({"class_when": {"filled": {"ref": "nope"}}}, r"class_when\."),
             (
                 {"style_when": [{"when": {"ref": "nope"}, "styles": {}}]},
                 r"style_when\[0\]\.when",

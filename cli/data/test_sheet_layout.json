@@ -21,12 +21,12 @@
 	"elements": [
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Identity", "headerbar": true },
 				{
 					"type": "group",
-					"class": "char-sheet-group--stacked",
+					"class": "stacked",
 					"content": [
 						{ "type": "label", "text": "Name (stacked group)" },
 						{ "type": "input", "name": "name", "maxlength": 40, "size": "lg" }
@@ -130,7 +130,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Live fields (editable in display mode)", "headerbar": false },
 				{
@@ -143,7 +143,7 @@
 							"content": [
 								{
 									"type": "group",
-									"class": "char-sheet-group--stacked",
+									"class": "stacked",
 									"content": [
 										{ "type": "label", "text": "HP" },
 										{
@@ -159,7 +159,7 @@
 												}
 											],
 											"class_when": {
-												"char-sheet-value--multiline": { "op": "<", "args": [{ "ref": "hp" }, 1] }
+												"multiline": { "op": "<", "args": [{ "ref": "hp" }, 1] }
 											}
 										}
 									]
@@ -173,7 +173,7 @@
 							"content": [
 								{
 									"type": "group",
-									"class": "char-sheet-group--stacked",
+									"class": "stacked",
 									"content": [
 										{ "type": "label", "text": "Inspiration" },
 										{ "type": "checkbox", "name": "inspiration", "live": true }
@@ -187,7 +187,7 @@
 							"content": [
 								{
 									"type": "group",
-									"class": "char-sheet-group--stacked",
+									"class": "stacked",
 									"content": [
 										{ "type": "label", "text": "Condition" },
 										{
@@ -207,7 +207,7 @@
 					"content": [
 						{
 							"type": "group",
-							"class": "char-sheet-group--stacked",
+							"class": "stacked",
 							"content": [
 								{ "type": "label", "text": "Stacked A" },
 								{ "type": "input", "name": "stack_a", "size": "md" }
@@ -215,7 +215,7 @@
 						},
 						{
 							"type": "group",
-							"class": "char-sheet-group--stacked",
+							"class": "stacked",
 							"content": [
 								{ "type": "label", "text": "Stacked B" },
 								{ "type": "input", "name": "stack_b", "size": "md" }
@@ -223,7 +223,7 @@
 						},
 						{
 							"type": "group",
-							"class": "char-sheet-group--stacked",
+							"class": "stacked",
 							"content": [
 								{ "type": "label", "text": "Stacked C" },
 								{ "type": "input", "name": "stack_c", "size": "md" }
@@ -233,7 +233,7 @@
 				},
 				{
 					"type": "group",
-					"class": "char-sheet-group--stacked",
+					"class": "stacked",
 					"content": [
 						{ "type": "label", "text": "Session scratch (live textarea)" },
 						{ "type": "textarea", "name": "scratch", "rows": 2, "live": true }
@@ -251,7 +251,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Abilities (compact grid)" },
 				{
@@ -309,7 +309,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Defenses (explicit grid)" },
 				{
@@ -390,7 +390,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Skills (repeater: grid subgrid, dynamic ref, row roll, header add)" },
 				{
@@ -453,7 +453,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Classes (template add button, collapsible per row)" },
 				{
@@ -484,7 +484,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Attacks (stacked rows, add on top, rolls, live ammo)" },
 				{
@@ -548,7 +548,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Inventory (default stacked, bottom add)" },
 				{
@@ -579,7 +579,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Rolls (display mode only)" },
 				{
@@ -638,7 +638,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Loops, lists, buttons" },
 				{ "type": "text", "text": "Harm clock (6 buttons; click the top segment to clear it)" },
@@ -828,7 +828,7 @@
 
 		{
 			"type": "section",
-			"class": "char-sheet-section--boxed",
+			"class": "boxed",
 			"content": [
 				{ "type": "header", "text": "Notes", "headerbar": true },
 				{
@@ -846,7 +846,7 @@
 				},
 				{
 					"type": "group",
-					"class": "char-sheet-group--stacked",
+					"class": "stacked",
 					"content": [
 						{ "type": "label", "text": "Notes (rich text)" },
 						{ "type": "textarea", "name": "notes", "richtext": true }
@@ -860,7 +860,7 @@
 					"content": [
 						{
 							"type": "group",
-							"class": "char-sheet-group--stacked",
+							"class": "stacked",
 							"content": [
 								{ "type": "label", "text": "Secret" },
 								{ "type": "textarea", "name": "gm_notes", "rows": 3 }

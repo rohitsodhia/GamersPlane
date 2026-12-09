@@ -6,6 +6,7 @@ import {
 	useMemo,
 	useSyncExternalStore,
 } from "react";
+import styles from "./char-sheet.module.css";
 import { type Expr, evaluate, FormulaError, type RefResolver } from "./formula";
 import { LoopIterationProvider, useListMode, useRefResolver } from "./loop-context";
 import { useSheetSubscribe } from "./sheet-values";
@@ -100,7 +101,7 @@ interface LoopProps {
  * Repeats `template` once per iteration (see `LoopElement`). Adds no value scope
  * — it only wraps each iteration in a `LoopIterationProvider` so the body can
  * read `$index` (and, for the `items` form, the entry's fields). Inside a `list`
- * each iteration is an `<li>`; otherwise a block `char-sheet-loop-item` element.
+ * each iteration is an `<li>`; otherwise a block `loop-item` element.
  * The node's `class` / `styles` / `class_when` / `style_when` apply per
  * iteration (so a condition can key off `$index`), not to any outer container —
  * there is none; wrap the `loop` in a `section` / `group` for layout.
@@ -146,7 +147,7 @@ export function Loop({
 
 	const ItemTag = inList ? "li" : "div";
 	const baseClassName =
-		clsx(!inList && "char-sheet-loop-item", itemClassName) || undefined;
+		clsx(!inList && styles["loop-item"], itemClassName) || undefined;
 	const hasWhen = classWhen != null || styleWhen != null;
 
 	return (

@@ -10,14 +10,18 @@ describe("Header", () => {
 	});
 
 	it("renders the dark headerbar for headerbar: true, keeping the author class", () => {
-		render(<Header text="Abilities" headerbar className="char-sheet-text" />);
+		render(<Header text="Abilities" headerbar className="char-sheet--centered" />);
 		expect(screen.getByRole("heading", { level: 2 }).className).toBe(
-			"headerbar hb-dark char-sheet-text",
+			"headerbar hb-dark char-sheet--centered",
 		);
 	});
 
 	it("renders a plain h2 for headerbar: false", () => {
-		render(<Header text="Abilities" headerbar={false} className="char-sheet-text" />);
-		expect(screen.getByRole("heading", { level: 2 }).className).toBe("char-sheet-text");
+		render(
+			<Header text="Abilities" headerbar={false} className="char-sheet--centered" />,
+		);
+		expect(screen.getByRole("heading", { level: 2 }).className).toBe(
+			"char-sheet--centered",
+		);
 	});
 });
