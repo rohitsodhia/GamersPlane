@@ -19,7 +19,7 @@
 							"size": "lg"
 						}
 					],
-					"class": "char-sheet-group--stacked"
+					"class": "stacked"
 				},
 				{
 					"type": "group",
@@ -36,7 +36,7 @@
 							"size": "lg"
 						}
 					],
-					"class": "char-sheet-group--stacked"
+					"class": "stacked"
 				},
 				{
 					"type": "group",
@@ -53,7 +53,7 @@
 							"size": "lg"
 						}
 					],
-					"class": "char-sheet-group--stacked"
+					"class": "stacked"
 				},
 				{
 					"type": "repeater",
@@ -160,7 +160,7 @@
 							"id": "0f4d9faa"
 						}
 					],
-					"class": "char-sheet-group--stacked"
+					"class": "stacked"
 				}
 			]
 		},
@@ -1623,7 +1623,7 @@
 															"id": "006a077a"
 														}
 													],
-													"class": "char-sheet-group--stacked"
+													"class": "stacked"
 												},
 												{
 													"type": "group",
@@ -1664,7 +1664,7 @@
 															"id": "3b4da3c6"
 														}
 													],
-													"class": "char-sheet-group--stacked"
+													"class": "stacked"
 												},
 												{
 													"type": "group",
@@ -1691,7 +1691,7 @@
 															"id": "281bbd24"
 														}
 													],
-													"class": "char-sheet-group--stacked char-sheet-group--centered"
+													"class": "stacked centered"
 												},
 												{
 													"type": "group",
@@ -1718,7 +1718,7 @@
 															"id": "afd8b45f"
 														}
 													],
-													"class": "char-sheet-group--stacked char-sheet-group--centered"
+													"class": "stacked centered"
 												}
 											]
 										},

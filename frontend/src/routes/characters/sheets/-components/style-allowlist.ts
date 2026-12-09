@@ -1,7 +1,7 @@
 // Validates and resolves an element's `styles` bag (see `types.ts`'s
 // `StyleProp`) into real inline CSS. A sheet is user-authored content, so —
-// like `class` — this is a genuine allowlist: both the property and its value
-// syntax are checked. Anything not covered here is dropped (DEV-warned), never
+// this is a genuine allowlist: both the property and its value syntax are
+// checked. Anything not covered here is dropped (DEV-warned), never
 // forwarded to the DOM.
 
 import type { CSSProperties } from "react";
@@ -156,35 +156,29 @@ export function resolveStyles(
 	return Object.keys(resolved).length > 0 ? (resolved as CSSProperties) : undefined;
 }
 
-// A sheet is user-authored, so — like `styles` — `class` is an allowlist. A
-// token that names a `classes` bundle never reaches the DOM (it expands to
-// inline style); every other token must be one of the curated `char-sheet-*`
-// utilities, or `headerbar` (the single site-wide class a sheet may pull in).
-// Anything else — an app utility, a global layout class, a token crafted to
-// spoof chrome — is dropped with a DEV warning, never forwarded to the DOM.
-// The `char-sheet-*` shape is checked by pattern, not against the closed list
-// in `char-sheet.css`: a made-up `char-sheet-foo` simply has no rule behind
-// it, exactly like any other unknown class.
+// A token that names a `classes` bundle never reaches the DOM (it expands to
+// inline style). Every other author-supplied `class` token is rewritten to
+// `char-sheet--<token>`, so it can only ever match a rule written for authors
+// in `char-sheet.css`: no global or app class is reachable, and a token with
+// no rule is simply inert. The charset check keeps a token from carrying
+// anything but a plain class name.
 
-const UTILITY_CLASS_RE = /^char-sheet-[a-z0-9-]+$/;
-
-export function isAllowedUtilityClass(token: string): boolean {
-	return token === "headerbar" || UTILITY_CLASS_RE.test(token);
-}
+const CLASS_TOKEN_RE = /^[a-z0-9_-]+$/;
+const AUTHOR_CLASS_PREFIX = "char-sheet--";
 
 /**
  * Each input string may hold several whitespace-separated tokens (a
- * `class_when` key can), so every entry is split and checked per token.
+ * `class_when` key can), so every entry is split and prefixed per token.
  */
-export function filterUtilityClasses(raw: Iterable<string>, context: string): string[] {
+export function prefixClassTokens(raw: Iterable<string>, context: string): string[] {
 	const out: string[] = [];
 	for (const group of raw) {
 		for (const token of group.split(/\s+/).filter(Boolean)) {
-			if (isAllowedUtilityClass(token)) {
-				out.push(token);
+			if (CLASS_TOKEN_RE.test(token)) {
+				out.push(AUTHOR_CLASS_PREFIX + token);
 			} else if (import.meta.env.DEV) {
 				console.warn(
-					`[sheet] ${context}: class "${token}" is not a char-sheet-* utility or a classes bundle; dropped`,
+					`[sheet] ${context}: class "${token}" must be lowercase letters, digits, "-" or "_"; dropped`,
 				);
 			}
 		}
@@ -194,8 +188,9 @@ export function filterUtilityClasses(raw: Iterable<string>, context: string): st
 
 /**
  * A `class` token naming a `bundles` entry contributes its properties; others
- * must pass `filterUtilityClasses`. Layering per property: earlier bundle <
- * later bundle < the element's own `styles`.
+ * go through `prefixClassTokens`, so a bundle wins over a same-named utility.
+ * Layering per property: earlier bundle < later bundle < the element's own
+ * `styles`.
  */
 export function resolveElementStyles(
 	classAttr: string | undefined,
@@ -211,7 +206,7 @@ export function resolveElementStyles(
 		if (bundle) Object.assign(merged, bundle);
 		else looseTokens.push(token);
 	}
-	const utilityClasses = filterUtilityClasses(looseTokens, context);
+	const utilityClasses = prefixClassTokens(looseTokens, context);
 	if (ownStyles) Object.assign(merged, ownStyles);
 
 	return {

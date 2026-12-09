@@ -27,7 +27,7 @@ import { Section } from "./Section";
 import { Select } from "./Select";
 import { RootScopeProvider, useSheetMode, useSheetStore } from "./sheet-values";
 import {
-	filterUtilityClasses,
+	prefixClassTokens,
 	resolveElementStyles,
 	resolveOrient,
 	validateColumnGrow,
@@ -104,15 +104,15 @@ function commonDomProps(
 }
 
 /**
- * Reduces a container's row / add-control class string to tokens the
- * `char-sheet-*` allowlist permits, like `resolveElementStyles` does for `class`.
+ * Prefixes a container's row / add-control class string the way
+ * `resolveElementStyles` does for `class`, dropping malformed tokens.
  */
 function sanitizeClassAttr(
 	raw: string | undefined,
 	context: string,
 ): string | undefined {
 	if (raw == null) return undefined;
-	const kept = filterUtilityClasses([raw], context);
+	const kept = prefixClassTokens([raw], context);
 	return kept.length > 0 ? kept.join(" ") : undefined;
 }
 

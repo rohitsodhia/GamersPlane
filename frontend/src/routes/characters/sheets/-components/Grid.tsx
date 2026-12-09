@@ -20,7 +20,7 @@ export interface GridRow {
 	 * unlike `cells`, stable across renders.
 	 */
 	template: SheetElement[];
-	/** Extra allowlisted class for this one row (explicit form's `grid_row` class). */
+	/** Extra author class (prefixed like `class`) for this one row (explicit form's `grid_row` class). */
 	rowClass?: string;
 }
 
@@ -36,7 +36,7 @@ interface GridProps {
 	 * or the `.char-sheet-grid` stylesheet fallback.
 	 */
 	gridTemplateColumns?: string;
-	/** Extra allowlisted class applied to every row wrapper. */
+	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
 	rowClass?: string;
 	className?: string;
 	style?: CSSProperties;

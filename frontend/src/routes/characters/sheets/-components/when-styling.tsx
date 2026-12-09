@@ -9,13 +9,13 @@ import {
 import { type Expr, evaluate, FormulaError } from "./formula";
 import { useRefResolver } from "./loop-context";
 import { useSheetSubscribe } from "./sheet-values";
-import { filterUtilityClasses, resolveStyles } from "./style-allowlist";
+import { prefixClassTokens, resolveStyles } from "./style-allowlist";
 import type { StyleBundle, StyleWhen } from "./types";
 
 /**
  * A formula that throws `FormulaError` counts as falsy (DEV-warned), like
- * `computed`. Active class tokens are filtered to the `char-sheet-*` allowlist,
- * as for a static `class`.
+ * `computed`. Active class tokens get the `char-sheet--` prefix, as for a
+ * static `class`.
  */
 export function resolveWhen(
 	classWhen: Record<string, Expr> | undefined,
@@ -35,7 +35,7 @@ export function resolveWhen(
 	};
 
 	const classes = classWhen
-		? filterUtilityClasses(
+		? prefixClassTokens(
 				Object.keys(classWhen).filter((token) => truthy(classWhen[token])),
 				context,
 			)

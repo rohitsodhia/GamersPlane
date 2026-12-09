@@ -102,7 +102,7 @@ Regardless of `type`, any node may include:
 | Key | Type | Purpose |
 |---|---|---|
 | `id` | string | Stable identifier, used as the React key. Optional in hand-written JSON (the renderer falls back to the tree path). On a value-bearing node — `input`/`textarea`/`select`/`checkbox`, a computed `text`, a `repeater`/`grid`, or a grid row (an `items[]` entry or a `grid_row`) — leave it blank and the API mints one on save; don't type your own. Publish tracks that field by this id, not by `name`, so renaming `name` later doesn't lose it — but changing what kind of field an id is attached to (e.g. `input` → `select`) is rejected; give it a new (blank) id instead. |
-| `class` | string | Space-separated class tokens. Each token is either a `char-sheet-*` utility class (§8.1) or `headerbar`, or the name of a `classes` bundle (§8.3); any other token is dropped (§8.1). Authored as `class`, not `className`. |
+| `class` | string | Space-separated class tokens. Each token is the name of a `classes` bundle (§8.3) or a short utility name such as `stacked` (§8.1), which the renderer prefixes with `char-sheet--` automatically. Authored as `class`, not `className`. |
 | `styles` | object | Inline style overrides, restricted to an allowlist of properties and value formats (§8.2). Authored kebab-case like CSS. |
 | `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.4) |
 | `style_when` | array | Conditional inline styles — `[ { "when": <formula>, "styles": { ... } } ]`. Merged on while `when` is truthy. (§7.4) |
@@ -116,8 +116,7 @@ Regardless of `type`, any node may include:
 
 The organization element: a titled-by-convention block (usually a `header`
 followed by content) with a styling hook. It is borderless by default; add
-`char-sheet-section--boxed` to draw a border, padding, and rounded corners
-around it. A `section` stacks its children vertically by default. To place
+`boxed` to draw a border, padding, and rounded corners around it. A `section` stacks its children vertically by default. To place
 things side by side, use a `row` with `column`s (§2.4), or set
 `orient_children: "horizontal"` on the section itself (see below). Transparent
 for values.
@@ -135,7 +134,7 @@ for values.
 Children stack, one per line (flex column). A boxed section:
 
 ```jsonc
-{ "type": "section", "class": "char-sheet-section--boxed", "content": [ /* ... */ ] }
+{ "type": "section", "class": "boxed", "content": [ /* ... */ ] }
 ```
 
 | Key | Type | Notes |
@@ -160,8 +159,8 @@ Layout is a `class` on the group, **not** an enum:
 - default — inline: label and control on one row, label pinned to a
   fixed-width column (`--char-sheet-label-col`, settable, §8.2) so a stack of
   groups lines up,
-- `char-sheet-group--stacked` — label above the control,
-- `char-sheet-group--centered`, together with `char-sheet-group--stacked` —
+- `stacked` — label above the control,
+- `centered`, together with `stacked` —
   label above, with the label and the value or control centered under it. Use
   it for short values such as a computed bonus.
 
@@ -233,13 +232,13 @@ for label-above fields side by side:
 
 ```jsonc
 { "type": "row", "content": [
-  { "type": "group", "class": "char-sheet-group--stacked", "content": [
+  { "type": "group", "class": "stacked", "content": [
     { "type": "label", "text": "HP" }, { "type": "input", "name": "hp", "size": "sm" }
   ] },
-  { "type": "group", "class": "char-sheet-group--stacked", "content": [
+  { "type": "group", "class": "stacked", "content": [
     { "type": "label", "text": "AC" }, { "type": "input", "name": "ac", "size": "sm" }
   ] },
-  { "type": "group", "class": "char-sheet-group--stacked", "content": [
+  { "type": "group", "class": "stacked", "content": [
     { "type": "label", "text": "Speed" }, { "type": "input", "name": "speed", "size": "sm" }
   ] }
 ] }
@@ -290,12 +289,12 @@ Both orientations use the same `0.75rem` gap. The key is not valid on any other
 type (the API rejects it on save), and any other value is rejected on save. The
 renderer ignores an unknown value and uses the default. A `group` is unaffected
 by this key: its own orientation (label beside the control, or
-`char-sheet-group--stacked` for label above) is separate.
+`stacked` for label above) is separate.
 
 ```jsonc
 { "type": "section", "orient_children": "horizontal", "content": [
-  { "type": "group", "class": "char-sheet-group--stacked", "content": [ /* ... */ ] },
-  { "type": "group", "class": "char-sheet-group--stacked", "content": [ /* ... */ ] }
+  { "type": "group", "class": "stacked", "content": [ /* ... */ ] },
+  { "type": "group", "class": "stacked", "content": [ /* ... */ ] }
 ] }
 ```
 
@@ -815,7 +814,7 @@ Reactive visual state driven by values.
       "styles": { "background-color": "#e6f5e6" } }
   ],
   "class_when": {
-    "char-sheet-value--multiline": { "op": ">", "args": [ { "ref": "score" }, 20 ] }
+    "multiline": { "op": ">", "args": [ { "ref": "score" }, 20 ] }
   }
 }
 ```
@@ -823,8 +822,9 @@ Reactive visual state driven by values.
 - `style_when` entries merge in order (later wins per property), layered on top
   of the static `styles`.
 - `class_when` keys are class tokens (space-separated allowed) added while their
-  formula is truthy. Each token must be a `char-sheet-*` utility or `headerbar`
-  (§8.1) — bundle names are not resolved here, and any other token is dropped.
+  formula is truthy. Each token is a short utility name prefixed with
+  `char-sheet--` (§8.1) — bundle names are not resolved here, so a bundle name
+  is prefixed like any other token and does nothing.
 - Both re-evaluate whenever a referenced field changes.
 
 ---
@@ -833,38 +833,28 @@ Reactive visual state driven by values.
 
 ### 8.1 Utility classes (`class`)
 
-Use these `char-sheet-*` classes as `class` tokens (plus `headerbar` for the
-dark heading bar). This is the curated vocabulary sheets may reference:
+Write short tokens in `class`; the renderer prefixes each with `char-sheet--`
+(`stacked` becomes `char-sheet--stacked` in the DOM). These are the available
+tokens:
 
-| Class | Use |
+| Token | Use |
 |---|---|
-| `char-sheet-group--stacked` | Stack a `group` (label above the control) instead of the default label + control row. |
-| `char-sheet-group--centered` | With `char-sheet-group--stacked`: center the label and the control or value under it. |
-| `char-sheet-section` | Applied automatically to `section`; available for re-use. |
-| `char-sheet-section--boxed` | Draw a border, padding, and rounded corners around a `section` (sections are borderless by default). |
-| `char-sheet-row`, `char-sheet-column` | Applied automatically to `row` / `column`. |
-| `char-sheet-orient-horizontal`, `char-sheet-orient-vertical` | Applied automatically to a `row` / `column` / `section` from `orient_children` (§2.6). Set the key, not the class. |
-| `char-sheet-label` | Applied automatically to `label`. |
-| `char-sheet-field` | The bare wrapper around label-less controls (`checkbox`, computed `text`). |
-| `char-sheet-textarea` | Applied automatically to `textarea` (full width, vertical resize). |
-| `char-sheet-textarea--richtext` | Wraps a `richtext` `textarea`'s `Editor` in edit mode. |
-| `char-sheet-select` | Applied automatically to `select`. |
-| `char-sheet-value--multiline` | Preserve newlines in a display-mode value. |
-| `char-sheet-value--richtext` | Wraps a `richtext` `textarea`'s formatted HTML in display mode. |
-| `char-sheet-button` | Applied automatically to `button` (generic; compose a clock look with `styles` + `style_when`). |
-| `char-sheet-collapsible-toggle` | Applied automatically to `collapsible-toggle` (link styling). |
-| `char-sheet-list` | Applied automatically to `list`. |
-| `char-sheet-loop-item` | Applied automatically to a `loop` iteration outside a `list`. |
-| `char-sheet-repeater*`, `char-sheet-grid*` | Structural classes applied automatically by those components. |
+| `stacked` | Stack a `group` (label above the control) instead of the default label + control row. |
+| `centered` | With `stacked`: center the label and the control or value under it. |
+| `boxed` | Draw a border, padding, and rounded corners around a `section` (sections are borderless by default). |
+| `multiline` | Preserve newlines in a display-mode value. |
 
-A `class` token that isn't one of these is treated as the name of a `classes`
-bundle (§8.3). If it's neither — not a `char-sheet-*` utility (or `headerbar`),
-and not a defined bundle name — it is **dropped** with a dev warning and never
-reaches the DOM. The `char-sheet-*` check is by shape (`char-sheet-` + lowercase
-letters, digits, hyphens), so a misspelled utility class is silently inert
-rather than rejected, same as an unknown class has always been. The same rule
-applies to `class_when` keys (§7.5) and to `row_class` / `add_class` on
-`repeater` / `grid`.
+Tokens are resolved in this order: a token that names a `classes` bundle
+(§8.3) expands to that bundle's inline styles and is never prefixed, so a
+bundle named like a utility (say `stacked`) wins over it. Every other token is
+prefixed. A prefixed token with no rule in `char-sheet.css` is inert (a
+misspelling does nothing, with no warning). A token with characters outside
+lowercase letters, digits, `-`, and `_` is dropped with a dev warning. Because
+of the prefix, a token can never reach a global or app class, and the internal
+structural classes the components apply themselves (`row`, `column`, `grid`,
+`repeater`, and so on) aren't authorable. The same rule applies to
+`class_when` keys (§7.5) and to `row_class` / `add_class` on `repeater` /
+`grid`.
 
 ### 8.2 Inline `styles` allowlist
 
@@ -968,7 +958,7 @@ behaves the same on a full page, in the narrow game-bar panel, and on a phone.
   available width runs out (§2.4).
 - At 37.5rem (600px) or narrower, `--char-sheet-label-col` shrinks to `7rem`
   (unless an element sets its own, §8.2),
-  groups (other than `char-sheet-group--stacked`) wrap their label above the control, and
+  groups (other than `stacked` ones) wrap their label above the control, and
   `grid` / `repeater` tables scroll inside their own box instead of widening the
   page.
 
@@ -1230,7 +1220,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
   "elements": [
     {
       "type": "section",
-      "class": "char-sheet-section--boxed",
+      "class": "boxed",
       "content": [
         { "type": "header", "text": "Identity", "headerbar": true },
         { "type": "group", "content": [
@@ -1254,7 +1244,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
-      "class": "char-sheet-section--boxed",
+      "class": "boxed",
       "content": [
         { "type": "header", "text": "Abilities" },
         {
@@ -1296,7 +1286,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
-      "class": "char-sheet-section--boxed",
+      "class": "boxed",
       "content": [
         { "type": "header", "text": "Skills" },
         {
@@ -1320,7 +1310,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
-      "class": "char-sheet-section--boxed",
+      "class": "boxed",
       "content": [
         { "type": "header", "text": "Harm" },
         { "type": "group", "content": [
@@ -1365,7 +1355,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
 
     {
       "type": "section",
-      "class": "char-sheet-section--boxed",
+      "class": "boxed",
       "content": [
         { "type": "header", "text": "Notes" },
         { "type": "group", "content": [
@@ -1412,18 +1402,11 @@ Resulting value document (after some editing):
 
 ## 13. Appendix: full CSS class whitelist
 
-Every class defined in `-components/char-sheet.css`. This is the complete
-`char-sheet-*` vocabulary a sheet's `class` may reference (plus `headerbar`, the
-site-wide dark heading bar class from outside this file). A `class` token
-that matches the `char-sheet-*` shape but is not on this list is inert — no
-styling behind it. A token that is neither `char-sheet-*`/`headerbar` nor a
-`classes` bundle name is dropped entirely (dev-warned) and never written to the
-DOM.
-
-Most are **auto-applied** by their component — you'd only name one explicitly to
-attach it to a *different* element (e.g. `char-sheet-value--multiline` on a
-display value, or `char-sheet-field` around your own control). The ones you
-actually reach for while authoring are marked **author knob**.
+Every class defined in `-components/char-sheet.css`, for reference. Only the
+rows marked **author knob** are authorable, and you name those by their short
+token (§8.1); everything else is **auto-applied** by its component and a
+`class` token can't reach it, because every token is prefixed with
+`char-sheet--`.
 
 ### Root
 
@@ -1437,14 +1420,14 @@ actually reach for while authoring are marked **author knob**.
 | Class | Applied to | Notes |
 |---|---|---|
 | `char-sheet-section` | `section` (auto) | Styling hook; flow comes from the orient class. No border. |
-| `char-sheet-section--boxed` | `section` — **author knob** | Border, `0.75rem` padding, rounded corners. |
+| `char-sheet--boxed` | `section` — **author knob** (`boxed`) | Border, `0.75rem` padding, rounded corners. |
 | `char-sheet-row` | `row` (auto) | Styling hook; flow comes from the orient class. |
 | `char-sheet-column` | `column` (auto) | Styling hook; flow comes from the orient class. Inside a horizontal parent it is a flex item: `flex: <grow> 1 min(<width>, 100%)` (defaults `1` and `15rem`, set inline from `grow` / `width`), `min-width: 0`. |
 | `char-sheet-orient-vertical` | `row` / `column` / `section` per `orient_children` (auto) | Flex column, `gap: 0.75rem`; children stretch. Default for `column` and `section`. |
 | `char-sheet-orient-horizontal` | `row` / `column` / `section` per `orient_children` (auto) | Flex row with wrap, `gap: 0.75rem`; children are content-sized except `column`s. Default for `row`. |
 | `char-sheet-group` | `group` (auto) | Flex row (block-level, so a `full` control has width to fill), `align-items: center`, `gap: 0.35rem`; the label is pinned to `--char-sheet-label-col`. |
-| `char-sheet-group--stacked` | `group` — **author knob** | Switches the group to a column: label above the control, label not pinned to the label column. |
-| `char-sheet-group--centered` | `group` — **author knob** | Use with `char-sheet-group--stacked`: centers the label and the control or value horizontally. |
+| `char-sheet--stacked` | `group` — **author knob** (`stacked`) | Switches the group to a column: label above the control, label not pinned to the label column. |
+| `char-sheet--centered` | `group` — **author knob** (`centered`) | Use with `stacked`: centers the label and the control or value horizontally. |
 | `char-sheet-label` | `label` (auto) | `font-weight: 600`, small font. |
 | `char-sheet-field` | wrapper around label-less controls — `checkbox`, computed `text` (auto); **author knob** if you wrap your own | Inline-flex, `gap: 0.35rem`. |
 
@@ -1456,7 +1439,8 @@ actually reach for while authoring are marked **author knob**.
 | `char-sheet-size-xs` `-sm` `-md` `-lg` `-full` | `input`, `select`, computed `text`, and their display-mode value, from the `size` key (auto) | Width `2.5rem` / `3.75rem` / `6.25rem` / `12.5rem` / `100%`, capped at the container. `full` in a group's row (or a `row` repeater row) shares the line with the label and wraps under it when narrow. Set `size`, not the class. |
 | `char-sheet-textarea` | `textarea` (auto) | Full width, `resize: vertical`, inherits font. |
 | `char-sheet-textarea--richtext` | `richtext` `textarea` edit-mode wrapper (auto) | Full width; the shared `Editor` supplies its own chrome. |
-| `char-sheet-value--multiline` | display-mode `textarea` value (auto); **author knob** elsewhere | `white-space: pre-wrap` so newlines survive in display mode. |
+| `char-sheet-value--multiline` | display-mode `textarea` value (auto) | `white-space: pre-wrap` so newlines survive in display mode. |
+| `char-sheet--multiline` | any element — **author knob** (`multiline`) | The same `white-space: pre-wrap`, for an element you style yourself. |
 | `char-sheet-value--richtext` | `richtext` `textarea` display-mode wrapper (auto) | Full width; wraps the formatted HTML rendered from the stored Tiptap document. |
 | `char-sheet-text-value` | computed `text` result `<span>` (auto) | Normal text colour, `tabular-nums`. |
 
@@ -1520,8 +1504,3 @@ actually reach for while authoring are marked **author knob**.
 | `char-sheet-live--saving` | a `live` control while its save is in flight (auto) | Dims the control. |
 | `char-sheet-live-error` | the message after a `live` control whose save failed (auto) | Error colour, small text. |
 
-### From outside `char-sheet.css`
-
-| Class | Notes |
-|---|---|
-| `headerbar` | Site-wide dark heading bar. Every `header` gets it (as `headerbar hb-dark`) unless it sets `"headerbar": false`; you can also name `headerbar` directly in `class` on another element. |

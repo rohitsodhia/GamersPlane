@@ -150,14 +150,14 @@ describe("base keys on layout containers", () => {
 		const { container } = renderSheet([
 			{
 				type,
-				class: "char-sheet-section--boxed",
-				class_when: { "char-sheet-group--stacked": 1 },
+				class: "boxed",
+				class_when: { stacked: 1 },
 				content: [],
 			},
 		]);
 		const el = container.querySelector(`.char-sheet-${type}`);
-		expect(el?.classList.contains("char-sheet-section--boxed")).toBe(true);
-		expect(el?.classList.contains("char-sheet-group--stacked")).toBe(true);
+		expect(el?.classList.contains("char-sheet--boxed")).toBe(true);
+		expect(el?.classList.contains("char-sheet--stacked")).toBe(true);
 	});
 });
 

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	filterUtilityClasses,
-	isAllowedUtilityClass,
+	prefixClassTokens,
+	resolveElementStyles,
 	resolveStyles,
 	sizeClass,
 } from "./style-allowlist";
 
-// `filterUtilityClasses` DEV-warns on every dropped token; silence it so the
+// `prefixClassTokens` DEV-warns on every dropped token; silence it so the
 // test output only shows real failures. Keep a handle for the cardinality test.
 let warnSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -18,52 +18,53 @@ afterEach(() => {
 
 const ctx = 'input "score"';
 
-describe("isAllowedUtilityClass", () => {
-	it("accepts a char-sheet-* token, including a BEM double-hyphen suffix", () => {
-		expect(isAllowedUtilityClass("char-sheet-field")).toBe(true);
-		expect(isAllowedUtilityClass("char-sheet-group--stacked")).toBe(true);
-	});
-
-	it("accepts headerbar, the one non-prefixed exception", () => {
-		expect(isAllowedUtilityClass("headerbar")).toBe(true);
-	});
-
-	it("rejects headerbar with anything appended, and unrelated global classes", () => {
-		expect(isAllowedUtilityClass("headerbars")).toBe(false);
-		expect(isAllowedUtilityClass("headerbar-wrap")).toBe(false);
-		expect(isAllowedUtilityClass("btn-primary")).toBe(false);
-	});
-
-	it("rejects uppercase in the suffix (policy: [a-z], not [a-zA-Z])", () => {
-		expect(isAllowedUtilityClass("char-sheet-Foo")).toBe(false);
-	});
-
-	it("rejects a token that only embeds the prefix mid-string", () => {
-		expect(isAllowedUtilityClass("x-char-sheet-field")).toBe(false);
-	});
-});
-
-describe("filterUtilityClasses", () => {
-	it("keeps allowed tokens in order and drops the rest", () => {
-		expect(
-			filterUtilityClasses(["char-sheet-field", "btn-primary", "headerbar"], ctx),
-		).toEqual(["char-sheet-field", "headerbar"]);
-	});
-
-	it("splits a whitespace-joined entry and checks each token (class_when key)", () => {
-		expect(
-			filterUtilityClasses(["char-sheet-value--multiline evil-class"], ctx),
-		).toEqual(["char-sheet-value--multiline"]);
-	});
-
-	it("ignores empty / whitespace-only entries without warning", () => {
-		expect(filterUtilityClasses(["", "   "], ctx)).toEqual([]);
+describe("prefixClassTokens", () => {
+	it("prefixes every token, including one with no matching rule, and keeps order", () => {
+		expect(prefixClassTokens(["stacked", "btn-primary", "headerbar"], ctx)).toEqual([
+			"char-sheet--stacked",
+			"char-sheet--btn-primary",
+			"char-sheet--headerbar",
+		]);
 		expect(warnSpy).not.toHaveBeenCalled();
 	});
 
-	it("warns once per dropped token occurrence", () => {
-		filterUtilityClasses(["bad-one bad-two", "char-sheet-ok"], ctx);
-		expect(warnSpy).toHaveBeenCalledTimes(2);
+	it("splits a whitespace-joined entry and prefixes each token (class_when key)", () => {
+		expect(prefixClassTokens(["stacked centered"], ctx)).toEqual([
+			"char-sheet--stacked",
+			"char-sheet--centered",
+		]);
+	});
+
+	it("drops tokens outside [a-z0-9_-], warning once per dropped token", () => {
+		expect(prefixClassTokens(["Bad a.b x:y", "ok_1", 'foo"bar', "<img>"], ctx)).toEqual(
+			["char-sheet--ok_1"],
+		);
+		expect(warnSpy).toHaveBeenCalledTimes(5);
+	});
+
+	it("ignores empty / whitespace-only entries without warning", () => {
+		expect(prefixClassTokens(["", "   "], ctx)).toEqual([]);
+		expect(warnSpy).not.toHaveBeenCalled();
+	});
+});
+
+describe("resolveElementStyles — class", () => {
+	it("resolves a bundle before prefixing, so a bundle named like a utility wins", () => {
+		const bundles = { stacked: { color: "red" } };
+		expect(resolveElementStyles("stacked boxed", undefined, bundles, ctx)).toEqual({
+			className: "char-sheet--boxed",
+			style: { color: "red" },
+		});
+	});
+
+	it("returns no className when every token is a bundle", () => {
+		const { className } = resolveElementStyles(
+			"tint",
+			undefined,
+			{ tint: { color: "red" } },
+			ctx,
+		);
+		expect(className).toBeUndefined();
 	});
 });
 

@@ -17,7 +17,7 @@
 
 .char-sheet {
 	/* Width of the leading label column, shared by inline `group`s
-	   (all but `char-sheet-group--stacked`) and any `grid` whose `columns`
+	   (all but `char-sheet--stacked`) and any `grid` whose `columns`
 	   references it, so a stack of both lines up. Sheets may re-set it on a `char-sheet-section`. */
 	--char-sheet-label-col: 11rem;
 
@@ -29,7 +29,7 @@
 	z-index: 1;
 }
 
-.char-sheet-section--boxed {
+.char-sheet--boxed {
 	padding: 0.75rem;
 	border: 1px solid var(--border-subtle);
 	border-radius: var(--radius);
@@ -70,13 +70,13 @@
 	gap: 0.35rem;
 }
 
-.char-sheet-group--stacked {
+.char-sheet--stacked {
 	flex-direction: column;
 	align-items: flex-start;
 }
 
 /* Meant for a stacked group: centres the label and the value under it. */
-.char-sheet-group--centered {
+.char-sheet--centered {
 	align-items: center;
 	text-align: center;
 }
@@ -88,7 +88,7 @@
 
 /* Fixed label column so a stack of groups aligns its controls (and lines
    up with a sibling `grid`'s first track). */
-.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-label {
+.char-sheet-group:not(.char-sheet--stacked) > .char-sheet-label {
 	flex: 0 0 var(--char-sheet-label-col);
 }
 
@@ -141,7 +141,7 @@
 /* In a row of controls `width: 100%` would claim the whole line; a `full`
    control takes what the label leaves. The basis is what makes it wrap under
    its label when the container is narrow. */
-.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-size-full,
+.char-sheet-group:not(.char-sheet--stacked) > .char-sheet-size-full,
 .char-sheet-repeater-row--row > .char-sheet-size-full {
 	flex: 1 1 6rem;
 	min-width: 0;
@@ -180,7 +180,7 @@
 	min-height: var(--char-sheet-control-h);
 }
 
-.char-sheet-group--stacked > .char-sheet-field--checkbox {
+.char-sheet--stacked > .char-sheet-field--checkbox {
 	align-self: center;
 }
 
@@ -256,7 +256,8 @@
 	field-sizing: fixed;
 }
 
-.char-sheet-value--multiline {
+.char-sheet-value--multiline,
+.char-sheet--multiline {
 	white-space: pre-wrap;
 }
 
@@ -547,7 +548,7 @@ span.char-sheet-rollable {
 	display: inline-block;
 }
 
-.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-rollable--label {
+.char-sheet-group:not(.char-sheet--stacked) > .char-sheet-rollable--label {
 	flex: 0 0 var(--char-sheet-label-col);
 }
 
@@ -664,12 +665,12 @@ button.char-sheet-roll-icon {
 
 	/* A label column plus a control rarely fits; the label goes above and any
 	   controls (a value plus a unit, say) wrap beneath it. */
-	.char-sheet-group:not(.char-sheet-group--stacked) {
+	.char-sheet-group:not(.char-sheet--stacked) {
 		flex-wrap: wrap;
 	}
 
-	.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-label,
-	.char-sheet-group:not(.char-sheet-group--stacked) > .char-sheet-rollable--label {
+	.char-sheet-group:not(.char-sheet--stacked) > .char-sheet-label,
+	.char-sheet-group:not(.char-sheet--stacked) > .char-sheet-rollable--label {
 		flex: 1 0 100%;
 	}
 
