@@ -1,4 +1,4 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import {
 	useMutation,
 	useQuery,
@@ -42,6 +42,7 @@ import { PAGINATE_PER_PAGE } from "#/lib/config";
 import { formatDateTime } from "#/lib/format-date";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useScrollToHash } from "#/lib/use-scroll-to-hash";
+import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
 	forumBreadcrumbsQueryOptions,
 	forumCharactersQueryOptions,
@@ -580,6 +581,8 @@ function RouteComponent() {
 			}
 		},
 	});
+	const replyDirty = useStore(replyForm.store, (state) => !state.isDefaultValue);
+	const { modal: unsavedChangesModal } = useUnsavedChangesWarning(replyDirty);
 
 	const handleQuote = (post: Post) => {
 		// Speech blocks are flattened: a quote is a reference, and mustn't carry
@@ -643,6 +646,7 @@ function RouteComponent() {
 
 	return (
 		<div className={styles["thread-page"]}>
+			{unsavedChangesModal}
 			<h1 className="headerbar" ref={hbMarginedHeader.ref}>
 				{thread.title}
 			</h1>

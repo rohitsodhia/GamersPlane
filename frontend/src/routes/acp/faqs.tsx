@@ -1,4 +1,4 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
@@ -8,6 +8,7 @@ import { Select } from "#/components/Select";
 import { TiptapContent } from "#/components/TiptapContent";
 import { requireAcpPermission } from "#/lib/auth-route";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
 	createFaq,
 	deleteFaq,
@@ -88,6 +89,10 @@ function FAQForm({
 			}
 		},
 	});
+	const dirty = useStore(form.store, (state) => !state.isDefaultValue);
+	// Saving resets the add form and closes the edit form, so neither navigates
+	// away while dirty.
+	const { modal } = useUnsavedChangesWarning(dirty);
 
 	return (
 		<form
@@ -97,6 +102,7 @@ function FAQForm({
 				form.handleSubmit();
 			}}
 		>
+			{modal}
 			{apiError && <p className="banner error-banner">{apiError}</p>}
 
 			<form.Field name="category">

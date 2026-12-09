@@ -1,4 +1,4 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
@@ -8,6 +8,7 @@ import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { UserAutocomplete } from "#/components/UserAutocomplete";
 import { ApiError } from "#/lib/api";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import type { PM } from "#/queries/pms";
 import { sendPM } from "#/queries/pms";
 import { searchUserByUsername } from "#/queries/users";
@@ -54,6 +55,7 @@ export function PmForm({
 			setApiErrors([]);
 			try {
 				await mutation.mutateAsync({ ...value, reply_to_id: replyToId });
+				allowLeave();
 				navigate({ to: "/pms" });
 			} catch (exception) {
 				if (exception instanceof ApiError) {
@@ -62,11 +64,14 @@ export function PmForm({
 			}
 		},
 	});
+	const dirty = useStore(form.store, (state) => !state.isDefaultValue);
+	const { allowLeave, modal } = useUnsavedChangesWarning(dirty);
 
 	const hbMargined = useHbMargined<HTMLHeadingElement>();
 
 	return (
 		<div>
+			{modal}
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				{title}
 			</h1>

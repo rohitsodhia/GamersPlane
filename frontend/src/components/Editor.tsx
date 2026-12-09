@@ -677,7 +677,9 @@ const Editor = ({
 		const current = JSON.stringify(editor.getJSON());
 		const next = JSON.stringify(value ?? emptyContent);
 		if (current !== next) {
-			editor.commands.setContent(value ?? emptyContent);
+			// No update emitted: the editor is being synced to `value`, and echoing back
+			// its normalized form (an empty doc gains a paragraph) would mark forms dirty.
+			editor.commands.setContent(value ?? emptyContent, { emitUpdate: false });
 			// setContent leaves the old selection as an AllSelection or a NodeSelection
 			// on an isolating node (e.g. Quote), which breaks click-to-place and arrow
 			// keys. Put the cursor at a definite text position.

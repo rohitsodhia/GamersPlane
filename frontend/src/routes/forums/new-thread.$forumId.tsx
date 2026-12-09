@@ -69,7 +69,7 @@ function RouteComponent() {
 			submitLabel="Create Thread"
 			apiErrors={apiErrors}
 			isSubmitting={mutation.isPending}
-			onSubmit={async (value) => {
+			onSubmit={async (value, allowLeave) => {
 				setApiErrors([]);
 				try {
 					// A new thread has no poll to remove, so `poll` is never null here.
@@ -80,6 +80,7 @@ function RouteComponent() {
 						...postAsPayload(postedAs),
 						poll: poll ?? undefined,
 					});
+					allowLeave();
 					navigate({
 						to: "/forums/thread/$threadId",
 						params: { threadId: thread.id },

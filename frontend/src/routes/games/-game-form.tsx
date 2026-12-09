@@ -1,4 +1,4 @@
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
@@ -11,6 +11,7 @@ import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
 import { DEFAULT_BACKGROUND_SETTINGS } from "#/lib/game-background";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
 	createGame,
 	deleteGameBackground,
@@ -116,6 +117,7 @@ export function GameForm({
 						advanced_options: null,
 					},
 				});
+				allowLeave();
 				if (result.backgroundError) {
 					navigate({
 						to: "/games/$gameId/edit",
@@ -140,10 +142,14 @@ export function GameForm({
 		},
 	});
 
+	const dirty = useStore(form.store, (state) => !state.isDefaultValue);
+	const { allowLeave, modal } = useUnsavedChangesWarning(dirty);
+
 	const hbMargined = useHbMargined<HTMLHeadingElement>();
 
 	return (
 		<div>
+			{modal}
 			<h1 className="headerbar" ref={hbMargined.ref}>
 				{title}
 			</h1>

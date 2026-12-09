@@ -8,6 +8,7 @@ import { Checkbox } from "#/components/Checkbox";
 import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import type { ContentMention } from "#/components/tiptap/tiptap-node/mention-node/mention";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
 	type ForumBreadcrumbs,
 	type ForumPermission,
@@ -177,7 +178,8 @@ export function PostForm({
 	submitLabel: string;
 	isSubmitting?: boolean;
 	apiErrors: string[];
-	onSubmit: (value: PostFormValues) => void | Promise<void>;
+	// Call `allowLeave` once the save has succeeded, before navigating away.
+	onSubmit: (value: PostFormValues, allowLeave: () => void) => void | Promise<void>;
 }) {
 	const hbMarginedHeader = useHbMargined<HTMLHeadingElement>();
 	const hbMarginedOptions = useHbMargined<HTMLHeadingElement>();
@@ -239,14 +241,22 @@ export function PostForm({
 						permissions,
 					)
 				: { rolls: false, draws: false };
-			await onSubmit({
-				...value,
-				...buildAttachmentPayload(attachments, submitAccess),
-				rollVisibility: changedRollVisibility(existingRolls, rollVisibility),
-				poll: canAddPoll ? pollPayload(initialPoll, pollToSave) : undefined,
-			});
+			await onSubmit(
+				{
+					...value,
+					...buildAttachmentPayload(attachments, submitAccess),
+					rollVisibility: changedRollVisibility(existingRolls, rollVisibility),
+					poll: canAddPoll ? pollPayload(initialPoll, pollToSave) : undefined,
+				},
+				allowLeave,
+			);
 		},
 	});
+
+	// Poll, attachment, and roll-visibility edits live outside the form and don't
+	// count.
+	const formDirty = useStore(form.store, (state) => !state.isDefaultValue);
+	const { allowLeave, modal } = useUnsavedChangesWarning(formDirty);
 
 	const { data: charactersData } = useQuery({
 		...forumCharactersQueryOptions(forum.id, postAsThreadId),
@@ -370,6 +380,7 @@ export function PostForm({
 
 	return (
 		<div id={pageId} className={styles["post-form"]}>
+			{modal}
 			<h1 className="headerbar" ref={hbMarginedHeader.ref}>
 				{headerTitle}
 				{headerSuffix && (
