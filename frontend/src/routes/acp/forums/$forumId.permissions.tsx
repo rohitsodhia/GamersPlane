@@ -1,11 +1,12 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Autocomplete } from "#/components/Autocomplete";
 import { FadeOut } from "#/components/FadeOut";
 import { DEBOUNCE_MS } from "#/lib/constants";
 import { notFoundOnMissing } from "#/lib/not-found-route";
 import { useFlash } from "#/lib/use-flash";
+import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
 	forumPermissionsQueryOptions,
 	type PermissionEffect,
@@ -159,11 +160,7 @@ function RouteComponent() {
 				: [...current, roleId],
 		);
 
-	useBlocker({
-		shouldBlockFn: () =>
-			dirty && !window.confirm("You have unsaved permission changes. Leave anyway?"),
-		enableBeforeUnload: () => dirty,
-	});
+	const { modal } = useUnsavedChangesWarning(dirty);
 
 	const choiceFor = (role: PermissionRole, verb: string): Choice =>
 		edits[`${role.id}:${verb}`] ?? role.grants[verb] ?? "inherit";
@@ -223,6 +220,7 @@ function RouteComponent() {
 
 	return (
 		<div>
+			{modal}
 			<ErrorBanner errors={errors} />
 			{shownRoles.length === 0 && <p>No roles have permissions set on this forum.</p>}
 			{shownRoles.map((role) => {

@@ -123,7 +123,7 @@ function RouteComponent() {
 			submitLabel="Save Changes"
 			apiErrors={apiErrors}
 			isSubmitting={mutation.isPending}
-			onSubmit={async (value) => {
+			onSubmit={async (value, allowLeave) => {
 				setApiErrors([]);
 				try {
 					await mutation.mutateAsync({
@@ -146,6 +146,7 @@ function RouteComponent() {
 							: undefined,
 						poll: value.poll,
 					});
+					allowLeave();
 					navigate({
 						to: "/forums/thread/$threadId",
 						params: { threadId: post.thread_id },
