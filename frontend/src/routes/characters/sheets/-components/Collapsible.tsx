@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
+import styles from "./char-sheet.module.css";
 import { useCollapsible } from "./collapsible-scope";
 
 interface CollapsibleProps {
@@ -30,12 +31,12 @@ export function Collapsible({
 
 	return (
 		<div
-			className={clsx("char-sheet-collapsible", className)}
+			className={clsx(styles["collapsible"], className)}
 			style={style}
 			data-open={open}
 		>
-			<div id={bodyId} className="char-sheet-collapsible-body" inert={!open}>
-				<div className="char-sheet-collapsible-body-inner">{children}</div>
+			<div id={bodyId} className={styles["collapsible-body"]} inert={!open}>
+				<div className={styles["collapsible-body-inner"]}>{children}</div>
 			</div>
 		</div>
 	);

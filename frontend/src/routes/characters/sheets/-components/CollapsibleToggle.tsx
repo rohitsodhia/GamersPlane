@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
+import styles from "./char-sheet.module.css";
 import { useCollapsibleToggle } from "./collapsible-scope";
 
 interface CollapsibleToggleProps {
@@ -19,7 +20,7 @@ export function CollapsibleToggle({
 	return (
 		<button
 			type="button"
-			className={clsx("char-sheet-collapsible-toggle", className)}
+			className={clsx(styles["collapsible-toggle"], className)}
 			style={style}
 			aria-expanded={open}
 			aria-controls={bodyId}

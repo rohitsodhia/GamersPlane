@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import styles from "./char-sheet.module.css";
 import {
 	prefixClassTokens,
 	resolveElementStyles,
@@ -114,7 +115,7 @@ describe("--char-sheet-label-col", () => {
 
 describe("sizeClass", () => {
 	it.each(["xs", "full"])("maps %s to its class", (size) => {
-		expect(sizeClass(size, ctx)).toBe(`char-sheet-size-${size}`);
+		expect(sizeClass(size, ctx)).toBe(styles[`size-${size}`]);
 	});
 
 	it("returns undefined without warning when absent", () => {

@@ -5,6 +5,7 @@
 // forwarded to the DOM.
 
 import type { CSSProperties } from "react";
+import styles from "./char-sheet.module.css";
 import type { SheetSize, StyleBundle, StyleProp } from "./types";
 
 const NUMBER = String.raw`-?\d+(\.\d+)?`;
@@ -290,7 +291,7 @@ const SIZES: readonly SheetSize[] = ["xs", "sm", "md", "lg", "full"];
  */
 export function sizeClass(size: unknown, context: string): string | undefined {
 	if (size == null) return undefined;
-	if (SIZES.includes(size as SheetSize)) return `char-sheet-size-${size}`;
+	if (SIZES.includes(size as SheetSize)) return styles[`size-${size}`];
 	if (import.meta.env.DEV) {
 		console.warn(
 			`[sheet] ${context}: size "${String(size)}" is not one of ${SIZES.join(", ")}`,

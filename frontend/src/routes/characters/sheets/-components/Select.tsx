@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
 import { Select as RACSelect } from "#/components/Select";
+import styles from "./char-sheet.module.css";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 import { sizeClass } from "./style-allowlist";
@@ -68,7 +69,7 @@ export function Select({
 	if (mode === "display" && !live.editable) {
 		const label = options.find((o) => o.value === value)?.label ?? "";
 		return (
-			<span id={domId} className={clsx("char-sheet-value", className)} style={style}>
+			<span id={domId} className={clsx(styles["value"], className)} style={style}>
 				{label}
 			</span>
 		);
@@ -85,8 +86,8 @@ export function Select({
 				id={domId}
 				name={name}
 				className={clsx(
-					"char-sheet-select",
-					live.saving && "char-sheet-live--saving",
+					styles["select"],
+					live.saving && styles["live--saving"],
 					className,
 				)}
 				style={style}

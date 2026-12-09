@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
+import styles from "./char-sheet.module.css";
 import { ListModeProvider } from "./loop-context";
 import type { ListMarker } from "./types";
 
@@ -21,7 +22,7 @@ export function List({ variant, marker, className, style, children }: ListProps)
 		: style;
 	return (
 		<ListModeProvider>
-			<Tag className={clsx("char-sheet-list", className)} style={listStyle}>
+			<Tag className={clsx(styles["list"], className)} style={listStyle}>
 				{children}
 			</Tag>
 		</ListModeProvider>

@@ -576,7 +576,7 @@ export interface GridElement extends BaseElement {
 	 * Track sizes, one whole token per entry, e.g.
 	 * `["var(--char-sheet-label-col)", "3rem", "max-content"]`. Validated against
 	 * a closed vocabulary (see `validateColumns`); bad entries are dropped with a
-	 * DEV warning. A valid `columns` wins over the `.char-sheet-grid` default
+	 * DEV warning. A valid `columns` wins over the stylesheet's default
 	 * tracks, applied as inline style.
 	 */
 	columns?: string[];

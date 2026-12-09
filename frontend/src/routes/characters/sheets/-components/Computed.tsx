@@ -6,6 +6,7 @@ import {
 	useId,
 	useSyncExternalStore,
 } from "react";
+import styles from "./char-sheet.module.css";
 import { type Expr, evaluate, FormulaError, type FormulaValue } from "./formula";
 import { useRefResolver } from "./loop-context";
 import {
@@ -59,10 +60,10 @@ export function Computed({ name, formula, format, className, style }: ComputedPr
 
 	return (
 		<div
-			className={clsx("char-sheet-field", "char-sheet-field--text", className)}
+			className={clsx(styles["field"], styles["field--text"], className)}
 			style={style}
 		>
-			<span id={domId} className="char-sheet-value char-sheet-text-value">
+			<span id={domId} className={clsx(styles["value"], styles["text-value"])}>
 				{formatValue(value, format)}
 			</span>
 		</div>

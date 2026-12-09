@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import styles from "./char-sheet.module.css";
 import { templatePlacesAddButton } from "./repeater-context";
 import { buildRepeaterRow } from "./repeater-row";
 import { useHeaderCellIds, useRepeaterRows, useSheetMode } from "./sheet-values";
@@ -111,7 +112,7 @@ export function Repeater({
 		!templateAdd && canAdd ? (
 			<button
 				type="button"
-				className={clsx("char-sheet-repeater-add", addClass)}
+				className={clsx(styles["repeater-add"], addClass)}
 				onClick={addRow}
 			>
 				{addLabel}
@@ -144,8 +145,8 @@ export function Repeater({
 	return (
 		<div
 			className={clsx(
-				"char-sheet-repeater",
-				isGrid && "char-sheet-repeater--grid",
+				styles["repeater"],
+				isGrid && styles["repeater--grid"],
 				className,
 			)}
 			style={gridStyle}
@@ -153,15 +154,15 @@ export function Repeater({
 			{showHeader && (
 				<div
 					className={clsx(
-						"char-sheet-repeater-header",
-						isGrid && "char-sheet-repeater-header--grid",
+						styles["repeater-header"],
+						isGrid && styles["repeater-header--grid"],
 					)}
 				>
 					{header?.map((cell, i) => (
 						<div
 							key={cell.id ?? `h${i}`}
 							id={headerIds[i]}
-							className="char-sheet-repeater-header-cell"
+							className={styles["repeater-header-cell"]}
 							style={
 								typeof cell.col === "number" ? { gridColumn: cell.col } : undefined
 							}
@@ -172,23 +173,19 @@ export function Repeater({
 					{addButtonPos === "header" && !inlineAdd && addButton}
 				</div>
 			)}
-			{addButtonPos === "top" && !inlineAdd && (
-				<div className="char-sheet-repeater-add-wrap">{addButton}</div>
-			)}
+			{addButtonPos === "top" && !inlineAdd && <div>{addButton}</div>}
 			<div
 				className={clsx(
-					"char-sheet-repeater-rows",
+					styles["repeater-rows"],
 					// `display: contents` in grid mode: the wrapper drops out of the box
-					// tree so each row is a direct grid item of `.char-sheet-repeater--grid`
+					// tree so each row is a direct grid item of `.repeater--grid`
 					// (a subgrid row needs a real grid ancestor immediately above it).
-					isGrid && "char-sheet-repeater-rows--grid",
+					isGrid && styles["repeater-rows--grid"],
 				)}
 			>
 				{keys.map((rowKey, i) => renderRow(rowKey, i))}
 			</div>
-			{addButtonPos === "bottom" && !inlineAdd && (
-				<div className="char-sheet-repeater-add-wrap">{addButton}</div>
-			)}
+			{addButtonPos === "bottom" && !inlineAdd && <div>{addButton}</div>}
 		</div>
 	);
 }

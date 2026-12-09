@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
+import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { RepeaterRowActionsProvider } from "./repeater-context";
 import { CellHeaderIdProvider, ScopeProvider } from "./sheet-values";
@@ -71,7 +72,7 @@ export function buildRepeaterRow({
 
 	if (isLast && addButtonPos === "row-end" && addButton) {
 		cells.push(
-			<span key="add-end" className="char-sheet-repeater-add-cell">
+			<span key="add-end" className={styles["repeater-add-cell"]}>
 				{addButton}
 			</span>,
 		);
@@ -91,9 +92,9 @@ export function buildRepeaterRow({
 				>
 					<div
 						className={clsx(
-							"char-sheet-repeater-row",
-							`char-sheet-repeater-row--${rowLayout}`,
-							isGrid && "char-sheet-repeater-row--grid",
+							styles["repeater-row"],
+							styles[`repeater-row--${rowLayout}`],
+							isGrid && styles["repeater-row--grid"],
 							rowClass,
 						)}
 					>

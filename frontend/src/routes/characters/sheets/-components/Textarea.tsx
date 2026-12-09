@@ -3,6 +3,7 @@ import clsx from "clsx";
 import type { CSSProperties } from "react";
 import Editor, { emptyContent } from "#/components/Editor";
 import { TiptapContent } from "#/components/TiptapContent";
+import styles from "./char-sheet.module.css";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 
@@ -53,7 +54,7 @@ function PlainTextarea({
 		return (
 			<span
 				id={domId}
-				className={clsx("char-sheet-value", "char-sheet-value--multiline", className)}
+				className={clsx(styles["value"], styles["value--multiline"], className)}
 				style={style}
 			>
 				{value ?? ""}
@@ -67,8 +68,8 @@ function PlainTextarea({
 				id={domId}
 				name={name}
 				className={clsx(
-					"char-sheet-textarea",
-					live.saving && "char-sheet-live--saving",
+					styles["textarea"],
+					live.saving && styles["live--saving"],
 					className,
 				)}
 				style={style}
@@ -97,13 +98,13 @@ function RichTextarea({ name, className, style }: TextareaProps) {
 	return mode === "display" ? (
 		<div
 			id={domId}
-			className={clsx("char-sheet-value", "char-sheet-value--richtext", className)}
+			className={clsx(styles["value"], styles["value--richtext"], className)}
 			style={style}
 		>
 			<TiptapContent content={value ?? emptyContent} />
 		</div>
 	) : (
-		<div className={clsx("char-sheet-textarea--richtext", className)} style={style}>
+		<div className={clsx(styles["textarea--richtext"], className)} style={style}>
 			<Editor
 				id={domId}
 				value={value}

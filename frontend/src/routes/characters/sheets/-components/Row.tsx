@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
+import styles from "./char-sheet.module.css";
 import type { Orient } from "./style-allowlist";
 
 interface RowProps {
@@ -11,10 +12,7 @@ interface RowProps {
 
 export function Row({ className, style, orient, children }: RowProps) {
 	return (
-		<div
-			className={clsx("char-sheet-row", `char-sheet-orient-${orient}`, className)}
-			style={style}
-		>
+		<div className={clsx(styles[`orient-${orient}`], className)} style={style}>
 			{children}
 		</div>
 	);

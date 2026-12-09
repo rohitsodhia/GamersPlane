@@ -851,8 +851,7 @@ prefixed. A prefixed token with no rule in `char-sheet.css` is inert (a
 misspelling does nothing, with no warning). A token with characters outside
 lowercase letters, digits, `-`, and `_` is dropped with a dev warning. Because
 of the prefix, a token can never reach a global or app class, and the internal
-structural classes the components apply themselves (`row`, `column`, `grid`,
-`repeater`, and so on) aren't authorable. The same rule applies to
+styling the components apply to themselves isn't authorable (§13). The same rule applies to
 `class_when` keys (§7.5) and to `row_class` / `add_class` on `repeater` /
 `grid`.
 
@@ -1400,107 +1399,22 @@ Resulting value document (after some editing):
 
 ---
 
-## 13. Appendix: full CSS class whitelist
+## 13. Appendix: authorable classes
 
-Every class defined in `-components/char-sheet.css`, for reference. Only the
-rows marked **author knob** are authorable, and you name those by their short
-token (§8.1); everything else is **auto-applied** by its component and a
-`class` token can't reach it, because every token is prefixed with
-`char-sheet--`.
+Only the classes below can be reached from sheet JSON. You name each by its
+short token in `class` (§8.1); the renderer prefixes it with `char-sheet--`.
 
-### Root
-
-| Class | Applied to | Notes |
+| Token | Class in the DOM | Effect |
 |---|---|---|
-| `char-sheet-container` | wrapper around `char-sheet` (auto) | The size container (`container-type: inline-size`) all the sheet's `@container` rules query (§8.5). Not author-usable. |
-| `char-sheet` | the renderer's outer `<div>`, inside the container | Sets `--char-sheet-label-col` (default `11rem`, `7rem` at 37.5rem and narrower), flex column, `gap: 1rem`, baseline `z-index: 1`. Not author-usable. |
+| `stacked` | `char-sheet--stacked` | Switches a `group` to a column: label above the control, label not pinned to the label column. |
+| `centered` | `char-sheet--centered` | With `stacked`: centers the label and the control or value horizontally. |
+| `boxed` | `char-sheet--boxed` | Border, `0.75rem` padding, and rounded corners (for a `section`). |
+| `multiline` | `char-sheet--multiline` | `white-space: pre-wrap`, so newlines survive in a display-mode value. |
 
-### Section / row / column / group / label
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-section` | `section` (auto) | Styling hook; flow comes from the orient class. No border. |
-| `char-sheet--boxed` | `section` — **author knob** (`boxed`) | Border, `0.75rem` padding, rounded corners. |
-| `char-sheet-row` | `row` (auto) | Styling hook; flow comes from the orient class. |
-| `char-sheet-column` | `column` (auto) | Styling hook; flow comes from the orient class. Inside a horizontal parent it is a flex item: `flex: <grow> 1 min(<width>, 100%)` (defaults `1` and `15rem`, set inline from `grow` / `width`), `min-width: 0`. |
-| `char-sheet-orient-vertical` | `row` / `column` / `section` per `orient_children` (auto) | Flex column, `gap: 0.75rem`; children stretch. Default for `column` and `section`. |
-| `char-sheet-orient-horizontal` | `row` / `column` / `section` per `orient_children` (auto) | Flex row with wrap, `gap: 0.75rem`; children are content-sized except `column`s. Default for `row`. |
-| `char-sheet-group` | `group` (auto) | Flex row (block-level, so a `full` control has width to fill), `align-items: center`, `gap: 0.35rem`; the label is pinned to `--char-sheet-label-col`. |
-| `char-sheet--stacked` | `group` — **author knob** (`stacked`) | Switches the group to a column: label above the control, label not pinned to the label column. |
-| `char-sheet--centered` | `group` — **author knob** (`centered`) | Use with `stacked`: centers the label and the control or value horizontally. |
-| `char-sheet-label` | `label` (auto) | `font-weight: 600`, small font. |
-| `char-sheet-field` | wrapper around label-less controls — `checkbox`, computed `text` (auto); **author knob** if you wrap your own | Inline-flex, `gap: 0.35rem`. |
-
-### Controls
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-select` | `select` (auto) | `max-width: 100%`; the dropdown itself is styled globally. |
-| `char-sheet-size-xs` `-sm` `-md` `-lg` `-full` | `input`, `select`, computed `text`, and their display-mode value, from the `size` key (auto) | Width `2.5rem` / `3.75rem` / `6.25rem` / `12.5rem` / `100%`, capped at the container. `full` in a group's row (or a `row` repeater row) shares the line with the label and wraps under it when narrow. Set `size`, not the class. |
-| `char-sheet-textarea` | `textarea` (auto) | Full width, `resize: vertical`, inherits font. |
-| `char-sheet-textarea--richtext` | `richtext` `textarea` edit-mode wrapper (auto) | Full width; the shared `Editor` supplies its own chrome. |
-| `char-sheet-value--multiline` | display-mode `textarea` value (auto) | `white-space: pre-wrap` so newlines survive in display mode. |
-| `char-sheet--multiline` | any element — **author knob** (`multiline`) | The same `white-space: pre-wrap`, for an element you style yourself. |
-| `char-sheet-value--richtext` | `richtext` `textarea` display-mode wrapper (auto) | Full width; wraps the formatted HTML rendered from the stored Tiptap document. |
-| `char-sheet-text-value` | computed `text` result `<span>` (auto) | Normal text colour, `tabular-nums`. |
-
-### Collapsible
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-collapsible` | `collapsible` region (auto) | Carries `data-open` for the transition. |
-| `char-sheet-collapsible-body` | inner body wrapper (auto) | Height animates via the grid-rows `0fr`/`1fr` trick. |
-| `char-sheet-collapsible-body-inner` | innermost clip wrapper (auto) | `overflow: hidden`, `min-height: 0`. |
-| `char-sheet-collapsible-toggle` | `collapsible-toggle` (auto) | Renders as a left-aligned, text-width link (site link red, underline on hover). |
-
-### Button
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-button` | `button` (auto) | Generic hook only — inherits font, `cursor: pointer`. A clock / track look is composed per-button from `styles` + `style_when`, not from a class. |
-
-### Repeater
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-repeater` | repeater container (auto) | Flex column, `gap: 0.5rem`. |
-| `char-sheet-repeater--grid` | repeater container when `columns` is set (auto) | Switches to CSS grid with those tracks. |
-| `char-sheet-repeater-header` | header region (auto) | Flex row, space-between. |
-| `char-sheet-repeater-header--grid` | header region in grid mode (auto) | Subgrid of the repeater's tracks. |
-| `char-sheet-repeater-header-cell` | each header cell (auto) | `font-weight: 600`, small font. |
-| `char-sheet-repeater-rows` | rows wrapper (auto) | Flex column, `gap: 0.5rem`. |
-| `char-sheet-repeater-rows--grid` | rows wrapper in grid mode (auto) | `display: contents` so each row is a direct grid item. |
-| `char-sheet-repeater-row` | each row (auto) | Flex, `gap: 0.75rem`. |
-| `char-sheet-repeater-row--stack` | each row when `row_layout: "stack"` (auto) | Column, `align-items: flex-start`; rows after the first get a subtle top border. |
-| `char-sheet-repeater-row--row` | each row when `row_layout: "row"` (auto) | Row, `align-items: flex-end`, wraps. |
-| `char-sheet-repeater-row--grid` | each row in grid mode (auto) | Subgrid of the repeater's tracks. |
-| `char-sheet-repeater-add-cell` | inline add-control wrapper (auto) | Keeps a `row-end` add control aligned to the inputs. |
-| `char-sheet-repeater-add-wrap` | standalone add-control wrapper (auto) | Used for `top` / `bottom` placement. |
-| `char-sheet-repeater-add` | the add control — auto-rendered, or a template `button` with `on_click: { "row": "add" }` | Link styling (site link red). |
-| `char-sheet-repeater-remove` | the remove control — a template `button` with `on_click: { "row": "remove" }` | Link styling (site link red, same size as add). |
-
-### Grid
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-grid` | grid container (auto) | CSS grid; default tracks `var(--char-sheet-label-col) 1fr` unless `columns` overrides. |
-| `char-sheet-grid-header` | header row (auto) | Subgrid, `font-weight: 600`, small font. |
-| `char-sheet-grid-header-cell` | each header cell (auto) | `text-align: center`; auto-flows from column 1 unless the cell carries `col`. |
-| `char-sheet-grid-row` | each data row (auto) | Subgrid; row-cell inputs/checkboxes are centred and fill their track. |
-| `char-sheet-grid-row-label` | the synthesised first cell in the compact form (auto) | `font-weight: 600`, small font. The first cell of an explicit `grid_row` gets the same look when it is a literal `text` or a `label`. |
-
-### List / loop
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-list` | `list` (auto) | Small vertical margin, `padding-left: 1.5rem`. |
-| `char-sheet-loop-item` | each `loop` iteration **not** inside a `list` (auto) | `display: block` so iterations stack. Inside a `list` each iteration is an `<li>` and this is not applied. |
-
-### Display-mode value hooks
-
-| Class | Applied to | Notes |
-|---|---|---|
-| `char-sheet-value` | the `<span>` a control renders in display mode (auto) | No rules of its own in the stylesheet today — a stable hook for display-mode styling (a sized value also gets the size class's box). |
-| `char-sheet-live--saving` | a `live` control while its save is in flight (auto) | Dims the control. |
-| `char-sheet-live-error` | the message after a `live` control whose save failed (auto) | Error colour, small text. |
-
+The structural styling the components apply to themselves (layout, spacing,
+control sizing, the repeater and grid tracks, the collapsible transition, and
+roll icons) is internal. Its class names are generated and change between
+builds, so it isn't authorable and nothing about it is stable. The documented
+hooks for adjusting layout are the `size`, `columns`, `row_layout`, `width`, and
+`grow` keys, the inline `styles` allowlist (§8.2), and the `--char-sheet-*`
+custom properties listed there.

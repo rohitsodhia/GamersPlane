@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
+import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { KeyedScopeProvider } from "./sheet-values";
 import type { SheetElement } from "./types";
@@ -33,7 +34,7 @@ interface GridProps {
 	/**
 	 * Pre-validated `grid-template-columns` value (see `validateColumns`), or
 	 * undefined for none — then the tracks come from a helper class on the grid
-	 * or the `.char-sheet-grid` stylesheet fallback.
+	 * or the `.grid` module fallback.
 	 */
 	gridTemplateColumns?: string;
 	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
@@ -76,13 +77,13 @@ export function Grid({
 		: style;
 
 	return (
-		<div className={clsx("char-sheet-grid", className)} style={gridStyle}>
+		<div className={clsx(styles["grid"], className)} style={gridStyle}>
 			{header != null && header.cells.length > 0 && (
-				<div className="char-sheet-grid-header">
+				<div className={styles["grid-header"]}>
 					{header.cells.map((cell, i) => (
 						<div
 							key={cell.id ?? `h${i}`}
-							className="char-sheet-grid-header-cell"
+							className={styles["grid-header-cell"]}
 							style={
 								typeof cell.col === "number" ? { gridColumn: cell.col } : undefined
 							}
@@ -100,7 +101,7 @@ export function Grid({
 					template={row.template}
 				>
 					<CollapsibleScopeProvider>
-						<div className={clsx("char-sheet-grid-row", rowClass, row.rowClass)}>
+						<div className={clsx(styles["grid-row"], rowClass, row.rowClass)}>
 							{row.cells.map((cell, ci) => renderCell(cell, row.key, ci))}
 						</div>
 					</CollapsibleScopeProvider>

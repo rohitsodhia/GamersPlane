@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
+import styles from "./char-sheet.module.css";
 import type { Orient } from "./style-allowlist";
 
 interface ColumnProps {
@@ -29,7 +30,7 @@ export function Column({
 	if (grow != null) vars[COLUMN_GROW_VAR] = grow;
 	return (
 		<div
-			className={clsx("char-sheet-column", `char-sheet-orient-${orient}`, className)}
+			className={clsx(styles["column"], styles[`orient-${orient}`], className)}
 			style={{ ...style, ...vars } as CSSProperties}
 		>
 			{children}
