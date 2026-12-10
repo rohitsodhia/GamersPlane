@@ -73,7 +73,7 @@ class TestWriteValidation:
     async def test_a_player_can_use_a_game_npc_in_a_post(
         self, auth_as, db_session, world, player, thread
     ):
-        npc = await make_npc(db_session, world.game, world.gm, "Guard")
+        npc = await make_npc(db_session, world.game, world.gm, "Guard", access=[player])
         client = auth_as(player)
 
         response = await client.post(
@@ -215,7 +215,7 @@ class TestEditValidation:
     async def test_a_newly_added_live_npc_is_accepted(
         self, auth_as, create, db_session, world, player, thread
     ):
-        npc = await make_npc(db_session, world.game, world.gm, "Guard")
+        npc = await make_npc(db_session, world.game, world.gm, "Guard", access=[player])
         post = await create(PostFactory, thread=thread, author=player)
         client = auth_as(player)
 
@@ -254,8 +254,12 @@ class TestRosterValidation:
     async def test_a_player_can_roster_game_npcs(
         self, auth_as, db_session, world, player, thread
     ):
-        guard = await make_npc(db_session, world.game, world.gm, "Guard")
-        thief = await make_npc(db_session, world.game, world.gm, "Thief")
+        guard = await make_npc(
+            db_session, world.game, world.gm, "Guard", access=[player]
+        )
+        thief = await make_npc(
+            db_session, world.game, world.gm, "Thief", access=[player]
+        )
         client = auth_as(player)
 
         response = await client.post(
@@ -268,6 +272,21 @@ class TestRosterValidation:
             "title": "Cast",
             "npcIds": [thief.id, guard.id],
         }
+
+    async def test_a_player_cannot_roster_an_npc_they_have_no_access_to(
+        self, auth_as, db_session, world, player, thread
+    ):
+        usable = await make_npc(
+            db_session, world.game, world.gm, "Usable", access=[player]
+        )
+        locked = await make_npc(db_session, world.game, world.gm, "Locked")
+        client = auth_as(player)
+
+        response = await client.post(
+            "/posts", json=new_post(thread, doc(roster([usable.id, locked.id])))
+        )
+
+        assert response.status_code == 400
 
     async def test_one_foreign_id_rejects_the_roster(
         self, auth_as, db_session, world, thread

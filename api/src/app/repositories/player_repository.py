@@ -178,6 +178,21 @@ class PlayerRepository:
         player = await self.get_player(game_id, user_id)
         return player is not None and player.state is Player.States.ACCEPTED
 
+    async def get_accepted_ids(self, game_id: int, user_ids: Iterable[int]) -> set[int]:
+        """Which of ``user_ids`` are accepted players (GMs included) of the game."""
+        ids = list(user_ids)
+        if not ids:
+            return set()
+        return set(
+            await self.db_session.scalars(
+                select(Player.user_id).where(
+                    Player.game_id == game_id,
+                    Player.user_id.in_(ids),
+                    Player.state == Player.States.ACCEPTED,
+                )
+            )
+        )
+
     async def delete_player(self, player: Player) -> None:
         """Remove the player and their membership in every role scoped to the game."""
         await self._remove_from_game_roles(player)

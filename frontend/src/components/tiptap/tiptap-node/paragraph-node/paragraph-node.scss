@@ -1,6 +1,5 @@
 .tiptap.ProseMirror {
   --tt-collaboration-carets-label: var(--tt-gray-light-900);
-  --link-text-color: var(--tt-brand-color-500);
   --placeholder-color: var(--tt-gray-light-a-400);
 
   // ai
@@ -8,7 +7,6 @@
 
   .dark & {
     --tt-collaboration-carets-label: var(--tt-gray-dark-100);
-    --link-text-color: var(--tt-brand-color-400);
     --placeholder-color: var(--tt-gray-dark-a-400);
 
     --tiptap-ai-insertion-color: var(--tt-brand-color-400);
@@ -35,9 +33,7 @@
   }
 
   p:not(td p):not(th p) {
-    font-size: 1rem;
     line-height: 1.6;
-    font-weight: normal;
   }
 
   // Selection styles
@@ -78,10 +74,6 @@
      ===================== */
 .tiptap.ProseMirror {
   // Text decoration inheritance for spans
-  a span {
-    text-decoration: underline;
-  }
-
   s span {
     text-decoration: line-through;
   }
@@ -138,22 +130,14 @@
 }
 
 /* =====================
-     LINKS
-     ===================== */
-.tiptap.ProseMirror {
-  a {
-    color: var(--link-text-color);
-    text-decoration: underline;
-  }
-}
-
-/* =====================
      MENTION
      ===================== */
 .tiptap.ProseMirror {
+  // The chip is a span here (the read-only render uses a link), so it takes the
+  // global link color by hand.
   [data-type="mention"] {
     display: inline-block;
-    color: var(--tt-brand-color-500);
+    color: var(--gp-light-red);
   }
 }
 

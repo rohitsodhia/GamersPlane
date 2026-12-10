@@ -118,11 +118,21 @@ async def make_game_image(db_session, game, uploader, ext="png") -> NPCImage:
 
 
 async def make_npc(
-    db_session, game, creator, name="Henchman", image: NPCImage | None = None
+    db_session,
+    game,
+    creator,
+    name="Henchman",
+    image: NPCImage | None = None,
+    *,
+    access=(),
 ) -> QuickNPC:
-    return await QuickNPCRepository(db_session, principal=creator).get_or_create(
-        NPCOwner.game(game.id), name, image
-    )
+    """A game NPC the creator (unless they're the primary GM, who needs no row) and
+    each of the ``access`` users can use."""
+    repository = QuickNPCRepository(db_session, principal=creator)
+    npc = await repository.get_or_create(NPCOwner.game(game.id), name, image)
+    users = {user.id for user in access} | {creator.id}
+    await repository.grant([npc.id], sorted(users - {game.gm_id}))
+    return npc
 
 
 async def make_user_image(db_session, user, ext="png") -> NPCImage:

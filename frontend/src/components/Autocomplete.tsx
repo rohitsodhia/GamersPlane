@@ -36,6 +36,7 @@ export function Autocomplete<T>({
 	className,
 	noPasswordManager,
 	onBlur,
+	onSubmit,
 }: {
 	id: string;
 	/** The input's `name`, so password managers don't mistake it for a username field. */
@@ -61,6 +62,8 @@ export function Autocomplete<T>({
 	noPasswordManager?: boolean;
 	/** Fired when focus leaves the field and its menu entirely. */
 	onBlur?: () => void;
+	/** Fired with the typed text when Enter is pressed with no menu item focused; also keeps Enter from submitting a surrounding form. */
+	onSubmit?: (value: string) => void;
 }) {
 	const { contains } = useFilter({ sensitivity: "base" });
 	const [isOpen, setIsOpen] = useState(false);
@@ -127,13 +130,21 @@ export function Autocomplete<T>({
 					if (value === "") onClear?.();
 				}}
 			>
-				<SearchField id={id} name={name} onFocus={() => setIsOpen(true)}>
+				<SearchField
+					id={id}
+					name={name}
+					onFocus={() => setIsOpen(true)}
+					onSubmit={onSubmit}
+				>
 					<Input
 						placeholder={placeholder}
 						autoComplete={noPasswordManager ? "off" : undefined}
 						{...(noPasswordManager ? NO_PASSWORD_MANAGER_ATTRS : {})}
 						size={MIN_INPUT_SIZE}
-						onKeyDown={() => setIsOpen(true)}
+						onKeyDown={(e) => {
+							if (onSubmit && e.key === "Enter") e.preventDefault();
+							setIsOpen(true);
+						}}
 					/>
 				</SearchField>
 				{/* Hidden sizer: mirrors the Input's box for every option (plus the

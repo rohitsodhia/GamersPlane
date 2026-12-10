@@ -45,15 +45,29 @@ from app.helpers.remote_image import fetch_remote_image
 from app.middleware import Principal
 from app.models import Character, Deck, Game, Player
 from app.quick_npcs.functions import (
+    access_scope,
+    build_game_npcs,
     build_image_data,
-    build_npc_data,
     can_edit_npc,
+    drop_npc_access,
     get_npc_or_404,
+    give_npc_access_to_all,
     require_npc_image,
     store_npc_image,
-    update_npc,
+    update_game_npc_fields,
+)
+from app.quick_npcs.functions import (
+    bulk_delete_game_npcs as bulk_delete_npcs,
+)
+from app.quick_npcs.functions import (
+    bulk_update_game_npcs as bulk_update_npcs,
+)
+from app.quick_npcs.functions import (
+    create_game_npc as create_npc_in_game,
 )
 from app.quick_npcs.schemas import (
+    BulkNPCDeleteInput,
+    BulkNPCUpdateInput,
     LinkImageInput,
     NPCData,
     NPCImageData,
@@ -714,6 +728,7 @@ async def accept_gm(
         raise ConflictException("No pending co-GM request for this game")
 
     await player_repository.update_state(player, is_gm=True, gm_invited=False)
+    await give_npc_access_to_all(db_session, principal, game_id, principal.id)
 
     await queue_gm_email(
         background_tasks,
@@ -785,6 +800,7 @@ async def remove_gm(
         raise ConflictException("Player is not a GM")
 
     await player_repository.update_state(player, is_gm=False, gm_transfer_offered=False)
+    await drop_npc_access(db_session, principal, game_id, user_id)
 
     await queue_player_email(
         background_tasks,
@@ -882,7 +898,9 @@ async def accept_transfer(
         raise ConflictException("No pending primary GM transfer for this game")
 
     await player_repository.update_state(player, gm_transfer_offered=False)
+    old_gm_id = game.gm_id
     await game_repository.transfer_primary_gm(game, principal.id)
+    await give_npc_access_to_all(db_session, principal, game_id, old_gm_id)
 
     await queue_gm_email(
         background_tasks,
@@ -951,6 +969,7 @@ async def delete_player(
     await character_repository.remove_user_characters_from_game(game_id, user_id)
     was_state, was_gm = player.state, player.is_gm
     await player_repository.delete_player(player)
+    await drop_npc_access(db_session, principal, game_id, user_id)
 
     if was_state is Player.States.INVITED:
         return
@@ -1328,9 +1347,10 @@ async def _require_member_game(
     message: str,
     *,
     write: bool = False,
-) -> Player:
+) -> tuple[Player, Game]:
     """404 for a missing game, 403 unless the principal is an accepted player of
-    it and, for writes, unless the game is still active. Returns their ``Player``."""
+    it and, for writes, unless the game is still active. Returns their ``Player``
+    and the game."""
     game_repository = GameRepository(db_session, principal=principal)
     game = await get_game_or_404(game_repository, game_id)
     player = await PlayerRepository(db_session, principal=principal).get_player(
@@ -1340,7 +1360,7 @@ async def _require_member_game(
         raise ForbiddenException(message)
     if write:
         require_not_retired(game)
-    return player
+    return player, game
 
 
 @games.get("/{game_id}/images", response_model=list[NPCImageData])
@@ -1405,14 +1425,27 @@ async def link_game_image(
 async def get_game_npcs(
     game_id: int, db_session: DBSessionDependency, principal: Principal
 ):
-    player = await _require_member_game(
+    player, game = await _require_member_game(
         db_session, principal, game_id, "Only players can see NPCs"
     )
     npc_repository = QuickNPCRepository(db_session, principal=principal)
-    return [
-        build_npc_data(npc, principal, player.is_gm)
-        for npc in await npc_repository.get_npcs(NPCOwner.game(game_id))
-    ]
+    npcs = await npc_repository.get_npcs(
+        NPCOwner.game(game_id), access_scope(game, principal)
+    )
+    return await build_game_npcs(npc_repository, game, principal, player.is_gm, npcs)
+
+
+@games.get("/{game_id}/npc-tags", response_model=list[str])
+async def get_game_npc_tags(
+    game_id: int, db_session: DBSessionDependency, principal: Principal
+):
+    """Tags on the NPCs the principal can use."""
+    _, game = await _require_member_game(
+        db_session, principal, game_id, "Only players can see NPCs"
+    )
+    return await QuickNPCRepository(db_session, principal=principal).get_tag_names(
+        game_id, access_scope(game, principal)
+    )
 
 
 @games.post("/{game_id}/npcs", response_model=NPCData)
@@ -1423,7 +1456,7 @@ async def create_game_npc(
     principal: Principal,
 ):
     """Add a name + image pair to the game's NPCs; an existing one is returned."""
-    player = await _require_member_game(
+    player, game = await _require_member_game(
         db_session,
         principal,
         game_id,
@@ -1437,8 +1470,59 @@ async def create_game_npc(
         if data.image_id is not None
         else None
     )
-    npc = await npc_repository.get_or_create(owner, data.name, image)
-    return build_npc_data(npc, principal, player.is_gm)
+    npc = await create_npc_in_game(
+        db_session, npc_repository, game, principal, data, image
+    )
+    (built,) = await build_game_npcs(
+        npc_repository, game, principal, player.is_gm, [npc]
+    )
+    return built
+
+
+@games.patch("/{game_id}/npcs", response_model=list[NPCData])
+async def bulk_update_game_npcs(
+    game_id: int,
+    data: BulkNPCUpdateInput,
+    db_session: DBSessionDependency,
+    principal: Principal,
+):
+    """Tag, and grant or revoke access to, several NPCs at once."""
+    player, game = await _require_member_game(
+        db_session,
+        principal,
+        game_id,
+        "Only players can edit NPCs",
+        write=True,
+    )
+    npc_repository = QuickNPCRepository(db_session, principal=principal)
+    npcs = await bulk_update_npcs(
+        db_session, npc_repository, game, principal, player.is_gm, data
+    )
+    return await build_game_npcs(npc_repository, game, principal, player.is_gm, npcs)
+
+
+@games.delete("/{game_id}/npcs", status_code=status.HTTP_204_NO_CONTENT)
+async def bulk_delete_game_npcs(
+    game_id: int,
+    data: BulkNPCDeleteInput,
+    db_session: DBSessionDependency,
+    principal: Principal,
+):
+    """Retire several NPCs at once. Posts that used them keep showing them."""
+    player, game = await _require_member_game(
+        db_session,
+        principal,
+        game_id,
+        "Only players can delete NPCs",
+        write=True,
+    )
+    await bulk_delete_npcs(
+        QuickNPCRepository(db_session, principal=principal),
+        game,
+        principal,
+        player.is_gm,
+        data.npc_ids,
+    )
 
 
 @games.patch("/{game_id}/npcs/{npc_id}", response_model=NPCData)
@@ -1450,21 +1534,30 @@ async def update_game_npc(
     principal: Principal,
 ):
     """Rename an NPC and/or change its image. Every post that used it changes too."""
-    player = await _require_member_game(
+    player, game = await _require_member_game(
         db_session,
         principal,
         game_id,
         "Only players can edit NPCs",
         write=True,
     )
-    owner = NPCOwner.game(game_id)
     npc_repository = QuickNPCRepository(db_session, principal=principal)
-    npc = await get_npc_or_404(npc_repository, owner, npc_id)
+    npc = await get_npc_or_404(
+        npc_repository,
+        NPCOwner.game(game_id),
+        npc_id,
+        access_scope(game, principal),
+    )
     if not can_edit_npc(npc, principal, player.is_gm):
         raise ForbiddenException("Only game masters or its creator can edit this NPC")
 
-    npc = await update_npc(npc_repository, owner, npc, data)
-    return build_npc_data(npc, principal, player.is_gm)
+    npc = await update_game_npc_fields(
+        db_session, npc_repository, game, principal, npc, data
+    )
+    (built,) = await build_game_npcs(
+        npc_repository, game, principal, player.is_gm, [npc]
+    )
+    return built
 
 
 @games.delete("/{game_id}/npcs/{npc_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -1475,7 +1568,7 @@ async def delete_game_npc(
     principal: Principal,
 ):
     """Retire an NPC. Posts that used it keep showing it."""
-    player = await _require_member_game(
+    player, game = await _require_member_game(
         db_session,
         principal,
         game_id,
@@ -1483,7 +1576,12 @@ async def delete_game_npc(
         write=True,
     )
     npc_repository = QuickNPCRepository(db_session, principal=principal)
-    npc = await get_npc_or_404(npc_repository, NPCOwner.game(game_id), npc_id)
+    npc = await get_npc_or_404(
+        npc_repository,
+        NPCOwner.game(game_id),
+        npc_id,
+        access_scope(game, principal),
+    )
     if not can_edit_npc(npc, principal, player.is_gm):
         raise ForbiddenException("Only game masters or its creator can delete this NPC")
     await npc_repository.delete(npc)

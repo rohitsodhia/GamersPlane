@@ -174,13 +174,6 @@
 	}
 }
 
-.npc-thumb {
-	width: var(--post-as-thumb-size);
-	height: var(--post-as-thumb-size);
-	object-fit: cover;
-	border-radius: var(--rac-radius);
-}
-
 .thumb {
 	padding: 0;
 	border: 2px solid transparent;
@@ -201,7 +194,8 @@
 	}
 
 	/* On a selected (red) row the red ring would vanish. */
-	.row[data-selected] &[data-selected] {
+	.row[data-selected] &[data-selected],
+	.npc-row.picked &[data-selected] {
 		border-color: var(--text-on-accent);
 	}
 
@@ -209,4 +203,92 @@
 		outline: 2px solid var(--gp-red);
 		outline-offset: 1px;
 	}
+}
+
+.npc-popover {
+	--post-as-thumb-size: 1.8rem;
+
+	width: min(22rem, calc(100vw - 2rem));
+	max-height: 60vh;
+	/* It opens over the form, so it needs a surface that stands apart from it,
+	   not the shared popover fill. */
+	background-color: light-dark(#fff, #555);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+}
+
+.npc-dialog {
+	display: flex;
+	flex-direction: column;
+	max-height: inherit;
+	outline: none;
+}
+
+.npc-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-height: 0;
+	padding: 0.5rem;
+}
+
+.npc-search {
+	display: flex;
+	flex-direction: column;
+
+	input {
+		width: 100%;
+		box-sizing: border-box;
+	}
+}
+
+.npc-list {
+	min-height: 0;
+	overflow-y: auto;
+	outline: none;
+}
+
+.npc-heading {
+	padding: 0.25rem var(--rac-item-padding-inline);
+	font-size: var(--font-size-sm);
+	font-weight: bold;
+	color: var(--text-muted);
+}
+
+.npc-row {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.25rem var(--rac-item-padding-inline);
+	border-radius: var(--rac-radius);
+	cursor: pointer;
+	outline: none;
+
+	&[data-hovered],
+	&[data-focus-visible] {
+		background-color: light-dark(#dcdcdc, #666);
+	}
+
+	&.picked {
+		background-color: var(--gp-red);
+		color: var(--text-on-accent);
+	}
+
+	&[data-focus-visible] {
+		outline: 2px solid var(--gp-red);
+		outline-offset: -2px;
+	}
+
+	.name {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.npc-image {
+	flex: none;
+	width: var(--post-as-thumb-size);
+	height: var(--post-as-thumb-size);
+	object-fit: cover;
+	border-radius: var(--rac-radius);
+	background-color: light-dark(#ddd, #444);
 }

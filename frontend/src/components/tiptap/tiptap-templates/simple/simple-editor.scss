@@ -19,6 +19,9 @@
 
 .simple-editor-content {
   width: 100%;
+  background-color: var(--bubble-bg);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 
 .simple-editor-content .tiptap.ProseMirror.simple-editor {

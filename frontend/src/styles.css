@@ -60,6 +60,11 @@
 	--panel-border: 1px solid var(--gp-red);
 	--radius: 0.3em;
 
+	/* A post's bubble, and the post editor's content area, so blocks nested in
+	   either tint the same way. */
+	--bubble-border: var(--text);
+	--bubble-bg: oklch(from var(--bg) calc(l * 1.1) c h);
+
 	/* Column widths shared by the forum index and the thread lists. */
 	--forum-icon-col: 50px;
 	--forum-count-col: 120px;

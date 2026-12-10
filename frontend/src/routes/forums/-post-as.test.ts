@@ -10,6 +10,7 @@ import {
 	modeOf,
 	newNpcEntry,
 	npcImageUrl,
+	npcSections,
 	orderEntries,
 	type PostAsValue,
 	pickAvatar,
@@ -18,7 +19,6 @@ import {
 	postAsPayload,
 	resolveNpc,
 	selectOnOpen,
-	showsFilter,
 	visibleTypes,
 } from "./-post-as";
 
@@ -44,6 +44,8 @@ function npc(id: number, overrides: Partial<QuickNpc> = {}): QuickNpc {
 		image: null,
 		last_used_at: null,
 		can_edit: false,
+		tags: [],
+		access_user_ids: null,
 		...overrides,
 	};
 }
@@ -191,15 +193,80 @@ describe("newNpcEntry", () => {
 	});
 });
 
-describe("showsFilter", () => {
-	it("appears only above eight entries", () => {
-		const list = (n: number) => Array.from({ length: n }, (_, i) => i);
-		expect(showsFilter(list(8))).toBe(false);
-		expect(showsFilter(list(9))).toBe(true);
+describe("npcSections", () => {
+	const sections = (
+		characters: PostableCharacter[],
+		npcs: QuickNpc[],
+		query = "",
+		canCreate = true,
+	) =>
+		npcSections(characters, npcs, query, { canCreate }).map((s) => ({
+			key: s.key,
+			label: s.label,
+			keys: s.entries.map((e) => e.key),
+		}));
+	const npcChar = (id: number, overrides: Partial<PostableCharacter> = {}) =>
+		character(id, { type: "npc", ...overrides });
+
+	it("leads with a blank New NPC row, then flat Quick NPCs when nothing is tagged", () => {
+		expect(sections([], [npc(1), npc(2)])).toEqual([
+			{ key: "new", label: null, keys: ["new"] },
+			{ key: "all", label: "Quick NPCs", keys: ["n1", "n2"] },
+		]);
 	});
 
-	it("always appears where a quick NPC can be named", () => {
-		expect(showsFilter([], true)).toBe(true);
+	it("has no New NPC row for someone who can't create", () => {
+		expect(sections([], [npc(1)], "", false).map((s) => s.key)).toEqual(["all"]);
+	});
+
+	it("lists Recent (characters and quick NPCs together) before the full sections", () => {
+		const characters = [
+			npcChar(1, { last_used_at: "2026-01-01T00:00:00Z" }),
+			npcChar(2),
+		];
+		const npcs = [npc(1, { last_used_at: "2026-02-01T00:00:00Z" }), npc(2)];
+		expect(sections(characters, npcs, "", false)).toEqual([
+			{ key: "recent", label: "Recent", keys: ["n1", "c1"] },
+			{ key: "characters", label: "Characters", keys: ["c1", "c2"] },
+			{ key: "all", label: "Quick NPCs", keys: ["n1", "n2"] },
+		]);
+	});
+
+	it("hides Recent and narrows the rest while searching", () => {
+		const characters = [
+			npcChar(1, { name: "Gus", last_used_at: "2026-01-01T00:00:00Z" }),
+		];
+		const npcs = [npc(1, { name: "Guard" }), npc(2, { name: "Mayor" })];
+		expect(sections(characters, npcs, "gu", false)).toEqual([
+			{ key: "characters", label: "Characters", keys: ["c1"] },
+			{ key: "all", label: "Quick NPCs", keys: ["n1"] },
+		]);
+	});
+
+	it("groups by tag, with an NPC under each of its tags, then Untagged", () => {
+		const npcs = [
+			npc(1, { tags: ["town", "shop"] }),
+			npc(2, { tags: ["town"] }),
+			npc(3),
+		];
+		expect(sections([], npcs, "", false)).toEqual([
+			{ key: "tag:shop", label: "shop", keys: ["n1"] },
+			{ key: "tag:town", label: "town", keys: ["n1", "n2"] },
+			{ key: "untagged", label: "Untagged", keys: ["n3"] },
+		]);
+	});
+
+	it("decides grouping from the whole library, not the search result", () => {
+		const npcs = [npc(1, { name: "Guard", tags: ["town"] }), npc(2, { name: "Mayor" })];
+		expect(sections([], npcs, "mayor", false)).toEqual([
+			{ key: "untagged", label: "Untagged", keys: ["n2"] },
+		]);
+	});
+
+	it("keeps only the New NPC row when nothing matches", () => {
+		expect(sections([], [npc(1)], "zzz")).toEqual([
+			{ key: "new", label: null, keys: ["new"] },
+		]);
 	});
 });
 
@@ -330,34 +397,25 @@ describe("modeOf", () => {
 describe("selectOnOpen", () => {
 	const list = [
 		character(1),
-		character(2, { type: "npc" }),
-		character(3, { type: "npc", last_used_at: "2026-01-01T00:00:00Z" }),
+		character(2, { last_used_at: "2026-01-01T00:00:00Z" }),
+		character(3, { type: "npc" }),
 	];
 
-	it("picks the first entry of the type, recents first, when none of it is chosen", () => {
-		expect(selectOnOpen(list, "npc", { characterId: 1, avatarId: null })).toEqual({
-			characterId: 3,
-			avatarId: null,
-		});
+	it("picks the first PC, recents first, when none is chosen", () => {
+		expect(selectOnOpen(list, player)).toEqual({ characterId: 2, avatarId: null });
 	});
 
-	it("leaves a choice already in the type alone", () => {
-		expect(selectOnOpen(list, "npc", { characterId: 2, avatarId: 5 })).toBeNull();
-		expect(selectOnOpen(list, "npc", npcOf(5, "Mayor"))).toBeNull();
+	it("leaves a chosen PC alone", () => {
+		expect(selectOnOpen(list, { characterId: 1, avatarId: 5 })).toBeNull();
 	});
 
-	it("does nothing for a type with no entries", () => {
-		expect(selectOnOpen([character(1)], "npc", player)).toBeNull();
-	});
-
-	it("picks the most recent across NPC characters and quick NPCs", () => {
-		const npcs = [npc(7, { name: "Guard", last_used_at: "2026-02-01T00:00:00Z" })];
-		expect(selectOnOpen(list, "npc", player, npcs)).toEqual(npcOf(7, "Guard", null));
+	it("does nothing without any PCs", () => {
+		expect(selectOnOpen([character(3, { type: "npc" })], player)).toBeNull();
 	});
 
 	it("moves off a quick NPC to open the PC list", () => {
-		expect(selectOnOpen(list, "pc", npcOf(7, "Guard"))).toEqual({
-			characterId: 1,
+		expect(selectOnOpen(list, npcOf(7, "Guard"))).toEqual({
+			characterId: 2,
 			avatarId: null,
 		});
 	});

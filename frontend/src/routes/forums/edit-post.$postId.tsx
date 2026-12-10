@@ -120,7 +120,7 @@ function RouteComponent() {
 			defaultContentNpcs={post.content_npcs}
 			// Note recipients share the mentions' name lookup in the editor.
 			defaultContentMentions={addMentions(post.content_mentions, post.note_recipients)}
-			submitLabel="Save Changes"
+			submitLabel="Save Post"
 			apiErrors={apiErrors}
 			isSubmitting={mutation.isPending}
 			onSubmit={async (value, allowLeave) => {

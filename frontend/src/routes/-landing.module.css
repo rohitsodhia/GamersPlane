@@ -77,9 +77,9 @@
 	border-top: 0;
 	background: var(--field-bg);
 
-	:global(.autocomplete) {
+	:global(.react-aria-ComboBox) {
 		/* Fill the bar (field and its dropdown) instead of sizing to the options. */
-		--rac-autocomplete-width: 100%;
+		--rac-combobox-width: 100%;
 		--rac-field-width: 100%;
 		display: block;
 	}

@@ -19,7 +19,7 @@
 	gap: 0.5em;
 
 	> :first-child {
-		--rac-autocomplete-width: 200px;
+		--rac-combobox-width: 200px;
 		flex: 0 0 auto;
 	}
 }
@@ -67,8 +67,8 @@
 		max-width: none;
 	}
 
-	:global(.autocomplete) {
-		--rac-autocomplete-width: 100%;
+	:global(.react-aria-ComboBox) {
+		--rac-combobox-width: 100%;
 		display: block;
 		flex: 1 1 100%;
 	}
@@ -78,7 +78,7 @@
 		width: 100%;
 
 		> :first-child {
-			--rac-autocomplete-width: 100%;
+			--rac-combobox-width: 100%;
 			flex: 1 1 100%;
 		}
 	}

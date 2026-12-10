@@ -149,9 +149,6 @@
 	}
 
 	.post-content {
-		--bubble-border: var(--text);
-		--bubble-bg: oklch(from var(--bg) calc(l * 1.1) c h);
-
 		position: relative;
 		flex-grow: 1;
 	}

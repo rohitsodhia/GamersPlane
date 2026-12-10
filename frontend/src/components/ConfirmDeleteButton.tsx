@@ -8,14 +8,28 @@ type Props = {
 	message: ReactNode;
 	onConfirm: () => void;
 	isDisabled?: boolean;
+	/** Shows a "Delete" skew button in place of the cross icon. */
+	asTextButton?: boolean;
 };
 
-export function ConfirmDeleteButton({ label, message, onConfirm, isDisabled }: Props) {
+export function ConfirmDeleteButton({
+	label,
+	message,
+	onConfirm,
+	isDisabled,
+	asTextButton = false,
+}: Props) {
 	return (
 		<DialogTrigger>
-			<Button isDisabled={isDisabled}>
-				<img src="/images/icons/cross.png" alt={label} />
-			</Button>
+			{asTextButton ? (
+				<Button className="skew-btn" isDisabled={isDisabled} aria-label={label}>
+					Delete
+				</Button>
+			) : (
+				<Button isDisabled={isDisabled}>
+					<img src="/images/icons/cross.png" alt={label} />
+				</Button>
+			)}
 			<Popover
 				className={`react-aria-Popover ${styles["confirm-popover"]}`}
 				placement="bottom end"

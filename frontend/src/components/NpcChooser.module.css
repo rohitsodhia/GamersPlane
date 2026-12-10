@@ -71,3 +71,10 @@
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
+
+.group-heading {
+	padding: 0.25em var(--rac-item-padding-inline);
+	font-size: var(--font-size-sm);
+	font-weight: bold;
+	color: var(--text-muted);
+}

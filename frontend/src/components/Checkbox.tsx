@@ -6,6 +6,7 @@ export function Checkbox({
 	checked,
 	onChange,
 	disabled,
+	indeterminate,
 	className,
 }: {
 	id: string;
@@ -13,6 +14,8 @@ export function Checkbox({
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	disabled?: boolean;
+	// Shows a dash for a mixed state; clicking it reports `true`.
+	indeterminate?: boolean;
 	className?: string;
 }) {
 	return (
@@ -20,16 +23,23 @@ export function Checkbox({
 			id={id}
 			name={name}
 			isSelected={checked}
+			isIndeterminate={indeterminate}
 			onChange={onChange}
 			isDisabled={disabled}
 			// Added to RAC's default class rather than replacing it, which rac.css styles.
 			className={className ? `react-aria-Checkbox ${className}` : undefined}
 		>
-			<div className="checkbox-box">
-				<svg viewBox="0 0 18 18" aria-hidden="true">
-					<polyline points="1 9 7 14 15 4" />
-				</svg>
-			</div>
+			{({ isIndeterminate }) => (
+				<div className="checkbox-box">
+					<svg viewBox="0 0 18 18" aria-hidden="true">
+						{isIndeterminate ? (
+							<line x1="3" y1="9" x2="15" y2="9" />
+						) : (
+							<polyline points="1 9 7 14 15 4" />
+						)}
+					</svg>
+				</div>
+			)}
 		</RACCheckbox>
 	);
 }

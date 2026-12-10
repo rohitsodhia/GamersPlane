@@ -32,6 +32,7 @@ export const pages = [
 	{ name: "games", path: "/games", auth: "in" },
 	{ name: "game-new", path: "/games/new", auth: "in" },
 	{ name: "game-details", path: "/games/1", auth: "in" },
+	{ name: "game-npcs", path: "/games/1/npcs", auth: "in" },
 	{ name: "gamers", path: "/gamers?inactive=true", auth: "in" },
 	{ name: "acp", path: "/acp", auth: "in" },
 	{ name: "acp-users", path: "/acp/users", auth: "in" },

@@ -2,14 +2,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useState } from "react";
 import {
 	Dialog,
+	Header,
 	Input,
 	Label,
 	ListBox,
 	ListBoxItem,
+	ListBoxSection,
 	Popover,
 	SearchField,
 } from "react-aria-components";
 import { filterSpeakers } from "#/components/tiptap/tiptap-node/npc-speaker-node/npc-speaker";
+import { groupNpcs, hasAnyTag, type NpcGroup } from "#/lib/npc-groups";
 import {
 	type NpcLibrary,
 	npcsQueryKey,
@@ -23,7 +26,7 @@ const NEW_ID = "new";
 const NO_IDS: readonly number[] = [];
 
 // Picks a quick NPC for a speech block or a roster: the library's NPCs
-// (searchable) and a "New quick NPC" entry that opens the creation modal. It floats
+// (searchable, grouped by tag when any has one) and a "New NPC" entry that opens the creation modal. It floats
 // over the element it's opened from, and the modal is kept outside the popover so it
 // outlives the popover closing. Both portal out of the form the editor sits in,
 // but React still bubbles their events to it, so nothing here lets Enter submit.
@@ -44,7 +47,7 @@ export function NpcChooser({
 	excludeIds?: readonly number[];
 }) {
 	const queryClient = useQueryClient();
-	// The name typed into the search box when "New quick NPC" was chosen.
+	// The name typed into the search box when "New NPC" was chosen.
 	const [newName, setNewName] = useState<string | null>(null);
 
 	return (
@@ -56,7 +59,7 @@ export function NpcChooser({
 				placement="bottom start"
 				className={`react-aria-Popover ${styles["popover"]}`}
 			>
-				<Dialog aria-label="Choose a quick NPC" className={styles["dialog"]}>
+				<Dialog aria-label="Choose an NPC" className={styles["dialog"]}>
 					<ChooserBody
 						library={library}
 						excludeIds={excludeIds}
@@ -105,22 +108,22 @@ function ChooserBody({
 	const [query, setQuery] = useState("");
 	const { data: npcs, isPending, isError } = useQuery(npcsQueryOptions(library));
 
-	const matches = filterSpeakers(
-		(npcs ?? []).filter((npc) => !excludeIds.includes(npc.id)),
-		query,
-	);
+	const available = (npcs ?? []).filter((npc) => !excludeIds.includes(npc.id));
+	const matches = filterSpeakers(available, query);
 	const typed = query.trim();
-	// The "new" entry leads the list; the rest are the library's matches.
-	const items: { id: string; npc: QuickNpc | null }[] = [
-		{ id: NEW_ID, npc: null },
-		...matches.map((npc) => ({ id: String(npc.id), npc })),
-	];
+	const groups = groupNpcs(matches, { grouped: hasAnyTag(available) });
+	// An NPC under several tags appears in each, so a row's key carries its group.
+	const rowKey = (group: NpcGroup<QuickNpc>, npc: QuickNpc) => `${group.key}|${npc.id}`;
 
 	const choose = (key: string | number) => {
-		const picked = items.find((item) => item.id === String(key));
-		if (!picked) return;
-		if (picked.npc) onChoose(picked.npc);
-		else onNew(typed);
+		if (String(key) === NEW_ID) {
+			onNew(typed);
+			return;
+		}
+		const picked = groups
+			.flatMap((group) => group.npcs.map((npc) => ({ key: rowKey(group, npc), npc })))
+			.find((row) => row.key === String(key));
+		if (picked) onChoose(picked.npc);
 	};
 
 	return (
@@ -132,14 +135,15 @@ function ChooserBody({
 				onChange={setQuery}
 				autoFocus
 			>
-				<Label className="visually-hidden">Search quick NPCs</Label>
+				<Label className="visually-hidden">Search NPCs</Label>
 				<Input
 					placeholder="Search, or type a new name"
 					onKeyDown={(event) => {
 						// The editor sits inside the post form, where Enter would submit it.
 						if (event.key === "Enter") {
 							event.preventDefault();
-							if (matches[0]) onChoose(matches[0]);
+							const [first] = groups[0]?.npcs ?? [];
+							if (first) onChoose(first);
 							else if (typed !== "") onNew(typed);
 						}
 					}}
@@ -148,39 +152,37 @@ function ChooserBody({
 			{isPending && <div className={styles["status"]}>Loading...</div>}
 			{isError && (
 				<div className={styles["status"]} role="alert">
-					Couldn't load the quick NPCs.
+					Couldn't load the NPCs.
 				</div>
 			)}
 			{!isPending && !isError && (
-				<ListBox
-					aria-label="Quick NPCs"
-					className={styles["list"]}
-					items={items}
-					dependencies={[typed]}
-					onAction={choose}
-				>
-					{(item) =>
-						item.npc ? (
+				<ListBox aria-label="NPCs" className={styles["list"]} onAction={choose}>
+					<ListBoxItem id={NEW_ID} textValue="New NPC" className={styles["row"]}>
+						<span className={styles["name"]}>
+							{typed === "" ? "New NPC..." : `New NPC: ${typed}`}
+						</span>
+					</ListBoxItem>
+					{groups.map((group) => {
+						const rows = group.npcs.map((npc) => (
 							<ListBoxItem
-								id={item.id}
-								textValue={item.npc.name}
+								key={rowKey(group, npc)}
+								id={rowKey(group, npc)}
+								textValue={npc.name}
 								className={styles["row"]}
 							>
-								<NpcThumb npc={item.npc} />
-								<span className={styles["name"]}>{item.npc.name}</span>
+								<NpcThumb npc={npc} />
+								<span className={styles["name"]}>{npc.name}</span>
 							</ListBoxItem>
+						));
+						return group.label === null ? (
+							rows
 						) : (
-							<ListBoxItem
-								id={item.id}
-								textValue="New quick NPC"
-								className={styles["row"]}
-							>
-								<span className={styles["name"]}>
-									{typed === "" ? "New quick NPC..." : `New quick NPC: ${typed}`}
-								</span>
-							</ListBoxItem>
-						)
-					}
+							<ListBoxSection key={group.key}>
+								<Header className={styles["group-heading"]}>{group.label}</Header>
+								{rows}
+							</ListBoxSection>
+						);
+					})}
 				</ListBox>
 			)}
 		</div>
