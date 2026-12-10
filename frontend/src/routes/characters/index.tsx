@@ -151,9 +151,6 @@ function RouteComponent() {
 				<Link to="/characters/library" className="skew-btn">
 					Character Library
 				</Link>
-				<Link to="/characters/sheets" className="skew-btn">
-					Character Sheets
-				</Link>
 			</div>
 
 			<div
@@ -296,6 +293,9 @@ function RouteComponent() {
 									{field.state.meta.errors[0] && (
 										<div className="error">{field.state.meta.errors[0]}</div>
 									)}
+									<Link to="/characters/sheets" className={styles["more-sheets-link"]}>
+										Search for more characters sheets
+									</Link>
 								</div>
 							</div>
 						)}
