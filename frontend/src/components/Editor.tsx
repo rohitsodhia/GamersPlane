@@ -24,6 +24,7 @@ import { SafeHighlight } from "#/components/tiptap/tiptap-extension/highlight-ex
 import { FloatImage } from "#/components/tiptap/tiptap-extension/image-extension";
 import { isAllowedLinkUri } from "#/components/tiptap/tiptap-extension/link-options";
 import { SafeOrderedList } from "#/components/tiptap/tiptap-extension/ordered-list-extension";
+import { stripPastedStyle } from "#/components/tiptap/tiptap-extension/strip-pasted-style";
 import { TaskItemMarkdown } from "#/components/tiptap/tiptap-extension/task-item-markdown";
 import { Box } from "#/components/tiptap/tiptap-node/box-node/box-node-extension";
 import {
@@ -609,6 +610,7 @@ const Editor = ({
 			}
 		},
 		editorProps: {
+			transformPastedHTML: stripPastedStyle,
 			attributes: {
 				autocomplete: "off",
 				autocorrect: "off",

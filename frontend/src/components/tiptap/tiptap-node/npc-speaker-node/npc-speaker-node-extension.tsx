@@ -120,46 +120,46 @@ function NpcSpeakerView({ node, updateAttributes, deleteNode, editor }: NodeView
 					<span>{initialOf(speaker.name)}</span>
 				)}
 			</div>
-			<div className="npc-speaker-bubble">
-				<div className="npc-speaker-name" contentEditable={false}>
-					{canChange ? (
-						// A plain button, as in the note node: the node view lives inside
-						// ProseMirror, which is wary of pointer events it didn't expect.
-						<button
-							ref={nameRef}
-							type="button"
-							className="npc-speaker-name-button"
-							aria-label={`Speaker: ${speaker.name}. Change`}
-							aria-haspopup="dialog"
-							onClick={() => setIsChoosing(true)}
-						>
-							{speaker.name}
-						</button>
-					) : (
-						<span>{speaker.name}</span>
-					)}
-					{editor.isEditable && (
-						<div className="npc-speaker-controls" contentEditable={false}>
-							<button
-								type="button"
-								className="npc-speaker-toggle"
-								aria-label={isBubble ? "Show as block" : "Show as speech bubble"}
-								aria-pressed={isBubble}
-								onClick={() => setAllVariants(editor, isBubble ? "block" : "bubble")}
-							>
-								{isBubble ? "Block" : "Bubble"}
-							</button>
-							<button
-								type="button"
-								className="npc-speaker-delete"
-								aria-label="Delete speech block"
-								onClick={deleteNode}
-							>
-								&times;
-							</button>
-						</div>
-					)}
+			<div className="npc-speaker-name" contentEditable={false}>
+				{canChange ? (
+					// A plain button, as in the note node: the node view lives inside
+					// ProseMirror, which is wary of pointer events it didn't expect.
+					<button
+						ref={nameRef}
+						type="button"
+						className="npc-speaker-name-button"
+						aria-label={`Speaker: ${speaker.name}. Change`}
+						aria-haspopup="dialog"
+						onClick={() => setIsChoosing(true)}
+					>
+						{speaker.name}
+					</button>
+				) : (
+					<span>{speaker.name}</span>
+				)}
+			</div>
+			{editor.isEditable && (
+				<div className="npc-speaker-controls" contentEditable={false}>
+					<button
+						type="button"
+						className="npc-speaker-toggle"
+						aria-label={isBubble ? "Show as block" : "Show as speech bubble"}
+						aria-pressed={isBubble}
+						onClick={() => setAllVariants(editor, isBubble ? "block" : "bubble")}
+					>
+						{isBubble ? "Block" : "Bubble"}
+					</button>
+					<button
+						type="button"
+						className="npc-speaker-delete"
+						aria-label="Delete speech block"
+						onClick={deleteNode}
+					>
+						&times;
+					</button>
 				</div>
+			)}
+			<div className="npc-speaker-bubble">
 				<NodeViewContent className="npc-speaker-content" />
 			</div>
 			{canChange && library !== null && (
@@ -300,10 +300,10 @@ export const NpcSpeaker = Node.create<NpcSpeakerOptions>({
 					? ["img", { src: speaker.image.url, alt: "" }]
 					: ["span", initialOf(speaker.name)],
 			],
+			["div", { class: "npc-speaker-name" }, ["span", speaker.name]],
 			[
 				"div",
 				{ class: "npc-speaker-bubble" },
-				["div", { class: "npc-speaker-name" }, ["span", speaker.name]],
 				["div", { class: "npc-speaker-content" }, 0],
 			],
 		];

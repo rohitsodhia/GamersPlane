@@ -4,6 +4,7 @@
    (thread page) at a smaller scale. */
 .ProseMirror .npc-speaker {
   --npc-avatar-size: 5rem;
+  --npc-gutter: 0.75rem;
   --npc-border: var(--text);
   --npc-bg: color-mix(in srgb, var(--text) 10%, var(--bubble-bg, var(--bg)));
 
@@ -102,14 +103,70 @@
     }
   }
 
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "avatar content"
+    "name content";
+  margin: 1rem 0;
+
+  .npc-speaker-avatar {
+    grid-area: avatar;
+    justify-self: center;
+    margin: var(--npc-gutter) var(--npc-gutter) 0.25rem;
+  }
+
+  .npc-speaker-name {
+    grid-area: name;
+    box-sizing: border-box;
+    max-width: calc(var(--npc-avatar-size) + var(--npc-gutter) * 2);
+    padding: 0 0.5rem var(--npc-gutter);
+    font-size: 0.8rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  .npc-speaker-controls {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.25rem;
+    z-index: 1;
+    padding: .4rem;
+    border-radius: 999px;
+    background-color: light-dark(
+      oklch(from var(--npc-bg) calc(l * 0.9) c h / 0.8),
+      oklch(from var(--npc-bg) calc(l * 1.1) c h / 0.8)
+    );
+  }
+
+  /* Hidden until the block is hovered or focused, but only where hover exists; touch
+     screens keep them visible. */
+  @media (hover: hover) {
+    .npc-speaker-controls {
+      opacity: 0;
+    }
+
+    &:hover .npc-speaker-controls,
+    &:focus-within .npc-speaker-controls {
+      opacity: 1;
+    }
+  }
+
+  .npc-speaker-bubble {
+    grid-area: content;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 600px) {
+    --npc-avatar-size: 3.5rem;
+    --npc-gutter: 0.5rem;
+  }
+
   &:not([data-variant="bubble"]) {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-areas:
-      "avatar content"
-      "name content";
-    margin: 1rem 0;
     overflow: hidden;
     border-radius: 0.5rem;
     background-color: color-mix(in srgb, var(--text) 5%, var(--bubble-bg, var(--bg)));
@@ -122,93 +179,48 @@
       background-color: var(--npc-bg);
     }
 
-    .npc-speaker-avatar {
-      grid-area: avatar;
-      justify-self: center;
-      margin: 0.75rem 0.75rem 0.25rem;
-    }
-
     .npc-speaker-bubble {
-      display: contents;
-
-      &::before {
-        content: none;
-      }
-    }
-
-    .npc-speaker-name {
-      grid-area: name;
-      box-sizing: border-box;
-      max-width: calc(var(--npc-avatar-size) + 1.5rem);
-      padding: 0 0.5rem 0.75rem;
-      font-size: 0.8rem;
-      font-weight: 700;
-      overflow-wrap: anywhere;
-      text-align: center;
-    }
-
-    .npc-speaker-controls {
-      position: absolute;
-      top: 0.25rem;
-      right: 0.25rem;
-    }
-
-    .npc-speaker-content {
-      grid-area: content;
-      min-width: 0;
       padding: 0.75rem;
-      overflow-wrap: anywhere;
     }
 
     @media (max-width: 600px) {
-      --npc-avatar-size: 3.5rem;
-
-      .npc-speaker-avatar {
-        margin: 0.5rem 0.5rem 0.25rem;
-      }
-
-      .npc-speaker-name {
-        max-width: calc(var(--npc-avatar-size) + 1rem);
-        padding: 0 0.25rem 0.5rem;
-      }
-
-      .npc-speaker-content {
+      .npc-speaker-bubble {
         padding: 0.5rem;
       }
     }
   }
 
   &[data-variant="bubble"] {
-    --npc-avatar-size: 3rem;
     --npc-tail-size: 0.6rem;
     /* A little off the post bubble it sits in, so it reads as a bubble in a bubble. */
     --npc-bg: color-mix(in srgb, var(--text) 7%, var(--bubble-bg, var(--bg)));
 
-    display: flex;
-    align-items: flex-start;
-    gap: calc(var(--npc-tail-size) + 0.5rem);
-    margin: 1rem 0;
+    column-gap: calc(var(--npc-tail-size) + 0.25rem);
 
     .npc-speaker-avatar {
+      margin: 0 0 0.25rem;
       border: 2px solid var(--npc-border);
+    }
+
+    .npc-speaker-name {
+      padding-inline: 0;
     }
 
     .npc-speaker-bubble {
       position: relative;
-      flex: 1;
-      min-width: 0;
+      align-self: start;
       box-sizing: border-box;
+      min-height: var(--npc-avatar-size);
       padding: 0.5rem 0.75rem;
       border: 2px solid var(--npc-border);
       border-radius: 0.5rem;
       background-color: var(--npc-bg);
-      overflow-wrap: anywhere;
 
       /* The tail: a rotated square whose left and bottom borders form the point. */
       &::before {
         content: "";
         position: absolute;
-        top: 0.9rem;
+        top: 2.2rem;
         left: calc(var(--npc-tail-size) / -2 - 2px);
         width: var(--npc-tail-size);
         height: var(--npc-tail-size);
@@ -220,31 +232,12 @@
       }
     }
 
-    .npc-speaker-name {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.4rem;
-      padding-bottom: 0.15rem;
-      border-bottom: 1px solid var(--gp-red);
-      font-size: 0.875rem;
-      font-weight: 700;
-    }
-
-    .npc-speaker-controls {
-      margin-left: auto;
-    }
-
     @media (max-width: 600px) {
-      --npc-avatar-size: 2.25rem;
-
-      gap: calc(var(--npc-tail-size) + 0.25rem);
-
       .npc-speaker-bubble {
         padding: 0.4rem 0.6rem;
 
         &::before {
-          top: 0.6rem;
+          top: 1.45rem;
         }
       }
     }
