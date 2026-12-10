@@ -81,15 +81,6 @@ function RouteComponent() {
 				My Character Sheets
 			</h1>
 
-			<div className={styles["top-links"]}>
-				<Link to="/characters/sheets/library" className="skew-btn">
-					Character Sheet Library
-				</Link>
-				<Link to="/characters/sheets/docs" className="skew-btn">
-					Authoring Guide
-				</Link>
-			</div>
-
 			<div
 				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
@@ -97,9 +88,20 @@ function RouteComponent() {
 				<SheetList />
 			</div>
 
+			<div className={styles["bottom-links"]}>
+				<Link to="/characters/sheets/library" className="skew-btn">
+					Character Sheet Library
+				</Link>
+			</div>
+
 			<h2 className="headerbar" ref={hbMarginedH2.ref}>
 				New Sheet
 			</h2>
+			<div className={styles["btn-wrapper"]}>
+				<Link to="/characters/sheets/docs" className="skew-btn">
+					Authoring Guide
+				</Link>
+			</div>
 			<div
 				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH2.margin}px` } as CSSProperties}

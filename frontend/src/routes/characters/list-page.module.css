@@ -26,18 +26,22 @@
 		width: 200px;
 	}
 
-	.top-links {
+	.bottom-links {
 		display: flex;
 		gap: 1em;
 		margin-bottom: 1em;
 	}
 
 	.results {
-		margin-bottom: 2em;
+		margin-bottom: 1em;
 	}
 
 	.char-type {
 		text-align: center;
+	}
+
+	.btn-wrapper {
+		margin-block: 1em;
 	}
 }
 

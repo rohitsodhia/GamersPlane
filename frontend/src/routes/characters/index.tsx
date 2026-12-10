@@ -147,17 +147,17 @@ function RouteComponent() {
 				My Characters
 			</h1>
 
-			<div className={styles["top-links"]}>
-				<Link to="/characters/library" className="skew-btn">
-					Character Library
-				</Link>
-			</div>
-
 			<div
 				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH1.margin}px` } as CSSProperties}
 			>
 				<CharacterList />
+			</div>
+
+			<div className={styles["bottom-links"]}>
+				<Link to="/characters/library" className="skew-btn">
+					Character Library
+				</Link>
 			</div>
 
 			<h2 className="headerbar" ref={hbMarginedH2.ref}>
