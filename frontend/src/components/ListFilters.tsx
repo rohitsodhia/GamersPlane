@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { z } from "zod";
 import { Autocomplete } from "#/components/Autocomplete";
+import { ComboBox } from "#/components/ComboBox";
 import { Select } from "#/components/Select";
 import { DEBOUNCE_MS } from "#/lib/constants";
 import { type BasicSystem, systemsQueryOptions } from "#/queries/systems";
@@ -145,19 +146,19 @@ function TypeFilter({ idPrefix }: { idPrefix: string }) {
 }
 
 function SystemFilter({ idPrefix }: { idPrefix: string }) {
-	const { setFilters } = useFilterSearch();
+	const { urlSearch, setFilters } = useFilterSearch();
 	const { data: systems } = useSuspenseQuery(systemsQueryOptions({ basic: true }));
 
 	return (
-		<Autocomplete
+		<ComboBox
 			id={`${idPrefix}-system-filter`}
 			name="system_filter"
 			items={systems}
 			getId={(system: BasicSystem) => system.id}
 			getLabel={(system: BasicSystem) => system.name}
 			placeholder="System"
-			onAction={(id) => setFilters({ system_id: id })}
-			onClear={() => setFilters({ system_id: undefined })}
+			selectedId={urlSearch.system_id ?? null}
+			onChange={(id) => setFilters({ system_id: id ?? undefined })}
 		/>
 	);
 }

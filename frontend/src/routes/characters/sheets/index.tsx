@@ -8,7 +8,7 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
 import { z } from "zod";
-import { Autocomplete } from "#/components/Autocomplete";
+import { ComboBox } from "#/components/ComboBox";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
 import { FavoriteStar } from "#/components/FavoriteStar";
 import { ListFilters, singleSystemFilterSearchSchema } from "#/components/ListFilters";
@@ -162,13 +162,15 @@ function RouteComponent() {
 									System
 								</label>
 								<div>
-									<Autocomplete
+									<ComboBox
 										id="system-combo"
 										name="system_search"
 										items={systems}
 										getId={(system: BasicSystem) => system.id}
 										getLabel={(system: BasicSystem) => system.name}
-										onAction={(id) => field.handleChange(id)}
+										placeholder="Search systems"
+										selectedId={field.state.value || null}
+										onChange={(id) => field.handleChange(id ?? "")}
 									/>
 									{field.state.meta.errors[0] && (
 										<div className="error">{field.state.meta.errors[0]}</div>

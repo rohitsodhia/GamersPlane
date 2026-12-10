@@ -53,6 +53,16 @@ export function ComboBox<T>({
 		selectedItem ? getLabel(selectedItem) : "",
 	);
 
+	// A selection changed from outside (e.g. the back button restoring a URL
+	// param) must show its label; an edit-away that nulls it leaves the typed text.
+	const [prevSelectedId, setPrevSelectedId] = useState(selectedId);
+	if (selectedId !== prevSelectedId) {
+		setPrevSelectedId(selectedId);
+		if (selectedItem && getLabel(selectedItem) !== inputValue) {
+			setInputValue(getLabel(selectedItem));
+		}
+	}
+
 	// Measure the hidden sizer's widest row into a CSS variable, as Autocomplete
 	// does. items/placeholder are read back through the DOM, not referenced below.
 	const sizerRef = useRef<HTMLSpanElement>(null);

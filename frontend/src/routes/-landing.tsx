@@ -2,7 +2,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 import { useEffect, useState } from "react";
-import { Autocomplete } from "#/components/Autocomplete";
+import { ComboBox } from "#/components/ComboBox";
 import LoadingSpinner from "#/components/LoadingSpinner";
 import { systemLogoUrl } from "#/lib/logos";
 import { useHbMargined } from "#/lib/use-hb-margined";
@@ -99,14 +99,14 @@ function Landing() {
 							</h2>
 							<div style={{ marginInline: hbMargined.margin }}>
 								<div className={styles["system-search"]}>
-									<Autocomplete
+									<ComboBox
 										id="landing-system-search"
 										name="system_search"
 										items={systems}
 										getId={(system: BasicSystem) => system.id}
 										getLabel={(system: BasicSystem) => system.name}
-										onAction={(id) => setSystemId(id)}
-										onClear={() => setSystemId(null)}
+										selectedId={systemId}
+										onChange={setSystemId}
 										placeholder="Search systems..."
 									/>
 								</div>
