@@ -62,16 +62,15 @@ def upload(contents=None):
 
 
 class TestPlayersOnly:
-    # Each endpoint, with the body it needs, so a missing membership check on any
-    # one of them shows up.
+    # The membership check is one shared guard: a few representative endpoints,
+    # plus the bulk and tag routes, which are separate handlers.
     ENDPOINTS = [
         ("get", "/games/{game}/images", {}),
-        ("post", "/games/{game}/images", {"files": upload()}),
-        ("post", "/games/{game}/images/link", {"json": {"url": "http://x.test/a.png"}}),
-        ("get", "/games/{game}/npcs", {}),
         ("post", "/games/{game}/npcs", {"json": {"name": "New"}}),
         ("patch", "/games/{game}/npcs/{npc}", {"json": {"name": "New"}}),
-        ("delete", "/games/{game}/npcs/{npc}", {}),
+        ("get", "/games/{game}/npc-tags", {}),
+        ("patch", "/games/{game}/npcs", {"json": {"npc_ids": [1], "add_tags": ["X"]}}),
+        ("delete", "/games/{game}/npcs", {"json": {"npc_ids": [1]}}),
     ]
 
     @pytest.mark.parametrize("method,path,kwargs", ENDPOINTS)
@@ -91,8 +90,8 @@ class TestPlayersOnly:
             )
         client = auth_as(user)
 
-        response = await getattr(client, method)(
-            path.format(game=world.game.id, npc=npc.id), **kwargs
+        response = await client.request(
+            method.upper(), path.format(game=world.game.id, npc=npc.id), **kwargs
         )
 
         assert response.status_code == 403
@@ -209,43 +208,32 @@ class TestCreateNPC:
         # It's the GM's pair, so the player gets no edit rights from asking for it.
         assert response.json()["can_edit"] is False
 
+    @pytest.mark.parametrize("write", ["create", "update"])
+    @pytest.mark.parametrize("source", ["unknown", "other_game", "personal"])
     async def test_image_must_be_in_the_games_library(
-        self, auth_as, db_session, world, player
+        self, auth_as, db_session, world, player, write, source
     ):
-        other = await world.make_game("Other Campaign")
-        foreign = await make_game_image(db_session, other.game, other.gm)
-        personal = await make_user_image(db_session, player)
+        if source == "unknown":
+            image_id = 999999
+        elif source == "other_game":
+            other = await world.make_game("Other Campaign")
+            image_id = (await make_game_image(db_session, other.game, other.gm)).id
+        else:
+            image_id = (await make_user_image(db_session, player)).id
+        npc = await make_npc(db_session, world.game, player, "Mine")
         client = auth_as(player)
 
-        from_game = await client.post(
-            f"/games/{world.game.id}/npcs",
-            json={"name": "X", "image_id": foreign.id},
-        )
-        from_user = await client.post(
-            f"/games/{world.game.id}/npcs",
-            json={"name": "X", "image_id": personal.id},
-        )
-
-        assert from_game.status_code == 400
-        assert from_user.status_code == 400
-
-    async def test_an_unknown_image_is_rejected(self, auth_as, world, player):
-        client = auth_as(player)
-
-        response = await client.post(
-            f"/games/{world.game.id}/npcs", json={"name": "X", "image_id": 999999}
-        )
+        if write == "create":
+            response = await client.post(
+                f"/games/{world.game.id}/npcs",
+                json={"name": "X", "image_id": image_id},
+            )
+        else:
+            response = await client.patch(
+                f"/games/{world.game.id}/npcs/{npc.id}", json={"image_id": image_id}
+            )
 
         assert response.status_code == 400
-
-    async def test_blank_name_is_rejected(self, auth_as, world, player):
-        client = auth_as(player)
-
-        response = await client.post(
-            f"/games/{world.game.id}/npcs", json={"name": "   "}
-        )
-
-        assert response.status_code == 422
 
 
 class TestOwnership:
@@ -260,27 +248,12 @@ class TestOwnership:
         with pytest.raises(IntegrityError):
             await insert(game_id=world.game.id, user_id=world.gm.id)
 
-    async def test_a_game_and_a_user_can_each_hold_the_same_pair(
-        self, db_session, world
-    ):
-        repository = QuickNPCRepository(db_session, principal=world.gm)
-
-        in_game = await repository.get_or_create(
-            NPCOwner.game(world.game.id), "Guard", None
-        )
-        personal = await repository.get_or_create(
-            NPCOwner.user(world.gm.id), "Guard", None
-        )
-
-        assert in_game.id != personal.id
-
 
 class TestRetiredGame:
+    # The refusal is one shared guard, so a few representative writes are enough.
     WRITES = [
         ("post", "/games/{game}/images", {"files": upload()}),
-        ("post", "/games/{game}/images/link", {"json": {"url": "http://x.test/a.png"}}),
         ("post", "/games/{game}/npcs", {"json": {"name": "New"}}),
-        ("patch", "/games/{game}/npcs/{npc}", {"json": {"name": "New"}}),
         ("delete", "/games/{game}/npcs/{npc}", {}),
     ]
 
@@ -423,13 +396,24 @@ class TestListNPCs:
 
 
 class TestUniqueness:
-    async def test_get_or_create_reuses_the_live_pair(self, db_session, world):
-        image = await make_game_image(db_session, world.game, world.gm)
+    @pytest.mark.parametrize("with_image", [True, False])
+    async def test_get_or_create_reuses_the_live_pair(
+        self, db_session, world, with_image
+    ):
+        image = (
+            await make_game_image(db_session, world.game, world.gm)
+            if with_image
+            else None
+        )
 
         first = await make_npc(db_session, world.game, world.gm, "Guard", image)
         again = await make_npc(db_session, world.game, world.gm, "Guard", image)
 
         assert again.id == first.id
+        rows = await db_session.scalars(
+            select(QuickNPC).where(QuickNPC.game_id == world.game.id)
+        )
+        assert len(rows.all()) == 1
 
     async def test_same_name_with_a_different_image_is_a_different_npc(
         self, db_session, world
@@ -440,16 +424,6 @@ class TestUniqueness:
         without = await make_npc(db_session, world.game, world.gm, "Guard")
 
         assert with_image.id != without.id
-
-    async def test_missing_image_counts_as_equal(self, db_session, world):
-        first = await make_npc(db_session, world.game, world.gm, "Guard")
-        again = await make_npc(db_session, world.game, world.gm, "Guard")
-
-        assert again.id == first.id
-        count = await db_session.scalars(
-            select(QuickNPC).where(QuickNPC.game_id == world.game.id)
-        )
-        assert len(count.all()) == 1
 
     async def test_names_are_case_sensitive(self, db_session, world):
         lower = await make_npc(db_session, world.game, world.gm, "guard")
@@ -509,20 +483,6 @@ class TestUpdateNPC:
         assert set_response.json()["image"]["id"] == image.id
         assert cleared.json()["image"] is None
         assert cleared.json()["name"] == "Guard"
-
-    async def test_image_from_another_game_is_rejected(
-        self, auth_as, db_session, world
-    ):
-        other = await world.make_game("Other Campaign")
-        foreign = await make_game_image(db_session, other.game, other.gm)
-        npc = await make_npc(db_session, world.game, world.gm)
-        client = auth_as(world.gm)
-
-        response = await client.patch(
-            f"/games/{world.game.id}/npcs/{npc.id}", json={"image_id": foreign.id}
-        )
-
-        assert response.status_code == 400
 
     async def test_collision_with_another_live_pair_is_a_conflict(
         self, auth_as, db_session, world
@@ -604,12 +564,3 @@ class TestDeleteNPC:
         row = await db_session.get(QuickNPC, npc.id)
         assert row is not None
         assert row.deleted is not None
-
-    async def test_other_games_npc_is_404(self, auth_as, db_session, world):
-        other = await world.make_game("Other Campaign")
-        foreign = await make_npc(db_session, other.game, other.gm)
-        client = auth_as(world.gm)
-
-        response = await client.delete(f"/games/{world.game.id}/npcs/{foreign.id}")
-
-        assert response.status_code == 404

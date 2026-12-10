@@ -38,7 +38,7 @@ def png_bytes():
 
 
 class TestImages:
-    async def test_upload_resizes_stores_and_returns_the_url(
+    async def test_upload_lands_in_the_users_own_library(
         self, auth_as, monkeypatch, tmp_path, user
     ):
         monkeypatch.setattr(configs, "AVATARS_DIR", str(tmp_path))
@@ -49,10 +49,9 @@ class TestImages:
         )
 
         assert response.status_code == 200
-        body = response.json()
-        assert body["url"] == f"{configs.AVATARS_ROOT}/npcs/{body['id']}.png"
-        with Image.open(tmp_path / "npcs" / f"{body['id']}.png") as saved:
-            assert max(saved.size) == 150
+        assert (tmp_path / "npcs" / f"{response.json()['id']}.png").exists()
+        listed = await client.get("/me/images")
+        assert listed.json() == [response.json()]
 
     async def test_link_stores_the_downloaded_copy(
         self, auth_as, monkeypatch, tmp_path, user

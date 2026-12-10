@@ -273,6 +273,21 @@ class TestRosterValidation:
             "npcIds": [thief.id, guard.id],
         }
 
+    async def test_a_player_cannot_roster_an_npc_they_have_no_access_to(
+        self, auth_as, db_session, world, player, thread
+    ):
+        usable = await make_npc(
+            db_session, world.game, world.gm, "Usable", access=[player]
+        )
+        locked = await make_npc(db_session, world.game, world.gm, "Locked")
+        client = auth_as(player)
+
+        response = await client.post(
+            "/posts", json=new_post(thread, doc(roster([usable.id, locked.id])))
+        )
+
+        assert response.status_code == 400
+
     async def test_one_foreign_id_rejects_the_roster(
         self, auth_as, db_session, world, thread
     ):

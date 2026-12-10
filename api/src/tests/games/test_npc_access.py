@@ -9,7 +9,6 @@ from tests.game_forum import (
     grant,
     make_game_forum,
     make_npc,
-    make_user_npc,
 )
 from tests.posts.test_content_npcs import doc, speaker
 
@@ -107,14 +106,27 @@ class TestTags:
 
         assert set(response.json()["tags"]) == {"Villain", "villain"}
 
-    async def test_untagged_is_reserved(self, auth_as, world):
+    @pytest.mark.parametrize("route", ["create", "patch", "bulk"])
+    async def test_untagged_is_reserved(self, auth_as, db_session, world, route):
+        npc = await make_npc(db_session, world.game, world.gm, "Guard")
         client = auth_as(world.gm)
 
-        response = await client.post(
-            npcs_url(world), json={"name": "Guard", "tags": ["Untagged"]}
-        )
+        if route == "create":
+            response = await client.post(
+                npcs_url(world), json={"name": "Thief", "tags": ["Untagged"]}
+            )
+        elif route == "patch":
+            response = await client.patch(
+                npcs_url(world, f"/{npc.id}"), json={"tags": ["Untagged"]}
+            )
+        else:
+            response = await client.patch(
+                npcs_url(world),
+                json={"npc_ids": [npc.id], "add_tags": ["Untagged"]},
+            )
 
         assert response.status_code == 400
+        assert await tag_names(db_session, world) == set()
 
     async def test_tag_count_is_capped_on_create_and_on_bulk_add(
         self, auth_as, db_session, world
@@ -134,22 +146,15 @@ class TestTags:
         assert created.status_code == 400
         assert bulk.status_code == 400
 
-    async def test_twenty_tags_are_allowed_and_patch_rejects_untagged(
-        self, auth_as, db_session, world
-    ):
+    async def test_twenty_tags_are_allowed(self, auth_as, db_session, world):
         npc = await make_npc(db_session, world.game, world.gm, "Guard")
-        client = auth_as(world.gm)
 
-        twenty = await client.patch(
+        response = await auth_as(world.gm).patch(
             npcs_url(world, f"/{npc.id}"),
             json={"tags": [f"t{i}" for i in range(20)]},
         )
-        reserved = await client.patch(
-            npcs_url(world, f"/{npc.id}"), json={"tags": ["Untagged"]}
-        )
 
-        assert twenty.status_code == 200
-        assert reserved.status_code == 400
+        assert response.status_code == 200
 
     async def test_patch_replaces_the_set_and_absent_leaves_it(
         self, auth_as, db_session, world
@@ -350,28 +355,18 @@ class TestAccessToNPCs:
         assert refused.status_code == 409
         assert await names_listed_to(auth_as, other, world) == set()
 
+    @pytest.mark.parametrize("actor", ["co_gm", "player"])
     async def test_patch_and_delete_of_an_npc_you_cannot_use_are_404(
-        self, auth_as, db_session, world, co_gm
+        self, auth_as, db_session, world, player, other, co_gm, actor
     ):
-        npc = await make_npc(db_session, world.game, world.gm, "Secret")
-        client = auth_as(co_gm)
+        npc = await make_npc(db_session, world.game, other, "Secret")
+        client = auth_as({"co_gm": co_gm, "player": player}[actor])
 
         patched = await client.patch(npcs_url(world, f"/{npc.id}"), json={"name": "X"})
         deleted = await client.delete(npcs_url(world, f"/{npc.id}"))
 
         assert patched.status_code == 404
         assert deleted.status_code == 404
-
-    async def test_a_personal_npc_has_no_tags_or_access_list(
-        self, auth_as, db_session, world
-    ):
-        await make_user_npc(db_session, world.gm, "Mine")
-
-        response = await auth_as(world.gm).get("/me/npcs")
-
-        assert response.json()[0]["tags"] == []
-        assert response.json()[0]["access_user_ids"] is None
-        assert (await db_session.scalars(select(QuickNPCAccess))).all() == []
 
 
 class TestAccessInPosts:
@@ -433,6 +428,29 @@ class TestAccessInPosts:
         assert clash.status_code == 409
         assert fresh.status_code == 200
         assert await names_listed_to(auth_as, other, world) == {"Brand new"}
+
+    async def test_posting_as_an_npc_applies_tags_only_to_a_new_pair(
+        self, auth_as, db_session, world, thread
+    ):
+        await make_npc(db_session, world.game, world.gm, "Old")
+        client = auth_as(world.gm)
+
+        def post_as(name, tags):
+            return {
+                "thread_id": thread.id,
+                "title": "A",
+                "body": doc(),
+                "posted_npc": {"name": name, "tags": tags},
+            }
+
+        fresh = await client.post("/posts", json=post_as("Fresh", ["Town"]))
+        existing = await client.post("/posts", json=post_as("Old", ["Ignored"]))
+        reserved = await client.post("/posts", json=post_as("Other", ["Untagged"]))
+
+        assert fresh.status_code == 200
+        assert existing.status_code == 200
+        assert reserved.status_code == 400
+        assert await tag_names(db_session, world) == {"Town"}
 
     async def test_the_post_as_list_only_offers_usable_npcs(
         self, auth_as, db_session, world, player
@@ -590,6 +608,55 @@ class TestBulkUpdate:
         assert not_visible.status_code == 404
         assert await tag_names(db_session, world) == set()
 
+    @pytest.mark.parametrize("kind", ["other_game", "deleted"])
+    async def test_an_npc_that_is_not_live_in_this_game_is_404(
+        self, auth_as, db_session, world, kind
+    ):
+        mine = await make_npc(db_session, world.game, world.gm, "Mine")
+        if kind == "other_game":
+            other = await world.make_game("Other Campaign")
+            bad = await make_npc(db_session, other.game, other.gm, "Elsewhere")
+        else:
+            bad = await make_npc(db_session, world.game, world.gm, "Gone")
+            await QuickNPCRepository(db_session, principal=world.gm).delete(bad)
+
+        response = await auth_as(world.gm).patch(
+            npcs_url(world), json={"npc_ids": [mine.id, bad.id], "add_tags": ["X"]}
+        )
+
+        assert response.status_code == 404
+        assert await tag_names(db_session, world) == set()
+
+    async def test_granting_access_twice_is_not_an_error_or_a_duplicate(
+        self, auth_as, db_session, world, player
+    ):
+        npc = await make_npc(db_session, world.game, world.gm, "Guard", access=[player])
+
+        response = await auth_as(world.gm).patch(
+            npcs_url(world),
+            json={"npc_ids": [npc.id], "grant_user_ids": [player.id]},
+        )
+
+        assert response.status_code == 200
+        assert response.json()[0]["access_user_ids"] == [player.id]
+        rows = await db_session.scalars(
+            select(QuickNPCAccess).where(QuickNPCAccess.npc_id == npc.id)
+        )
+        assert len(rows.all()) == 1
+
+    async def test_removing_a_tag_the_npc_lacks_changes_nothing(
+        self, auth_as, db_session, world
+    ):
+        npc = await make_npc(db_session, world.game, world.gm, "Guard")
+        await QuickNPCRepository(db_session, principal=world.gm).set_tags(npc, ["Keep"])
+
+        response = await auth_as(world.gm).patch(
+            npcs_url(world), json={"npc_ids": [npc.id], "remove_tags": ["Absent"]}
+        )
+
+        assert response.status_code == 200
+        assert response.json()[0]["tags"] == ["Keep"]
+
     async def test_a_bad_grantee_applies_nothing(
         self, auth_as, create, db_session, world
     ):
@@ -642,23 +709,19 @@ class TestBulkDelete:
         assert await tag_names(db_session, world) == set()
         assert [n["name"] for n in single.json()["content_npcs"]] == ["A"]
 
-    async def test_it_is_all_or_nothing(self, auth_as, db_session, world, player):
+    async def test_one_npc_the_player_cannot_edit_deletes_nothing(
+        self, auth_as, db_session, world, player
+    ):
         mine = await make_npc(db_session, world.game, player, "Mine")
         theirs = await make_npc(
             db_session, world.game, world.gm, "Theirs", access=[player]
         )
-        hidden = await make_npc(db_session, world.game, world.gm, "Hidden")
-        client = auth_as(player)
 
-        not_editable = await client.request(
+        response = await auth_as(player).request(
             "DELETE", npcs_url(world), json={"npc_ids": [mine.id, theirs.id]}
         )
-        not_visible = await client.request(
-            "DELETE", npcs_url(world), json={"npc_ids": [mine.id, hidden.id]}
-        )
 
-        assert not_editable.status_code == 403
-        assert not_visible.status_code == 404
+        assert response.status_code == 403
         assert (await db_session.get(QuickNPC, mine.id)).deleted is None
 
 

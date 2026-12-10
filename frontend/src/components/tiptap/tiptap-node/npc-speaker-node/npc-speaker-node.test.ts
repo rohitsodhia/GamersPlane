@@ -3,7 +3,7 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
 import { Box } from "../box-node/box-node-extension";
 import { NpcRoster } from "../npc-roster-node/npc-roster-node-extension";
-import { NpcSpeaker } from "./npc-speaker-node-extension";
+import { NpcSpeaker, setAllVariants } from "./npc-speaker-node-extension";
 
 // The React node views need a query client the headless editor doesn't have.
 const extensions = [
@@ -157,9 +157,61 @@ describe("speaker variant", () => {
 	});
 });
 
+describe("setAllVariants", () => {
+	const variantOf = (npcId: number, variant: string): JSONContent => ({
+		type: "npcSpeaker",
+		attrs: { npcId, variant },
+		content: [p("hi")],
+	});
+	const variants = (editor: Editor) =>
+		(editor.getJSON().content ?? [])
+			.filter((n) => n.type === "npcSpeaker")
+			.map((n) => n.attrs?.["variant"]);
+
+	it("switches every block in one undo step and leaves matching ones alone", () => {
+		const editor = makeEditor(variantOf(1, "block"), variantOf(2, "bubble"));
+		const matching = editor.state.doc.child(1);
+		let docChanges = 0;
+		editor.on("transaction", ({ transaction }) => {
+			if (transaction.docChanged) docChanges++;
+		});
+
+		setAllVariants(editor, "bubble");
+
+		expect(variants(editor)).toEqual(["bubble", "bubble"]);
+		expect(editor.state.doc.child(1)).toBe(matching);
+		expect(docChanges).toBe(1);
+		editor.commands.undo();
+		expect(variants(editor)).toEqual(["block", "bubble"]);
+		editor.destroy();
+	});
+
+	it("does nothing when every block already matches", () => {
+		const editor = makeEditor(variantOf(1, "bubble"));
+		const before = editor.state.doc;
+
+		setAllVariants(editor, "bubble");
+
+		expect(editor.state.doc).toBe(before);
+		editor.destroy();
+	});
+});
+
 describe("speech blocks never nest", () => {
 	const insert = (editor: Editor, content: JSONContent) =>
 		editor.commands.insertContentAt(editor.state.doc.content.size, content);
+
+	it("repairs a block pasted at a cursor inside another block", () => {
+		const editor = makeEditor(speaker(1, p("one")));
+		editor.commands.setTextSelection(3);
+		editor.commands.insertContent(speaker(2, p("inner")));
+		const nested = (editor.getJSON().content ?? []).some((n) =>
+			JSON.stringify(n.content ?? []).includes("npcSpeaker"),
+		);
+		expect(nested).toBe(false);
+		expect(topLevel(editor)).toContain("npcSpeaker#2(paragraph)");
+		editor.destroy();
+	});
 
 	it("splits a block pasted directly into another around it", () => {
 		const editor = makeEditor(p("x"));

@@ -78,7 +78,7 @@ export const NpcSpeakerContext = createContext<NpcSpeakerContextValue>({
 });
 
 // Mixed looks in one post are jarring, so the toggle switches every speech block.
-function setAllVariants(
+export function setAllVariants(
 	editor: NodeViewProps["editor"],
 	variant: NpcSpeakerVariantKey,
 ) {

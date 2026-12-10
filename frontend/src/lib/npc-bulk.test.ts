@@ -96,6 +96,23 @@ describe("bulkPayload", () => {
 		expect(payload).toEqual({ npc_ids: [1, 2], grant_user_ids: [1, 3] });
 	});
 
+	it("omits a grant for a member who already has access to every NPC", () => {
+		const payload = bulkPayload([1, 2], [npc([], [1]), npc([], [1, 2])], {
+			...noEdits,
+			access: new Map([
+				[1, true],
+				[2, true],
+			]),
+		});
+		expect(payload).toEqual({ npc_ids: [1, 2], grant_user_ids: [2] });
+		expect(
+			bulkPayload([1, 2], [npc([], [1]), npc([], [1])], {
+				...noEdits,
+				access: new Map([[1, true]]),
+			}),
+		).toBeNull();
+	});
+
 	it("revokes from a partly granted member", () => {
 		const payload = bulkPayload([1, 2], npcs, {
 			...noEdits,

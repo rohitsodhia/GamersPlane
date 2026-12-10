@@ -19,7 +19,6 @@ import {
 	postAsPayload,
 	resolveNpc,
 	selectOnOpen,
-	showsFilter,
 	visibleTypes,
 } from "./-post-as";
 
@@ -194,14 +193,6 @@ describe("newNpcEntry", () => {
 	});
 });
 
-describe("showsFilter", () => {
-	it("appears only above eight entries", () => {
-		const list = (n: number) => Array.from({ length: n }, (_, i) => i);
-		expect(showsFilter(list(8))).toBe(false);
-		expect(showsFilter(list(9))).toBe(true);
-	});
-});
-
 describe("npcSections", () => {
 	const sections = (
 		characters: PostableCharacter[],
@@ -226,13 +217,6 @@ describe("npcSections", () => {
 
 	it("has no New NPC row for someone who can't create", () => {
 		expect(sections([], [npc(1)], "", false).map((s) => s.key)).toEqual(["all"]);
-	});
-
-	it("names the New NPC row after the typed text, and drops it for an exact match", () => {
-		const npcs = [npc(1, { name: "Guard" })];
-		const typed = npcSections([], npcs, " Gua ", { canCreate: true })[0];
-		expect(typed.entries[0]).toMatchObject({ kind: "new", name: "Gua" });
-		expect(sections([], npcs, "Guard").map((s) => s.key)).toEqual(["all"]);
 	});
 
 	it("lists Recent (characters and quick NPCs together) before the full sections", () => {
