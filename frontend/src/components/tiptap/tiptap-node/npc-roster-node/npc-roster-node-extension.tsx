@@ -8,6 +8,7 @@ import {
 } from "@tiptap/react";
 import { useContext, useRef, useState } from "react";
 import { NpcChooser } from "#/components/NpcChooser";
+import { closestNode } from "#/components/tiptap/tiptap-extension/closest-node";
 import { npcsQueryOptions } from "#/queries/quick-npcs";
 import {
 	findSpeaker,
@@ -227,11 +228,13 @@ export const NpcRoster = Node.create<NpcRosterOptions>({
 		return {
 			insertNpcRoster:
 				() =>
-				({ commands }) =>
-					commands.insertContent({
-						type: this.name,
-						attrs: { title: "", npcIds: [] },
-					}),
+				({ commands, state }) => {
+					const content = { type: this.name, attrs: { title: "", npcIds: [] } };
+					const speaker = closestNode(state, "npcSpeaker");
+					return speaker
+						? commands.insertContentAt(speaker.pos + speaker.node.nodeSize, content)
+						: commands.insertContent(content);
+				},
 		};
 	},
 });

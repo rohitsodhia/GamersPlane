@@ -1,17 +1,11 @@
-/* Echoes a post's own bubble (thread page) at a smaller scale. Shared by the
-   editor's node view and the read-only render, so scoped to .ProseMirror rather
-   than the editor-only .tiptap. */
+/* Shared by the editor's node view and the read-only render, so scoped to
+   .ProseMirror rather than the editor-only .tiptap. The block look is the default:
+   an element with no data-variant is a block. The bubble echoes a post's own bubble
+   (thread page) at a smaller scale. */
 .ProseMirror .npc-speaker {
-  --npc-avatar-size: 3rem;
-  --npc-tail-size: 0.6rem;
+  --npc-avatar-size: 5rem;
   --npc-border: var(--text);
-  /* A little off the post bubble it sits in, so it reads as a bubble in a bubble. */
-  --npc-bg: color-mix(in srgb, var(--text) 7%, var(--bubble-bg, var(--bg)));
-
-  display: flex;
-  align-items: flex-start;
-  gap: calc(var(--npc-tail-size) + 0.5rem);
-  margin: 1rem 0;
+  --npc-bg: color-mix(in srgb, var(--text) 10%, var(--bubble-bg, var(--bg)));
 
   .npc-speaker-avatar {
     flex: none;
@@ -21,7 +15,6 @@
     width: var(--npc-avatar-size);
     height: var(--npc-avatar-size);
     overflow: hidden;
-    border: 2px solid var(--npc-border);
     border-radius: 6px;
     background-color: var(--npc-bg);
     font-weight: 700;
@@ -36,44 +29,6 @@
     }
   }
 
-  .npc-speaker-bubble {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    box-sizing: border-box;
-    padding: 0.5rem 0.75rem;
-    border: 2px solid var(--npc-border);
-    border-radius: 0.5rem;
-    background-color: var(--npc-bg);
-    overflow-wrap: anywhere;
-
-    /* The tail: a rotated square whose left and bottom borders form the point. */
-    &::before {
-      content: "";
-      position: absolute;
-      top: 0.9rem;
-      left: calc(var(--npc-tail-size) / -2 - 2px);
-      width: var(--npc-tail-size);
-      height: var(--npc-tail-size);
-      box-sizing: border-box;
-      border-left: 2px solid var(--npc-border);
-      border-bottom: 2px solid var(--npc-border);
-      background-color: var(--npc-bg);
-      transform: rotate(45deg);
-    }
-  }
-
-  .npc-speaker-name {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.4rem;
-    padding-bottom: 0.15rem;
-    border-bottom: 1px solid var(--gp-red);
-    font-size: 0.875rem;
-    font-weight: 700;
-  }
-
   .npc-speaker-name-button {
     padding: 0;
     border: none;
@@ -81,9 +36,37 @@
     color: inherit;
     cursor: pointer;
     font: inherit;
-    text-align: left;
+    text-align: inherit;
     text-decoration: underline dotted;
     text-underline-offset: 0.2em;
+  }
+
+  .npc-speaker-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .npc-speaker-toggle {
+    height: 1.25rem;
+    padding: 0 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background-color: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 0.7rem;
+    font-weight: 400;
+    line-height: 1;
+    /* Trims the line box to cap height and baseline, so lowercase-heavy labels sit
+       optically centered in the pill. */
+    text-box: trim-both cap alphabetic;
+    opacity: 0.6;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
   }
 
   .npc-speaker-delete {
@@ -92,7 +75,6 @@
     justify-content: center;
     width: 1.25rem;
     height: 1.25rem;
-    margin-left: auto;
     padding: 0;
     border: none;
     border-radius: 999px;
@@ -120,16 +102,150 @@
     }
   }
 
-  @media (max-width: 600px) {
-    --npc-avatar-size: 2.25rem;
+  &:not([data-variant="bubble"]) {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      "avatar content"
+      "name content";
+    margin: 1rem 0;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background-color: color-mix(in srgb, var(--text) 5%, var(--bubble-bg, var(--bg)));
 
-    gap: calc(var(--npc-tail-size) + 0.25rem);
+    /* The darker strip behind the avatar and name column. */
+    &::before {
+      content: "";
+      grid-column: 1;
+      grid-row: 1 / -1;
+      background-color: var(--npc-bg);
+    }
+
+    .npc-speaker-avatar {
+      grid-area: avatar;
+      justify-self: center;
+      margin: 0.75rem 0.75rem 0.25rem;
+    }
 
     .npc-speaker-bubble {
-      padding: 0.4rem 0.6rem;
+      display: contents;
 
       &::before {
-        top: 0.6rem;
+        content: none;
+      }
+    }
+
+    .npc-speaker-name {
+      grid-area: name;
+      box-sizing: border-box;
+      max-width: calc(var(--npc-avatar-size) + 1.5rem);
+      padding: 0 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+
+    .npc-speaker-controls {
+      position: absolute;
+      top: 0.25rem;
+      right: 0.25rem;
+    }
+
+    .npc-speaker-content {
+      grid-area: content;
+      min-width: 0;
+      padding: 0.75rem;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 600px) {
+      --npc-avatar-size: 3.5rem;
+
+      .npc-speaker-avatar {
+        margin: 0.5rem 0.5rem 0.25rem;
+      }
+
+      .npc-speaker-name {
+        max-width: calc(var(--npc-avatar-size) + 1rem);
+        padding: 0 0.25rem 0.5rem;
+      }
+
+      .npc-speaker-content {
+        padding: 0.5rem;
+      }
+    }
+  }
+
+  &[data-variant="bubble"] {
+    --npc-avatar-size: 3rem;
+    --npc-tail-size: 0.6rem;
+    /* A little off the post bubble it sits in, so it reads as a bubble in a bubble. */
+    --npc-bg: color-mix(in srgb, var(--text) 7%, var(--bubble-bg, var(--bg)));
+
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--npc-tail-size) + 0.5rem);
+    margin: 1rem 0;
+
+    .npc-speaker-avatar {
+      border: 2px solid var(--npc-border);
+    }
+
+    .npc-speaker-bubble {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 0.5rem 0.75rem;
+      border: 2px solid var(--npc-border);
+      border-radius: 0.5rem;
+      background-color: var(--npc-bg);
+      overflow-wrap: anywhere;
+
+      /* The tail: a rotated square whose left and bottom borders form the point. */
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0.9rem;
+        left: calc(var(--npc-tail-size) / -2 - 2px);
+        width: var(--npc-tail-size);
+        height: var(--npc-tail-size);
+        box-sizing: border-box;
+        border-left: 2px solid var(--npc-border);
+        border-bottom: 2px solid var(--npc-border);
+        background-color: var(--npc-bg);
+        transform: rotate(45deg);
+      }
+    }
+
+    .npc-speaker-name {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+      padding-bottom: 0.15rem;
+      border-bottom: 1px solid var(--gp-red);
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    .npc-speaker-controls {
+      margin-left: auto;
+    }
+
+    @media (max-width: 600px) {
+      --npc-avatar-size: 2.25rem;
+
+      gap: calc(var(--npc-tail-size) + 0.25rem);
+
+      .npc-speaker-bubble {
+        padding: 0.4rem 0.6rem;
+
+        &::before {
+          top: 0.6rem;
+        }
       }
     }
   }
