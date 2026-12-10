@@ -1,3 +1,4 @@
+import { groupNpcs, hasAnyTag } from "#/lib/npc-groups";
 import type { PostableCharacter } from "#/queries/forums";
 import type { PostedNpcInput } from "#/queries/posts";
 import type { NpcImage, NpcLibrary, QuickNpc } from "#/queries/quick-npcs";
@@ -182,8 +183,75 @@ export function newNpcEntry(query: string, npcs: QuickNpc[]): NpcEntry | null {
 	return { kind: "new", key: "new", name };
 }
 
-export function showsFilter(entries: unknown[], canCreateNpc = false): boolean {
-	return canCreateNpc || entries.length > FILTER_THRESHOLD;
+export type NpcSection = {
+	key: string;
+	label: string | null;
+	entries: NpcEntry[];
+};
+
+// The NPC popover's sections, in order: the "new" row, Recent (hidden while
+// searching, so results aren't listed twice), NPC characters, then quick NPCs
+// grouped by tag. Grouping follows the whole library, so a search narrows the
+// sections without reshaping them. An NPC with several tags is in each of its
+// sections, so the same entry can appear more than once.
+export function npcSections(
+	characters: PostableCharacter[],
+	npcs: QuickNpc[],
+	query: string,
+	{ canCreate }: { canCreate: boolean },
+): NpcSection[] {
+	const typed = query.trim();
+	const entries = entriesOfType(characters, npcs, "npc");
+	const matching = entries.filter((entry) => entryMatches(entry, query));
+	const sections: NpcSection[] = [];
+
+	if (canCreate) {
+		const row =
+			typed === ""
+				? { kind: "new" as const, key: "new", name: "" }
+				: newNpcEntry(query, npcs);
+		if (row) sections.push({ key: "new", label: null, entries: [row] });
+	}
+
+	if (typed === "") {
+		const { items, recentCount } = orderEntries(entries);
+		if (recentCount > 0) {
+			sections.push({
+				key: "recent",
+				label: "Recent",
+				entries: items.slice(0, recentCount),
+			});
+		}
+	}
+
+	const characterEntries = matching.filter((entry) => entry.kind === "character");
+	if (characterEntries.length > 0) {
+		sections.push({
+			key: "characters",
+			label: "Characters",
+			entries: characterEntries,
+		});
+	}
+
+	const npcEntries = matching.filter(
+		(entry): entry is Extract<ListedEntry, { kind: "npc" }> => entry.kind === "npc",
+	);
+	const entryOfNpc = new Map(npcEntries.map((entry) => [entry.npc.id, entry]));
+	for (const group of groupNpcs(
+		npcEntries.map((entry) => entry.npc),
+		{ grouped: hasAnyTag(npcs) },
+	)) {
+		sections.push({
+			key: group.key,
+			label: group.label ?? "Quick NPCs",
+			entries: group.npcs.flatMap((npc) => entryOfNpc.get(npc.id) ?? []),
+		});
+	}
+	return sections;
+}
+
+export function showsFilter(entries: unknown[]): boolean {
+	return entries.length > FILTER_THRESHOLD;
 }
 
 // Which type buttons show: PC / NPC only when there is someone of the type to
