@@ -31,6 +31,7 @@ type CommonProps<T> = {
 	getClassName?: (item: T) => string | undefined;
 	getSuffix?: (item: T) => ReactNode;
 	emptyState?: string;
+	isDisabled?: boolean;
 	// Cap the visible list at roughly this many rows before it scrolls. Rows are
 	// measured in `--rac-list-item-height` units (see rac.css); leave unset to
 	// use the shared `--rac-list-max-height` default.
@@ -73,6 +74,7 @@ export function FilterableListBox<T>(props: FilterableListBoxProps<T>) {
 		getClassName,
 		getSuffix,
 		emptyState = "No matches",
+		isDisabled,
 		maxVisibleItems,
 	} = props;
 	const { contains } = useFilter({ sensitivity: "base" });
@@ -101,6 +103,7 @@ export function FilterableListBox<T>(props: FilterableListBoxProps<T>) {
 				"filterable-listbox",
 				props.selectionMode === "multiple" && "filterable-listbox--multiple",
 			)}
+			data-disabled={isDisabled || undefined}
 			style={
 				maxVisibleItems == null
 					? undefined
@@ -113,6 +116,7 @@ export function FilterableListBox<T>(props: FilterableListBoxProps<T>) {
 				<SearchField
 					id={id}
 					name="listbox_filter"
+					isDisabled={isDisabled}
 					onKeyDown={(event) => {
 						// Don't let Enter submit an enclosing <form>. RAC's Autocomplete
 						// already prevents it today; this keeps that from depending on it.
@@ -128,6 +132,8 @@ export function FilterableListBox<T>(props: FilterableListBoxProps<T>) {
 				<ListBox
 					aria-label={label}
 					items={items}
+					// RAC's ListBox has no isDisabled; disabling every key blocks selection.
+					disabledKeys={isDisabled ? items.map(getId) : undefined}
 					renderEmptyState={() => emptyState}
 					{...selectionProps}
 				>

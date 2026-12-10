@@ -653,6 +653,12 @@ a.badge:active {
 		align-self: baseline;
 	}
 
+	/* RAC's Select renders a hidden <template> right after the label, so
+	   `.center-vertically + *` above matches that instead of the Select. */
+	.center-vertically ~ .react-aria-Select {
+		align-self: baseline;
+	}
+
 	.push-down {
 		margin-top: 0.4em;
 	}

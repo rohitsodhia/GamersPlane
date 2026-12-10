@@ -8,6 +8,7 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
 import { z } from "zod";
+import { ComboBox } from "#/components/ComboBox";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
 import { FavoriteStar } from "#/components/FavoriteStar";
 import { FilterableListBox } from "#/components/FilterableListBox";
@@ -217,9 +218,13 @@ function RouteComponent() {
 					<form.Field name="type">
 						{(field) => (
 							<div>
-								<span id="character-type-label" className="center-vertically">
+								<label
+									htmlFor="character-type"
+									id="character-type-label"
+									className="center-vertically"
+								>
 									Type
-								</span>
+								</label>
 								<Select
 									id="character-type"
 									name={field.name}
@@ -234,31 +239,43 @@ function RouteComponent() {
 						)}
 					</form.Field>
 
-					<div className={styles["sheet-selector"]}>
-						<FilterableListBox
-							id="system-filter"
-							label="System"
-							placeholder="Filter systems"
-							items={systems}
-							getId={(system) => system.id}
-							getLabel={(system) => system.name}
-							selectedId={selectedSystem}
-							onChange={handleSystemChange}
-							maxVisibleItems={5}
-						/>
+					<div>
+						<label htmlFor="character-system" className="center-vertically">
+							System
+						</label>
+						<div>
+							<ComboBox
+								id="character-system"
+								name="character_system"
+								items={systems}
+								getId={(system) => system.id}
+								getLabel={(system) => system.name}
+								placeholder="Search systems"
+								selectedId={selectedSystem}
+								onChange={(id) => {
+									if (id !== selectedSystem) handleSystemChange(id);
+								}}
+							/>
+						</div>
+					</div>
 
-						<form.Field
-							name="characterSheetId"
-							validators={{
-								onChange: ({ value }) => (value ? undefined : "You must pick a sheet."),
-								onSubmit: ({ value }) => (value ? undefined : "You must pick a sheet."),
-							}}
-						>
-							{(field) => (
+					<form.Field
+						name="characterSheetId"
+						validators={{
+							onChange: ({ value }) => (value ? undefined : "You must pick a sheet."),
+							onSubmit: ({ value }) => (value ? undefined : "You must pick a sheet."),
+						}}
+					>
+						{(field) => (
+							<div>
+								<label htmlFor="sheet-filter" className="center-vertically">
+									Sheets
+								</label>
 								<div>
 									<FilterableListBox
 										id="sheet-filter"
 										label="Sheets"
+										hideLabel
 										placeholder="Filter sheets"
 										items={sheets}
 										getId={(sheet) => String(sheet.id)}
@@ -273,15 +290,16 @@ function RouteComponent() {
 										selectedId={field.state.value || null}
 										onChange={(id) => field.handleChange(id ?? "")}
 										emptyState={sheetsEmptyState}
+										isDisabled={selectedSystem === null}
 										maxVisibleItems={5}
 									/>
 									{field.state.meta.errors[0] && (
 										<div className="error">{field.state.meta.errors[0]}</div>
 									)}
 								</div>
-							)}
-						</form.Field>
-					</div>
+							</div>
+						)}
+					</form.Field>
 
 					<div className="is-container"></div>
 					<form.Subscribe selector={(state) => state.canSubmit}>
