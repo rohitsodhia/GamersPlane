@@ -19,8 +19,8 @@
 	}
 
 	/* Fixed so the field doesn't resize as picked genres leave the options. */
-	:global(.autocomplete) {
-		--rac-autocomplete-width: 12.5rem;
+	:global(.react-aria-ComboBox) {
+		--rac-combobox-width: 12.5rem;
 		--rac-list-max-height: 16em;
 	}
 }
