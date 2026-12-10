@@ -1,6 +1,7 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
+import { z } from "zod";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { gameDetailsQueryOptions } from "#/queries/game";
 import { meQueryOptions } from "#/queries/me";
@@ -22,11 +23,16 @@ export const Route = createFileRoute("/games/$gameId/npcs")({
 			throw notFound();
 		}
 	},
+	validateSearch: z.object({
+		tag: z.coerce.string().optional().catch(undefined),
+		npc: z.coerce.number().int().min(1).optional().catch(undefined),
+	}),
 	component: RouteComponent,
 });
 
 function RouteComponent() {
 	const { gameId } = Route.useParams();
+	const { tag, npc } = Route.useSearch();
 	const { data: game } = useSuspenseQuery(gameDetailsQueryOptions(gameId));
 	useGameBarGame(gameId);
 	const token = useAuthStore((state) => state.token);
@@ -60,6 +66,8 @@ function RouteComponent() {
 				{token && mePending ? null : isApproved ? (
 					<NpcRoster
 						gameId={gameId}
+						initialTag={tag}
+						initialNpcId={npc}
 						isPrimaryGM={isPrimaryGM}
 						gms={accepted.filter((player) => player.is_gm)}
 						players={accepted.filter((player) => !player.is_gm)}

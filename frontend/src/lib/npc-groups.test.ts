@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { allTags, filterNpcs, groupNpcs, hasAnyTag, isRestricted } from "./npc-groups";
+import {
+	allTags,
+	filterNpcs,
+	groupNpcs,
+	hasAnyTag,
+	isRestricted,
+	recentNpcs,
+	tagCounts,
+} from "./npc-groups";
 
 const npc = (name: string, tags: string[] = []) => ({ name, tags });
 
@@ -73,6 +81,43 @@ describe("groupNpcs", () => {
 	it("shows only the chosen tag's group", () => {
 		const groups = groupNpcs([guard, baker], { grouped: true, onlyTag: "Town" });
 		expect(groups).toEqual([{ key: "tag:Town", label: "Town", npcs: [guard, baker] }]);
+	});
+});
+
+describe("recentNpcs", () => {
+	const used = (name: string, lastUsed: string | null) => ({
+		...npc(name),
+		last_used_at: lastUsed,
+	});
+
+	it("skips never-used NPCs and keeps the given order", () => {
+		const list = [used("A", "2026-01-03"), used("B", null), used("C", "2026-01-01")];
+		expect(recentNpcs(list, 6).map((entry) => entry.name)).toEqual(["A", "C"]);
+	});
+
+	it("caps the result at the limit", () => {
+		const list = [used("A", "x"), used("B", "x"), used("C", "x")];
+		expect(recentNpcs(list, 2).map((entry) => entry.name)).toEqual(["A", "B"]);
+	});
+});
+
+describe("tagCounts", () => {
+	it("counts each tag, with a multi-tag NPC in each, and the untagged", () => {
+		expect(tagCounts(all)).toEqual({
+			tags: [
+				{ name: "Law", count: 1 },
+				{ name: "Town", count: 2 },
+			],
+			untagged: 1,
+		});
+	});
+
+	it("reports no untagged when every NPC is tagged", () => {
+		expect(tagCounts([guard, baker]).untagged).toBe(0);
+	});
+
+	it("reports nothing when no NPC has a tag", () => {
+		expect(tagCounts([hermit, npc("Smith")])).toEqual({ tags: [], untagged: 0 });
 	});
 });
 

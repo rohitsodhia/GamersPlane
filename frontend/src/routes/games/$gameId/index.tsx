@@ -1246,6 +1246,7 @@ function RouteComponent() {
 							<QuickNpcList
 								gameId={game.id}
 								margin={hbMarginedH2.margin}
+								isGM={isGM}
 								isReadOnly={!!retired}
 							/>
 						)}

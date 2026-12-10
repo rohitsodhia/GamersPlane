@@ -17,7 +17,7 @@ export type QuickNpc = {
 	id: number;
 	name: string;
 	image: NpcImage | null;
-	// When the viewer last posted as it.
+	// When anyone last posted as it.
 	last_used_at: string | null;
 	// Whether the viewer may rename, re-image or delete it (a game's GMs and the
 	// pair's creator; personal NPCs can't be edited).

@@ -38,12 +38,16 @@ const SMALL_SCREEN = "(max-width: 600px)";
 // of ids: one selects an NPC to edit, several edit them together.
 export function NpcRoster({
 	gameId,
+	initialTag,
+	initialNpcId,
 	isPrimaryGM,
 	gms,
 	players,
 	isReadOnly,
 }: {
 	gameId: number;
+	initialTag?: string;
+	initialNpcId?: number;
 	isPrimaryGM: boolean;
 	gms: NpcMember[];
 	players: NpcMember[];
@@ -54,10 +58,12 @@ export function NpcRoster({
 		isPending,
 		isError,
 	} = useQuery(npcsQueryOptions({ kind: "game", gameId }));
-	const [pickedIds, setPickedIds] = useState<ReadonlySet<number>>(new Set());
+	const [pickedIds, setPickedIds] = useState<ReadonlySet<number>>(
+		new Set(initialNpcId === undefined ? [] : [initialNpcId]),
+	);
 	const [selectMode, setSelectMode] = useState(false);
 	const [query, setQuery] = useState("");
-	const [tag, setTag] = useState<string | null>(null);
+	const [tag, setTag] = useState<string | null>(initialTag ?? null);
 	// Bumped after a create so the new-NPC form remounts empty.
 	const [newFormVersion, setNewFormVersion] = useState(0);
 	const panelRef = useRef<HTMLDivElement>(null);

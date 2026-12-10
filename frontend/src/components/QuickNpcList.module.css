@@ -1,0 +1,99 @@
+/* Flex so the inline-block button doesn't sit on a text baseline, which leaves a
+   font-dependent gap above the header below it. */
+.controls {
+	display: flex;
+
+	/* Extend the button's skewed background 1px past its bottom, like the
+	   .trapezoid fix in styles.css: on fractional-pixel positions the
+	   transformed layer can round short and leave a hairline above the bar. */
+	:global(.skew-btn)::before {
+		inset: 0 0 -1px;
+	}
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding-block: 0.5rem;
+}
+
+.heading {
+	margin: 0 0 0.35rem;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+	font-weight: bold;
+}
+
+.recent,
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.npc {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	max-width: 100%;
+	padding: 0.25rem 0.6rem 0.25rem 0.25rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: 2rem;
+	color: var(--text);
+	text-decoration: none;
+
+	&:hover {
+		border-color: var(--border-strong);
+	}
+}
+
+.avatar {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2rem;
+	block-size: 2rem;
+	border-radius: 50%;
+	background-color: var(--border-subtle);
+	color: var(--text-muted);
+	font-weight: bold;
+	object-fit: cover;
+}
+
+.name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chip {
+	display: inline-block;
+	padding: 0.1em 0.7em;
+	border: 1px solid var(--border-strong);
+	border-radius: 1em;
+	background-color: var(--bg);
+	color: var(--text);
+	font-size: var(--font-size-sm);
+	text-decoration: none;
+
+	&:is(a):hover {
+		border-color: var(--gp-red);
+	}
+}
+
+.static {
+	color: var(--text-muted);
+}
+
+.notice {
+	margin: 0;
+	color: var(--text-muted);
+	font-style: italic;
+	text-wrap: pretty;
+}
