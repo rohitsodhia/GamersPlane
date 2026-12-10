@@ -408,6 +408,8 @@ class TestQuickNPCOptions:
                 },
                 "last_used_at": None,
                 "can_edit": True,
+                "tags": [],
+                "access_user_ids": [],
             }
         ]
         assert response.json()["game_id"] == world.game.id
@@ -416,7 +418,7 @@ class TestQuickNPCOptions:
     async def test_a_player_who_is_not_gm_gets_the_games_npcs(
         self, auth_as, db_session, world, player
     ):
-        await make_npc(db_session, world.game, world.gm, "GMs")
+        await make_npc(db_session, world.game, world.gm, "GMs", access=[player])
         await make_npc(db_session, world.game, player, "Mine")
         client = auth_as(player)
 
@@ -478,6 +480,8 @@ class TestQuickNPCOptions:
                 },
                 "last_used_at": None,
                 "can_edit": False,
+                "tags": [],
+                "access_user_ids": None,
             }
         ]
 

@@ -15,6 +15,7 @@ from .game import Game
 from .game_allowed_char_sheets import GameAllowedSystem
 from .genre import Genre
 from .npc_image import NPCImage
+from .npc_tag import NPCTag
 from .player import Player
 from .pm import PM
 from .poll import Poll, PollOption, PollVote
@@ -23,6 +24,8 @@ from .post_draw import PostDraw
 from .post_roll import PostRoll
 from .publisher import Publisher
 from .quick_npc import QuickNPC
+from .quick_npc_access import QuickNPCAccess
+from .quick_npc_tag import QuickNPCTag
 from .rbac import Role, RolePermission, UserRole
 from .referral_link import ReferralLink
 from .report import Report

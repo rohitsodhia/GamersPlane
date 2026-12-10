@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
 from app.models.npc_image import NPCImage
+from app.models.npc_tag import NPCTag
 
 
 class QuickNPC(Base, TimestampMixin):
@@ -53,6 +54,9 @@ class QuickNPC(Base, TimestampMixin):
         nullable=True,
     )
     image: Mapped[NPCImage | None] = relationship(lazy="joined")
+    tags: Mapped[list[NPCTag]] = relationship(
+        secondary="quick_npc_tags", order_by=NPCTag.name, lazy="selectin"
+    )
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
     last_used_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

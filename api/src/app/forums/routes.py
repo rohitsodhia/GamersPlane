@@ -22,7 +22,7 @@ from app.helpers.decorators import public
 from app.middleware import Principal
 from app.models import Forum, Player
 from app.posts.functions import avatar_url, can_post_as
-from app.quick_npcs.functions import build_npc_data
+from app.quick_npcs.functions import access_scope, build_game_npcs, build_npc_data
 from app.repositories import (
     CharacterRepository,
     DeckRepository,
@@ -264,7 +264,16 @@ async def get_forum_characters(
     )
 
     npcs = (
-        await npc_repository.get_npcs(NPCOwner.game(forum.game_id)) if is_member else []
+        await npc_repository.get_npcs(
+            NPCOwner.game(forum.game_id), access_scope(game, principal)
+        )
+        if is_member
+        else []
+    )
+    npc_data = (
+        await build_game_npcs(npc_repository, game, principal, is_gm, npcs)
+        if is_member
+        else []
     )
 
     default_id = None
@@ -306,7 +315,7 @@ async def get_forum_characters(
         ],
         default_id=default_id,
         default_avatar_id=default_avatar_id,
-        npcs=[build_npc_data(npc, principal, is_gm) for npc in npcs],
+        npcs=npc_data,
         default_npc_id=default_npc_id,
         game_id=forum.game_id,
         can_manage_npcs=can_manage_npcs,

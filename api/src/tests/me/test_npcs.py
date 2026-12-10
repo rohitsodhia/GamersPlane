@@ -119,6 +119,8 @@ class TestListNPCs:
                 },
                 "last_used_at": None,
                 "can_edit": False,
+                "tags": [],
+                "access_user_ids": None,
             }
         ]
 

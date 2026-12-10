@@ -9,6 +9,7 @@ from app.models import (
     Character,
     CharacterAvatar,
     Forum,
+    Game,
     Post,
     PostRoll,
     QuickNPC,
@@ -38,7 +39,9 @@ from app.helpers.prose import (
     roster_attrs,
 )
 from app.quick_npcs.functions import (
+    access_scope,
     build_image_data,
+    create_game_npc,
     npc_image_url,
     require_npc_image,
 )
@@ -112,12 +115,14 @@ async def resolve_posted_npc(
     from the game's library, and only the game's accepted players may post as one;
     elsewhere it comes from the poster's personal library. The image must be from
     the same library."""
+    game = None
     if forum.game_id is not None:
         if not await PlayerRepository(db_session, principal=principal).is_member(
             forum.game_id, principal.id
         ):
             raise ValidationError("Only the game's players can post as a quick NPC")
         owner = NPCOwner.game(forum.game_id)
+        game = await db_session.get(Game, forum.game_id)
     else:
         owner = NPCOwner.user(principal.id)
     npc_repository = QuickNPCRepository(db_session, principal=principal)
@@ -126,6 +131,10 @@ async def resolve_posted_npc(
         if posted_npc.image_id is not None
         else None
     )
+    if game is not None:
+        return await create_game_npc(
+            db_session, npc_repository, game, principal, posted_npc, image
+        )
     return await npc_repository.get_or_create(owner, posted_npc.name, image)
 
 
@@ -201,10 +210,13 @@ async def validate_content_npcs(
         ):
             raise ValidationError("Only the game's players can use a quick NPC")
         owner = NPCOwner.game(forum.game_id)
+        game = await db_session.get(Game, forum.game_id)
+        accessible_to = access_scope(game, principal)
     else:
         owner = NPCOwner.user(principal.id)
+        accessible_to = None
     live = await QuickNPCRepository(db_session, principal=principal).live_ids(
-        owner, sorted(new_ids)
+        owner, sorted(new_ids), accessible_to
     )
     if new_ids - live:
         raise ValidationError("A speaker or roster block's NPC isn't in this library")

@@ -101,7 +101,7 @@ class TestPlayersOnly:
         self, auth_as, monkeypatch, tmp_path, db_session, world, player
     ):
         monkeypatch.setattr(configs, "AVATARS_DIR", str(tmp_path))
-        await make_npc(db_session, world.game, world.gm, "Guard")
+        await make_npc(db_session, world.game, world.gm, "Guard", access=[player])
         client = auth_as(player)
 
         uploaded = await client.post(f"/games/{world.game.id}/images", files=upload())
@@ -144,7 +144,7 @@ class TestEditRights:
         self, auth_as, create, db_session, world, player
     ):
         other = await add_player(create, db_session, world.game)
-        npc = await make_npc(db_session, world.game, player, "Mine")
+        npc = await make_npc(db_session, world.game, player, "Mine", access=[other])
         client = auth_as(other)
 
         renamed = await client.patch(
@@ -159,7 +159,7 @@ class TestEditRights:
         self, auth_as, create, db_session, world, player
     ):
         co_gm = await add_player(create, db_session, world.game, is_gm=True)
-        npc = await make_npc(db_session, world.game, player, "Guard")
+        npc = await make_npc(db_session, world.game, player, "Guard", access=[co_gm])
         client = auth_as(co_gm)
 
         renamed = await client.patch(
@@ -174,8 +174,8 @@ class TestEditRights:
         self, auth_as, create, db_session, world, player
     ):
         other = await add_player(create, db_session, world.game)
-        await make_npc(db_session, world.game, player, "Players")
-        await make_npc(db_session, world.game, world.gm, "GMs")
+        await make_npc(db_session, world.game, player, "Players", access=[other])
+        await make_npc(db_session, world.game, world.gm, "GMs", access=[player, other])
 
         def flags(response):
             return {n["name"]: n["can_edit"] for n in response.json()}
@@ -194,7 +194,9 @@ class TestCreateNPC:
         self, auth_as, db_session, world, player
     ):
         image = await make_game_image(db_session, world.game, world.gm)
-        existing = await make_npc(db_session, world.game, world.gm, "Guard", image)
+        existing = await make_npc(
+            db_session, world.game, world.gm, "Guard", image, access=[player]
+        )
         client = auth_as(player)
 
         response = await client.post(
