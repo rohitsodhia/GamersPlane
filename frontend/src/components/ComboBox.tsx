@@ -28,6 +28,7 @@ export function ComboBox<T>({
 	getLabel,
 	selectedId,
 	onChange,
+	clearOnBlur,
 	placeholder,
 	isDisabled,
 	className,
@@ -40,7 +41,12 @@ export function ComboBox<T>({
 	getId: (item: T) => string;
 	getLabel: (item: T) => string;
 	selectedId: string | null;
-	onChange: (id: string | null) => void;
+	// `clear()` empties the box, for pickers that accumulate a list and want a fresh
+	// input per pick: pass `selectedId={null}` and call it after handling the id.
+	onChange: (id: string | null, controls: { clear: () => void }) => void;
+	// Empties unpicked text on blur, for the accumulate-a-list case where the box
+	// holds no value worth keeping.
+	clearOnBlur?: boolean;
 	placeholder?: string;
 	isDisabled?: boolean;
 	className?: string;
@@ -52,6 +58,8 @@ export function ComboBox<T>({
 	const [inputValue, setInputValue] = useState(
 		selectedItem ? getLabel(selectedItem) : "",
 	);
+
+	const controls = { clear: () => setInputValue("") };
 
 	// A selection changed from outside (e.g. the back button restoring a URL
 	// param) must show its label; an edit-away that nulls it leaves the typed text.
@@ -94,16 +102,19 @@ export function ComboBox<T>({
 			// Keeps unmatched text in the box on blur instead of snapping back to the
 			// picked label; the text is still never reported as a selection.
 			allowsCustomValue
+			onBlur={() => {
+				if (clearOnBlur && selectedId === null) setInputValue("");
+			}}
 			onInputChange={(value) => {
 				setInputValue(value);
-				if (selectedItem && value !== getLabel(selectedItem)) onChange(null);
+				if (selectedItem && value !== getLabel(selectedItem)) onChange(null, controls);
 			}}
 			onSelectionChange={(key) => {
 				if (key === null) return;
 				const picked = items.find((item) => getId(item) === String(key));
 				if (!picked) return;
 				setInputValue(getLabel(picked));
-				onChange(getId(picked));
+				onChange(getId(picked), controls);
 			}}
 		>
 			<div className="combobox-field">
