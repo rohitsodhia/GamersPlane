@@ -2,7 +2,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { z } from "zod";
-import { Autocomplete } from "#/components/Autocomplete";
 import { ComboBox } from "#/components/ComboBox";
 import { Select } from "#/components/Select";
 import { DEBOUNCE_MS } from "#/lib/constants";
@@ -180,14 +179,17 @@ function SystemsFilter({
 
 	return (
 		<div className={styles["system-filter"]}>
-			<Autocomplete
+			<ComboBox
 				id={`${idPrefix}-system-filter-combo`}
 				name="systems_filter"
 				placeholder="Systems..."
 				items={availableSystems}
 				getId={(system: BasicSystem) => system.id}
 				getLabel={(system: BasicSystem) => system.name}
-				onAction={(id, { clear }) => {
+				selectedId={null}
+				clearOnBlur
+				onChange={(id, { clear }) => {
+					if (id === null) return;
 					setSelectedSystemIds((prev) => [...prev, id]);
 					clear();
 				}}

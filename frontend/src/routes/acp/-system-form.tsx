@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, type FormEvent, useRef, useState } from "react";
-import { Autocomplete } from "#/components/Autocomplete";
 import { Checkbox } from "#/components/Checkbox";
+import { ComboBox } from "#/components/ComboBox";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
@@ -250,13 +250,16 @@ export function SystemForm({ system }: { system?: AcpSystem }) {
 
 					<div className={styles["field"]}>
 						<label htmlFor="system-genres">Genres</label>
-						<Autocomplete
+						<ComboBox
 							id="system-genres"
 							name="genre_search"
 							items={availableGenres}
 							getId={(g: Genre) => String(g.id)}
 							getLabel={(g: Genre) => g.genre}
-							onAction={(gid, { clear }) => {
+							selectedId={null}
+							clearOnBlur
+							onChange={(gid, { clear }) => {
+								if (gid === null) return;
 								setGenreIds((prev) => [...prev, Number(gid)]);
 								setSaved(false);
 								clear();

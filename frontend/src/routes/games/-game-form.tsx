@@ -4,8 +4,8 @@ import { useNavigate } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
 import clsx from "clsx";
 import { type CSSProperties, useState } from "react";
-import { Autocomplete } from "#/components/Autocomplete";
 import { Checkbox } from "#/components/Checkbox";
+import { ComboBox } from "#/components/ComboBox";
 import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
@@ -265,13 +265,16 @@ export function GameForm({
 									</label>
 									<div>
 										<div>
-											<Autocomplete
+											<ComboBox
 												id="allowed-char-sheets-combo"
 												name="allowed_char_sheet"
 												items={available}
 												getId={(system: BasicSystem) => system.id}
 												getLabel={(system: BasicSystem) => system.name}
-												onAction={(id, { clear }) => {
+												selectedId={null}
+												clearOnBlur
+												onChange={(id, { clear }) => {
+													if (id === null) return;
 													field.handleChange([...field.state.value, id]);
 													clear();
 												}}
