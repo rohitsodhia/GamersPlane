@@ -132,12 +132,6 @@
   }
 }
 
-// The editor's own background is the same gray as the header's tint, so the
-// header is stepped up a shade there to stay visible.
-.tiptap.ProseMirror .note-node-header {
-  background-color: color-mix(in srgb, var(--text) 16%, var(--note-bg-color));
-}
-
 .ProseMirror .note-node-mode {
   display: inline-flex;
   flex-shrink: 0;
