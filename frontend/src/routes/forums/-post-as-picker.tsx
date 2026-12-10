@@ -225,7 +225,7 @@ export function PostAsPicker({
 						renderEmptyState={() => (
 							<div className={styles["empty"]}>
 								{isNpcList && canCreateNpc
-									? "Type a name to make a quick NPC"
+									? "Type a name to make an NPC"
 									: "No matching characters"}
 							</div>
 						)}
@@ -252,8 +252,8 @@ export function PostAsPicker({
 				</div>
 			)}
 
-			{/* Making a quick NPC (name and image) happens in the modal; an existing
-			    one's image is changed from the game page's Quick NPCs list. */}
+			{/* Making an NPC (name, image, and tags) happens in the modal; an existing
+			    one is changed from the game's NPC Roster. */}
 			{npcLibrary !== null && (
 				<QuickNpcModal
 					library={npcLibrary}
@@ -277,7 +277,7 @@ export function PostAsPicker({
 function entryText(entry: NpcEntry): string {
 	if (entry.kind === "character") return entry.character.name;
 	if (entry.kind === "npc") return entry.npc.name;
-	return `New quick NPC: ${entry.name}`;
+	return `New NPC: ${entry.name}`;
 }
 
 function EntryRow({
@@ -292,7 +292,7 @@ function EntryRow({
 	onChange: (value: PostAsValue) => void;
 }) {
 	if (entry.kind === "new") {
-		return <span className={styles["name"]}>New quick NPC: {entry.name}</span>;
+		return <span className={styles["name"]}>New NPC: {entry.name}</span>;
 	}
 	if (entry.kind === "npc") {
 		return (

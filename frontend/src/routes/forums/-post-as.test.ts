@@ -44,6 +44,8 @@ function npc(id: number, overrides: Partial<QuickNpc> = {}): QuickNpc {
 		image: null,
 		last_used_at: null,
 		can_edit: false,
+		tags: [],
+		access_user_ids: null,
 		...overrides,
 	};
 }

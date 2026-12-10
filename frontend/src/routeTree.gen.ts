@@ -69,6 +69,7 @@ import { Route as ForumsNewThreadForumIdRouteImport } from './routes/forums/new-
 import { Route as ForumsThreadThreadIdRouteImport } from './routes/forums/thread.$threadId'
 import { Route as GamesGameIdIndexRouteImport } from './routes/games/$gameId/index'
 import { Route as GamesGameIdEditRouteImport } from './routes/games/$gameId/edit'
+import { Route as GamesGameIdNpcsRouteImport } from './routes/games/$gameId/npcs'
 import { Route as GamesListIndexRouteImport } from './routes/games/list.index'
 import { Route as AcpForumsForumIdIndexRouteImport } from './routes/acp/forums/$forumId.index'
 import { Route as AcpForumsForumIdDetailsRouteImport } from './routes/acp/forums/$forumId.details'
@@ -384,6 +385,11 @@ const GamesGameIdEditRoute = GamesGameIdEditRouteImport.update({
   path: '/games/$gameId/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GamesGameIdNpcsRoute = GamesGameIdNpcsRouteImport.update({
+  id: '/games/$gameId/npcs',
+  path: '/games/$gameId/npcs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamesListIndexRoute = GamesListIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -490,6 +496,7 @@ export interface FileRoutesByFullPath {
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
+  '/games/$gameId/npcs': typeof GamesGameIdNpcsRoute
   '/acp/forums/': typeof AcpForumsIndexRoute
   '/acp/reports/': typeof AcpReportsIndexRoute
   '/acp/systems/': typeof AcpSystemsIndexRoute
@@ -558,6 +565,7 @@ export interface FileRoutesByTo {
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
+  '/games/$gameId/npcs': typeof GamesGameIdNpcsRoute
   '/acp/forums': typeof AcpForumsIndexRoute
   '/acp/reports': typeof AcpReportsIndexRoute
   '/acp/systems': typeof AcpSystemsIndexRoute
@@ -630,6 +638,7 @@ export interface FileRoutesById {
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
+  '/games/$gameId/npcs': typeof GamesGameIdNpcsRoute
   '/acp/forums/': typeof AcpForumsIndexRoute
   '/acp/reports/': typeof AcpReportsIndexRoute
   '/acp/systems/': typeof AcpSystemsIndexRoute
@@ -703,6 +712,7 @@ export interface FileRouteTypes {
     | '/forums/new-thread/$forumId'
     | '/forums/thread/$threadId'
     | '/games/$gameId/edit'
+    | '/games/$gameId/npcs'
     | '/acp/forums/'
     | '/acp/reports/'
     | '/acp/systems/'
@@ -771,6 +781,7 @@ export interface FileRouteTypes {
     | '/forums/new-thread/$forumId'
     | '/forums/thread/$threadId'
     | '/games/$gameId/edit'
+    | '/games/$gameId/npcs'
     | '/acp/forums'
     | '/acp/reports'
     | '/acp/systems'
@@ -842,6 +853,7 @@ export interface FileRouteTypes {
     | '/forums/new-thread/$forumId'
     | '/forums/thread/$threadId'
     | '/games/$gameId/edit'
+    | '/games/$gameId/npcs'
     | '/acp/forums/'
     | '/acp/reports/'
     | '/acp/systems/'
@@ -904,6 +916,7 @@ export interface RootRouteChildren {
   ForumsNewThreadForumIdRoute: typeof ForumsNewThreadForumIdRoute
   ForumsThreadThreadIdRoute: typeof ForumsThreadThreadIdRoute
   GamesGameIdEditRoute: typeof GamesGameIdEditRoute
+  GamesGameIdNpcsRoute: typeof GamesGameIdNpcsRoute
   CharactersCharacterIdIndexRoute: typeof CharactersCharacterIdIndexRoute
   CharactersSheetsIndexRoute: typeof CharactersSheetsIndexRoute
   GamesGameIdIndexRoute: typeof GamesGameIdIndexRoute
@@ -1333,6 +1346,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamesGameIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/games/$gameId/npcs': {
+      id: '/games/$gameId/npcs'
+      path: '/games/$gameId/npcs'
+      fullPath: '/games/$gameId/npcs'
+      preLoaderRoute: typeof GamesGameIdNpcsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/games/list/': {
       id: '/games/list/'
       path: '/'
@@ -1514,6 +1534,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForumsNewThreadForumIdRoute: ForumsNewThreadForumIdRoute,
   ForumsThreadThreadIdRoute: ForumsThreadThreadIdRoute,
   GamesGameIdEditRoute: GamesGameIdEditRoute,
+  GamesGameIdNpcsRoute: GamesGameIdNpcsRoute,
   CharactersCharacterIdIndexRoute: CharactersCharacterIdIndexRoute,
   CharactersSheetsIndexRoute: CharactersSheetsIndexRoute,
   GamesGameIdIndexRoute: GamesGameIdIndexRoute,

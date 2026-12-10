@@ -59,6 +59,12 @@
 	gap: 0.2em;
 }
 
+.note {
+	margin: 0;
+	font-size: var(--font-size-sm);
+	color: var(--text-muted);
+}
+
 .actions {
 	display: flex;
 	justify-content: flex-end;

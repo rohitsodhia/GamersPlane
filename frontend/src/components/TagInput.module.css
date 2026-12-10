@@ -1,0 +1,59 @@
+.tag-input {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3em;
+}
+
+.tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3em;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+	padding: 0.1em 0.2em 0.1em 0.6em;
+	border: 1px solid var(--border-strong);
+	border-radius: 1em;
+	font-size: var(--font-size-sm);
+	overflow-wrap: anywhere;
+}
+
+.remove {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.4em;
+	height: 1.4em;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+
+	&[data-hovered] {
+		background-color: var(--gp-red);
+		color: var(--text-on-accent);
+	}
+
+	&[data-focus-visible] {
+		outline: 2px solid var(--gp-red);
+	}
+}
+
+.field {
+	--rac-autocomplete-width: 100%;
+
+	width: 100%;
+}
+
+.hint {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted);
+}
