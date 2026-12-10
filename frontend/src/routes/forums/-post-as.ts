@@ -345,19 +345,14 @@ export function modeOf(
 	);
 }
 
-// Opening a type's list picks its first entry unless one of the type is already
-// chosen. Null means leave the value as it is (also when the NPC list has nothing
-// to pick yet, so a new name can be typed).
+// Opening the PC list picks its first entry unless a PC is already chosen. Null
+// means leave the value as it is.
 export function selectOnOpen(
 	characters: PostableCharacter[],
-	type: CharacterType,
 	value: PostAsValue,
-	npcs: QuickNpc[] = [],
 ): PostAsValue | null {
-	const entries = entriesOfType(characters, npcs, type);
-	if (value.npc ? type === "npc" : entries.some((e) => isEntrySelected(e, value))) {
-		return null;
-	}
+	const entries = entriesOfType(characters, [], "pc");
+	if (entries.some((e) => isEntrySelected(e, value))) return null;
 	const [first] = orderEntries(entries).items;
 	return first ? pickEntry(first) : null;
 }

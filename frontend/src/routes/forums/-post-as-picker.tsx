@@ -172,7 +172,7 @@ export function PostAsPicker({
 							setPcOpen(false);
 							return;
 						}
-						const picked = selectOnOpen(characters, "pc", value);
+						const picked = selectOnOpen(characters, value);
 						if (picked) onChange(picked);
 						setPcOpen(true);
 						setQuery("");

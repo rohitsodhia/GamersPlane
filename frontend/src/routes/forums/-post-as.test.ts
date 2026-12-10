@@ -413,34 +413,25 @@ describe("modeOf", () => {
 describe("selectOnOpen", () => {
 	const list = [
 		character(1),
-		character(2, { type: "npc" }),
-		character(3, { type: "npc", last_used_at: "2026-01-01T00:00:00Z" }),
+		character(2, { last_used_at: "2026-01-01T00:00:00Z" }),
+		character(3, { type: "npc" }),
 	];
 
-	it("picks the first entry of the type, recents first, when none of it is chosen", () => {
-		expect(selectOnOpen(list, "npc", { characterId: 1, avatarId: null })).toEqual({
-			characterId: 3,
-			avatarId: null,
-		});
+	it("picks the first PC, recents first, when none is chosen", () => {
+		expect(selectOnOpen(list, player)).toEqual({ characterId: 2, avatarId: null });
 	});
 
-	it("leaves a choice already in the type alone", () => {
-		expect(selectOnOpen(list, "npc", { characterId: 2, avatarId: 5 })).toBeNull();
-		expect(selectOnOpen(list, "npc", npcOf(5, "Mayor"))).toBeNull();
+	it("leaves a chosen PC alone", () => {
+		expect(selectOnOpen(list, { characterId: 1, avatarId: 5 })).toBeNull();
 	});
 
-	it("does nothing for a type with no entries", () => {
-		expect(selectOnOpen([character(1)], "npc", player)).toBeNull();
-	});
-
-	it("picks the most recent across NPC characters and quick NPCs", () => {
-		const npcs = [npc(7, { name: "Guard", last_used_at: "2026-02-01T00:00:00Z" })];
-		expect(selectOnOpen(list, "npc", player, npcs)).toEqual(npcOf(7, "Guard", null));
+	it("does nothing without any PCs", () => {
+		expect(selectOnOpen([character(3, { type: "npc" })], player)).toBeNull();
 	});
 
 	it("moves off a quick NPC to open the PC list", () => {
-		expect(selectOnOpen(list, "pc", npcOf(7, "Guard"))).toEqual({
-			characterId: 1,
+		expect(selectOnOpen(list, npcOf(7, "Guard"))).toEqual({
+			characterId: 2,
 			avatarId: null,
 		});
 	});
