@@ -102,6 +102,14 @@
 		}
 	}
 
+	&[data-disabled] {
+		opacity: 0.5;
+
+		.react-aria-ListBox {
+			pointer-events: none;
+		}
+	}
+
 	/* Solid red is reserved for the selected row here so persistent selection
 	   reads at a glance without focus on the list. Focus/hover therefore can't
 	   also be solid red (a focused-but-unselected row would be indistinguishable
@@ -363,6 +371,82 @@
 	   (--rac-item-padding-inline, 0.6em) — the same measured width has to fit
 	   both, and the MenuItem is the wider of the two. */
 	padding: var(--rac-item-padding-block) var(--rac-item-padding-inline);
+	border: 1px solid transparent;
+	white-space: pre;
+}
+
+/* ComboBox.tsx: an input with a chevron button inside its right edge. Sized by
+   JS like .autocomplete (an <input>'s intrinsic width defeats the Select's grid
+   trick); a consumer may set --rac-combobox-width on .react-aria-ComboBox to pin it. */
+.react-aria-ComboBox {
+	--combobox-button-width: 2em;
+	--combobox-width: var(
+		--rac-combobox-width,
+		var(--combobox-measured-width, var(--rac-field-width))
+	);
+	display: inline-block;
+	position: relative;
+	max-width: 100%;
+
+	.combobox-field {
+		position: relative;
+		width: var(--combobox-width);
+		max-width: 100%;
+	}
+
+	.react-aria-Input {
+		width: 100%;
+		padding-right: var(--combobox-button-width);
+		text-overflow: ellipsis;
+	}
+
+	.react-aria-Button {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: var(--combobox-button-width);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		border: none;
+		background: transparent;
+		color: var(--text);
+		font-size: 0.85em;
+		cursor: pointer;
+
+		&[data-focus-visible] {
+			outline: 2px solid var(--gp-red);
+			outline-offset: -2px;
+		}
+	}
+
+	&[data-disabled] {
+		opacity: 0.5;
+
+		.react-aria-Button {
+			cursor: default;
+		}
+	}
+}
+
+.combobox-sizer {
+	position: absolute;
+	top: 0;
+	left: 0;
+	visibility: hidden;
+	pointer-events: none;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+}
+
+/* Mirrors the open list's item padding on the left and reserves the chevron
+   button on the right. */
+.combobox-sizer-row {
+	padding: var(--rac-item-padding-block) var(--combobox-button-width)
+		var(--rac-item-padding-block) var(--rac-item-padding-inline);
 	border: 1px solid transparent;
 	white-space: pre;
 }

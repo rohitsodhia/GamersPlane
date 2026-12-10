@@ -8,7 +8,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
 import { Button } from "react-aria-components";
 import { ActionsMenu, type MenuAction } from "#/components/ActionsMenu";
-import { Autocomplete } from "#/components/Autocomplete";
+import { ComboBox } from "#/components/ComboBox";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
 import GMBadge from "#/components/GMBadge";
 import { characterDisplayName, ownerLabelHint } from "#/components/game-bar";
@@ -1445,7 +1445,7 @@ function RouteComponent() {
 											className={styles["submit-character-form"]}
 											onSubmit={submitSelectedCharacter}
 										>
-											<Autocomplete
+											<ComboBox
 												key={characterPickerKey}
 												id="submit-character-picker"
 												name="submit_character"
@@ -1455,8 +1455,14 @@ function RouteComponent() {
 													`${character.label} (${character.character_sheet.system.name})`
 												}
 												placeholder="Choose a character"
-												onAction={(id) => setSelectedCharacterId(Number(id))}
-												onClear={() => setSelectedCharacterId(null)}
+												selectedId={
+													selectedCharacterId === null
+														? null
+														: String(selectedCharacterId)
+												}
+												onChange={(id) =>
+													setSelectedCharacterId(id === null ? null : Number(id))
+												}
 											/>
 											<button
 												type="submit"

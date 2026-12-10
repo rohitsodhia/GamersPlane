@@ -6,26 +6,16 @@
 .list-page {
 	:global(form.grid-layout) {
 		--label-col-width: 100px;
+	}
 
-		.sheet-selector {
-			grid-column: span 2;
-			display: flex;
-			gap: 1em;
+	/* Another creator's sheet (a favorite), set apart from your own. */
+	.others-sheet {
+		font-style: italic;
+	}
 
-			/* The System picker lands as the first child of this wrapper, so the
-			   grid-layout label rule (form.grid-layout > div > *:nth-child(1))
-			   bolds the whole listbox — which hides FilterableListBox's own
-			   [data-selected] bold cue. Reset it; the Label and selected-item
-			   rules set their own weight explicitly. */
-			:global(.filterable-listbox) {
-				font-weight: normal;
-			}
-
-			/* Another creator's sheet (a favorite), set apart from your own. */
-			.others-sheet {
-				font-style: italic;
-			}
-		}
+	.more-sheets-link {
+		display: inline-block;
+		margin-top: 0.5rem;
 	}
 
 	h1 {
@@ -36,18 +26,22 @@
 		width: 200px;
 	}
 
-	.top-links {
+	.bottom-links {
 		display: flex;
 		gap: 1em;
 		margin-bottom: 1em;
 	}
 
 	.results {
-		margin-bottom: 2em;
+		margin-bottom: 1em;
 	}
 
 	.char-type {
 		text-align: center;
+	}
+
+	.btn-wrapper {
+		margin-block: 1em;
 	}
 }
 
@@ -67,15 +61,6 @@
 
 			& > div:first-of-type > *:nth-child(1) {
 				margin-top: 0;
-			}
-
-			.sheet-selector {
-				--rac-field-width: 100%;
-
-				grid-column: auto;
-				flex-direction: column;
-				gap: 0.75em;
-				margin-top: 0.75em;
 			}
 
 			& > div:global(.is-container) {
