@@ -137,16 +137,22 @@ describe("summaryText", () => {
 	it("gives the net outcome of a Star Wars FFG roll", () => {
 		expect(
 			summaryText({ net_success: 2, net_advantage: -1, triumph: 1, despair: 0 }),
-		).toBe("Total: 2 Success, 1 Threat, 1 Triumph");
+		).toBe("Result: 2 Success, 1 Threat, 1 Triumph");
 		expect(
 			summaryText({ net_success: -1, net_advantage: 3, triumph: 0, despair: 1 }),
-		).toBe("Total: 1 Failure, 3 Advantage, 1 Despair");
+		).toBe("Result: 1 Failure, 3 Advantage, 1 Despair");
 	});
 
-	it("says so when a Star Wars FFG roll nets out to nothing", () => {
+	it("fails a Star Wars FFG roll that nets out to nothing, keeping any Triumph", () => {
 		expect(
 			summaryText({ net_success: 0, net_advantage: 0, triumph: 0, despair: 0 }),
-		).toBe("Total: no net result");
+		).toBe("Result: Failed");
+		expect(
+			summaryText({ net_success: 0, net_advantage: 0, triumph: 1, despair: 0 }),
+		).toBe("Result: Failed, 1 Triumph");
+		expect(
+			summaryText({ net_success: 0, net_advantage: 2, triumph: 0, despair: 0 }),
+		).toBe("Result: Failed, 2 Advantage");
 	});
 });
 
