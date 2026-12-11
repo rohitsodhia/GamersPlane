@@ -66,6 +66,7 @@ class TestGetPM:
         assert body["message"] == prose_doc("Hi there")
         assert body["recipient"]["read"] is True
         assert body["sender"]["read"] is False
+        assert (await client.get("/me/header")).json()["pmCount"] == 0
 
     async def test_get_pm_as_sender_marks_sender_read(self, authed_client, create):
         client, user = authed_client

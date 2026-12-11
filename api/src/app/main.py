@@ -116,7 +116,7 @@ def create_app(init_db=True) -> FastAPI:
         openapi_url="/openapi.json" if is_dev else None,
         dependencies=[
             Depends(middleware.validate_jwt),
-            Depends(get_db_session),
+            Depends(get_db_session, scope="function"),
             Depends(middleware.check_authorization),
         ],
         lifespan=lifespan,
