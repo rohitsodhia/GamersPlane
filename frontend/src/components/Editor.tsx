@@ -550,7 +550,6 @@ const Editor = ({
 			StarterKit.configure({
 				heading: false,
 				horizontalRule: false,
-				hardBreak: false,
 				link: false,
 				orderedList: false,
 			}),

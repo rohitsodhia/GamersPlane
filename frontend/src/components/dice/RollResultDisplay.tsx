@@ -189,6 +189,7 @@ function StarWarsFFGRollDisplay({
 		);
 
 	const netParts: string[] = [];
+	if (result.net_success === 0) netParts.push("Failed");
 	if (result.net_success !== 0) {
 		netParts.push(
 			`${Math.abs(result.net_success)} ${result.net_success > 0 ? "Success" : "Failure"}`,
@@ -215,11 +216,9 @@ function StarWarsFFGRollDisplay({
 				))}
 			</div>
 			{rawParts.length > 0 && <p>{rawParts.join(", ")}</p>}
-			{netParts.length > 0 && (
-				<p>
-					<strong>Total:</strong> {netParts.join(", ")}
-				</p>
-			)}
+			<p>
+				<strong>Result:</strong> {netParts.join(", ")}
+			</p>
 		</div>
 	);
 }
