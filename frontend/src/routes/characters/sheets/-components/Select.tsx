@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { Select as RACSelect } from "#/components/Select";
 import styles from "./char-sheet.module.css";
 import { LiveError } from "./LiveError";
-import { useControlBinding, useLiveField } from "./sheet-values";
+import { useControlBinding, useGroupLabel, useLiveField } from "./sheet-values";
 import { sizeClass } from "./style-allowlist";
 import type { SelectOption, SheetSize } from "./types";
 
@@ -52,6 +52,7 @@ export function Select({
 		string | undefined
 	>(name, defaultValue);
 	const live = useLiveField(name, liveField, value);
+	const groupLabel = useGroupLabel(name);
 
 	const options = values.map(normalize);
 
@@ -102,6 +103,7 @@ export function Select({
 					if (live.editable) live.commit(next);
 				}}
 				ariaLabelledBy={ariaLabelledBy}
+				ariaLabel={ariaLabelledBy ? undefined : groupLabel}
 			/>
 			<LiveError error={live.error} />
 		</>

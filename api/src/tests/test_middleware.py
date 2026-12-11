@@ -65,7 +65,11 @@ UNAUTHENTICATED_HEADERS = {
     "garbage_token": lambda user: {"Authorization": "Bearer not-a-real-token"},
     "wrong_signature": lambda user: {
         "Authorization": "Bearer "
-        + _signed({"user_id": 1}, key="wrong-secret", algorithm=configs.JWT_ALGORITHM)
+        + _signed(
+            {"user_id": 1},
+            key="deliberately-incorrect-test-signing-key-32-bytes",
+            algorithm=configs.JWT_ALGORITHM,
+        )
     },
     "expired_token": lambda user: {
         "Authorization": f"Bearer {user.generate_jwt(exp_len={'seconds': -10})}"

@@ -108,9 +108,15 @@ function FAQForm({
 			<form.Field name="category">
 				{(field) => (
 					<div className={styles["field"]}>
-						<label htmlFor={`${field.name}-${initial?.id ?? "new"}`}>Category</label>
+						<label
+							id={`${field.name}-${initial?.id ?? "new"}-label`}
+							htmlFor={`${field.name}-${initial?.id ?? "new"}`}
+						>
+							Category
+						</label>
 						<Select
 							id={`${field.name}-${initial?.id ?? "new"}`}
+							ariaLabelledBy={`${field.name}-${initial?.id ?? "new"}-label`}
 							name={field.name}
 							items={categories}
 							getId={(category) => category.category}
