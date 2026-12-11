@@ -31,6 +31,9 @@ export const Route = createFileRoute("/pms/$pmId")({
 			if (isNotFound(error)) throw error;
 			throw redirect({ to: "/pms" });
 		}
+		// The GET above is what marks the PM read server-side.
+		context.queryClient.invalidateQueries({ queryKey: ["pms", "list"] });
+		context.queryClient.invalidateQueries({ queryKey: ["me", "header"] });
 	},
 	component: RouteComponent,
 });

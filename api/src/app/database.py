@@ -124,4 +124,4 @@ async def get_db_session():
         yield session
 
 
-DBSessionDependency = Annotated[AsyncSession, Depends(get_db_session)]
+DBSessionDependency = Annotated[AsyncSession, Depends(get_db_session, scope="function")]

@@ -33,7 +33,7 @@ type PMsListResponse = {
 
 export function pmsQueryOptions(params: { box: PMBox; page: number }) {
 	return queryOptions({
-		queryKey: ["pms", params],
+		queryKey: ["pms", "list", params],
 		queryFn: async (): Promise<PMsListResponse> => {
 			const res = await apiFetch(`/pms?box=${params.box}&page=${params.page}`);
 			if (!res.ok) throw new Error("Failed to fetch PMs");
@@ -46,7 +46,7 @@ export function pmsQueryOptions(params: { box: PMBox; page: number }) {
 export function pmQueryOptions(id: number, options?: { includeSelfHistory?: boolean }) {
 	const includeSelfHistory = options?.includeSelfHistory ?? false;
 	return queryOptions({
-		queryKey: ["pms", id, { includeSelfHistory }],
+		queryKey: ["pms", "detail", id, { includeSelfHistory }],
 		queryFn: async (): Promise<PMDetail> => {
 			const res = await apiFetch(
 				`/pms/${id}${includeSelfHistory ? "?include_self_history=true" : ""}`,

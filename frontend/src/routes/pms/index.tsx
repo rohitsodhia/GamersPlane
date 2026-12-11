@@ -32,7 +32,7 @@ function PMRow({
 	const displayedUser = isInbox ? pm.sender : pm.recipient;
 
 	return (
-		<div className={`${styles.pm} ${read ? "read" : styles.unread}`}>
+		<div className={read ? styles["pm"] : `${styles["pm"]} ${styles["unread"]}`}>
 			<div className={styles["del-col"]}>
 				<button type="button" onClick={() => onDelete(pm.id)}>
 					<img src="/images/icons/cross.png" alt="Delete PM" />

@@ -5,7 +5,14 @@
 }
 
 .pms-list {
+	--pm-unread-bg: light-dark(
+		oklch(from var(--bg) calc(l * 0.96) 0.025 255),
+		oklch(from var(--bg) calc(l * 1.2) 0.03 255)
+	);
+
 	.unread {
+		background-color: var(--pm-unread-bg);
+
 		.title {
 			font-weight: bold;
 		}
