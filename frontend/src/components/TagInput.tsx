@@ -6,14 +6,49 @@ import styles from "./TagInput.module.css";
 export const MAX_TAG_LENGTH = 50;
 export const MAX_TAGS = 20;
 
-// A list of free-text tags: picked from `suggestions` or typed (Enter, or leaving
-// the field, adds what's typed). Case-sensitive, so "Town" and "town" are two tags.
+// State lives in the parent so a form submit can commit text still in the field.
+// `add` and `commitPending` return the resulting tag list, or null after setting an
+// error, because the parent's `value` is stale until the next render.
+export function useTagInput(value: string[], onChange: (tags: string[]) => void) {
+	const [text, setText] = useState("");
+	const [error, setError] = useState<string | null>(null);
+
+	const add = (raw: string): string[] | null => {
+		const tag = raw.trim();
+		if (tag === "") return value;
+		if (value.includes(tag)) {
+			setText("");
+			setError(null);
+			return value;
+		}
+		if (tag.length > MAX_TAG_LENGTH) {
+			setError(`Tags can be at most ${MAX_TAG_LENGTH} characters.`);
+			return null;
+		}
+		if (value.length >= MAX_TAGS) {
+			setError(`An NPC can have at most ${MAX_TAGS} tags.`);
+			return null;
+		}
+		const next = [...value, tag];
+		setError(null);
+		setText("");
+		onChange(next);
+		return next;
+	};
+
+	return { text, setText, error, setError, add, commitPending: () => add(text) };
+}
+
+// A list of free-text tags: picked from `suggestions` or typed (Enter adds what's
+// typed; the parent's save commits it). Leaving the field leaves the text alone.
+// Case-sensitive, so "Town" and "town" are two tags.
 export function TagInput({
 	id,
 	name,
 	label,
 	value,
 	onChange,
+	field,
 	suggestions,
 	isDisabled = false,
 }: {
@@ -22,32 +57,11 @@ export function TagInput({
 	label: string;
 	value: string[];
 	onChange: (tags: string[]) => void;
+	field: ReturnType<typeof useTagInput>;
 	suggestions: readonly string[];
 	isDisabled?: boolean;
 }) {
-	const [text, setText] = useState("");
-	const [error, setError] = useState<string | null>(null);
-
-	const add = (raw: string) => {
-		const tag = raw.trim();
-		if (tag === "") return;
-		if (value.includes(tag)) {
-			setText("");
-			setError(null);
-			return;
-		}
-		if (tag.length > MAX_TAG_LENGTH) {
-			setError(`Tags can be at most ${MAX_TAG_LENGTH} characters.`);
-			return;
-		}
-		if (value.length >= MAX_TAGS) {
-			setError(`An NPC can have at most ${MAX_TAGS} tags.`);
-			return;
-		}
-		setError(null);
-		setText("");
-		onChange([...value, tag]);
-	};
+	const { text, setText, error, setError, add } = field;
 
 	const needle = text.trim().toLocaleLowerCase();
 	const items = suggestions.filter(
@@ -88,7 +102,6 @@ export function TagInput({
 				}}
 				onAction={(tag) => add(tag)}
 				onSubmit={add}
-				onBlur={() => add(text)}
 				className={styles["field"]}
 			/>
 			<div className={styles["hint"]}>Tags are case-sensitive.</div>
