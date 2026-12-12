@@ -44,6 +44,8 @@ from app.helpers.images import process_image_upload, read_image_upload, save_ima
 from app.helpers.remote_image import fetch_remote_image
 from app.middleware import Principal
 from app.models import Character, Deck, Game, Player
+from app.models.game import POST_FREQUENCY_PATTERN
+from app.repositories.game_repository import BrowseFilters
 from app.quick_npcs.functions import (
     access_scope,
     build_game_npcs,
@@ -196,16 +198,29 @@ async def get_games(
     principal: Principal,
     search: str | None = None,
     systems: list[str] = Query([]),
+    status_filter: Literal["open", "closed"] | None = Query(None, alias="status"),
+    freq_op: Literal["gte", "lte", "eq"] | None = None,
+    freq: str | None = Query(None, pattern=rf"^{POST_FREQUENCY_PATTERN.pattern}$"),
     page: int = 1,
 ):
     if page < 1:
         page = 1
 
-    game_repository = GameRepository(db_session, principal=principal)
-    games = await game_repository.get_browse(
-        search=search, system_ids=systems, page=page
+    posts_per_week = None
+    if freq_op is not None and freq is not None:
+        times, period = freq.split("/")
+        posts_per_week = int(times) * (7 if period == "d" else 1)
+    filters = BrowseFilters(
+        search=search,
+        system_ids=systems,
+        status=Game.Statuses[status_filter.upper()] if status_filter else None,
+        freq_op=freq_op,
+        posts_per_week=posts_per_week,
     )
-    count = await game_repository.count_browse(search=search, system_ids=systems)
+
+    game_repository = GameRepository(db_session, principal=principal)
+    games = await game_repository.get_browse(filters, page=page)
+    count = await game_repository.count_browse(filters)
 
     game_ids = [game.id for game in games]
     player_counts, favorited_ids = await _get_player_counts_and_favorites(

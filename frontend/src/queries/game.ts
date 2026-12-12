@@ -132,13 +132,25 @@ export type BrowseGamesResponse = {
 };
 
 export const browseGamesQueryOptions = (
-	params: { search?: string; systems?: string[]; page?: number } = {},
+	params: {
+		search?: string;
+		systems?: string[];
+		status?: "open" | "closed";
+		freq_op?: "gte" | "lte" | "eq";
+		freq?: string;
+		page?: number;
+	} = {},
 ) =>
 	queryOptions({
 		queryKey: ["games", "browse", params],
 		queryFn: async (): Promise<BrowseGamesResponse> => {
 			const search = new URLSearchParams();
 			if (params.search) search.set("search", params.search);
+			if (params.status) search.set("status", params.status);
+			if (params.freq_op && params.freq) {
+				search.set("freq_op", params.freq_op);
+				search.set("freq", params.freq);
+			}
 			for (const systemId of params.systems ?? []) search.append("systems", systemId);
 			if (params.page) search.set("page", String(params.page));
 			const qs = search.toString();
