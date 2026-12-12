@@ -82,6 +82,12 @@
 	font-size: var(--font-size-sm);
 	text-decoration: none;
 
+	/* The global `a:visited` rule would otherwise recolor chips that were clicked. */
+	&:visited,
+	&:active {
+		color: var(--text);
+	}
+
 	&:hover {
 		border-color: var(--gp-red);
 	}
