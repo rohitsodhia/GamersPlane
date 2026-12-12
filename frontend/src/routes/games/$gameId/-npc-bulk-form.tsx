@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button, ToggleButton } from "react-aria-components";
 import { Checkbox } from "#/components/Checkbox";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
-import { TagInput } from "#/components/TagInput";
+import { TagInput, useTagInput } from "#/components/TagInput";
 import { ApiError } from "#/lib/api";
 import { type AccessState, accessState, bulkPayload, tagCounts } from "#/lib/npc-bulk";
 import {
@@ -61,11 +61,18 @@ export function NpcBulkForm({
 		setError(null);
 	};
 
+	const changeAddedTags = (next: string[]) => {
+		touch();
+		setAddedTags(next);
+		setRemovedTags((current) => {
+			const kept = new Set([...current].filter((tag) => !next.includes(tag)));
+			return kept.size === current.size ? current : kept;
+		});
+	};
+	const tagField = useTagInput(addedTags, changeAddedTags);
+
 	const apply = useMutation({
-		mutationFn: () => {
-			if (payload === null) throw new Error("Nothing to apply");
-			return bulkUpdateNpcs(gameId, payload);
-		},
+		mutationFn: (body: NonNullable<typeof payload>) => bulkUpdateNpcs(gameId, body),
 		onSuccess: (updated) => {
 			queryClient.setQueryData<QuickNpc[]>(npcsQueryKey(library), (current) =>
 				current?.map((npc) => updated.find((fresh) => fresh.id === npc.id) ?? npc),
@@ -111,9 +118,19 @@ export function NpcBulkForm({
 			noValidate
 			onSubmit={(e) => {
 				e.preventDefault();
-				if (busy || payload === null) return;
+				if (busy) return;
+				const committed = tagField.commitPending();
+				if (committed === null) return;
+				const body = bulkPayload(npcIds, npcs, {
+					removedTags: new Set(
+						[...removedTags].filter((tag) => !committed.includes(tag)),
+					),
+					addedTags: committed,
+					access,
+				});
+				if (body === null) return;
 				touch();
-				apply.mutate();
+				apply.mutate(body);
 			}}
 		>
 			<h2 className={formStyles["title"]}>{npcs.length} NPCs selected</h2>
@@ -167,14 +184,8 @@ export function NpcBulkForm({
 					name="npc_bulk_tags"
 					label="Add tags to all"
 					value={addedTags}
-					onChange={(next) => {
-						touch();
-						setAddedTags(next);
-						setRemovedTags((current) => {
-							const kept = new Set([...current].filter((tag) => !next.includes(tag)));
-							return kept.size === current.size ? current : kept;
-						});
-					}}
+					onChange={changeAddedTags}
+					field={tagField}
 					suggestions={tagSuggestions}
 					isDisabled={!canEdit || busy}
 				/>
@@ -211,7 +222,7 @@ export function NpcBulkForm({
 				<Button
 					type="submit"
 					className="skew-btn"
-					isDisabled={busy || payload === null}
+					isDisabled={busy || (payload === null && tagField.text.trim() === "")}
 				>
 					{apply.isPending ? "Applying..." : "Apply"}
 				</Button>

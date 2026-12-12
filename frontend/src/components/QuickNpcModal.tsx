@@ -25,7 +25,7 @@ import {
 import { useAuthStore } from "#/stores/auth";
 import { NpcImageChooser } from "./NpcImageChooser";
 import styles from "./QuickNpcModal.module.css";
-import { TagInput } from "./TagInput";
+import { TagInput, useTagInput } from "./TagInput";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -112,15 +112,19 @@ function NewNpcForm({
 					.map((player) => player.id)
 			: undefined;
 
+	const tagField = useTagInput(tags, setTags);
 	const trimmed = name.trim();
 	const create = useMutation({
-		mutationFn: () =>
+		mutationFn: (createdTags: string[]) =>
 			createNpc(library, {
 				name: trimmed,
 				image_id: imageId,
 				...(gameId === null
 					? {}
-					: { tags, ...(accessUserIds ? { access_user_ids: accessUserIds } : {}) }),
+					: {
+							tags: createdTags,
+							...(accessUserIds ? { access_user_ids: accessUserIds } : {}),
+						}),
 			}),
 		onSuccess: (npc) => {
 			queryClient.invalidateQueries({ queryKey: npcsQueryKey(library) });
@@ -146,8 +150,10 @@ function NewNpcForm({
 				// form), which would otherwise submit the post.
 				e.stopPropagation();
 				if (trimmed !== "" && !create.isPending) {
+					const committed = gameId === null ? [] : tagField.commitPending();
+					if (committed === null) return;
 					setError(null);
-					create.mutate();
+					create.mutate(committed);
 				}
 			}}
 		>
@@ -182,6 +188,7 @@ function NewNpcForm({
 						label="Tags"
 						value={tags}
 						onChange={setTags}
+						field={tagField}
 						suggestions={tagSuggestions}
 						isDisabled={create.isPending}
 					/>

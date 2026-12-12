@@ -4,7 +4,7 @@ import { Button, Input, Label, TextField } from "react-aria-components";
 import { Checkbox } from "#/components/Checkbox";
 import { ConfirmDeleteButton } from "#/components/ConfirmDeleteButton";
 import { NpcImageChooser } from "#/components/NpcImageChooser";
-import { TagInput } from "#/components/TagInput";
+import { TagInput, useTagInput } from "#/components/TagInput";
 import { ApiError } from "#/lib/api";
 import {
 	createNpc,
@@ -71,12 +71,18 @@ export function NpcForm({
 		setError(null);
 	};
 
+	const changeTags = (next: string[]) => {
+		touch();
+		setTags(next);
+	};
+	const tagField = useTagInput(tags, changeTags);
+
 	const save = useMutation({
-		mutationFn: () => {
+		mutationFn: (savedTags: string[]) => {
 			const data = {
 				name: name.trim(),
 				image_id: imageId,
-				tags,
+				tags: savedTags,
 				...(isPrimaryGM ? { access_user_ids: [...access] } : {}),
 			};
 			return npc ? updateNpc(gameId, npc.id, data) : createNpc(library, data);
@@ -122,8 +128,10 @@ export function NpcForm({
 					setNameError("Enter a name for the NPC.");
 					return;
 				}
+				const committed = tagField.commitPending();
+				if (committed === null) return;
 				touch();
-				save.mutate();
+				save.mutate(committed);
 			}}
 		>
 			<h2 className={styles["title"]}>{npc ? "Edit NPC" : "New NPC"}</h2>
@@ -164,10 +172,8 @@ export function NpcForm({
 				name="npc_tags"
 				label="Tags"
 				value={tags}
-				onChange={(next) => {
-					touch();
-					setTags(next);
-				}}
+				onChange={changeTags}
+				field={tagField}
 				suggestions={tagSuggestions}
 				isDisabled={busy}
 			/>
