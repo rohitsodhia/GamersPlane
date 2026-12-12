@@ -1,5 +1,7 @@
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Literal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +38,15 @@ PLAYER_FORUM_VERBS = (
     Verbs.FORUM_ADD_ROLLS,
     Verbs.FORUM_ADD_DRAWS,
 )
+
+
+@dataclass
+class BrowseFilters:
+    search: str | None = None
+    system_ids: list[str] | None = None
+    status: Game.Statuses | None = None
+    freq_op: Literal["gte", "lte", "eq"] | None = None
+    posts_per_week: int | None = None
 
 
 class GameRepository:
@@ -85,7 +96,7 @@ class GameRepository:
         )
         return set(rows)
 
-    def _browse_query(self, search: str | None, system_ids: list[str] | None = None):
+    def _browse_query(self, filters: BrowseFilters):
         query = select(Game).order_by(Game.title.asc())
         if self.principal is not None:
             query = query.where(
@@ -97,31 +108,37 @@ class GameRepository:
                 )
                 .exists()
             )
-        if system_ids:
-            query = query.where(Game.system_id.in_(system_ids))
-        if search:
-            query = query.where(Game.title.ilike(f"%{search}%"))
+        if filters.system_ids:
+            query = query.where(Game.system_id.in_(filters.system_ids))
+        if filters.search:
+            query = query.where(Game.title.ilike(f"%{filters.search}%"))
+        if filters.status is not None:
+            query = query.where(Game.status == filters.status)
+        if filters.freq_op is not None and filters.posts_per_week is not None:
+            compare = {
+                "gte": Game.posts_per_week >= filters.posts_per_week,
+                "lte": Game.posts_per_week <= filters.posts_per_week,
+                "eq": Game.posts_per_week == filters.posts_per_week,
+            }[filters.freq_op]
+            query = query.where(compare)
         return query
 
     async def get_browse(
         self,
-        search: str | None = None,
-        system_ids: list[str] | None = None,
+        filters: BrowseFilters,
         page: int = 1,
         limit: int = configs.PAGINATE_PER_PAGE,
     ) -> list[Game]:
         query = (
-            self._browse_query(search, system_ids)
+            self._browse_query(filters)
             .options(selectinload(Game.gm), selectinload(Game.system))
             .limit(limit)
             .offset((page - 1) * limit)
         )
         return list(await self.db_session.scalars(query))
 
-    async def count_browse(
-        self, search: str | None = None, system_ids: list[str] | None = None
-    ) -> int:
-        query = self._browse_query(search, system_ids)
+    async def count_browse(self, filters: BrowseFilters) -> int:
+        query = self._browse_query(filters)
         return (
             await self.db_session.scalar(
                 select(func.count()).select_from(query.subquery())

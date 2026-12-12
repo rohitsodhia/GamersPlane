@@ -29,11 +29,54 @@ export const typeFilterSearchSchema = z.object({
 	type: z.enum(["pc", "npc"]).optional(),
 });
 
+/** Search params for the games browse page's status and post-frequency filters. */
+export const gameFiltersSearchSchema = z.object({
+	status: z.enum(["open", "closed"]).optional(),
+	freq_op: z.enum(["gte", "lte", "eq"]).optional(),
+	freq: z
+		.string()
+		.regex(/^[1-9]\d?\/[dw]$/)
+		.optional(),
+});
+
 type FilterSearch = z.infer<typeof listFiltersSearchSchema> &
 	z.infer<typeof singleSystemFilterSearchSchema> &
-	z.infer<typeof typeFilterSearchSchema>;
+	z.infer<typeof typeFilterSearchSchema> &
+	z.infer<typeof gameFiltersSearchSchema>;
 
-export type ListFilter = "search" | "systems" | "system" | "type";
+export type ListFilter =
+	| "search"
+	| "systems"
+	| "system"
+	| "type"
+	| "status"
+	| "postFrequency";
+
+type FreqOp = NonNullable<FilterSearch["freq_op"]>;
+type FreqPeriod = "d" | "w";
+
+const ANY = "any";
+const STATUS_OPTIONS = [
+	{ id: ANY, name: "Any status" },
+	{ id: "open", name: "Open" },
+	{ id: "closed", name: "Closed" },
+];
+const FREQ_OP_OPTIONS = [
+	{ id: ANY, name: "Any frequency" },
+	{ id: "gte", name: "At least" },
+	{ id: "lte", name: "At most" },
+	{ id: "eq", name: "Exactly" },
+];
+const FREQ_PERIOD_OPTIONS = [
+	{ id: "d", name: "per day" },
+	{ id: "w", name: "per week" },
+];
+const MAX_FREQ_TIMES = 99;
+
+function parseFreq(freq: string | undefined): { times: string; period: FreqPeriod } {
+	const [times, period] = freq?.split("/") ?? [];
+	return { times: times ?? "", period: period === "d" ? "d" : "w" };
+}
 
 const ALL_TYPES = "all";
 const TYPE_OPTIONS: { id: string; name: string }[] = [
@@ -47,6 +90,11 @@ type Props = {
 	idPrefix?: string;
 	/** Route-specific filters (e.g. a type picker), rendered after the built-in ones. */
 	children?: ReactNode;
+	/**
+	 * Filters kept in a toggle panel with one shared Apply, for filters used less
+	 * often than the always-visible `filters`.
+	 */
+	moreFilters?: ListFilter[];
 };
 
 /**
@@ -55,10 +103,25 @@ type Props = {
  * single-select "system" filter). Routes using a systems filter should
  * `ensureQueryData(systemsQueryOptions({ basic: true }))` in their loader.
  */
-export function ListFilters({ filters, idPrefix = "list", children }: Props) {
+export function ListFilters({
+	filters,
+	idPrefix = "list",
+	children,
+	moreFilters,
+}: Props) {
 	const { urlSearch, setFilters } = useFilterSearch();
 	// Held here, not in SystemsFilter, so Apply can be the bar's last item.
 	const [selectedSystemIds, setSelectedSystemIds] = useState(urlSearch.systems ?? []);
+
+	if (moreFilters) {
+		return (
+			<div className={styles["list-filters"]}>
+				{filters.includes("search") && <SearchFilter />}
+				{children}
+				<MoreFilters idPrefix={idPrefix} filters={moreFilters} />
+			</div>
+		);
+	}
 
 	return (
 		<div className={styles["list-filters"]}>
@@ -87,6 +150,164 @@ export function ListFilters({ filters, idPrefix = "list", children }: Props) {
 				</button>
 			)}
 		</div>
+	);
+}
+
+function MoreFilters({
+	idPrefix,
+	filters,
+}: {
+	idPrefix: string;
+	filters: ListFilter[];
+}) {
+	const { urlSearch, setFilters } = useFilterSearch();
+	const hasSystems = filters.includes("systems");
+	const hasStatus = filters.includes("status");
+	const hasFreq = filters.includes("postFrequency");
+
+	const activeCount =
+		(hasSystems && urlSearch.systems?.length ? 1 : 0) +
+		(hasStatus && urlSearch.status ? 1 : 0) +
+		(hasFreq && urlSearch.freq_op && urlSearch.freq ? 1 : 0);
+
+	const [open, setOpen] = useState(activeCount > 0);
+	const [selectedSystemIds, setSelectedSystemIds] = useState(urlSearch.systems ?? []);
+	const [status, setStatus] = useState<string>(urlSearch.status ?? ANY);
+	const [freqOp, setFreqOp] = useState<string>(urlSearch.freq_op ?? ANY);
+	const [freqTimes, setFreqTimes] = useState(parseFreq(urlSearch.freq).times);
+	const [freqPeriod, setFreqPeriod] = useState<FreqPeriod>(
+		parseFreq(urlSearch.freq).period,
+	);
+	const [freqError, setFreqError] = useState<string | null>(null);
+
+	// Back/forward changes the URL without remounting, so staged values must follow it.
+	const urlKey = [
+		urlSearch.systems?.join(","),
+		urlSearch.status,
+		urlSearch.freq_op,
+		urlSearch.freq,
+	].join("|");
+	const [syncedKey, setSyncedKey] = useState(urlKey);
+	if (syncedKey !== urlKey) {
+		setSyncedKey(urlKey);
+		setSelectedSystemIds(urlSearch.systems ?? []);
+		setStatus(urlSearch.status ?? ANY);
+		setFreqOp(urlSearch.freq_op ?? ANY);
+		setFreqTimes(parseFreq(urlSearch.freq).times);
+		setFreqPeriod(parseFreq(urlSearch.freq).period);
+		setFreqError(null);
+	}
+
+	const panelId = `${idPrefix}-more-filters`;
+
+	const apply = () => {
+		const patch: Partial<FilterSearch> = {};
+		if (hasSystems) {
+			patch.systems = selectedSystemIds.length > 0 ? selectedSystemIds : undefined;
+		}
+		if (hasStatus) {
+			patch.status = status === ANY ? undefined : (status as "open" | "closed");
+		}
+		if (hasFreq) {
+			if (freqOp === ANY) {
+				patch.freq_op = undefined;
+				patch.freq = undefined;
+			} else {
+				const times = Number(freqTimes);
+				if (
+					freqTimes.trim() === "" ||
+					!Number.isInteger(times) ||
+					times < 1 ||
+					times > MAX_FREQ_TIMES
+				) {
+					setFreqError(`Enter a number from 1 to ${MAX_FREQ_TIMES}.`);
+					return;
+				}
+				patch.freq_op = freqOp as FreqOp;
+				patch.freq = `${times}/${freqPeriod}`;
+			}
+		}
+		setFreqError(null);
+		setFilters(patch);
+	};
+
+	return (
+		<>
+			<button
+				type="button"
+				className="skew-btn"
+				aria-expanded={open}
+				aria-controls={panelId}
+				onClick={() => setOpen((prev) => !prev)}
+			>
+				{activeCount > 0 ? `Filters (${activeCount})` : "Filters"}
+			</button>
+			<div id={panelId} className={styles["more-filters"]} hidden={!open}>
+				{hasSystems && (
+					<SystemsFilter
+						idPrefix={idPrefix}
+						selectedSystemIds={selectedSystemIds}
+						onChange={setSelectedSystemIds}
+					/>
+				)}
+				{hasStatus && (
+					<Select
+						id={`${idPrefix}-status-filter`}
+						name="status_filter"
+						ariaLabel="Status"
+						items={STATUS_OPTIONS}
+						getId={(option) => option.id}
+						getLabel={(option) => option.name}
+						selectedId={status}
+						onChange={setStatus}
+					/>
+				)}
+				{hasFreq && (
+					<div className={styles["frequency-filter"]}>
+						<Select
+							id={`${idPrefix}-post-frequency-op`}
+							name="post_frequency_op"
+							ariaLabel="Post frequency"
+							items={FREQ_OP_OPTIONS}
+							getId={(option) => option.id}
+							getLabel={(option) => option.name}
+							selectedId={freqOp}
+							onChange={setFreqOp}
+						/>
+						<input
+							type="number"
+							name="post_frequency_times"
+							aria-label="Posts per period"
+							className={styles["frequency-times"]}
+							min={1}
+							max={MAX_FREQ_TIMES}
+							value={freqTimes}
+							disabled={freqOp === ANY}
+							onChange={(e) => setFreqTimes(e.target.value)}
+						/>
+						<Select
+							id={`${idPrefix}-post-frequency-period`}
+							name="post_frequency_period"
+							ariaLabel="Post frequency period"
+							items={FREQ_PERIOD_OPTIONS}
+							getId={(option) => option.id}
+							getLabel={(option) => option.name}
+							selectedId={freqPeriod}
+							isDisabled={freqOp === ANY}
+							onChange={(id) => setFreqPeriod(id as FreqPeriod)}
+						/>
+						{freqError && (
+							<div className="error" role="alert">
+								{freqError}
+							</div>
+						)}
+					</div>
+				)}
+				<button type="button" className="skew-btn" onClick={apply}>
+					Apply
+				</button>
+			</div>
+		</>
 	);
 }
 

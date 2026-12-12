@@ -30,6 +30,11 @@ export const pages = [
 	{ name: "sheet-test", path: "/characters/sheets/2", auth: "in" },
 	{ name: "sheet-dnd5", path: "/characters/sheets/3", auth: "in" },
 	{ name: "games", path: "/games", auth: "in" },
+	{
+		name: "games-list-filters",
+		path: "/games/list?status=open&freq_op=gte&freq=3%2Fw",
+		auth: "in",
+	},
 	{ name: "game-new", path: "/games/new", auth: "in" },
 	{ name: "game-details", path: "/games/1", auth: "in" },
 	{ name: "game-npcs", path: "/games/1/npcs", auth: "in" },

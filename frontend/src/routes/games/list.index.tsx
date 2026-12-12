@@ -12,6 +12,9 @@ export const Route = createFileRoute("/games/list/")({
 		page: search.page ?? 1,
 		search: search.search ?? "",
 		systems: search.systems ?? [],
+		status: search.status,
+		freq_op: search.freq_op,
+		freq: search.freq,
 	}),
 	loader: ({ context, deps }) =>
 		context.queryClient.ensureQueryData(browseGamesQueryOptions(deps)),
@@ -20,13 +23,27 @@ export const Route = createFileRoute("/games/list/")({
 });
 
 function RouteComponent() {
-	const { page: urlPage, search: urlSearch, systems: urlSystems } = Route.useSearch();
+	const {
+		page: urlPage,
+		search: urlSearch,
+		systems: urlSystems,
+		status,
+		freq_op,
+		freq,
+	} = Route.useSearch();
 	const page = urlPage ?? 1;
 
 	const {
 		data: { games, count },
 	} = useSuspenseQuery(
-		browseGamesQueryOptions({ search: urlSearch, systems: urlSystems, page }),
+		browseGamesQueryOptions({
+			search: urlSearch,
+			systems: urlSystems,
+			status,
+			freq_op,
+			freq,
+			page,
+		}),
 	);
 
 	return (

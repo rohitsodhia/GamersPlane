@@ -5,7 +5,9 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, cast
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, func
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, case, func
+from sqlalchemy import cast as sa_cast
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.helpers.enums import LabelEnum, LabelEnumType
@@ -95,3 +97,15 @@ class Game(Base, SoftDeleteMixin, TimestampMixin):
                 f"post_frequency must match ##/[dw] (e.g. '3/w'), got {value!r}"
             )
         self._post_frequency = value
+
+    @hybrid_property
+    def posts_per_week(self) -> int:
+        frequency = self.post_frequency
+        return frequency.times_per * (7 if frequency.per_period == "d" else 1)
+
+    @posts_per_week.inplace.expression
+    @classmethod
+    def _posts_per_week_expression(cls):
+        times = sa_cast(func.split_part(cls._post_frequency, "/", 1), Integer)
+        period = func.split_part(cls._post_frequency, "/", 2)
+        return times * case((period == "d", 7), else_=1)

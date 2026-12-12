@@ -523,14 +523,16 @@ class _GameFixtures:
 
     @pytest.fixture
     def make_game(self, db_session, system):
-        async def _make_game(gm, title="My Campaign", public=True, system_id=None):
+        async def _make_game(
+            gm, title="My Campaign", public=True, system_id=None, post_frequency="3/w"
+        ):
             game_repository = GameRepository(db_session, principal=gm)
             game = await game_repository.create(
                 title,
                 system_id or system.id,
                 [],
                 gm.id,
-                "3/w",
+                post_frequency,
                 4,
                 1,
                 None,
@@ -618,6 +620,63 @@ class TestGetGames(_GameFixtures):
 
         game_ids = {g["id"] for g in response.json()["games"]}
         assert game_ids == {game_dnd.id, game_pf2e.id}
+
+    @pytest.mark.parametrize(
+        ("status", "expected"), [("open", "Open Game"), ("closed", "Closed Game")]
+    )
+    async def test_get_games_filters_by_status(
+        self, client, db_session, gm, make_game, status, expected
+    ):
+        await make_game(gm, title="Open Game")
+        closed = await make_game(gm, title="Closed Game")
+        closed.status = Game.Statuses.CLOSED
+        await db_session.flush()
+
+        response = await client.get("/games/", params={"status": status})
+
+        assert [g["title"] for g in response.json()["games"]] == [expected]
+        assert response.json()["count"] == 1
+
+    @pytest.mark.parametrize(
+        ("freq_op", "freq", "expected"),
+        [
+            ("gte", "3/w", ["Daily", "Seven weekly", "Three weekly"]),
+            ("lte", "3/w", ["One weekly", "Three weekly"]),
+            ("eq", "3/w", ["Three weekly"]),
+            ("eq", "1/d", ["Seven weekly"]),
+            ("gte", "1/d", ["Daily", "Seven weekly"]),
+        ],
+    )
+    async def test_get_games_filters_by_post_frequency(
+        self, client, gm, make_game, freq_op, freq, expected
+    ):
+        await make_game(gm, title="One weekly", post_frequency="1/w")
+        await make_game(gm, title="Three weekly", post_frequency="3/w")
+        await make_game(gm, title="Seven weekly", post_frequency="7/w")
+        await make_game(gm, title="Daily", post_frequency="2/d")
+
+        response = await client.get(
+            "/games/", params={"freq_op": freq_op, "freq": freq}
+        )
+
+        assert sorted(g["title"] for g in response.json()["games"]) == sorted(expected)
+        assert response.json()["count"] == len(expected)
+
+    async def test_get_games_post_frequency_ignored_without_op(
+        self, client, gm, make_game
+    ):
+        await make_game(gm, title="One weekly", post_frequency="1/w")
+        await make_game(gm, title="Three weekly", post_frequency="3/w")
+
+        response = await client.get("/games/", params={"freq": "3/w"})
+
+        assert response.json()["count"] == 2
+
+    @pytest.mark.parametrize("freq", ["0/w", "100/w", "3/m"])
+    async def test_get_games_rejects_invalid_post_frequency(self, client, freq):
+        response = await client.get("/games/", params={"freq_op": "eq", "freq": freq})
+
+        assert response.status_code == 422
 
     async def test_get_games_paginates_and_reports_count_and_page(
         self, client, gm, make_game
