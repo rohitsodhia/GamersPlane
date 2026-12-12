@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -138,6 +146,7 @@ beforeEach(() => {
 	useGameBarStore.setState({ gameId: 5 });
 });
 afterEach(() => {
+	cleanup();
 	apiFetch.mockReset();
 	localStorage.clear();
 	useGameBarStore.setState({ gameId: null, panel: null, panelHeight: null });
@@ -159,7 +168,7 @@ describe("GameBar", () => {
 		respondWith(null);
 		const { container } = renderBar();
 
-		await vi.waitFor(() => expect(apiFetch).toHaveBeenCalled());
+		await waitFor(() => expect(apiFetch).toHaveBeenCalled());
 		expect(container).toBeEmptyDOMElement();
 	});
 
@@ -361,10 +370,12 @@ describe("GameBar sheet panel", () => {
 		const spacer = container.firstElementChild as HTMLElement;
 		expect(spacer.style.height).toBe("");
 
-		useGameBarStore.getState().openPanel(5, 1);
-		useGameBarStore.getState().setPanelHeight(400);
+		act(() => {
+			useGameBarStore.getState().openPanel(5, 1);
+			useGameBarStore.getState().setPanelHeight(400);
+		});
 
-		await vi.waitFor(() =>
+		await waitFor(() =>
 			expect(spacer.style.height).toBe(
 				"calc(var(--game-bar-height) + min(400px, 80dvh))",
 			),
@@ -384,7 +395,7 @@ describe("GameBar sheet panel", () => {
 		const handle = await screen.findByRole("separator");
 		const before = Number(handle.getAttribute("aria-valuenow"));
 
-		handle.focus();
+		act(() => handle.focus());
 		await userEvent.keyboard("{ArrowUp}");
 
 		expect(handle).toHaveAttribute("aria-valuenow", String(before + 24));
@@ -420,7 +431,7 @@ describe("GameBar sheet panel", () => {
 		respondWith(visibleCharacterGame());
 		await openVisibleSheet();
 
-		await vi.waitFor(() => expect(useGameBarStore.getState().panelHeight).toBe(333));
+		await waitFor(() => expect(useGameBarStore.getState().panelHeight).toBe(333));
 		expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "333");
 	});
 });
