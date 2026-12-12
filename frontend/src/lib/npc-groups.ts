@@ -43,34 +43,45 @@ export function tagCounts(npcs: readonly Tagged[]): {
 	};
 }
 
-// Narrows to the NPCs whose name contains `query` (case-insensitive) and, when
-// `tag` is set, that carry it.
+// Untagged is its own kind because a real tag can be named "Untagged".
+export type TagFilter = { kind: "tag"; name: string } | { kind: "untagged" } | null;
+
+// Narrows to the NPCs whose name contains `query` (case-insensitive) and that
+// match `filter`.
 export function filterNpcs<T extends Tagged>(
 	npcs: readonly T[],
 	query: string,
-	tag: string | null,
+	filter: TagFilter,
 ): T[] {
 	const needle = query.trim().toLocaleLowerCase();
 	return npcs.filter(
 		(npc) =>
 			(needle === "" || npc.name.toLocaleLowerCase().includes(needle)) &&
-			(tag === null || npc.tags.includes(tag)),
+			(filter === null ||
+				(filter.kind === "untagged"
+					? npc.tags.length === 0
+					: npc.tags.includes(filter.name))),
 	);
 }
 
 // One group per tag (an NPC with several tags is in each), alphabetical, then
 // "Untagged". Flat (a single unlabelled group) when `grouped` is false: callers
 // pass whether any NPC in the whole library has a tag, so a search that narrows
-// the list doesn't change its shape. `onlyTag` shows just that tag's group. Order
+// the list doesn't change its shape. `only` shows just that filter's group. Order
 // within a group is the order given.
 export function groupNpcs<T extends Tagged>(
 	npcs: readonly T[],
-	{ grouped, onlyTag = null }: { grouped: boolean; onlyTag?: string | null },
+	{ grouped, only = null }: { grouped: boolean; only?: TagFilter },
 ): NpcGroup<T>[] {
 	if (npcs.length === 0) return [];
 	if (!grouped) return [{ key: "all", label: null, npcs: [...npcs] }];
-	if (onlyTag !== null)
-		return [{ key: `tag:${onlyTag}`, label: onlyTag, npcs: [...npcs] }];
+	if (only !== null) {
+		return [
+			only.kind === "untagged"
+				? { key: "untagged", label: UNTAGGED, npcs: [...npcs] }
+				: { key: `tag:${only.name}`, label: only.name, npcs: [...npcs] },
+		];
+	}
 	const groups: NpcGroup<T>[] = allTags(npcs).map((tag) => ({
 		key: `tag:${tag}`,
 		label: tag,

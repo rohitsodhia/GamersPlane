@@ -6,7 +6,9 @@ import {
 	hasAnyTag,
 	isRestricted,
 	recentNpcs,
+	type TagFilter,
 	tagCounts,
+	UNTAGGED,
 } from "./npc-groups";
 
 const npc = (name: string, tags: string[] = []) => ({ name, tags });
@@ -37,9 +39,26 @@ describe("filterNpcs", () => {
 	});
 
 	it("narrows by tag and combines it with the query", () => {
-		expect(filterNpcs(all, "", "Town")).toEqual([guard, baker]);
-		expect(filterNpcs(all, "bak", "Town")).toEqual([baker]);
-		expect(filterNpcs(all, "bak", "Law")).toEqual([]);
+		const tag = (name: string): TagFilter => ({ kind: "tag", name });
+		expect(filterNpcs(all, "", tag("Town"))).toEqual([guard, baker]);
+		expect(filterNpcs(all, "bak", tag("Town"))).toEqual([baker]);
+		expect(filterNpcs(all, "bak", tag("Law"))).toEqual([]);
+	});
+
+	it("narrows to untagged NPCs and combines that with the query", () => {
+		const untagged: TagFilter = { kind: "untagged" };
+		const smith = npc("Smith");
+		expect(filterNpcs([...all, smith], "", untagged)).toEqual([hermit, smith]);
+		expect(filterNpcs([...all, smith], "her", untagged)).toEqual([hermit]);
+		expect(filterNpcs([...all, smith], "gua", untagged)).toEqual([]);
+	});
+
+	it("keeps a real tag named Untagged apart from the untagged filter", () => {
+		const decoy = npc("Decoy", [UNTAGGED]);
+		expect(filterNpcs([decoy, hermit], "", { kind: "untagged" })).toEqual([hermit]);
+		expect(filterNpcs([decoy, hermit], "", { kind: "tag", name: UNTAGGED })).toEqual([
+			decoy,
+		]);
 	});
 
 	it("returns everything for an empty query and no tag", () => {
@@ -79,8 +98,23 @@ describe("groupNpcs", () => {
 	});
 
 	it("shows only the chosen tag's group", () => {
-		const groups = groupNpcs([guard, baker], { grouped: true, onlyTag: "Town" });
+		const groups = groupNpcs([guard, baker], {
+			grouped: true,
+			only: { kind: "tag", name: "Town" },
+		});
 		expect(groups).toEqual([{ key: "tag:Town", label: "Town", npcs: [guard, baker] }]);
+
+		const decoy = npc("Decoy", [UNTAGGED]);
+		const named = groupNpcs([decoy], {
+			grouped: true,
+			only: { kind: "tag", name: UNTAGGED },
+		});
+		expect(named.map((group) => group.key)).toEqual(["tag:Untagged"]);
+	});
+
+	it("shows only the Untagged group under the key the full grouping uses", () => {
+		const groups = groupNpcs([hermit], { grouped: true, only: { kind: "untagged" } });
+		expect(groups).toEqual([{ key: "untagged", label: "Untagged", npcs: [hermit] }]);
 	});
 });
 

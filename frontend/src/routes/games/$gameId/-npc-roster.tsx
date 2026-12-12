@@ -21,6 +21,8 @@ import {
 	hasAnyTag,
 	isRestricted,
 	type NpcGroup,
+	type TagFilter,
+	UNTAGGED,
 } from "#/lib/npc-groups";
 import { npcsQueryOptions, type QuickNpc } from "#/queries/quick-npcs";
 import { NpcBulkForm } from "./-npc-bulk-form";
@@ -33,12 +35,26 @@ const idOfKey = (key: string | number) => Number(String(key).split("|").pop());
 
 const SMALL_SCREEN = "(max-width: 600px)";
 
+// Chip ids match the group keys from `groupNpcs`.
+const filterKey = (filter: TagFilter) =>
+	filter === null
+		? null
+		: filter.kind === "untagged"
+			? "untagged"
+			: `tag:${filter.name}`;
+const keyToFilter = (key: string | undefined): TagFilter =>
+	key === undefined
+		? null
+		: key === "untagged"
+			? { kind: "untagged" }
+			: { kind: "tag", name: key.slice("tag:".length) };
+
 // The game's NPCs as an address book: the list beside a panel that edits the
 // selected NPC, or makes a new one when none is selected. The selection is a set
 // of ids: one selects an NPC to edit, several edit them together.
 export function NpcRoster({
 	gameId,
-	initialTag,
+	initialFilter = null,
 	initialNpcId,
 	isPrimaryGM,
 	gms,
@@ -46,7 +62,7 @@ export function NpcRoster({
 	isReadOnly,
 }: {
 	gameId: number;
-	initialTag?: string;
+	initialFilter?: TagFilter;
 	initialNpcId?: number;
 	isPrimaryGM: boolean;
 	gms: NpcMember[];
@@ -63,17 +79,27 @@ export function NpcRoster({
 	);
 	const [selectMode, setSelectMode] = useState(false);
 	const [query, setQuery] = useState("");
-	const [tag, setTag] = useState<string | null>(initialTag ?? null);
+	const [filter, setFilter] = useState<TagFilter>(initialFilter);
 	// Bumped after a create so the new-NPC form remounts empty.
 	const [newFormVersion, setNewFormVersion] = useState(0);
 	const panelRef = useRef<HTMLDivElement>(null);
 
 	const sorted = [...npcs].sort((a, b) => a.name.localeCompare(b.name));
 	const grouped = hasAnyTag(sorted);
-	// A tag filter whose last NPC was retagged or deleted would otherwise hide everything.
-	const activeTag = tag !== null && allTags(sorted).includes(tag) ? tag : null;
-	const shown = filterNpcs(sorted, query, activeTag);
-	const groups = groupNpcs(shown, { grouped, onlyTag: activeTag });
+	const hasUntagged = sorted.some((npc) => npc.tags.length === 0);
+	// A filter whose last NPC was retagged or deleted would otherwise hide everything.
+	const activeFilter: TagFilter =
+		filter === null
+			? null
+			: filter.kind === "untagged"
+				? hasUntagged
+					? filter
+					: null
+				: allTags(sorted).includes(filter.name)
+					? filter
+					: null;
+	const shown = filterNpcs(sorted, query, activeFilter);
+	const groups = groupNpcs(shown, { grouped, only: activeFilter });
 	const memberIds = [...gms, ...players].map((member) => member.id);
 
 	const shownIds = new Set(shown.map((npc) => npc.id));
@@ -92,11 +118,11 @@ export function NpcRoster({
 		}
 	};
 
-	const changeFilter = (nextQuery: string, nextTag: string | null) => {
+	const changeFilter = (nextQuery: string, nextFilter: TagFilter) => {
 		setQuery(nextQuery);
-		setTag(nextTag);
+		setFilter(nextFilter);
 		const visible = new Set(
-			filterNpcs(sorted, nextQuery, nextTag).map((npc) => npc.id),
+			filterNpcs(sorted, nextQuery, nextFilter).map((npc) => npc.id),
 		);
 		setPickedIds((current) => new Set([...current].filter((id) => visible.has(id))));
 	};
@@ -137,7 +163,7 @@ export function NpcRoster({
 						className={styles["search"]}
 						name="npc_roster_search"
 						value={query}
-						onChange={(value) => changeFilter(value, activeTag)}
+						onChange={(value) => changeFilter(value, activeFilter)}
 					>
 						<Label className="visually-hidden">Search NPCs</Label>
 						<Input placeholder="Search NPCs" />
@@ -200,16 +226,21 @@ export function NpcRoster({
 						aria-label="Filter by tag"
 						className={styles["chips"]}
 						selectionMode="single"
-						selectedKeys={activeTag === null ? [] : [activeTag]}
+						selectedKeys={activeFilter === null ? [] : [filterKey(activeFilter) ?? ""]}
 						onSelectionChange={(keys) =>
-							changeFilter(query, [...keys][0]?.toString() ?? null)
+							changeFilter(query, keyToFilter([...keys][0]?.toString()))
 						}
 					>
 						{allTags(sorted).map((name) => (
-							<ToggleButton key={name} id={name} className={styles["chip"]}>
+							<ToggleButton key={name} id={`tag:${name}`} className={styles["chip"]}>
 								{name}
 							</ToggleButton>
 						))}
+						{hasUntagged && (
+							<ToggleButton id="untagged" className={styles["chip"]}>
+								{UNTAGGED}
+							</ToggleButton>
+						)}
 					</ToggleButtonGroup>
 				)}
 				{isPending && <p className={styles["notice"]}>Loading...</p>}

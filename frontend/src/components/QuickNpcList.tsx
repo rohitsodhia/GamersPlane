@@ -92,9 +92,14 @@ export function QuickNpcList({
 										))}
 										{untagged > 0 && (
 											<li>
-												<span className={`${styles["chip"]} ${styles["static"]}`}>
+												<Link
+													to="/games/$gameId/npcs"
+													params={{ gameId }}
+													search={{ untagged: true }}
+													className={styles["chip"]}
+												>
 													Untagged ({untagged})
-												</span>
+												</Link>
 											</li>
 										)}
 									</ul>

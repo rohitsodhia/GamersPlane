@@ -82,13 +82,9 @@
 	font-size: var(--font-size-sm);
 	text-decoration: none;
 
-	&:is(a):hover {
+	&:hover {
 		border-color: var(--gp-red);
 	}
-}
-
-.static {
-	color: var(--text-muted);
 }
 
 .notice {
