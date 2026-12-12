@@ -68,14 +68,14 @@ const FREQ_OP_OPTIONS = [
 	{ id: "eq", name: "Exactly" },
 ];
 const FREQ_PERIOD_OPTIONS = [
-	{ id: "d", name: "per day" },
-	{ id: "w", name: "per week" },
+	{ id: "d", name: "day" },
+	{ id: "w", name: "week" },
 ];
 const MAX_FREQ_TIMES = 99;
 
 function parseFreq(freq: string | undefined): { times: string; period: FreqPeriod } {
 	const [times, period] = freq?.split("/") ?? [];
-	return { times: times ?? "", period: period === "d" ? "d" : "w" };
+	return { times: times ?? "1", period: period === "w" ? "w" : "d" };
 }
 
 const ALL_TYPES = "all";
@@ -237,76 +237,81 @@ function MoreFilters({
 				type="button"
 				className="skew-btn"
 				aria-expanded={open}
-				aria-controls={panelId}
+				aria-controls={open ? panelId : undefined}
 				onClick={() => setOpen((prev) => !prev)}
 			>
-				{activeCount > 0 ? `Filters (${activeCount})` : "Filters"}
+				{activeCount > 0 ? `Filters (${activeCount})` : "More Filters"}
 			</button>
-			<div id={panelId} className={styles["more-filters"]} hidden={!open}>
-				{hasSystems && (
-					<SystemsFilter
-						idPrefix={idPrefix}
-						selectedSystemIds={selectedSystemIds}
-						onChange={setSelectedSystemIds}
-					/>
-				)}
-				{hasStatus && (
-					<Select
-						id={`${idPrefix}-status-filter`}
-						name="status_filter"
-						ariaLabel="Status"
-						items={STATUS_OPTIONS}
-						getId={(option) => option.id}
-						getLabel={(option) => option.name}
-						selectedId={status}
-						onChange={setStatus}
-					/>
-				)}
-				{hasFreq && (
-					<div className={styles["frequency-filter"]}>
+			{open && (
+				<div id={panelId} className={styles["more-filters"]}>
+					{hasSystems && (
+						<SystemsFilter
+							idPrefix={idPrefix}
+							selectedSystemIds={selectedSystemIds}
+							onChange={setSelectedSystemIds}
+						/>
+					)}
+					{hasStatus && (
 						<Select
-							id={`${idPrefix}-post-frequency-op`}
-							name="post_frequency_op"
-							ariaLabel="Post frequency"
-							items={FREQ_OP_OPTIONS}
+							id={`${idPrefix}-status-filter`}
+							name="status_filter"
+							ariaLabel="Status"
+							items={STATUS_OPTIONS}
 							getId={(option) => option.id}
 							getLabel={(option) => option.name}
-							selectedId={freqOp}
-							onChange={setFreqOp}
+							selectedId={status}
+							onChange={setStatus}
 						/>
-						<input
-							type="number"
-							name="post_frequency_times"
-							aria-label="Posts per period"
-							className={styles["frequency-times"]}
-							min={1}
-							max={MAX_FREQ_TIMES}
-							value={freqTimes}
-							disabled={freqOp === ANY}
-							onChange={(e) => setFreqTimes(e.target.value)}
-						/>
-						<Select
-							id={`${idPrefix}-post-frequency-period`}
-							name="post_frequency_period"
-							ariaLabel="Post frequency period"
-							items={FREQ_PERIOD_OPTIONS}
-							getId={(option) => option.id}
-							getLabel={(option) => option.name}
-							selectedId={freqPeriod}
-							isDisabled={freqOp === ANY}
-							onChange={(id) => setFreqPeriod(id as FreqPeriod)}
-						/>
-						{freqError && (
-							<div className="error" role="alert">
-								{freqError}
-							</div>
-						)}
-					</div>
-				)}
-				<button type="button" className="skew-btn" onClick={apply}>
-					Apply
-				</button>
-			</div>
+					)}
+					{hasFreq && (
+						<div className={styles["frequency-filter"]}>
+							<Select
+								id={`${idPrefix}-post-frequency-op`}
+								name="post_frequency_op"
+								ariaLabel="Post frequency"
+								items={FREQ_OP_OPTIONS}
+								getId={(option) => option.id}
+								getLabel={(option) => option.name}
+								selectedId={freqOp}
+								onChange={setFreqOp}
+							/>
+							{freqOp !== ANY && (
+								<>
+									<input
+										type="number"
+										name="post_frequency_times"
+										aria-label="Posts per period"
+										className={styles["frequency-times"]}
+										min={1}
+										max={MAX_FREQ_TIMES}
+										value={freqTimes}
+										onChange={(e) => setFreqTimes(e.target.value)}
+									/>
+									<span>post{parseInt(freqTimes) > 1 ? "s" : ""} per</span>
+									<Select
+										id={`${idPrefix}-post-frequency-period`}
+										name="post_frequency_period"
+										ariaLabel="Post frequency period"
+										items={FREQ_PERIOD_OPTIONS}
+										getId={(option) => option.id}
+										getLabel={(option) => option.name}
+										selectedId={freqPeriod}
+										onChange={(id) => setFreqPeriod(id as FreqPeriod)}
+									/>
+								</>
+							)}
+							{freqError && (
+								<div className="error" role="alert">
+									{freqError}
+								</div>
+							)}
+						</div>
+					)}
+					<button type="button" className="skew-btn" onClick={apply}>
+						Apply
+					</button>
+				</div>
+			)}
 		</>
 	);
 }
