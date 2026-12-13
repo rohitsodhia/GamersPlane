@@ -115,12 +115,15 @@ export const Route = createFileRoute("/forums/thread/$threadId")({
 	beforeLoad: ({ params }) => {
 		if (!Number.isInteger(params.threadId) || params.threadId < 0) throw notFound();
 	},
+	// `page` is left out on purpose: the URL follows the page in view as the reader
+	// scrolls, and a changed dep makes the router suspend the route and hide the
+	// posts while the loader re-runs.
 	loaderDeps: ({ search }) => ({
-		page: search.page ?? 1,
 		view: search.view,
 		postId: search.p,
 	}),
-	loader: async ({ context, params, deps }) => {
+	loader: async ({ context, params, deps, location }) => {
+		const page = Number((location.search as { page?: unknown }).page) || 1;
 		if (deps.postId !== undefined) {
 			const postsPage = await fetchPostsPageOf(params.threadId, deps.postId).catch(
 				() => null,
@@ -172,9 +175,7 @@ export const Route = createFileRoute("/forums/thread/$threadId")({
 			context.queryClient.ensureQueryData(
 				forumBreadcrumbsQueryOptions(thread.forum_id),
 			),
-			context.queryClient.ensureQueryData(
-				postsQueryOptions(params.threadId, deps.page),
-			),
+			context.queryClient.ensureQueryData(postsQueryOptions(params.threadId, page)),
 		]);
 	},
 	component: RouteComponent,
@@ -403,19 +404,38 @@ function RouteComponent() {
 	const [range, setRange] = useState<PageRange>({ first: basePage, last: basePage });
 	const [viewPage, setViewPage] = useState(basePage);
 	const [autoLoad, setAutoLoad] = useState(false);
+	const [scrollToTop, setScrollToTop] = useState(false);
+	// Whether the URL already got its one history entry for this stretch of
+	// scrolling, so Back returns to the page the reader arrived on.
+	const [viewPushed, setViewPushed] = useState(false);
 	const resetTo = (page: number) => {
 		setBasePage(page);
 		setRange({ first: page, last: page });
 		setViewPage(page);
 		setAutoLoad(false);
+		setViewPushed(false);
 	};
 	// The search param can change without a remount (e.g. a redirect or a post
 	// link on this same thread), so follow it.
 	const [prevSearchPage, setPrevSearchPage] = useState(searchPage);
 	if (searchPage !== prevSearchPage) {
 		setPrevSearchPage(searchPage);
-		resetTo(searchPage ?? 1);
+		// The URL following the page in view (or the paginator's pick) lands on
+		// `viewPage` and must keep the loaded pages.
+		if ((searchPage ?? 1) !== viewPage) {
+			resetTo(searchPage ?? 1);
+			setScrollToTop(true);
+		}
 	}
+	// Back and Forward restore the offset saved while several pages were loaded,
+	// which is meaningless once the view is a single page. The router restores it
+	// after the render, so this waits a frame to land after it.
+	useEffect(() => {
+		if (!scrollToTop) return;
+		setScrollToTop(false);
+		if (window.location.hash) return;
+		requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
+	}, [scrollToTop]);
 	const {
 		data: { posts: basePosts, count },
 	} = useSuspenseQuery(postsQueryOptions(threadId, basePage));
@@ -469,14 +489,13 @@ function RouteComponent() {
 	const syncViewPage = (page: number) => {
 		if (page === viewPage) return;
 		setViewPage(page);
-		// Ahead of the navigate, so the search change isn't taken for a paginator pick.
-		setPrevSearchPage(page);
+		setViewPushed(true);
 		navigate({
 			to: "/forums/thread/$threadId",
 			params: { threadId },
 			search: (prev) => ({ ...prev, page }),
 			hash: undefined,
-			replace: true,
+			replace: viewPushed,
 			resetScroll: false,
 		});
 	};
@@ -485,27 +504,33 @@ function RouteComponent() {
 		syncViewPageRef.current = syncViewPage;
 	});
 	const loadedPageCount = loadedPages.length;
-	const loadedPagesKey = loadedPages.map((entry) => entry.page).join(",");
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for the set of page wrappers to observe
 	useEffect(() => {
 		const container = postsRef.current;
 		if (!container || loadedPageCount < 2) return;
-		// A thin band near the top of the screen: the page crossing it is the one being read.
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting && entry.target instanceof HTMLElement) {
-						syncViewPageRef.current(Number(entry.target.dataset["page"]));
-					}
+		// The page being read is the last one whose top is above a line near the top
+		// of the screen. Unlike watching a thin band, this still picks a page when the
+		// line falls in the footer or a fast scroll skipped a page.
+		let frame = 0;
+		const update = () => {
+			const line = window.innerHeight * 0.3;
+			let reading: number | undefined;
+			for (const element of container.querySelectorAll<HTMLElement>("[data-page]")) {
+				if (element.getBoundingClientRect().top <= line) {
+					reading = Number(element.dataset["page"]);
 				}
-			},
-			{ rootMargin: "-30% 0px -69% 0px" },
-		);
-		for (const element of container.querySelectorAll("[data-page]")) {
-			observer.observe(element);
-		}
-		return () => observer.disconnect();
-	}, [loadedPagesKey, loadedPageCount]);
+			}
+			if (reading !== undefined) syncViewPageRef.current(reading);
+		};
+		const onScroll = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(update);
+		};
+		window.addEventListener("scroll", onScroll, { passive: true });
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener("scroll", onScroll);
+		};
+	}, [loadedPageCount]);
 
 	const loggedIn = useAuthStore((state) => !!state.token);
 
