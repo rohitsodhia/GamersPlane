@@ -191,9 +191,12 @@ function RouteComponent() {
 					<createForm.Field name="forumType">
 						{(field) => (
 							<div>
-								<label htmlFor="new-subforum-type">Type</label>
+								<label id="new-subforum-type-label" htmlFor="new-subforum-type">
+									Type
+								</label>
 								<Select
 									id="new-subforum-type"
+									ariaLabelledBy="new-subforum-type-label"
 									name="subforum_type"
 									items={TYPE_OPTIONS}
 									getId={(option) => option.value}

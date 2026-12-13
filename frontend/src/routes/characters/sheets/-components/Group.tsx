@@ -15,6 +15,7 @@ interface GroupProps {
 	 * labels render without an association.
 	 */
 	labelFor?: string;
+	labelText?: string;
 	/** Makes the whole group a rollable row (display mode only; see `RollSpec`). */
 	roll?: RollSpec;
 	/** The group's first `label` / `text` child's text: the roll's default reason. */
@@ -32,13 +33,14 @@ export function Group({
 	className,
 	style,
 	labelFor,
+	labelText,
 	roll,
 	rollReason,
 	children,
 }: GroupProps) {
 	const id = useId();
 	return (
-		<FieldDomIdContext.Provider value={{ id, ownerName: labelFor }}>
+		<FieldDomIdContext.Provider value={{ id, ownerName: labelFor, labelText }}>
 			{roll == null ? (
 				<div className={clsx(styles["group"], className)} style={style}>
 					{children}

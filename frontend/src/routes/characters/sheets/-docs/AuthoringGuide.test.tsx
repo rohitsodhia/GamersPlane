@@ -3,6 +3,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AuthoringGuide, parseGuide } from "./AuthoringGuide";
 import guideSource from "./SHEET_AUTHORING.md?raw";
 
+// Rendering and syntax-highlighting the complete guide is slower under suite load.
+const FULL_GUIDE_TIMEOUT = 15_000;
+
 beforeAll(() => {
 	vi.stubGlobal(
 		"ResizeObserver",
@@ -14,42 +17,59 @@ beforeAll(() => {
 });
 
 describe("AuthoringGuide", () => {
-	it("renders the document title and every h2", () => {
-		const { container } = render(<AuthoringGuide source={guideSource} />);
-		const { title, toc } = parseGuide(guideSource);
+	it(
+		"renders the document title and every h2",
+		() => {
+			const { container } = render(<AuthoringGuide source={guideSource} />);
+			const { title, toc } = parseGuide(guideSource);
 
-		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
-		expect(container.querySelectorAll("article h2")).toHaveLength(
-			toc.filter((entry) => entry.level === 2).length,
-		);
-	});
-
-	it("links every contents entry to the rendered heading with the same text", () => {
-		const { container } = render(<AuthoringGuide source={guideSource} />);
-		const links = [...container.querySelectorAll<HTMLAnchorElement>("nav a")];
-		const { toc } = parseGuide(guideSource);
-
-		expect(links).toHaveLength(toc.length);
-		for (const link of links) {
-			const heading = container.querySelector(
-				`article :is(h2, h3)[id="${link.getAttribute("href")?.slice(1)}"]`,
+			expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
+			expect(container.querySelectorAll("article h2")).toHaveLength(
+				toc.filter((entry) => entry.level === 2).length,
 			);
-			expect(heading?.textContent).toBe(link.textContent);
-		}
-	});
+		},
+		FULL_GUIDE_TIMEOUT,
+	);
 
-	it("resolves every in-document anchor to a rendered id", () => {
-		const { container } = render(<AuthoringGuide source={guideSource} />);
-		const anchors = [
-			...container.querySelectorAll<HTMLAnchorElement>("article a[href^='#']"),
-		];
+	it(
+		"links every contents entry to the rendered heading with the same text",
+		() => {
+			const { container } = render(<AuthoringGuide source={guideSource} />);
+			const links = [...container.querySelectorAll<HTMLAnchorElement>("nav a")];
+			const { toc } = parseGuide(guideSource);
 
-		for (const anchor of anchors) {
-			expect(
-				container.querySelector(`[id="${anchor.getAttribute("href")?.slice(1)}"]`),
-			).not.toBeNull();
-		}
-	});
+			expect(links).toHaveLength(toc.length);
+			const headings = new Map(
+				[...container.querySelectorAll<HTMLElement>("article :is(h2, h3)[id]")].map(
+					(heading) => [heading.id, heading],
+				),
+			);
+			for (const link of links) {
+				const heading = headings.get(link.getAttribute("href")?.slice(1) ?? "");
+				expect(heading?.textContent).toBe(link.textContent);
+			}
+		},
+		FULL_GUIDE_TIMEOUT,
+	);
+
+	it(
+		"resolves every in-document anchor to a rendered id",
+		() => {
+			const { container } = render(<AuthoringGuide source={guideSource} />);
+			const anchors = [
+				...container.querySelectorAll<HTMLAnchorElement>("article a[href^='#']"),
+			];
+			const ids = new Set(
+				[...container.querySelectorAll<HTMLElement>("[id]")].map((el) => el.id),
+			);
+
+			for (const anchor of anchors) {
+				const target = anchor.getAttribute("href")?.slice(1);
+				expect(ids.has(target ?? ""), `Missing anchor target: ${target}`).toBe(true);
+			}
+		},
+		FULL_GUIDE_TIMEOUT,
+	);
 
 	it("wraps tables for horizontal scrolling and highlights json fences", () => {
 		const { container } = render(

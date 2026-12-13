@@ -334,6 +334,13 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 				key={key}
 				{...dom}
 				labelFor={groupLabelTarget(node.content)}
+				labelText={
+					node.content
+						.filter((child) => child.type === "label")
+						.map((child) => child.text)
+						.filter(Boolean)
+						.join(" ") || undefined
+				}
 				roll={node.roll}
 				rollReason={groupRollReason(node.content)}
 			>

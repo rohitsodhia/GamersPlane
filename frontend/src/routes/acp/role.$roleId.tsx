@@ -305,6 +305,7 @@ function RouteComponent() {
 										<>
 											<Select
 												id={`grant-effect-${grant.id}`}
+												ariaLabel={`Effect for ${grant.description ?? grant.permission.label}`}
 												name="grant_effect"
 												items={EFFECT_OPTIONS}
 												getId={(option) => option.value}
@@ -345,9 +346,12 @@ function RouteComponent() {
 								<grantForm.Field name="permission">
 									{(field) => (
 										<div>
-											<label htmlFor="grant-permission">Permission</label>
+											<label id="grant-permission-label" htmlFor="grant-permission">
+												Permission
+											</label>
 											<Select
 												id="grant-permission"
+												ariaLabelledBy="grant-permission-label"
 												name="grant_permission"
 												items={permissions}
 												getId={(permission) => permission.value}
@@ -405,9 +409,12 @@ function RouteComponent() {
 								<grantForm.Field name="effect">
 									{(field) => (
 										<div>
-											<label htmlFor="grant-effect">Effect</label>
+											<label id="grant-effect-label" htmlFor="grant-effect">
+												Effect
+											</label>
 											<Select
 												id="grant-effect"
+												ariaLabelledBy="grant-effect-label"
 												name="grant_effect"
 												items={EFFECT_OPTIONS}
 												getId={(option) => option.value}

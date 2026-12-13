@@ -215,12 +215,17 @@ export function GameForm({
 					<form.Field name="systemId">
 						{(field) => (
 							<div>
-								<label htmlFor={field.name} className="center-vertically">
+								<label
+									id={`${field.name}-label`}
+									htmlFor={field.name}
+									className="center-vertically"
+								>
 									System:
 								</label>
 								<div>
 									<Select
 										id={field.name}
+										ariaLabelledBy={`${field.name}-label`}
 										name={field.name}
 										items={systems}
 										getId={(system: BasicSystem) => system.id}

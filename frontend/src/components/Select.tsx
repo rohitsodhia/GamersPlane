@@ -43,11 +43,13 @@ export function Select<T>({
 			className={clsx("react-aria-Select", className)}
 			style={style}
 			name={name}
+			aria-label={ariaLabel}
+			aria-labelledby={ariaLabelledBy}
 			selectedKey={selectedId}
 			isDisabled={isDisabled}
 			onSelectionChange={(key) => onChange(key as string)}
 		>
-			<Button id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
+			<Button id={id}>
 				<SelectValue />
 				<span aria-hidden="true">▼</span>
 			</Button>

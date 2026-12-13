@@ -1,3 +1,5 @@
+import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -9,6 +11,17 @@ from dotenv import load_dotenv
 from sqlalchemy import URL
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env.test", override=True)
+
+# Only the local parallel runner may select its uniquely named disposable DB.
+worker_database = os.getenv("GP_PYTEST_DATABASE")
+if worker_database:
+    if (
+        not re.fullmatch(r"gp_pytest_[0-9a-f]{16}_[0-7]", worker_database)
+        or os.getenv("DATABASE_HOST") != "postgres"
+        or os.getenv("DATABASE_DATABASE") != "gamersplane_test"
+    ):
+        raise RuntimeError("Invalid local parallel test database configuration")
+    os.environ["DATABASE_DATABASE"] = worker_database
 
 from tests.factories import ActivatedUserFactory, ForumFactory, RoleFactory
 
@@ -81,50 +94,54 @@ async def test_engine():
 @pytest.fixture(scope="session")
 async def db_connection(test_engine):
     async with test_engine.connect() as conn:
-        await conn.begin()
         yield conn
-        await conn.rollback()
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 async def db_session(db_connection):
+    transaction = await db_connection.begin()
     session_factory = async_sessionmaker(
         bind=db_connection,
         expire_on_commit=False,
         join_transaction_mode="create_savepoint",
     )
     session = session_factory()
-    yield session
-    await session.close()
+    try:
+        yield session
+    finally:
+        await session.close()
+        assert transaction.is_active, "Test transaction escaped its boundary"
+        await transaction.rollback()
 
 
 @pytest.fixture(autouse=False)
 async def wrap_in_savepoint(db_connection, db_session):
-    await db_connection.begin_nested()
+    # Kept as a dependency for fixtures that must begin inside the test boundary.
     yield
-    await db_connection.rollback()
-    db_session.expunge_all()
 
 
 @pytest.fixture(scope="session")
-def app(db_session):
+def app():
     """Built once: create_app() re-includes every router (~150ms), so per-test
     construction would dominate the suite's runtime."""
     app = create_app(init_db=False)
 
-    async def override_get_db_session():
-        yield db_session
-
-    app.dependency_overrides[get_db_session] = override_get_db_session
     return app
 
 
 @pytest.fixture(scope="function")
-async def client(app, wrap_in_savepoint):
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
-        yield ac
+async def client(app, db_session, wrap_in_savepoint):
+    async def override_get_db_session():
+        yield db_session
+
+    app.dependency_overrides[get_db_session] = override_get_db_session
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as ac:
+            yield ac
+    finally:
+        app.dependency_overrides.pop(get_db_session, None)
 
 
 @pytest.fixture

@@ -225,9 +225,12 @@ export function SystemForm({ system }: { system?: AcpSystem }) {
 					</div>
 
 					<div className={styles["field"]}>
-						<label htmlFor="system-publisher">Publisher</label>
+						<label id="system-publisher-label" htmlFor="system-publisher">
+							Publisher
+						</label>
 						<Select
 							id="system-publisher"
+							ariaLabelledBy="system-publisher-label"
 							name="publisher_id"
 							items={sortedPublishers}
 							getId={(p: Publisher) => String(p.id)}

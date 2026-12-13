@@ -235,6 +235,7 @@ export function AdvancedOptions({
 								</div>
 								<div className={styles["field"]}>
 									<label
+										id="adr-background-position-label"
 										htmlFor="adr-background-position"
 										className="center-vertically"
 									>
@@ -242,6 +243,7 @@ export function AdvancedOptions({
 									</label>
 									<Select
 										id="adr-background-position"
+										ariaLabelledBy="adr-background-position-label"
 										name="background_position"
 										items={POSITIONS}
 										getId={(option) => option.id}
@@ -253,11 +255,16 @@ export function AdvancedOptions({
 									/>
 								</div>
 								<div className={styles["field-with-hint"]}>
-									<label htmlFor="adr-background-size" className="center-vertically">
+									<label
+										id="adr-background-size-label"
+										htmlFor="adr-background-size"
+										className="center-vertically"
+									>
 										Size
 									</label>
 									<Select
 										id="adr-background-size"
+										ariaLabelledBy="adr-background-size-label"
 										name="background_size"
 										items={SIZES}
 										getId={(option) => option.id}
@@ -271,11 +278,12 @@ export function AdvancedOptions({
 								</div>
 								{/* Hidden, see REPEATS above.
 								<div className={styles["field"]}>
-									<label htmlFor="adr-background-repeat" className="center-vertically">
+									<label id="adr-background-repeat-label" htmlFor="adr-background-repeat" className="center-vertically">
 										Repeat
 									</label>
 									<Select
 										id="adr-background-repeat"
+										ariaLabelledBy="adr-background-repeat-label"
 										name="background_repeat"
 										items={REPEATS}
 										getId={(option) => option.id}

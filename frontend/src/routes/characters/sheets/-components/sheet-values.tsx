@@ -47,8 +47,10 @@ import { type ScopeKeys, scopeKeysFor, storeKey } from "./scope-keys";
 import type { SheetElement } from "./types";
 
 export type Scalar = string | number | boolean | null;
-/** A single scope object. Array values belong to repeater keys only. */
-export type ScopeValues = { [name: string]: Scalar | ScopeValues[] | undefined };
+/** Grid values are nested objects; repeater values are arrays of scope objects. */
+export type ScopeValues = {
+	[name: string]: Scalar | ScopeValues | ScopeValues[] | undefined;
+};
 export type Path = (string | number)[];
 
 export type SheetMode = "edit" | "display";
@@ -297,6 +299,7 @@ export function KeyedScopeProvider({
 
 interface FieldDomId {
 	id: string;
+	labelText?: string;
 	/** `name` of the control this id belongs to, or undefined if undeterminable. */
 	ownerName?: string;
 }
@@ -311,6 +314,11 @@ export function useControlDomId(name: string): string {
 
 export function useLabelDomId(): string | undefined {
 	return useContext(FieldDomIdContext)?.id;
+}
+
+export function useGroupLabel(name: string): string | undefined {
+	const ctx = useContext(FieldDomIdContext);
+	return ctx?.ownerName === name ? ctx.labelText : undefined;
 }
 
 // A repeater's `header` is column text describing every row, not a `label` for
