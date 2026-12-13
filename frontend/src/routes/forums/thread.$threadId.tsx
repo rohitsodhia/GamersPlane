@@ -1,6 +1,7 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import {
 	useMutation,
+	useQueries,
 	useQuery,
 	useQueryClient,
 	useSuspenseQuery,
@@ -41,6 +42,7 @@ import { ApiError } from "#/lib/api";
 import { PAGINATE_PER_PAGE } from "#/lib/config";
 import { formatDateTime } from "#/lib/format-date";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import { usePrependScrollAnchor } from "#/lib/use-prepend-scroll-anchor";
 import { useScrollToHash } from "#/lib/use-scroll-to-hash";
 import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
@@ -87,7 +89,15 @@ import { PostAsPicker } from "./-post-as-picker";
 import { PostAttachmentsEditor } from "./-post-attachments";
 import { PostDrawList } from "./-post-draw-list";
 import { PostRollList } from "./-post-roll-list";
+import { ThreadLoadEdge } from "./-thread-load-edge";
 import { ThreadPoll } from "./-thread-poll";
+import {
+	extendRange,
+	type LoadDirection,
+	type PageRange,
+	rangePages,
+	threadPostIndex,
+} from "./-thread-range";
 import { useSheetRollTarget } from "./-use-sheet-roll-target";
 import styles from "./thread.$threadId.module.css";
 
@@ -169,6 +179,14 @@ export const Route = createFileRoute("/forums/thread/$threadId")({
 	},
 	component: RouteComponent,
 });
+
+type PageEntry = {
+	page: number;
+	posts: Post[] | undefined;
+	isPending: boolean;
+	isError: boolean;
+	retry: () => void;
+};
 
 function getPostSideClass(postSide: PostSide, index: number) {
 	const side = postSide === "c" ? (index % 2 === 0 ? "l" : "r") : postSide;
@@ -379,20 +397,115 @@ function RouteComponent() {
 		forumBreadcrumbsQueryOptions(thread.forum_id),
 	);
 	useGameBarGame(breadcrumbs.game_id);
-	const [page, setPage] = useState(searchPage ?? 1);
+	// `basePage` is where the view started (the URL's page or the paginator's pick);
+	// `range` is the pages loaded around it, and `viewPage` the one being read.
+	const [basePage, setBasePage] = useState(searchPage ?? 1);
+	const [range, setRange] = useState<PageRange>({ first: basePage, last: basePage });
+	const [viewPage, setViewPage] = useState(basePage);
+	const [autoLoad, setAutoLoad] = useState(false);
+	const resetTo = (page: number) => {
+		setBasePage(page);
+		setRange({ first: page, last: page });
+		setViewPage(page);
+		setAutoLoad(false);
+	};
 	// The search param can change without a remount (e.g. a redirect or a post
 	// link on this same thread), so follow it.
 	const [prevSearchPage, setPrevSearchPage] = useState(searchPage);
 	if (searchPage !== prevSearchPage) {
 		setPrevSearchPage(searchPage);
-		setPage(searchPage ?? 1);
+		resetTo(searchPage ?? 1);
 	}
 	const {
-		data: { posts, count },
-	} = useSuspenseQuery(postsQueryOptions(threadId, page));
+		data: { posts: basePosts, count },
+	} = useSuspenseQuery(postsQueryOptions(threadId, basePage));
+	const numPages = Math.ceil(count / PAGINATE_PER_PAGE);
+	const extraPages = rangePages(range).filter((page) => page !== basePage);
+	const extraResults = useQueries({
+		queries: extraPages.map((page) => postsQueryOptions(threadId, page)),
+	});
+	const pageEntries: PageEntry[] = rangePages(range).map((page) => {
+		if (page === basePage) {
+			return {
+				page,
+				posts: basePosts,
+				isPending: false,
+				isError: false,
+				retry: () => {},
+			};
+		}
+		const result = extraResults[extraPages.indexOf(page)];
+		return {
+			page,
+			posts: result?.data?.posts,
+			isPending: result === undefined || result.isPending,
+			isError: result?.isError === true && result.data === undefined,
+			retry: () => {
+				result?.refetch();
+			},
+		};
+	});
+	const loadedPages = pageEntries.flatMap((entry) =>
+		entry.posts ? [{ page: entry.page, posts: entry.posts }] : [],
+	);
+	const allPosts = loadedPages.flatMap((entry) => entry.posts);
+	const firstEntry = pageEntries[0];
+	const lastEntry = pageEntries[pageEntries.length - 1];
+
+	const loadAdjacent = (direction: LoadDirection) => {
+		setAutoLoad(true);
+		const edge = direction === "previous" ? firstEntry : lastEntry;
+		if (edge.isPending || edge.isError) return;
+		setRange((current) => extendRange(current, direction, numPages));
+	};
+
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	useScrollToHash([posts]);
+	useScrollToHash([basePosts]);
+
+	const postsRef = useRef<HTMLDivElement>(null);
+	usePrependScrollAnchor(postsRef, loadedPages[0]?.posts[0]?.id);
+
+	const syncViewPage = (page: number) => {
+		if (page === viewPage) return;
+		setViewPage(page);
+		// Ahead of the navigate, so the search change isn't taken for a paginator pick.
+		setPrevSearchPage(page);
+		navigate({
+			to: "/forums/thread/$threadId",
+			params: { threadId },
+			search: (prev) => ({ ...prev, page }),
+			hash: undefined,
+			replace: true,
+			resetScroll: false,
+		});
+	};
+	const syncViewPageRef = useRef(syncViewPage);
+	useEffect(() => {
+		syncViewPageRef.current = syncViewPage;
+	});
+	const loadedPageCount = loadedPages.length;
+	const loadedPagesKey = loadedPages.map((entry) => entry.page).join(",");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for the set of page wrappers to observe
+	useEffect(() => {
+		const container = postsRef.current;
+		if (!container || loadedPageCount < 2) return;
+		// A thin band near the top of the screen: the page crossing it is the one being read.
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting && entry.target instanceof HTMLElement) {
+						syncViewPageRef.current(Number(entry.target.dataset["page"]));
+					}
+				}
+			},
+			{ rootMargin: "-30% 0px -69% 0px" },
+		);
+		for (const element of container.querySelectorAll("[data-page]")) {
+			observer.observe(element);
+		}
+		return () => observer.disconnect();
+	}, [loadedPagesKey, loadedPageCount]);
 
 	const loggedIn = useAuthStore((state) => !!state.token);
 
@@ -402,37 +515,40 @@ function RouteComponent() {
 			queryClient.invalidateQueries({ queryKey: ["forums"] }),
 		]);
 
-	// Record what the user has seen, once per (thread, page) view. The ref keeps
+	// Record what the user has seen, once per (thread, page) view. The set keeps
 	// refetches of the details (e.g. after mark-unread) from firing it again and
 	// undoing the change. It fires for every loaded page, even one already read,
 	// because the server also dismisses the user's mention notifications for the
 	// page's posts; the read point itself never moves backwards, so a read page
 	// is harmless to send.
-	const recordedRef = useRef<string | null>(null);
-	const lastPostId = posts.at(-1)?.id;
-	const postIdsKey = posts.map((post) => post.id).join(",");
+	const recordedRef = useRef(new Set<string>());
+	const loadedPostsKey = loadedPages
+		.map((entry) => `${entry.page}:${entry.posts.map((post) => post.id).join(",")}`)
+		.join(";");
 	useEffect(() => {
-		if (!loggedIn || lastPostId === undefined) return;
-		const key = `${threadId}:${page}`;
-		if (recordedRef.current === key) return;
-		recordedRef.current = key;
-		const postIds = postIdsKey.split(",").map(Number);
-		recordThreadRead(threadId, lastPostId, postIds)
-			.then(() =>
-				Promise.all([
-					queryClient.invalidateQueries({ queryKey: ["threads"] }),
-					queryClient.invalidateQueries({ queryKey: ["forums"] }),
-					queryClient.invalidateQueries({ queryKey: ["me", "notifications"] }),
-				]),
-			)
-			.catch(() => {});
-	}, [loggedIn, threadId, page, lastPostId, postIdsKey, queryClient]);
+		if (!loggedIn || loadedPostsKey === "") return;
+		for (const loaded of loadedPostsKey.split(";")) {
+			const [page, ids] = loaded.split(":");
+			const key = `${threadId}:${page}`;
+			if (recordedRef.current.has(key) || !ids) continue;
+			recordedRef.current.add(key);
+			const postIds = ids.split(",").map(Number);
+			recordThreadRead(threadId, postIds[postIds.length - 1], postIds)
+				.then(() =>
+					Promise.all([
+						queryClient.invalidateQueries({ queryKey: ["threads"] }),
+						queryClient.invalidateQueries({ queryKey: ["forums"] }),
+						queryClient.invalidateQueries({ queryKey: ["me", "notifications"] }),
+					]),
+				)
+				.catch(() => {});
+		}
+	}, [loggedIn, threadId, loadedPostsKey, queryClient]);
 
-	const isLastPage = page >= Math.ceil(count / PAGINATE_PER_PAGE);
 	const markUnreadMutation = useMutation({
 		mutationFn: () => {
 			// The details refetch below must not read as "this page is newly seen".
-			recordedRef.current = `${threadId}:${page}`;
+			recordedRef.current.add(`${threadId}:${numPages}`);
 			return markThreadUnread(threadId);
 		},
 		onSuccess: async () => {
@@ -455,7 +571,7 @@ function RouteComponent() {
 	const { data: me } = useQuery({ ...meFullQueryOptions, enabled: loggedIn });
 	const postSide: PostSide = me?.postSide ?? "r";
 
-	const firstPost = posts.find((post) => post.id === thread.first_post_id);
+	const firstPost = allPosts.find((post) => post.id === thread.first_post_id);
 
 	// The poll shows inside the first post when its body marks a spot for it; with no
 	// marker, or when the first post isn't on this page, it stays above the posts.
@@ -663,7 +779,7 @@ function RouteComponent() {
 							<Link to="/community-guidelines">community guidelines</Link>.
 						</div>
 						<div className={clsx("thread-pagination", styles["menu-pagination"])}>
-							<Paginate numItems={count} current={page} onPageChange={setPage} />
+							<Paginate numItems={count} current={viewPage} onPageChange={resetTo} />
 						</div>
 					</div>
 				</div>
@@ -679,50 +795,91 @@ function RouteComponent() {
 					</div>
 				)}
 
-				<div className={styles["thread-posts"]}>
-					{posts.map((post, index) => (
-						<PostItem
-							key={post.id}
-							post={post}
-							sideClass={getPostSideClass(postSide, index)}
-							threadId={threadId}
-							page={page}
-							isFirstPost={post.id === thread.first_post_id}
-							canWrite={userCanWrite}
-							canEdit={canChangePost(thread, post.author.id, me?.id, "forum_edit")}
-							canDelete={canChangePost(
-								thread,
-								post.author.id,
-								me?.id,
-								post.id === thread.first_post_id
-									? "forum_delete_thread"
-									: "forum_delete",
-							)}
-							isAuthor={me !== undefined && post.author.id === me.id}
-							canReport={me !== undefined && post.author.id !== me.id}
-							canToggleDraws={canToggleDraws}
-							onQuote={handleQuote}
-							poll={
-								post.id === thread.first_post_id && pollInFirstPost
-									? threadPoll
-									: undefined
-							}
-							onDelete={(post) => deleteMutation.mutate(post.id)}
-							onMarkUnread={
-								loggedIn && isLastPage && index === posts.length - 1
-									? () => markUnreadMutation.mutate()
-									: undefined
-							}
-						/>
-					))}
+				<ThreadLoadEdge
+					direction="previous"
+					hasMore={range.first > 1 && !firstEntry.isError}
+					isLoading={firstEntry.isPending}
+					autoLoad={autoLoad}
+					onLoad={() => loadAdjacent("previous")}
+				/>
+
+				<div className={styles["thread-posts"]} ref={postsRef}>
+					{pageEntries.map((entry) => {
+						if (entry.isPending) return null;
+						return (
+							<div key={entry.page} data-page={entry.page}>
+								{entry.isError && (
+									<div className={clsx("error", styles["page-retry"])} role="alert">
+										Couldn't load page {entry.page}.
+										<button type="button" onClick={entry.retry}>
+											Retry
+										</button>
+									</div>
+								)}
+								{entry.posts?.map((post, index) => (
+									<PostItem
+										key={post.id}
+										post={post}
+										sideClass={getPostSideClass(
+											postSide,
+											threadPostIndex(entry.page, index, PAGINATE_PER_PAGE),
+										)}
+										threadId={threadId}
+										page={entry.page}
+										isFirstPost={post.id === thread.first_post_id}
+										canWrite={userCanWrite}
+										canEdit={canChangePost(
+											thread,
+											post.author.id,
+											me?.id,
+											"forum_edit",
+										)}
+										canDelete={canChangePost(
+											thread,
+											post.author.id,
+											me?.id,
+											post.id === thread.first_post_id
+												? "forum_delete_thread"
+												: "forum_delete",
+										)}
+										isAuthor={me !== undefined && post.author.id === me.id}
+										canReport={me !== undefined && post.author.id !== me.id}
+										canToggleDraws={canToggleDraws}
+										onQuote={handleQuote}
+										poll={
+											post.id === thread.first_post_id && pollInFirstPost
+												? threadPoll
+												: undefined
+										}
+										onDelete={(post) => deleteMutation.mutate(post.id)}
+										onMarkUnread={
+											loggedIn &&
+											entry.page >= numPages &&
+											index === (entry.posts?.length ?? 0) - 1
+												? () => markUnreadMutation.mutate()
+												: undefined
+										}
+									/>
+								))}
+							</div>
+						);
+					})}
 				</div>
+
+				<ThreadLoadEdge
+					direction="more"
+					hasMore={range.last < numPages && !lastEntry.isError}
+					isLoading={lastEntry.isPending}
+					autoLoad={autoLoad}
+					onLoad={() => loadAdjacent("more")}
+				/>
 
 				<div className={styles["thread-footer"]}>
 					{modActions}
 					<div className={styles["menu-row"]}>
 						<Breadcrumbs forum={breadcrumbs} />
 						<div className={clsx("thread-pagination", styles["menu-pagination"])}>
-							<Paginate numItems={count} current={page} onPageChange={setPage} />
+							<Paginate numItems={count} current={viewPage} onPageChange={resetTo} />
 						</div>
 					</div>
 					{loggedIn && (
