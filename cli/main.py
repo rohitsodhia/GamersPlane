@@ -839,6 +839,40 @@ async def cli_create_post(
         typer.echo(f"Post {post.id} created in thread {thread.id}")
 
 
+@app.command("create-posts")
+@async_command
+async def cli_create_posts(
+    thread_id: int = typer.Option(..., prompt=True),
+    count: int = typer.Option(..., min=1, prompt="Number of posts"),
+    user_ids: str = typer.Option(
+        "1",
+        help="Comma-separated user ids; each post is written by one picked at random.",
+    ),
+):
+    try:
+        ids = [int(part) for part in user_ids.split(",") if part.strip()]
+    except ValueError:
+        typer.echo(f"Invalid user ids: {user_ids}")
+        raise typer.Exit(code=1)
+    if not ids:
+        ids = [1]
+
+    async with session_manager.session() as session:
+        user_repository = UserRepository(session)
+        users = []
+        for user_id in dict.fromkeys(ids):
+            user = await user_repository.get_user(user_id)
+            if user is None:
+                typer.echo(f"No user with id {user_id}")
+                raise typer.Exit(code=1)
+            users.append(user)
+
+        for _ in range(count):
+            await create_post(session, random.choice(users), thread_id)
+
+        typer.echo(f"{count} posts created in thread {thread_id}")
+
+
 if __name__ == "__main__":
     app()
 

@@ -1,0 +1,14 @@
+.thread-load-edge {
+	display: flex;
+	justify-content: center;
+	margin-block: 1em;
+}
+
+.sentinel {
+	height: 1px;
+	width: 100%;
+}
+
+.loading {
+	color: var(--text-muted);
+}

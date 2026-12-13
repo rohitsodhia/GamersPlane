@@ -71,6 +71,16 @@
 .thread-posts {
 	margin-top: 1em;
 
+	[data-page] + [data-page] {
+		margin-top: 1.5em;
+	}
+
+	.page-retry {
+		display: flex;
+		align-items: center;
+		gap: 1em;
+	}
+
 	.post {
 		display: flex;
 		scroll-margin-top: calc(var(--header-height) + 1em);
