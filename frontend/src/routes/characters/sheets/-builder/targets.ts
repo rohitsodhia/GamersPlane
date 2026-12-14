@@ -1,11 +1,5 @@
 import type { SheetElement } from "../-components/types";
-import {
-	canInsert,
-	DESCRIPTORS,
-	descriptorFor,
-	type ElementType,
-	slotsOf,
-} from "./descriptors";
+import { canInsert, type PalettePreset, slotsOf, typeLabel } from "./descriptors";
 import { uniqueName } from "./names";
 import {
 	getAt,
@@ -34,10 +28,10 @@ export function describeTarget(target: InsertTarget): string {
 	return `Adds ${target.where} ${label}.`;
 }
 
-/** `Section`, or `Input "str"` for a named element. */
+/** `Section`, `Row`, or `Input "str"` for a named element. */
 export function nodeLabel(node: SheetElement): string {
 	const name = (node as { name?: unknown }).name;
-	const label = descriptorFor(node).label;
+	const label = typeLabel(node);
 	return typeof name === "string" && name !== "" ? `${label} "${name}"` : label;
 }
 
@@ -100,22 +94,22 @@ export function insertTarget(
 export function newNode(
 	layout: Layout,
 	target: InsertTarget,
-	type: ElementType,
+	entry: Pick<PalettePreset, "template">,
 ): SheetElement {
-	return DESCRIPTORS[type].template({
+	return entry.template({
 		uniqueName: (base) => uniqueName(layout, target.parentPath, target.slot, base),
 	});
 }
 
-export function canInsertType(
+export function canInsertEntry(
 	layout: Layout,
 	target: InsertTarget,
-	type: ElementType,
+	entry: Pick<PalettePreset, "template">,
 ): boolean {
 	return canInsert(
 		layout,
 		target.parentPath,
 		target.slot,
-		newNode(layout, target, type),
+		newNode(layout, target, entry),
 	);
 }

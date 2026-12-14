@@ -200,8 +200,6 @@ describe("DesignCanvas selection", () => {
 describe("design-mode rendering", () => {
 	it.each([
 		"section",
-		"row",
-		"column",
 		"group",
 		"collapsible",
 	])("renders a selectable placeholder for an empty %s", async (type) => {
@@ -218,8 +216,22 @@ describe("design-mode rendering", () => {
 		expect(onSelect).toHaveBeenCalledWith(["elements", 0]);
 	});
 
+	it.each([
+		["row", { orient_children: "horizontal" }],
+		["column", { width: "12rem" }],
+	])("calls an empty section with those keys an empty %s", (label, keys) => {
+		renderDesign([{ type: "section", ...keys, content: [] }]);
+		expect(screen.getByText(`Empty ${label}`)).toBeInTheDocument();
+	});
+
 	it("keeps the placeholder out of a populated container", () => {
-		renderDesign([{ type: "row", content: [{ type: "text", text: "hi" }] }]);
+		renderDesign([
+			{
+				type: "section",
+				orient_children: "horizontal",
+				content: [{ type: "text", text: "hi" }],
+			},
+		]);
 		expect(screen.queryByText("Empty row")).toBeNull();
 	});
 

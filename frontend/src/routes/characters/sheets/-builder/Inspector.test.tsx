@@ -65,12 +65,41 @@ describe("text fields", () => {
 	});
 
 	it("commits numbers as numbers", async () => {
-		const { onSetKey, user } = setup(layout({ type: "column", content: [] }), FIRST);
+		const { onSetKey, user } = setup(layout({ type: "section", content: [] }), FIRST);
 
 		await user.type(screen.getByLabelText("Grow"), "2");
 		await user.tab();
 
 		expect(onSetKey).toHaveBeenCalledWith("grow", 2);
+	});
+});
+
+describe("section sizing fields", () => {
+	const section = layout({ type: "section", content: [] });
+
+	it("commits a valid width, and says it only matters inside a Row", async () => {
+		const { onSetKey, user } = setup(section, FIRST);
+		expect(
+			screen.getAllByText("Only used when this block sits inside a Row."),
+		).toHaveLength(2);
+
+		await user.type(screen.getByLabelText("Width"), "12rem");
+		await user.tab();
+
+		expect(onSetKey).toHaveBeenCalledWith("width", "12rem");
+	});
+
+	it.each([
+		["Width", "50%", "Width must be a non-negative px, rem, or em length"],
+		["Grow", "-1", "Grow must be a non-negative number."],
+	])("rejects an invalid %s (%s) with a visible error", async (label, value, message) => {
+		const { onSetKey, user } = setup(section, FIRST);
+
+		await user.type(screen.getByLabelText(label), value);
+		await user.tab();
+
+		expect(screen.getByRole("alert")).toHaveTextContent(message);
+		expect(onSetKey).not.toHaveBeenCalled();
 	});
 });
 
@@ -116,12 +145,12 @@ describe("name", () => {
 
 describe("other field kinds", () => {
 	it("commits an enum choice immediately", async () => {
-		const { onSetKey, user } = setup(layout({ type: "row", content: [] }), FIRST);
+		const { onSetKey, user } = setup(layout({ type: "section", content: [] }), FIRST);
 
 		await user.click(screen.getByRole("button", { name: /Direction/ }));
-		await user.click(await screen.findByRole("option", { name: "vertical" }));
+		await user.click(await screen.findByRole("option", { name: "horizontal" }));
 
-		expect(onSetKey).toHaveBeenCalledWith("orient_children", "vertical");
+		expect(onSetKey).toHaveBeenCalledWith("orient_children", "horizontal");
 	});
 
 	it("commits a boolean immediately, as the default's opposite", async () => {

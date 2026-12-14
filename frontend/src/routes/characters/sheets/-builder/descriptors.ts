@@ -1,3 +1,5 @@
+import { sectionKind } from "../-components/section-kind";
+import { isNonNegativeLength } from "../-components/style-allowlist";
 import type {
 	AddButtonPos,
 	ComputedFormat,
@@ -26,6 +28,10 @@ export interface FieldDescriptor {
 	/** What the renderer assumes when the key is absent; shown, never written. */
 	default?: string | number | boolean;
 	required?: boolean;
+	/** A note shown under the field. */
+	hint?: string;
+	/** An error message for a non-empty value the renderer would reject, else `null`. */
+	validate?: (value: string | number) => string | null;
 	/** Hide the field for nodes it doesn't apply to (the literal form of `text`, say). */
 	visible?: (node: SheetElement) => boolean;
 }
@@ -44,11 +50,28 @@ export interface TemplateContext {
 	uniqueName: (base: string) => string;
 }
 
+/** One way to create an element: a palette entry may preset keys on its type. */
+export interface PalettePreset {
+	id: string;
+	label: string;
+	description: string;
+	template: (ctx: TemplateContext) => SheetElement;
+}
+
+export interface PaletteEntry extends PalettePreset {
+	type: ElementType;
+	group: PaletteGroup;
+}
+
 export interface ElementDescriptor<T extends SheetElement = SheetElement> {
 	type: T["type"];
 	label: string;
+	/** One line for the palette; the `presets` carry their own. */
+	description?: string;
 	/** `false`: can't be added from the palette, but still renders, selects, moves, and deletes. */
 	palette: PaletteGroup | false;
+	/** Several palette entries for one type; without it the type gets one entry made from `template`. */
+	presets?: readonly PalettePreset[];
 	slots: readonly SlotDescriptor[];
 	/** A minimal valid node for insertion. */
 	template: (ctx: TemplateContext) => T;
@@ -57,6 +80,11 @@ export interface ElementDescriptor<T extends SheetElement = SheetElement> {
 	/** Keys the inspector leaves to the Code tab. */
 	complexKeys: readonly string[];
 }
+
+// Mirror the renderer's defaults for a section with only one of `width` / `grow` set.
+const DEFAULT_SECTION_WIDTH = "15rem";
+const DEFAULT_SECTION_GROW = 1;
+const SIZING_HINT = "Only used when this block sits inside a Row.";
 
 const SIZES: readonly SheetSize[] = ["xs", "sm", "md", "lg", "full"];
 const ORIENTS: readonly OrientChildren[] = ["horizontal", "vertical"];
@@ -143,34 +171,51 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		palette: "Layout",
 		slots: [contentSlot()],
 		template: () => ({ type: "section", content: [] }),
+		presets: [
+			{
+				id: "section",
+				label: "Section",
+				description: "Stacks blocks top to bottom.",
+				template: () => ({ type: "section", content: [] }),
+			},
+			{
+				id: "row",
+				label: "Row",
+				description: "Places blocks side by side, wrapping when there isn't room.",
+				template: () => ({
+					type: "section",
+					orient_children: "horizontal",
+					content: [],
+				}),
+			},
+			{
+				id: "column",
+				label: "Column",
+				description: "A piece of a row with its own width.",
+				template: () => ({
+					type: "section",
+					width: DEFAULT_SECTION_WIDTH,
+					grow: DEFAULT_SECTION_GROW,
+					content: [],
+				}),
+			},
+		],
 		fields: [
 			choice("orient_children", "Direction", ORIENTS, { default: "vertical" }),
-			CLASS_FIELD,
-		],
-		complexKeys: BASE_COMPLEX,
-	},
-	row: {
-		type: "row",
-		label: "Row",
-		palette: "Layout",
-		slots: [contentSlot()],
-		template: () => ({ type: "row", content: [] }),
-		fields: [
-			choice("orient_children", "Direction", ORIENTS, { default: "horizontal" }),
-			CLASS_FIELD,
-		],
-		complexKeys: BASE_COMPLEX,
-	},
-	column: {
-		type: "column",
-		label: "Column",
-		palette: "Layout",
-		slots: [contentSlot()],
-		template: () => ({ type: "column", content: [] }),
-		fields: [
-			text("width", "Width", { default: "15rem" }),
-			number("grow", "Grow", { default: 1 }),
-			choice("orient_children", "Direction", ORIENTS, { default: "vertical" }),
+			text("width", "Width", {
+				default: DEFAULT_SECTION_WIDTH,
+				hint: SIZING_HINT,
+				validate: (value) =>
+					isNonNegativeLength(String(value).trim())
+						? null
+						: "Width must be a non-negative px, rem, or em length, such as 15rem.",
+			}),
+			number("grow", "Grow", {
+				default: DEFAULT_SECTION_GROW,
+				hint: SIZING_HINT,
+				validate: (value) =>
+					Number(value) >= 0 ? null : "Grow must be a non-negative number.",
+			}),
 			CLASS_FIELD,
 		],
 		complexKeys: BASE_COMPLEX,
@@ -178,6 +223,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	group: {
 		type: "group",
 		label: "Group",
+		description: "Wires a label to the field beside it.",
 		palette: "Layout",
 		slots: [contentSlot()],
 		template: (ctx) => ({
@@ -193,6 +239,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	collapsible: {
 		type: "collapsible",
 		label: "Collapsible",
+		description: "A block the reader can fold away.",
 		palette: "Layout",
 		slots: [contentSlot()],
 		template: (ctx) => ({
@@ -458,14 +505,39 @@ export function descriptorFor(node: SheetElement): ElementDescriptor {
 	return DESCRIPTORS[node.type] as ElementDescriptor;
 }
 
+const SECTION_KIND_LABELS = { section: "Section", row: "Row", column: "Column" };
+
+/** What a block is called in the builder; a section reads as a Row or Column from its keys. */
+export function typeLabel(node: SheetElement): string {
+	if (node.type === "section") return SECTION_KIND_LABELS[sectionKind(node)];
+	return descriptorFor(node).label;
+}
+
+/** Every way to add an element, in descriptor order. */
+export const PALETTE: readonly PaletteEntry[] = ELEMENT_TYPES.flatMap((type) => {
+	const descriptor = DESCRIPTORS[type] as ElementDescriptor;
+	const group = descriptor.palette;
+	if (group === false) return [];
+	const presets = descriptor.presets ?? [
+		{
+			id: type,
+			label: descriptor.label,
+			description: descriptor.description ?? "",
+			template: descriptor.template,
+		},
+	];
+	return presets.map((preset) => ({ ...preset, type, group }));
+});
+
 export function slotsOf(node: SheetElement): readonly SlotDescriptor[] {
 	return descriptorFor(node).slots.filter((slot) => slot.available?.(node) ?? true);
 }
 
+// Insertion only: a sheet that already holds other types at the root still loads and edits.
 const ROOT_SLOT_DESCRIPTOR: SlotDescriptor = {
 	key: ROOT_SLOT,
 	label: "Sheet",
-	accepts: anyContent,
+	accepts: (type) => type === "section" || type === "collapsible",
 };
 
 /** A compact grid's `items` in the shape the Items editor handles. */

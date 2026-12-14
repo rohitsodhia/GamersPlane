@@ -166,36 +166,14 @@ export interface SectionElement extends BaseElement {
 	type: "section";
 	/** Default `"vertical"`. */
 	orient_children?: OrientChildren;
-	content: SheetElement[];
-}
-
-/**
- * Layout only: a horizontal band whose children sit side by side and wrap
- * onto the next line when there isn't room. Transparent for values, like
- * `section`.
- */
-export interface RowElement extends BaseElement {
-	type: "row";
-	/** Default `"horizontal"`. */
-	orient_children?: OrientChildren;
-	content: SheetElement[];
-}
-
-/**
- * Layout only: a vertical stack. Inside a horizontal parent it is a flex item
- * sized by `width` and `grow`.
- */
-export interface ColumnElement extends BaseElement {
-	type: "column";
 	/**
-	 * Preferred width: one non-negative px, rem, or em length (or `0`). Never
-	 * exceeds the container. Default `15rem`.
+	 * Inside a horizontal parent, setting `width` or `grow` makes the section a
+	 * flex item. Preferred width: one non-negative px, rem, or em length (or
+	 * `0`). Never exceeds the container. Default `15rem`.
 	 */
 	width?: string;
-	/** Share of leftover space the column takes; a non-negative number. Default `1`. */
+	/** Share of leftover space the section takes; a non-negative number. Default `1`. */
 	grow?: number;
-	/** Default `"vertical"`. */
-	orient_children?: OrientChildren;
 	content: SheetElement[];
 }
 
@@ -608,8 +586,6 @@ export interface GridHeaderElement extends BaseElement {
 
 export type SheetElement =
 	| SectionElement
-	| RowElement
-	| ColumnElement
 	| GroupElement
 	| LabelElement
 	| InputElement

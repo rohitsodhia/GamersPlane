@@ -12,7 +12,6 @@ import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
-import { Column } from "./Column";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import type { DesignNodeProps } from "./design-node";
@@ -25,18 +24,18 @@ import { Label } from "./Label";
 import { List } from "./List";
 import { Loop } from "./Loop";
 import { Repeater } from "./Repeater";
-import { Row } from "./Row";
 import { type OnRoll, RollBlockedContext, RollContext } from "./roll-context";
 import { Section } from "./Section";
 import { Select } from "./Select";
+import { sectionKind } from "./section-kind";
 import { RootScopeProvider, useSheetMode, useSheetStore } from "./sheet-values";
 import {
 	prefixClassTokens,
 	resolveElementStyles,
 	resolveOrient,
-	validateColumnGrow,
 	validateColumns,
-	validateColumnWidth,
+	validateSectionGrow,
+	validateSectionWidth,
 } from "./style-allowlist";
 import { Text } from "./Text";
 import { Textarea } from "./Textarea";
@@ -274,7 +273,7 @@ function normalizeGrid(
 export interface EmptySlot {
 	/** The container's own path; the empty list is its `content`. */
 	path: NodePath;
-	/** `row`, `group`, `collapsible`, and so on. */
+	/** `section`, `row`, `column`, `group`, `collapsible`, and so on. */
 	label: string;
 }
 
@@ -360,23 +359,8 @@ function renderNode(
 
 	// Layout containers validate their own keys here rather than in the
 	// registry path, which forwards raw values.
-	if (node.type === "row") {
-		return maybeWrapWhen(
-			node,
-			path,
-			dom,
-			key,
-			<Row
-				key={key}
-				{...dom}
-				orient={resolveOrient(node.orient_children, "horizontal", `row at ${path}`)}
-			>
-				{renderChildren(node.content, path, jsonPath, ctx, "row")}
-			</Row>,
-		);
-	}
-
 	if (node.type === "section") {
+		const context = `section at ${path}`;
 		return maybeWrapWhen(
 			node,
 			path,
@@ -385,29 +369,12 @@ function renderNode(
 			<Section
 				key={key}
 				{...dom}
-				orient={resolveOrient(node.orient_children, "vertical", `section at ${path}`)}
-			>
-				{renderChildren(node.content, path, jsonPath, ctx, "section")}
-			</Section>,
-		);
-	}
-
-	if (node.type === "column") {
-		const context = `column at ${path}`;
-		return maybeWrapWhen(
-			node,
-			path,
-			dom,
-			key,
-			<Column
-				key={key}
-				{...dom}
 				orient={resolveOrient(node.orient_children, "vertical", context)}
-				width={validateColumnWidth(node.width, context)}
-				grow={validateColumnGrow(node.grow, context)}
+				width={validateSectionWidth(node.width, context)}
+				grow={validateSectionGrow(node.grow, context)}
 			>
-				{renderChildren(node.content, path, jsonPath, ctx, "column")}
-			</Column>,
+				{renderChildren(node.content, path, jsonPath, ctx, sectionKind(node))}
+			</Section>,
 		);
 	}
 

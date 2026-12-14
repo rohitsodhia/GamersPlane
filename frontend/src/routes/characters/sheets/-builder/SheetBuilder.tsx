@@ -14,7 +14,7 @@ import type { SheetSchema } from "../-components/types";
 import { AddElementPopover } from "./AddElementPopover";
 import { BuilderToolbar } from "./BuilderToolbar";
 import styles from "./builder.module.css";
-import { type ElementType, slotsOf } from "./descriptors";
+import { type PaletteEntry, slotsOf } from "./descriptors";
 import { EditPane } from "./EditPane";
 import {
 	getNode,
@@ -121,14 +121,14 @@ export function SheetBuilder({
 		}
 	};
 
-	const insertAt = (target: InsertTarget, type: ElementType) =>
+	const insertAt = (target: InsertTarget, entry: PaletteEntry) =>
 		apply(() =>
 			insert(
 				schema,
 				target.parentPath,
 				target.slot,
 				target.index,
-				newNode(schema, target, type),
+				newNode(schema, target, entry),
 			),
 		);
 
@@ -183,7 +183,7 @@ export function SheetBuilder({
 			target={target}
 			isOpen={openAdd === id}
 			onOpenChange={(open) => setOpenAdd(open ? id : null)}
-			onInsert={(type) => insertAt(target, type)}
+			onInsert={(entry) => insertAt(target, entry)}
 			trigger={(props) => (
 				<Button {...props} className={className} aria-label={ariaLabel}>
 					{label}
@@ -272,7 +272,7 @@ export function SheetBuilder({
 						</SheetValuesProvider>
 					) : (
 						<p className={styles["canvas-empty"]}>
-							This sheet is empty. Use "Add element" to start with a Section.
+							This sheet is empty. Use "Add element" to add a Section or Row to start.
 						</p>
 					)}
 				</section>
@@ -297,7 +297,7 @@ export function SheetBuilder({
 					target={slotTarget(schema, slotPath, "content")}
 					isOpen
 					onOpenChange={(open) => !open && setOpenAdd(null)}
-					onInsert={(type) => insertAt(slotTarget(schema, slotPath, "content"), type)}
+					onInsert={(entry) => insertAt(slotTarget(schema, slotPath, "content"), entry)}
 					anchorRef={slotAnchor}
 				/>
 			) : null}

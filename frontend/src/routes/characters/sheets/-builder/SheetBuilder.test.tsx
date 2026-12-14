@@ -94,6 +94,38 @@ describe("add popover", () => {
 		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
 	});
 
+	it.each([
+		["Row", { type: "section", orient_children: "horizontal", content: [] }],
+		["Column", { type: "section", width: "15rem", grow: 1, content: [] }],
+	])("adds a %s as a section with the matching keys, labelled by them", async (name, expected) => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(<Harness initial={{}} onChange={onChange} />);
+
+		await user.click(toolbarAdd());
+		await pick(user, name);
+
+		expect(lastChange(onChange)).toEqual(layout(expected));
+		expect(inPane().getByRole("heading", { name })).toBeInTheDocument();
+	});
+
+	it("only offers sections at the top of the sheet, and says so", async () => {
+		const user = userEvent.setup();
+		render(<Harness initial={layout({ type: "section", content: [] })} />);
+
+		await user.click(toolbarAdd());
+		const dialog = within(picker() as HTMLElement);
+
+		expect(dialog.getByText(/top of the sheet takes only/)).toBeVisible();
+		expect(dialog.getByText(/side by side/)).toBeVisible();
+		for (const name of ["Section", "Row", "Column", "Collapsible"]) {
+			expect(dialog.getByRole("button", { name })).toBeEnabled();
+		}
+		for (const name of ["Group", "Input", "Header", "Repeater"]) {
+			expect(dialog.getByRole("button", { name })).toBeDisabled();
+		}
+	});
+
 	it("adds inside a selected container", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
@@ -182,7 +214,7 @@ describe("add popover", () => {
 			<Harness
 				initial={layout({
 					type: "section",
-					content: [{ type: "row", content: [] }],
+					content: [{ type: "section", orient_children: "horizontal", content: [] }],
 				})}
 				onChange={onChange}
 			/>,

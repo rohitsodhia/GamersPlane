@@ -38,8 +38,6 @@ SCHEMA_VERSION = 1
 KNOWN_ELEMENT_TYPES = frozenset(
     {
         "section",
-        "row",
-        "column",
         "group",
         "label",
         "header",
@@ -104,8 +102,8 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
     if node_type not in KNOWN_ELEMENT_TYPES:
         raise ValidationError(f"Sheet element at {path} has unknown type '{node_type}'")
 
-    if node_type == "column":
-        _validate_column(node, path=path)
+    if node_type == "section":
+        _validate_section_sizing(node, path=path)
 
     if "orient_children" in node:
         _validate_orient(node_type, node, path=f"{path}.orient_children")
@@ -133,7 +131,7 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
             )
 
 
-_ORIENT_TYPES = frozenset({"row", "column", "section"})
+_ORIENT_TYPES = frozenset({"section"})
 _ORIENTS = ("horizontal", "vertical")
 
 
@@ -141,7 +139,7 @@ def _validate_orient(node_type: str, node: dict, *, path: str) -> None:
     if node_type not in _ORIENT_TYPES:
         raise ValidationError(
             f"'orient_children' at {path} isn't allowed on a '{node_type}' "
-            "(only row, column, and section)"
+            "(only section)"
         )
     if node["orient_children"] not in _ORIENTS:
         raise ValidationError(
@@ -150,13 +148,13 @@ def _validate_orient(node_type: str, node: dict, *, path: str) -> None:
 
 
 # A single non-negative px, rem, or em length; `0` needs no unit.
-_COLUMN_WIDTH_RE = re.compile(r"(\d+(\.\d+)?(px|rem|em)|0)")
+_SECTION_WIDTH_RE = re.compile(r"(\d+(\.\d+)?(px|rem|em)|0)")
 
 
-def _validate_column(node: dict, *, path: str) -> None:
+def _validate_section_sizing(node: dict, *, path: str) -> None:
     if "width" in node:
         width = node["width"]
-        if not isinstance(width, str) or not _COLUMN_WIDTH_RE.fullmatch(width.strip()):
+        if not isinstance(width, str) or not _SECTION_WIDTH_RE.fullmatch(width.strip()):
             raise ValidationError(
                 f"Sheet 'width' at {path}.width must be a non-negative "
                 "px, rem, or em length"
@@ -338,9 +336,7 @@ REQUIRED_FIELDS = {"name": "input", "notes": "textarea"}
 # Containers whose children write into the parent value scope, so a field
 # inside one is still a single root-level value. ``loop`` is transparent too but
 # can render its content many times, so a required field can't live in one.
-_ROOT_SCOPE_CONTAINERS = frozenset(
-    {"section", "row", "column", "group", "list", "collapsible"}
-)
+_ROOT_SCOPE_CONTAINERS = frozenset({"section", "group", "list", "collapsible"})
 
 
 def validate_publishable_layout(layout: object) -> None:

@@ -20,24 +20,23 @@ class TestValidatePublishableLayout:
     def test_accepts_the_default_layout(self):
         validate_publishable_layout(default_sheet_layout())
 
-    def test_rejects_a_required_field_repeated_across_columns(self):
+    def test_rejects_a_required_field_repeated_across_sections(self):
         with pytest.raises(ValidationError, match="more than one 'name'"):
             validate_publishable_layout(
                 _layout(
                     NOTES,
                     {
-                        "type": "row",
+                        "type": "section",
+                        "orient_children": "horizontal",
                         "content": [
-                            {"type": "column", "content": [NAME]},
-                            {"type": "column", "content": [NAME]},
+                            {"type": "section", "width": "12rem", "content": [NAME]},
+                            {"type": "section", "grow": 1, "content": [NAME]},
                         ],
                     },
                 )
             )
 
-    @pytest.mark.parametrize(
-        "container", ["section", "row", "column", "group", "list", "collapsible"]
-    )
+    @pytest.mark.parametrize("container", ["section", "group", "list", "collapsible"])
     def test_accepts_required_fields_inside_value_transparent_containers(
         self, container
     ):
@@ -222,25 +221,39 @@ class TestValidateSheetLayoutRejects:
 
 
 def _row(*children):
-    return _layout({"type": "row", "content": list(children)})
+    return _layout(
+        {"type": "section", "orient_children": "horizontal", "content": list(children)}
+    )
 
 
-def _column(**keys):
-    return {"type": "column", "content": [], **keys}
+def _sized(**keys):
+    return {"type": "section", "content": [], **keys}
 
 
-class TestValidateRowAndColumn:
-    def test_accepts_a_row_of_columns_with_nesting(self):
+class TestValidateRowAndColumnTypesRemoved:
+    @pytest.mark.parametrize("node_type", ["row", "column"])
+    def test_rejects_the_former_wrapper_types(self, node_type):
+        with pytest.raises(ValidationError, match=f"unknown type '{node_type}'"):
+            validate_sheet_layout(_layout({"type": node_type, "content": []}))
+
+
+class TestValidateSectionSizing:
+    def test_accepts_a_horizontal_section_of_sized_sections_with_nesting(self):
         validate_sheet_layout(
             _row(
-                _column(width="12rem"),
+                _sized(width="12rem"),
                 {
-                    "type": "column",
+                    "type": "section",
+                    "grow": 2,
                     "content": [
                         {
                             "type": "section",
                             "content": [
-                                {"type": "row", "content": [_column(), _column()]}
+                                {
+                                    "type": "section",
+                                    "orient_children": "horizontal",
+                                    "content": [_sized(), _sized()],
+                                }
                             ],
                         }
                     ],
@@ -252,7 +265,7 @@ class TestValidateRowAndColumn:
 
     @pytest.mark.parametrize("width", ["12rem", "200px", "1.5em", "0", " 8rem "])
     def test_accepts_a_length_width(self, width):
-        validate_sheet_layout(_row(_column(width=width)))
+        validate_sheet_layout(_row(_sized(width=width)))
 
     @pytest.mark.parametrize(
         "width",
@@ -261,11 +274,11 @@ class TestValidateRowAndColumn:
     )
     def test_rejects_a_bad_width(self, width):
         with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].width"):
-            validate_sheet_layout(_row(_column(width=width)))
+            validate_sheet_layout(_row(_sized(width=width)))
 
     @pytest.mark.parametrize("grow", [0, 1, 2.5])
     def test_accepts_a_non_negative_grow(self, grow):
-        validate_sheet_layout(_row(_column(grow=grow)))
+        validate_sheet_layout(_row(_sized(grow=grow)))
 
     @pytest.mark.parametrize(
         "grow",
@@ -274,15 +287,14 @@ class TestValidateRowAndColumn:
     )
     def test_rejects_a_bad_grow(self, grow):
         with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].grow"):
-            validate_sheet_layout(_row(_column(grow=grow)))
+            validate_sheet_layout(_row(_sized(grow=grow)))
 
 
 class TestValidateOrientChildren:
-    @pytest.mark.parametrize("node_type", ["row", "column", "section"])
     @pytest.mark.parametrize("value", ["horizontal", "vertical"])
-    def test_accepts_each_value_on_the_layout_containers(self, node_type, value):
+    def test_accepts_each_value_on_a_section(self, value):
         validate_sheet_layout(
-            _layout({"type": node_type, "content": [], "orient_children": value})
+            _layout({"type": "section", "content": [], "orient_children": value})
         )
 
     @pytest.mark.parametrize("value", ["diagonal", "Horizontal", 1, None, ["vertical"]])
@@ -291,7 +303,7 @@ class TestValidateOrientChildren:
             ValidationError, match=r"elements\[0\]\.orient_children.*one of"
         ):
             validate_sheet_layout(
-                _layout({"type": "row", "content": [], "orient_children": value})
+                _layout({"type": "section", "content": [], "orient_children": value})
             )
 
     def test_rejects_the_key_on_other_types(self):

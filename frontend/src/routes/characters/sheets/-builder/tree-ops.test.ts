@@ -159,6 +159,23 @@ describe("insert", () => {
 		).toThrow(TreeOpError);
 	});
 
+	it("refuses a field at the root but leaves a legacy root's other operations alone", () => {
+		const legacy = {
+			schema_version: 1,
+			elements: [input("a"), input("b"), { type: "section", content: [] }],
+		};
+		expect(() => insert(legacy, null, "elements", 0, input("c"))).toThrow(TreeOpError);
+		expect(() =>
+			insert(legacy, null, "elements", 0, el({ type: "section", content: [] })),
+		).not.toThrow();
+
+		expect(move(legacy, ["elements", 0], 1).schema.elements.map((e) => e.type)).toEqual(
+			["input", "input", "section"],
+		);
+		expect(duplicate(legacy, ["elements", 0]).selection).toEqual(["elements", 1]);
+		expect(remove(legacy, ["elements", 1]).schema.elements).toHaveLength(2);
+	});
+
 	it("allows a row add/remove button only inside a repeater template", () => {
 		const button = el({ type: "button", label: "Add", on_click: { row: "add" } });
 		const layout = {
@@ -216,11 +233,17 @@ describe("remove", () => {
 	it("selects the parent when the only child is removed", () => {
 		const layout = {
 			schema_version: 1,
-			elements: [{ type: "row", content: [input("a")] }],
+			elements: [
+				{ type: "section", orient_children: "horizontal", content: [input("a")] },
+			],
 		};
 		const result = remove(layout, ["elements", 0, "content", 0]);
 		expect(result.selection).toEqual(["elements", 0]);
-		expect(result.schema.elements[0]).toEqual({ type: "row", content: [] });
+		expect(result.schema.elements[0]).toEqual({
+			type: "section",
+			orient_children: "horizontal",
+			content: [],
+		});
 	});
 
 	it("selects nothing when the last root element is removed", () => {

@@ -253,6 +253,12 @@
 	}
 }
 
+.add-item-description {
+	display: block;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
 .pane-actions {
 	display: flex;
 	flex-wrap: wrap;

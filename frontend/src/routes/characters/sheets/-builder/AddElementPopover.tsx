@@ -3,14 +3,9 @@ import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { usePopoverToggle } from "#/lib/use-popover-toggle";
 import styles from "./builder.module.css";
-import {
-	DESCRIPTORS,
-	ELEMENT_TYPES,
-	type ElementType,
-	type PaletteGroup,
-} from "./descriptors";
+import { PALETTE, type PaletteEntry, type PaletteGroup } from "./descriptors";
 import type { Layout } from "./paths";
-import { canInsertType, describeTarget, type InsertTarget } from "./targets";
+import { canInsertEntry, describeTarget, type InsertTarget } from "./targets";
 
 const GROUPS: PaletteGroup[] = ["Layout", "Fields", "Text", "Repeating"];
 
@@ -20,7 +15,7 @@ export interface TriggerProps {
 }
 
 /**
- * Element types grouped by palette group, in a popover. Give it either a
+ * Palette entries grouped by palette group, in a popover. Give it either a
  * `trigger` (a RAC `Button` that spreads the props it is handed) or an
  * `anchorRef` to an element the caller manages, for a trigger that can't live
  * here.
@@ -39,7 +34,7 @@ export function AddElementPopover({
 	target: InsertTarget;
 	isOpen: boolean;
 	onOpenChange: (open: boolean) => void;
-	onInsert: (type: ElementType) => void;
+	onInsert: (entry: PaletteEntry) => void;
 	trigger?: (props: TriggerProps) => ReactNode;
 	anchorRef?: { current: HTMLElement | null };
 	placement?: "bottom start" | "bottom end";
@@ -65,11 +60,13 @@ export function AddElementPopover({
 
 	const groups = GROUPS.map((group) => ({
 		group,
-		types: ELEMENT_TYPES.filter((type) => DESCRIPTORS[type].palette === group).map(
-			(type) => ({ type, enabled: canInsertType(schema, target, type) }),
-		),
+		entries: PALETTE.filter((entry) => entry.group === group).map((entry) => ({
+			entry,
+			enabled: canInsertEntry(schema, target, entry),
+		})),
 	}));
-	const firstEnabled = groups.flatMap((g) => g.types).find((t) => t.enabled)?.type;
+	const firstEnabled = groups.flatMap((g) => g.entries).find((e) => e.enabled)
+		?.entry.id;
 
 	const popover = (
 		<Popover
@@ -83,21 +80,33 @@ export function AddElementPopover({
 		>
 			<Dialog className={styles["add-dialog"]} aria-label="Add element">
 				<p className={styles["add-target"]}>{describeTarget(target)}</p>
-				{groups.map(({ group, types }) => (
+				{target.parentPath === null ? (
+					<p className={styles["add-target"]}>
+						The top of the sheet takes only Sections, Rows, Columns, and Collapsibles.
+					</p>
+				) : null}
+				{groups.map(({ group, entries }) => (
 					<section key={group} aria-labelledby={`add-group-${group}`}>
 						<h3 id={`add-group-${group}`} className={styles["add-group"]}>
 							{group}
 						</h3>
 						<ul className={styles["add-list"]}>
-							{types.map(({ type, enabled }) => (
-								<li key={type}>
+							{entries.map(({ entry, enabled }) => (
+								<li key={entry.id}>
 									<Button
 										className={styles["add-item"]}
+										aria-label={entry.label}
+										aria-description={entry.description || undefined}
 										isDisabled={!enabled}
-										autoFocus={type === firstEnabled}
-										onPress={() => onInsert(type)}
+										autoFocus={entry.id === firstEnabled}
+										onPress={() => onInsert(entry)}
 									>
-										{DESCRIPTORS[type].label}
+										{entry.label}
+										{entry.description ? (
+											<span className={styles["add-item-description"]}>
+												{entry.description}
+											</span>
+										) : null}
 									</Button>
 								</li>
 							))}

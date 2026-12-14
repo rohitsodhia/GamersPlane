@@ -5,9 +5,9 @@ import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
 import {
 	complexKeysFor,
-	descriptorFor,
 	type FieldDescriptor,
 	isGridItemList,
+	typeLabel,
 	visibleFields,
 } from "./descriptors";
 import { ItemsEditor } from "./ItemsEditor";
@@ -136,17 +136,22 @@ function InspectorFields({
 	};
 
 	const commitText = (field: FieldDescriptor, raw: string) => {
-		if (field.kind === "number") apply(field, parseNumber(field, raw));
-		else if (field.kind === "stringList") apply(field, parseStringList(raw));
-		else
-			apply(field, parseText(field, raw, field.key === "name" ? takenNames() : null));
+		let parsed: Parsed;
+		if (field.kind === "number") parsed = parseNumber(field, raw);
+		else if (field.kind === "stringList") parsed = parseStringList(raw);
+		else parsed = parseText(field, raw, field.key === "name" ? takenNames() : null);
+		if (parsed.ok && parsed.value !== undefined && field.validate) {
+			const error = field.validate(parsed.value as string | number);
+			if (error) parsed = { ok: false, error };
+		}
+		apply(field, parsed);
 	};
 
 	return (
 		<form
 			className={styles["inspector-form"]}
 			onSubmit={(e) => e.preventDefault()}
-			aria-label={`${descriptorFor(node).label} properties`}
+			aria-label={`${typeLabel(node)} properties`}
 		>
 			{fields.map((field) => {
 				const id = `builder-field-${field.key}`;
@@ -155,7 +160,10 @@ function InspectorFields({
 				const errorId = `${id}-error`;
 				const value = record[field.key];
 				const describedBy =
-					[error ? errorId : null, field.key === "name" ? `${id}-note` : null]
+					[
+						error ? errorId : null,
+						field.key === "name" || field.hint ? `${id}-note` : null,
+					]
 						.filter(Boolean)
 						.join(" ") || undefined;
 
@@ -180,19 +188,16 @@ function InspectorFields({
 					);
 				} else if (field.kind === "enum") {
 					const options = field.options ?? [];
+					const fallback =
+						!field.required && typeof field.default === "string" ? field.default : null;
 					const items = [
-						...(field.required
+						...(field.required || fallback !== null
 							? []
-							: [
-									{
-										id: UNSET,
-										label:
-											field.default !== undefined
-												? `Default (${field.default})`
-												: "Not set",
-									},
-								]),
-						...options.map((option) => ({ id: option, label: option })),
+							: [{ id: UNSET, label: "Not set" }]),
+						...(fallback === null
+							? options
+							: [fallback, ...options.filter((o) => o !== fallback)]
+						).map((option) => ({ id: option, label: option })),
 					];
 					control = (
 						<Select
@@ -203,10 +208,15 @@ function InspectorFields({
 							getId={(item) => item.id}
 							getLabel={(item) => item.label}
 							selectedId={
-								typeof value === "string" ? value : field.required ? options[0] : UNSET
+								typeof value === "string"
+									? value
+									: (fallback ?? (field.required ? options[0] : UNSET))
 							}
 							onChange={(next) =>
-								apply(field, { ok: true, value: next === UNSET ? undefined : next })
+								apply(field, {
+									ok: true,
+									value: next === UNSET || next === fallback ? undefined : next,
+								})
 							}
 						/>
 					);
@@ -264,6 +274,11 @@ function InspectorFields({
 						{field.key === "name" ? (
 							<p id={`${id}-note`} className={styles["field-note"]}>
 								References to the old name aren't updated yet. Fix them in the Code tab.
+							</p>
+						) : null}
+						{field.hint ? (
+							<p id={`${id}-note`} className={styles["field-note"]}>
+								{field.hint}
 							</p>
 						) : null}
 						{error ? (

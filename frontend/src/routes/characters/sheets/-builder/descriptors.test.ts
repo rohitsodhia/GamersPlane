@@ -6,7 +6,9 @@ import {
 	DESCRIPTORS,
 	ELEMENT_TYPES,
 	type ElementType,
+	PALETTE,
 	slotsOf,
+	typeLabel,
 	visibleFields,
 } from "./descriptors";
 import type { NodePath } from "./paths";
@@ -54,6 +56,35 @@ describe("registry", () => {
 					`${type} template: ${child.type}`,
 				).toBe(true);
 			}
+		}
+	});
+
+	it("offers Section, Row, and Column as presets that all create a section", () => {
+		const made = (id: string) =>
+			PALETTE.find((entry) => entry.id === id)?.template({ uniqueName: (b) => b });
+		expect(PALETTE.filter((e) => e.type === "section").map((e) => e.id)).toEqual([
+			"section",
+			"row",
+			"column",
+		]);
+		expect(made("section")).toEqual({ type: "section", content: [] });
+		expect(made("row")).toEqual({
+			type: "section",
+			orient_children: "horizontal",
+			content: [],
+		});
+		expect(made("column")).toEqual({
+			type: "section",
+			width: "15rem",
+			grow: 1,
+			content: [],
+		});
+	});
+
+	it("lists a palette entry for every palette type, and none for the hidden ones", () => {
+		const types = new Set(PALETTE.map((entry) => entry.type));
+		for (const type of ELEMENT_TYPES) {
+			expect(types.has(type), type).toBe(DESCRIPTORS[type].palette !== false);
 		}
 	});
 
@@ -117,9 +148,29 @@ describe("canInsert", () => {
 		expect(rule(1, "content", "label")).toBe(true);
 	});
 
-	it("accepts layout and field types at the root", () => {
-		for (const type of ["section", "row", "input", "repeater", "grid"] as const) {
+	it("accepts only sections and collapsibles at the root, whatever the preset", () => {
+		for (const type of ["section", "collapsible"] as const) {
 			expect(rule(null, "elements", type)).toBe(true);
+		}
+		for (const entry of PALETTE.filter((e) => e.type === "section")) {
+			const node = entry.template({ uniqueName: (b) => b });
+			expect(canInsert(layout, null, "elements", node), entry.id).toBe(true);
+		}
+		for (const type of [
+			"group",
+			"input",
+			"header",
+			"repeater",
+			"grid",
+			"list",
+		] as const) {
+			expect(rule(null, "elements", type), type).toBe(false);
+		}
+	});
+
+	it("still lets those types go inside a section", () => {
+		for (const type of ["group", "input", "header", "repeater", "grid"] as const) {
+			expect(rule(0, "content", type), type).toBe(true);
 		}
 	});
 
@@ -139,7 +190,13 @@ describe("canInsert", () => {
 			type: "repeater",
 			name: "r",
 			header: [],
-			content: [{ type: "row", content: [{ type: "column", content: [] }] }],
+			content: [
+				{
+					type: "section",
+					orient_children: "horizontal",
+					content: [{ type: "section", width: "15rem", content: [] }],
+				},
+			],
 		});
 		const button = el({ type: "button", label: "x", on_click: { row: "remove" } });
 		expect(
@@ -158,6 +215,26 @@ describe("canInsert", () => {
 		expect(
 			canInsert(layout, ["elements", 0], "content", el({ type: "button", label: "x" })),
 		).toBe(true);
+	});
+});
+
+describe("typeLabel", () => {
+	it.each([
+		[{ type: "section", content: [] }, "Section"],
+		[{ type: "section", orient_children: "horizontal", content: [] }, "Row"],
+		[{ type: "section", width: "10rem", content: [] }, "Column"],
+		[{ type: "section", grow: 0, content: [] }, "Column"],
+		[{ type: "section", orient_children: "horizontal", grow: 1, content: [] }, "Row"],
+		[{ type: "group", content: [] }, "Group"],
+	])("names %j as %s", (node, expected) => {
+		expect(typeLabel(el(node))).toBe(expected);
+	});
+});
+
+describe("section fields", () => {
+	it("offers direction, width, grow, and classes on every section", () => {
+		const keys = visibleFields(el({ type: "section", content: [] })).map((f) => f.key);
+		expect(keys).toEqual(["orient_children", "width", "grow", "class"]);
 	});
 });
 

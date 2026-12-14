@@ -134,10 +134,11 @@
 			"content": [
 				{ "type": "header", "text": "Live fields (editable in display mode)", "headerbar": false },
 				{
-					"type": "row",
+					"type": "section",
+					"orient_children": "horizontal",
 					"content": [
 						{
-							"type": "column",
+							"type": "section",
 							"width": "8rem",
 							"grow": 0,
 							"content": [
@@ -167,7 +168,7 @@
 							]
 						},
 						{
-							"type": "column",
+							"type": "section",
 							"width": "8rem",
 							"grow": 0,
 							"content": [
@@ -182,7 +183,7 @@
 							]
 						},
 						{
-							"type": "column",
+							"type": "section",
 							"width": "12rem",
 							"content": [
 								{
@@ -203,7 +204,8 @@
 					]
 				},
 				{
-					"type": "row",
+					"type": "section",
+					"orient_children": "horizontal",
 					"content": [
 						{
 							"type": "group",

@@ -27,7 +27,7 @@
 	z-index: 1;
 }
 
-/* --- Orientation of a `row` / `column` / `section`'s children ---------------- */
+/* --- Orientation of a `section`'s children ----------------------------------- */
 
 .orient-vertical,
 .orient-horizontal {
@@ -43,12 +43,13 @@
 	flex-flow: row wrap;
 }
 
-/* Width and grow come from `--char-sheet-column-*`, set inline from the
-   column's keys. `min()` keeps a wide column from overflowing a narrow
-   container; the zero minimum lets it shrink below its content. */
-.orient-horizontal > .column {
-	flex: var(--char-sheet-column-grow, 1) 1
-		min(var(--char-sheet-column-width, 15rem), 100%);
+/* `.sized` marks a section with `width` or `grow`; the value comes from
+   `--char-sheet-section-*`, set inline, and a missing one takes the default.
+   `min()` keeps a wide section from overflowing a narrow container; the zero
+   minimum lets it shrink below its content. */
+.orient-horizontal > .sized {
+	flex: var(--char-sheet-section-grow, 1) 1
+		min(var(--char-sheet-section-width, 15rem), 100%);
 	min-width: 0;
 }
 
