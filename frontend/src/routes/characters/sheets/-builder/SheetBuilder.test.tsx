@@ -59,21 +59,39 @@ const node = (container: HTMLElement, key: string) => {
 	if (!el) throw new Error(`no node ${key}`);
 	return el;
 };
-const crumbs = () => screen.getByRole("navigation", { name: "Selected element" });
-const palette = () => screen.getByRole("navigation", { name: "Elements" });
 const lastChange = (fn: ReturnType<typeof vi.fn>) =>
 	fn.mock.lastCall?.[0] as SheetSchema;
+const typesOf = (list: unknown) => (list as { type: string }[]).map((c) => c.type);
 
-describe("palette insertion", () => {
-	it("adds to the end of the sheet when nothing is selected, and selects the new block", async () => {
+const toolbarAdd = () => screen.getByRole("button", { name: "+ Add element" });
+const picker = () => screen.queryByRole("dialog", { name: "Add element" });
+const pick = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+	const dialog = picker();
+	if (!dialog) throw new Error("add popover is closed");
+	await user.click(within(dialog).getByRole("button", { name }));
+};
+const pane = () => screen.queryByRole("complementary", { name: "Edit block" });
+const inPane = () => {
+	const el = pane();
+	if (!el) throw new Error("edit pane is closed");
+	return within(el);
+};
+
+describe("add popover", () => {
+	it("adds to the end of the sheet when nothing is selected, then selects the block and closes", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
 		render(<Harness initial={{}} onChange={onChange} />);
 
-		await user.click(within(palette()).getByRole("button", { name: "Section" }));
+		await user.click(toolbarAdd());
+		expect(
+			within(picker() as HTMLElement).getByText("Adds to the end of the sheet."),
+		).toBeVisible();
+		await pick(user, "Section");
 
 		expect(lastChange(onChange)).toEqual(layout({ type: "section", content: [] }));
-		expect(within(crumbs()).getByText("Section")).toHaveAttribute("aria-current");
+		expect(picker()).not.toBeInTheDocument();
+		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
 	});
 
 	it("adds inside a selected container", async () => {
@@ -87,7 +105,8 @@ describe("palette insertion", () => {
 		);
 
 		await user.click(node(container, "elements.0"));
-		await user.click(within(palette()).getByRole("button", { name: "Header" }));
+		await user.click(toolbarAdd());
+		await pick(user, "Header");
 
 		expect(lastChange(onChange).elements[0]).toMatchObject({
 			content: [{ type: "header" }],
@@ -111,12 +130,11 @@ describe("palette insertion", () => {
 		);
 
 		await user.click(node(container, "elements.0.content.0"));
-		await user.click(within(palette()).getByRole("button", { name: "Header" }));
+		await user.click(toolbarAdd());
+		await pick(user, "Header");
 
-		const content = (
-			lastChange(onChange).elements[0] as unknown as { content: { type: string }[] }
-		).content;
-		expect(content.map((child) => child.type)).toEqual(["input", "header", "label"]);
+		const section = lastChange(onChange).elements[0] as unknown as { content: unknown };
+		expect(typesOf(section.content)).toEqual(["input", "header", "label"]);
 	});
 
 	it("disables a type the target slot doesn't accept", async () => {
@@ -131,20 +149,221 @@ describe("palette insertion", () => {
 			/>,
 		);
 		const rowButton = () =>
-			within(palette()).getByRole("button", { name: "Add/remove row button" });
+			within(picker() as HTMLElement).getByRole("button", {
+				name: "Add/remove row button",
+			});
 
+		await user.click(toolbarAdd());
 		expect(rowButton()).toBeDisabled();
+
 		await user.click(node(container, "elements.0"));
+		await user.click(toolbarAdd());
 		expect(rowButton()).toBeEnabled();
+	});
+
+	it("opens on the first press, closes on the second, and closes on Esc", async () => {
+		const user = userEvent.setup();
+		render(<Harness initial={{}} />);
+
+		await user.click(toolbarAdd());
+		expect(picker()).toBeInTheDocument();
+		await user.click(toolbarAdd());
+		expect(picker()).not.toBeInTheDocument();
+
+		await user.click(toolbarAdd());
+		await user.keyboard("{Escape}");
+		expect(picker()).not.toBeInTheDocument();
+	});
+
+	it("adds into an empty container from its placeholder, and toggles there too", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<Harness
+				initial={layout({
+					type: "section",
+					content: [{ type: "row", content: [] }],
+				})}
+				onChange={onChange}
+			/>,
+		);
+		const placeholder = () =>
+			screen.getByRole("button", { name: "+ Add to empty row" });
+
+		await user.click(placeholder());
+		expect(within(picker() as HTMLElement).getByText("Adds inside Row.")).toBeVisible();
+		await user.click(placeholder());
+		expect(picker()).not.toBeInTheDocument();
+
+		await user.click(placeholder());
+		await pick(user, "Header");
+
+		const section = lastChange(onChange).elements[0] as unknown as {
+			content: { content: unknown }[];
+		};
+		expect(typesOf(section.content[0]?.content)).toEqual(["header"]);
+		expect(picker()).not.toBeInTheDocument();
+	});
+
+	it("offers before, after, and inside next to the selected block, inside only for containers", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "section", content: [{ type: "input", name: "str" }] })}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0.content.0"));
+		const handles = () =>
+			within(screen.getByRole("toolbar", { name: "Add around selected block" }));
+		expect(
+			handles().queryByRole("button", { name: "Add inside" }),
+		).not.toBeInTheDocument();
+		await user.click(handles().getByRole("button", { name: "Add before" }));
+		await pick(user, "Header");
+
+		const section = lastChange(onChange).elements[0] as unknown as { content: unknown };
+		expect(typesOf(section.content)).toEqual(["header", "input"]);
+
+		await user.click(node(container, "elements.0"));
+		expect(handles().getByRole("button", { name: "Add inside" })).toBeInTheDocument();
 	});
 });
 
-describe("selection and history", () => {
+describe("edit pane", () => {
+	const SECTION = layout({
+		type: "section",
+		content: [
+			{ type: "label", text: "a" },
+			{ type: "label", text: "b" },
+		],
+	});
+
+	it("opens on selection, swaps content for another block, and shows the path", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<Harness initial={SECTION} />);
+		expect(pane()).not.toBeInTheDocument();
+
+		await user.click(node(container, "elements.0.content.1"));
+		expect(inPane().getByRole("heading", { name: "Label" })).toBeInTheDocument();
+		expect(
+			inPane().getByRole("navigation", { name: "Selected element" }),
+		).toHaveTextContent("Section›Label");
+
+		await user.click(node(container, "elements.0"));
+		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
+	});
+
+	it("selects an ancestor from its breadcrumb", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<Harness initial={SECTION} />);
+
+		await user.click(node(container, "elements.0.content.0"));
+		await user.click(inPane().getByRole("button", { name: "Section" }));
+
+		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
+	});
+
+	it.each([
+		[
+			"the close button",
+			async (user: ReturnType<typeof userEvent.setup>) =>
+				user.click(inPane().getByRole("button", { name: "Close" })),
+		],
+		[
+			"Esc",
+			async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}"),
+		],
+		[
+			"a click on blank canvas",
+			async (user: ReturnType<typeof userEvent.setup>) =>
+				user.click(screen.getByRole("region", { name: "Sheet canvas" })),
+		],
+	])("closes on %s", async (_name, close) => {
+		const user = userEvent.setup();
+		const { container } = render(<Harness initial={SECTION} />);
+		await user.click(node(container, "elements.0"));
+		expect(pane()).toBeInTheDocument();
+
+		await close(user);
+
+		expect(pane()).not.toBeInTheDocument();
+	});
+
+	it("edits a field in place", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "header", text: "Stats" })}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0"));
+		const field = inPane().getByLabelText("Text");
+		await user.clear(field);
+		await user.type(field, "Skills{Enter}");
+
+		expect(lastChange(onChange).elements[0]).toMatchObject({ text: "Skills" });
+	});
+
+	it("moves, duplicates, selects the parent of, and deletes the block", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(<Harness initial={SECTION} onChange={onChange} />);
+		const texts = () =>
+			(
+				lastChange(onChange).elements[0] as unknown as { content: { text: string }[] }
+			).content.map((c) => c.text);
+
+		await user.click(node(container, "elements.0.content.0"));
+		expect(inPane().getByRole("button", { name: "Move up" })).toBeDisabled();
+		await user.click(inPane().getByRole("button", { name: "Move down" }));
+		expect(texts()).toEqual(["b", "a"]);
+
+		await user.click(inPane().getByRole("button", { name: "Duplicate" }));
+		expect(texts()).toEqual(["b", "a", "a"]);
+
+		await user.click(inPane().getByRole("button", { name: "Delete" }));
+		expect(texts()).toEqual(["b", "a"]);
+
+		await user.click(node(container, "elements.0.content.0"));
+		await user.click(inPane().getByRole("button", { name: "Select parent" }));
+		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
+		expect(inPane().getByRole("button", { name: "Select parent" })).toBeDisabled();
+	});
+
+	it("inserts after the block, and adds inside a container with no placeholder", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(<Harness initial={SECTION} onChange={onChange} />);
+		const types = () =>
+			typesOf(
+				(lastChange(onChange).elements[0] as unknown as { content: unknown }).content,
+			);
+
+		await user.click(node(container, "elements.0.content.0"));
+		await user.click(inPane().getByRole("button", { name: "Insert after" }));
+		await pick(user, "Input");
+		expect(types()).toEqual(["label", "input", "label"]);
+
+		await user.click(node(container, "elements.0"));
+		await user.click(inPane().getByRole("button", { name: "Add inside" }));
+		await pick(user, "Header");
+		expect(types()).toEqual(["label", "input", "label", "header"]);
+	});
+});
+
+describe("history and shortcuts", () => {
 	it("undoes and redoes through the toolbar", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
 		render(<Harness initial={{}} onChange={onChange} />);
-		await user.click(within(palette()).getByRole("button", { name: "Section" }));
+		await user.click(toolbarAdd());
+		await pick(user, "Section");
 
 		await user.click(screen.getByRole("button", { name: "Undo" }));
 		expect(lastChange(onChange)).toEqual({});
@@ -154,20 +373,59 @@ describe("selection and history", () => {
 		expect(lastChange(onChange)).toEqual(layout({ type: "section", content: [] }));
 	});
 
-	it("deselects when blank canvas is clicked", async () => {
+	const TWO = layout({ type: "label", text: "a" }, { type: "label", text: "b" });
+	const texts = (onChange: ReturnType<typeof vi.fn>) =>
+		(lastChange(onChange).elements as unknown as { text: string }[]).map((c) => c.text);
+
+	it.each([
+		["{Delete}", ["b"]],
+		["{Control>}d{/Control}", ["a", "a", "b"]],
+		["{Alt>}{ArrowDown}{/Alt}", ["b", "a"]],
+	])("%s edits the selected block", async (keys, expected) => {
 		const user = userEvent.setup();
-		const { container } = render(
-			<Harness initial={layout({ type: "section", content: [] })} />,
-		);
+		const onChange = vi.fn();
+		const { container } = render(<Harness initial={TWO} onChange={onChange} />);
 		await user.click(node(container, "elements.0"));
-		expect(within(crumbs()).getByText("Section")).toBeInTheDocument();
 
-		await user.click(screen.getByRole("region", { name: "Sheet canvas" }));
+		await user.keyboard(keys);
 
-		expect(within(crumbs()).getByText("Nothing selected")).toBeInTheDocument();
+		expect(texts(onChange)).toEqual(expected);
 	});
 
-	it("clears a selection an outside edit invalidated, and the history with it", async () => {
+	it("undoes with Ctrl+Z and redoes with Cmd+Shift+Z", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(<Harness initial={TWO} onChange={onChange} />);
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Delete}");
+
+		await user.keyboard("{Control>}z{/Control}");
+		expect(texts(onChange)).toEqual(["a", "b"]);
+		await user.keyboard("{Meta>}{Shift>}z{/Shift}{/Meta}");
+		expect(texts(onChange)).toEqual(["b"]);
+	});
+
+	it("leaves keys alone while typing in a pane field", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "header", text: "Stats" })}
+				onChange={onChange}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+
+		await user.click(inPane().getByLabelText("Text"));
+		await user.keyboard("ab{Backspace}{Escape}{Control>}d{/Control}");
+
+		expect(onChange).not.toHaveBeenCalled();
+		expect(pane()).toBeInTheDocument();
+	});
+});
+
+describe("selection", () => {
+	it("clears a selection an outside edit invalidated, closing the pane and the history", async () => {
 		const user = userEvent.setup();
 		const { container } = render(
 			<Harness
@@ -181,12 +439,13 @@ describe("selection and history", () => {
 			/>,
 		);
 		await user.click(node(container, "elements.0.content.1"));
-		await user.click(within(palette()).getByRole("button", { name: "Header" }));
+		await user.click(toolbarAdd());
+		await pick(user, "Header");
 		expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
 
 		await user.click(screen.getByRole("button", { name: "external edit" }));
 
-		expect(within(crumbs()).getByText("Nothing selected")).toBeInTheDocument();
+		expect(pane()).not.toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
 	});
 });

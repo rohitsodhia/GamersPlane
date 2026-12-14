@@ -269,9 +269,18 @@ function normalizeGrid(
 	};
 }
 
+/** An empty container's placeholder, as the builder sees it. */
+export interface EmptySlot {
+	/** The container's own path; the empty list is its `content`. */
+	path: NodePath;
+	/** `row`, `group`, `collapsible`, and so on. */
+	label: string;
+}
+
 interface RenderCtx {
 	bundles: StyleBundles;
 	design: boolean;
+	renderEmptySlot?: (slot: EmptySlot) => ReactNode;
 }
 
 function renderChildren(
@@ -282,7 +291,12 @@ function renderChildren(
 	emptyLabel: string,
 ): ReactNode {
 	if (ctx.design && (list == null || list.length === 0)) {
-		return <div className={styles["design-empty"]}>{`Empty ${emptyLabel}`}</div>;
+		return (
+			<div className={styles["design-empty"]}>
+				{ctx.renderEmptySlot?.({ path: jsonPath, label: emptyLabel }) ??
+					`Empty ${emptyLabel}`}
+			</div>
+		);
 	}
 	return (list ?? []).map((child, i) =>
 		renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx),
@@ -524,6 +538,7 @@ export function SheetRenderer({
 	onRoll,
 	rollBlockedReason,
 	design = false,
+	renderEmptySlot,
 }: {
 	schema: SheetSchema;
 	/**
@@ -532,6 +547,8 @@ export function SheetRenderer({
 	 * render open. Leaves the output untouched when false.
 	 */
 	design?: boolean;
+	/** Design mode only: replaces the text inside an empty container's placeholder. */
+	renderEmptySlot?: (slot: EmptySlot) => ReactNode;
 	/**
 	 * Receives a roll the user activated on a rollable element (display mode
 	 * only). Without it, and without `rollBlockedReason`, rollable elements show
@@ -552,7 +569,11 @@ export function SheetRenderer({
 		store.set([], completeDisplayValues(schema.elements, store.snapshot()));
 	}
 
-	const ctx: RenderCtx = { bundles: schema.classes, design };
+	const ctx: RenderCtx = {
+		bundles: schema.classes,
+		design,
+		renderEmptySlot: design ? renderEmptySlot : undefined,
+	};
 
 	return (
 		<div className={styles["container"]}>

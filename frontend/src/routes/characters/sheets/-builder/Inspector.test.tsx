@@ -8,7 +8,7 @@ import type { NodePath } from "./paths";
 const layout = (...elements: unknown[]) =>
 	({ schema_version: 1, elements }) as SheetSchema;
 
-function setup(schema: SheetSchema, selection: NodePath | null) {
+function setup(schema: SheetSchema, selection: NodePath) {
 	const onSetKey = vi.fn();
 	const onOpenCode = vi.fn();
 	render(
@@ -159,17 +159,5 @@ describe("Code-tab-only keys", () => {
 		await user.click(screen.getByRole("button", { name: "Edit in the Code tab" }));
 
 		expect(onOpenCode).toHaveBeenCalled();
-	});
-});
-
-describe("with nothing selected", () => {
-	it("prompts for a selection and still links the guide", () => {
-		setup(HEADER, null);
-
-		expect(screen.getByText(/select a block/i)).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Sheet Authoring Guide" })).toHaveAttribute(
-			"target",
-			"_blank",
-		);
 	});
 });

@@ -65,35 +65,27 @@ export function Inspector({
 	onOpenCode,
 }: {
 	schema: Layout;
-	selection: NodePath | null;
+	selection: NodePath;
 	onSetKey: (key: string, value: unknown) => void;
 	onOpenCode?: () => void;
 }) {
-	const node = selection ? getNode(schema, selection) : undefined;
+	const node = getNode(schema, selection);
+	if (!node) return null;
 	return (
 		<div className={styles["inspector"]}>
-			<h2 className={styles["pane-heading"]}>
-				{node && selection ? descriptorFor(node).label : "Inspector"}
-			</h2>
 			<p className={styles["inspector-help"]}>
 				<a href="/characters/sheets/docs" target="_blank" rel="noopener">
 					Sheet Authoring Guide
 				</a>
 			</p>
-			{node && selection ? (
-				<InspectorFields
-					key={pathKey(selection)}
-					schema={schema}
-					selection={selection}
-					node={node}
-					onSetKey={onSetKey}
-					onOpenCode={onOpenCode}
-				/>
-			) : (
-				<p className={styles["inspector-empty"]}>
-					Select a block on the canvas to edit it.
-				</p>
-			)}
+			<InspectorFields
+				key={pathKey(selection)}
+				schema={schema}
+				selection={selection}
+				node={node}
+				onSetKey={onSetKey}
+				onOpenCode={onOpenCode}
+			/>
 		</div>
 	);
 }

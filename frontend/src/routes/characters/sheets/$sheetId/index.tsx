@@ -35,6 +35,8 @@ import {
 	updateCharacterSheetStatus,
 } from "#/queries/characterSheet";
 import { meQueryOptions } from "#/queries/me";
+import { ModeToggle } from "../-builder/ModeToggle";
+import type { SheetMode } from "../-builder/modes";
 import { SheetBuilder } from "../-builder/SheetBuilder";
 import { serializeLayout } from "../-builder/use-builder-history";
 import { SheetRenderer } from "../-components/SheetRenderer";
@@ -100,7 +102,6 @@ function RouteComponent() {
 }
 
 type SheetView = "visual" | "code";
-type VisualMode = "design" | "preview";
 
 // JSON.parse only reports where it failed inside its message, in the engine's
 // own format: V8 gives "at position N", Firefox "at line L column C", and
@@ -164,7 +165,7 @@ function SheetEditor({
 }) {
 	const queryClient = useQueryClient();
 	const [view, setView] = useState<SheetView>("visual");
-	const [visualMode, setVisualMode] = useState<VisualMode>("design");
+	const [visualMode, setVisualMode] = useState<SheetMode>("build");
 	// Where to put the cursor when the Code tab opens from a JSON error link.
 	const [codeCursor, setCodeCursor] = useState<number | undefined>(undefined);
 	const [draft, setDraft] = useState(() => JSON.stringify(layout ?? {}, null, 4));
@@ -557,19 +558,8 @@ function SheetEditor({
 						</p>
 					) : isOwner ? (
 						<>
-							<div className={styles["visual-mode"]}>
-								{(["design", "preview"] as const).map((mode) => (
-									<button
-										key={mode}
-										type="button"
-										aria-pressed={visualMode === mode}
-										onClick={() => setVisualMode(mode)}
-									>
-										{mode === "design" ? "Design" : "Preview"}
-									</button>
-								))}
-							</div>
-							{visualMode === "design" ? (
+							<ModeToggle mode={visualMode} onChange={setVisualMode} />
+							{visualMode === "build" ? (
 								<SheetBuilder
 									schema={schema ?? {}}
 									onChange={(next) => setDraft(serializeLayout(next))}

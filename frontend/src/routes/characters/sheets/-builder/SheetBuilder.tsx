@@ -1,15 +1,36 @@
-import { useState } from "react";
-import { DesignCanvas } from "../-components/design-canvas";
+import {
+	type MouseEvent,
+	type PointerEvent,
+	type ReactNode,
+	useRef,
+	useState,
+} from "react";
+import { Button } from "react-aria-components";
+import { DesignCanvas, parsePathKey } from "../-components/design-canvas";
 import { SheetRenderer } from "../-components/SheetRenderer";
 import { SheetValuesProvider } from "../-components/sheet-values";
 import type { SheetSchema } from "../-components/types";
+import { AddElementPopover } from "./AddElementPopover";
+import { BuilderToolbar } from "./BuilderToolbar";
 import styles from "./builder.module.css";
-import type { ElementType } from "./descriptors";
-import { Inspector } from "./Inspector";
-import { Palette } from "./Palette";
-import { isValidPath, type Layout, type NodePath, parentOf } from "./paths";
-import { SelectionBar } from "./SelectionBar";
-import { type InsertMode, insertTarget, newNode } from "./targets";
+import { type ElementType, slotsOf } from "./descriptors";
+import { EditPane } from "./EditPane";
+import {
+	getNode,
+	isValidPath,
+	type Layout,
+	type NodePath,
+	parentOf,
+	pathKey,
+} from "./paths";
+import { SelectionHandles } from "./SelectionHandles";
+import {
+	type InsertMode,
+	type InsertTarget,
+	insertTarget,
+	newNode,
+	slotTarget,
+} from "./targets";
 import {
 	duplicate,
 	insert,
@@ -20,6 +41,21 @@ import {
 	TreeOpError,
 } from "./tree-ops";
 import { useBuilderHistory } from "./use-builder-history";
+import { useBuilderShortcuts } from "./use-builder-shortcuts";
+
+const SLOT_ATTR = "data-add-slot";
+const TOOLBAR_ADD = "toolbar";
+
+const slotKeyAt = (target: EventTarget | null): string | null =>
+	target instanceof Element
+		? (target.closest(`[${SLOT_ATTR}]`)?.getAttribute(SLOT_ATTR) ?? null)
+		: null;
+
+const HANDLE_MODES: { mode: InsertMode; glyph: string; label: string }[] = [
+	{ mode: "before", glyph: "↑+", label: "Add before" },
+	{ mode: "after", glyph: "↓+", label: "Add after" },
+	{ mode: "inside", glyph: "↳+", label: "Add inside" },
+];
 
 export function SheetBuilder({
 	schema,
@@ -32,16 +68,20 @@ export function SheetBuilder({
 	onOpenCode?: () => void;
 }) {
 	const [selection, setSelection] = useState<NodePath | null>(null);
-	const [armed, setArmed] = useState<InsertMode | null>(null);
+	// Which add popover is open: at most one, named by where it was opened.
+	const [openAdd, setOpenAdd] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const history = useBuilderHistory(schema as SheetSchema, onChange);
+	const wrapRef = useRef<HTMLDivElement>(null);
+	const slotAnchor = useRef<HTMLElement | null>(null);
+	const slotWasOpen = useRef(false);
 
 	// An external edit (the Code tab) can leave the path pointing at nothing.
 	let selected = selection;
 	if (selection && !isValidPath(schema, selection)) {
 		selected = null;
 		setSelection(null);
-		setArmed(null);
+		setOpenAdd(null);
 	}
 
 	const select = (path: NodePath | null) => {
@@ -49,7 +89,7 @@ export function SheetBuilder({
 		// would otherwise be unmounted without ever committing its edit.
 		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 		setSelection(path);
-		setArmed(null);
+		setOpenAdd(null);
 		setError(null);
 	};
 
@@ -58,7 +98,7 @@ export function SheetBuilder({
 			const result = run();
 			history.commit(result.schema);
 			setSelection(result.selection);
-			setArmed(null);
+			setOpenAdd(null);
 			setError(null);
 		} catch (err) {
 			if (!(err instanceof TreeOpError)) throw err;
@@ -66,10 +106,7 @@ export function SheetBuilder({
 		}
 	};
 
-	const target = insertTarget(schema, selected, armed);
-	const ref = selected ? parentOf(selected) : null;
-
-	const insertType = (type: ElementType) =>
+	const insertAt = (target: InsertTarget, type: ElementType) =>
 		apply(() =>
 			insert(
 				schema,
@@ -80,73 +117,184 @@ export function SheetBuilder({
 			),
 		);
 
+	const parent = selected ? parentOf(selected) : null;
+	const moveSelected = (delta: -1 | 1) =>
+		selected && apply(() => move(schema, selected, delta));
+	const duplicateSelected = () => selected && apply(() => duplicate(schema, selected));
+	const deleteSelected = () => selected && apply(() => remove(schema, selected));
+	const selectParent = () => parent?.parentPath && select(parent.parentPath);
+
+	useBuilderShortcuts(
+		{
+			onUndo: history.undo,
+			onRedo: history.redo,
+			onMove: moveSelected,
+			onDuplicate: duplicateSelected,
+			onDelete: deleteSelected,
+			onDeselect: () => select(null),
+		},
+		{
+			hasSelection: selected !== null,
+			canUndo: history.canUndo,
+			canRedo: history.canRedo,
+		},
+	);
+
+	const addControl = (
+		id: string,
+		target: InsertTarget,
+		label: ReactNode,
+		className: string | undefined,
+		ariaLabel?: string,
+	) => (
+		<AddElementPopover
+			key={id}
+			schema={schema}
+			target={target}
+			isOpen={openAdd === id}
+			onOpenChange={(open) => setOpenAdd(open ? id : null)}
+			onInsert={(type) => insertAt(target, type)}
+			trigger={(props) => (
+				<Button {...props} className={className} aria-label={ariaLabel}>
+					{label}
+				</Button>
+			)}
+		/>
+	);
+
+	const openSlot = openAdd?.startsWith("slot:") ? openAdd.slice("slot:".length) : null;
+	const slotPath = openSlot ? parsePathKey(openSlot) : null;
+	const slotContainer = slotPath ? getNode(schema, slotPath) : undefined;
+
+	// The empty-slot button lives inside DesignCanvas, whose capture handlers
+	// swallow every press on a node, so the canvas section handles it first.
+	const onSlotPointerDown = (e: PointerEvent | MouseEvent) => {
+		const key = slotKeyAt(e.target);
+		if (key == null) return;
+		e.stopPropagation();
+		if (e.type === "pointerdown") slotWasOpen.current = openAdd === `slot:${key}`;
+	};
+	const onSlotClick = (e: MouseEvent) => {
+		const key = slotKeyAt(e.target);
+		if (key == null) return;
+		e.stopPropagation();
+		const id = `slot:${key}`;
+		if (slotWasOpen.current) {
+			slotWasOpen.current = false;
+			setOpenAdd(null);
+			return;
+		}
+		slotAnchor.current = (e.target as Element).closest<HTMLElement>(`[${SLOT_ATTR}]`);
+		setOpenAdd(id);
+	};
+
 	const hasElements = Array.isArray(schema.elements) && schema.elements.length > 0;
+	const selectedNode = selected ? getNode(schema, selected) : undefined;
+	const hasSlot = selectedNode ? slotsOf(selectedNode).length > 0 : false;
 
 	return (
 		<div className={styles["builder"]}>
-			<aside className={styles["palette-pane"]}>
-				<Palette
-					schema={schema}
-					target={target}
-					armed={armed !== null}
-					onInsert={insertType}
-					onCancelArmed={() => setArmed(null)}
-				/>
-			</aside>
-			<div className={styles["center-pane"]}>
-				<SelectionBar
-					schema={schema}
-					selection={selected}
-					canUndo={history.canUndo}
-					canRedo={history.canRedo}
-					onSelect={select}
-					actions={{
-						onUndo: history.undo,
-						onRedo: history.redo,
-						onInsertBefore: () => setArmed("before"),
-						onInsertAfter: () => setArmed("after"),
-						onMove: (delta) => selected && apply(() => move(schema, selected, delta)),
-						onDuplicate: () => selected && apply(() => duplicate(schema, selected)),
-						onDelete: () => selected && apply(() => remove(schema, selected)),
-						onSelectParent: () => ref?.parentPath && select(ref.parentPath),
-						onDeselect: () => select(null),
-					}}
-				/>
-				{error ? (
-					<div className="error" role="alert">
-						{error}
-					</div>
-				) : null}
+			<BuilderToolbar
+				canUndo={history.canUndo}
+				canRedo={history.canRedo}
+				onUndo={history.undo}
+				onRedo={history.redo}
+				addElement={addControl(
+					TOOLBAR_ADD,
+					insertTarget(schema, selected, null),
+					"+ Add element",
+					styles["add-button"],
+				)}
+			/>
+			{error ? (
+				<div className="error" role="alert">
+					{error}
+				</div>
+			) : null}
+			<div ref={wrapRef} className={styles["canvas-wrap"]}>
 				{/* A press on bare canvas never reaches DesignCanvas's capture handler. */}
-				{/* biome-ignore lint/a11y/useKeyWithClickEvents: Esc deselects (see SelectionBar) */}
+				{/* biome-ignore lint/a11y/useKeyWithClickEvents: Esc deselects (see use-builder-shortcuts) */}
 				<section
 					className={styles["canvas"]}
 					aria-label="Sheet canvas"
+					onPointerDownCapture={onSlotPointerDown}
+					onMouseDownCapture={onSlotPointerDown}
+					onClickCapture={onSlotClick}
 					onClick={() => select(null)}
 				>
 					{hasElements ? (
 						<SheetValuesProvider mode="edit">
 							<DesignCanvas selected={selected} onSelect={select}>
-								<SheetRenderer schema={schema as SheetSchema} design />
+								<SheetRenderer
+									schema={schema as SheetSchema}
+									design
+									renderEmptySlot={({ path, label }) => (
+										<button
+											type="button"
+											className={styles["empty-add"]}
+											{...{ [SLOT_ATTR]: pathKey(path) }}
+										>
+											{`+ Add to empty ${label}`}
+										</button>
+									)}
+								/>
 							</DesignCanvas>
 						</SheetValuesProvider>
 					) : (
 						<p className={styles["canvas-empty"]}>
-							This sheet is empty. Add a Section from the Elements list to start.
+							This sheet is empty. Use "Add element" to start with a Section.
 						</p>
 					)}
 				</section>
+				{selected ? (
+					<SelectionHandles wrapRef={wrapRef} nodeKey={pathKey(selected)}>
+						{HANDLE_MODES.filter(({ mode }) => mode !== "inside" || hasSlot).map(
+							({ mode, glyph, label }) =>
+								addControl(
+									`handle-${mode}`,
+									insertTarget(schema, selected, mode),
+									glyph,
+									styles["handle"],
+									label,
+								),
+						)}
+					</SelectionHandles>
+				) : null}
 			</div>
-			<aside className={styles["inspector-pane"]}>
-				<Inspector
+			{slotPath && slotContainer ? (
+				<AddElementPopover
+					schema={schema}
+					target={slotTarget(schema, slotPath, "content")}
+					isOpen
+					onOpenChange={(open) => !open && setOpenAdd(null)}
+					onInsert={(type) => insertAt(slotTarget(schema, slotPath, "content"), type)}
+					anchorRef={slotAnchor}
+				/>
+			) : null}
+			{selected ? (
+				<EditPane
 					schema={schema}
 					selection={selected}
-					onSetKey={(key, value) =>
-						selected && apply(() => setKey(schema, selected, key, value))
+					onSelect={select}
+					actions={{
+						onMove: moveSelected,
+						onDuplicate: duplicateSelected,
+						onDelete: deleteSelected,
+						onSelectParent: selectParent,
+						onClose: () => select(null),
+					}}
+					renderAdd={(mode, label) =>
+						addControl(
+							`pane-${mode}`,
+							insertTarget(schema, selected, mode),
+							label,
+							undefined,
+						)
 					}
+					onSetKey={(key, value) => apply(() => setKey(schema, selected, key, value))}
 					onOpenCode={onOpenCode}
 				/>
-			</aside>
+			) : null}
 		</div>
 	);
 }

@@ -9,22 +9,36 @@ Everything here reflects the code in
 
 ### Visual builder
 
-On a sheet you own, the **Visual** tab opens a builder with a palette of
-element types, a canvas showing the real sheet, and an inspector for the
-selected element's simple keys. Every builder action edits the same JSON you
-would write by hand, so the **Code** tab is always available and either side
-can be used at any time; edits made in the Code tab show up in the builder.
+On a sheet you own, the **Visual** tab shows the real sheet in one of two
+modes. In **Build** you arrange and edit blocks; in **Try it out** you fill in
+the sheet as a player would, and nothing is saved. Every builder action edits
+the same JSON you would write by hand, so the **Code** tab is always available
+and either side can be used at any time; edits made in the Code tab show up in
+the builder.
 
+- In Build mode, click a block to select it. An edit pane opens on the right
+  with the block's simple keys, its path in the sheet, and actions (insert
+  before or after, add inside, move, duplicate, delete, select parent). Close it
+  with the close button, `Esc`, or a click on blank canvas.
+- **Add element** in the toolbar opens a popover of element types grouped as
+  Layout, Fields, Text, and Repeating; types the target can't hold are
+  disabled. The block goes inside the selected container, otherwise after the
+  selected block, otherwise at the end of the sheet. An empty section, row,
+  column, group, or collapsible shows its own add button, and the selected block
+  has small add buttons for before, after, and inside.
+- Shortcuts (outside text fields): `Delete` removes the selected block,
+  `Ctrl`/`Cmd`+`Z` undoes, `Ctrl`/`Cmd`+`Shift`+`Z` redoes, `Ctrl`/`Cmd`+`D`
+  duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects.
 - The builder covers adding, deleting, moving, and duplicating elements, plus
   basic keys such as `name`, text, and sizes. Keys that need more than a plain
   value (`formula`, `roll`, `styles`, `class_when`, `style_when`, `items`,
   `columns`, `on_click`, and select options given as `{value, label}` pairs)
-  are listed in the inspector and edited in the Code tab.
+  are listed in the edit pane and edited in the Code tab.
 - The first builder edit normalises the JSON's formatting (four-space
   indentation), so the Code tab may show whitespace changes beyond the edit.
 - Renaming a field does not yet rewrite references to it (formulas, `target`,
   and so on). Fix those in the Code tab after a rename.
-- **Preview** shows the sheet as someone filling it in would see it.
+- Switching to **Try it out** and back clears the builder's undo history.
 
 ---
 

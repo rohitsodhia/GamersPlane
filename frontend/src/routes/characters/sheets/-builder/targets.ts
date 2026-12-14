@@ -16,15 +16,22 @@ import {
 	ROOT_SLOT,
 } from "./paths";
 
-export type InsertMode = "before" | "after";
+export type InsertMode = "before" | "after" | "inside";
 
 export interface InsertTarget {
 	parentPath: NodePath | null;
 	slot: string;
 	index: number;
-	where: "end" | "inside" | InsertMode;
-	/** The selected element the insertion is relative to. */
+	where: "end" | InsertMode;
+	/** The element the insertion is relative to. */
 	anchor: SheetElement | undefined;
+}
+
+export function describeTarget(target: InsertTarget): string {
+	if (!target.anchor) return "Adds to the end of the sheet.";
+	const label = nodeLabel(target.anchor);
+	if (target.where === "inside") return `Adds inside ${label}.`;
+	return `Adds ${target.where} ${label}.`;
 }
 
 /** `Section`, or `Input "str"` for a named element. */
@@ -39,10 +46,26 @@ function listLength(layout: Layout, listPath: NodePath): number {
 	return Array.isArray(list) ? list.length : 0;
 }
 
+/** The end of `slot` inside the node at `parentPath`. */
+export function slotTarget(
+	layout: Layout,
+	parentPath: NodePath,
+	slot: string,
+): InsertTarget {
+	return {
+		parentPath,
+		slot,
+		index: listLength(layout, [...parentPath, slot]),
+		where: "inside",
+		anchor: getNode(layout, parentPath),
+	};
+}
+
 /**
- * Where a palette insertion lands: inside the selected block's main slot when
- * it has one, otherwise after it; the end of the sheet with no selection.
- * `mode` overrides that to put the new block before or after the selection.
+ * Where an insertion relative to the selection lands. With no `mode`: inside
+ * the selected block's main slot when it has one, otherwise after it; the end of
+ * the sheet with no selection. `before` and `after` put the new block beside the
+ * selection, and `inside` forces its main slot (falling back to after).
  */
 export function insertTarget(
 	layout: Layout,
@@ -61,16 +84,10 @@ export function insertTarget(
 		};
 	}
 	const [mainSlot] = slotsOf(anchor);
-	if (mode === null && mainSlot) {
-		return {
-			parentPath: selection,
-			slot: mainSlot.key,
-			index: listLength(layout, [...selection, mainSlot.key]),
-			where: "inside",
-			anchor,
-		};
+	if ((mode === null || mode === "inside") && mainSlot) {
+		return slotTarget(layout, selection, mainSlot.key);
 	}
-	const where = mode ?? "after";
+	const where = mode === "before" ? "before" : "after";
 	return {
 		parentPath: ref.parentPath,
 		slot: ref.slot,
