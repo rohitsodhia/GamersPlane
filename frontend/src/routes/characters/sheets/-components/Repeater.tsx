@@ -1,12 +1,13 @@
 import clsx from "clsx";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { templatePlacesAddButton } from "./repeater-context";
 import { buildRepeaterRow } from "./repeater-row";
 import { useHeaderCellIds, useRepeaterRows, useSheetMode } from "./sheet-values";
 import type { AddButtonPos, RowLayout, SheetElement } from "./types";
 
-interface RepeaterProps {
+interface RepeaterProps extends DesignNodeProps {
 	name: string;
 	template: SheetElement[];
 	header?: SheetElement[];
@@ -57,6 +58,7 @@ export function Repeater({
 	style,
 	renderCell,
 	renderHeaderCell,
+	"data-sheet-node": sheetNode,
 }: RepeaterProps) {
 	const { rows: storedRows, append, removeAt, ensureCount } = useRepeaterRows(name);
 
@@ -150,6 +152,7 @@ export function Repeater({
 				className,
 			)}
 			style={gridStyle}
+			data-sheet-node={sheetNode}
 		>
 			{showHeader && (
 				<div

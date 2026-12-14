@@ -1,11 +1,12 @@
 import clsx from "clsx";
 import { type CSSProperties, type ReactNode, useId } from "react";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { useRollable } from "./Rollable";
 import { FieldDomIdContext } from "./sheet-values";
 import type { RollSpec } from "./types";
 
-interface GroupProps {
+interface GroupProps extends DesignNodeProps {
 	className?: string;
 	style?: CSSProperties;
 	/**
@@ -35,12 +36,17 @@ export function Group({
 	roll,
 	rollReason,
 	children,
+	"data-sheet-node": sheetNode,
 }: GroupProps) {
 	const id = useId();
 	return (
 		<FieldDomIdContext.Provider value={{ id, ownerName: labelFor }}>
 			{roll == null ? (
-				<div className={clsx(styles["group"], className)} style={style}>
+				<div
+					className={clsx(styles["group"], className)}
+					style={style}
+					data-sheet-node={sheetNode}
+				>
 					{children}
 				</div>
 			) : (
@@ -49,6 +55,7 @@ export function Group({
 					rollReason={rollReason ?? ""}
 					className={className}
 					style={style}
+					data-sheet-node={sheetNode}
 				>
 					{children}
 				</RollableGroup>
@@ -69,7 +76,8 @@ function RollableGroup({
 	className,
 	style,
 	children,
-}: {
+	"data-sheet-node": sheetNode,
+}: DesignNodeProps & {
 	roll: RollSpec;
 	rollReason: string;
 	className?: string;
@@ -84,6 +92,7 @@ function RollableGroup({
 			className={clsx(styles["group"], rollable?.className, className)}
 			style={{ ...style, ...rollable?.style }}
 			onClick={rollable?.onClick}
+			data-sheet-node={sheetNode}
 		>
 			{children}
 			{rollable?.icon}

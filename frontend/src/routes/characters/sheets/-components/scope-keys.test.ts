@@ -118,6 +118,15 @@ describe("scopeKeysFor", () => {
 		expect(storeKey(keys, "unknown")).toBe("unknown");
 	});
 
+	it("stays silent about a missing id when quiet", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const keys = scopeKeysFor(nodes([{ type: "input", name: "fresh" }]), {
+			quiet: true,
+		});
+		expect(storeKey(keys, "fresh")).toBe("fresh");
+		expect(warn).not.toHaveBeenCalled();
+	});
+
 	it("keeps the first of two same-named fields, and warns", () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		const keys = scopeKeysFor(

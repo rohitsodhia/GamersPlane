@@ -1,13 +1,14 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
 import { Computed } from "./Computed";
+import type { DesignNodeProps } from "./design-node";
 import type { Expr } from "./formula";
-import { Rollable } from "./Rollable";
+import { Rollable, type RollableChildProps } from "./Rollable";
 import { StaticText } from "./StaticText";
 import { sizeClass } from "./style-allowlist";
 import type { ComputedFormat, RollSpec, SheetSize } from "./types";
 
-interface TextProps {
+interface TextProps extends DesignNodeProps {
 	text?: string;
 	formula?: Expr;
 	name?: string;
@@ -32,12 +33,13 @@ export function Text({
 	size,
 	className: authorClassName,
 	style,
+	"data-sheet-node": sheetNode,
 }: TextProps) {
 	const className =
 		formula != null
 			? clsx(sizeClass(size, `text "${name ?? ""}"`), authorClassName) || undefined
 			: authorClassName;
-	const render = (dom: { className?: string; style?: CSSProperties }) => {
+	const render = (dom: RollableChildProps) => {
 		if (formula != null) {
 			if (import.meta.env.DEV && !name) {
 				console.warn(
@@ -51,19 +53,28 @@ export function Text({
 					format={format}
 					className={dom.className}
 					style={dom.style}
+					data-sheet-node={dom["data-sheet-node"]}
 				/>
 			);
 		}
-		return <StaticText text={text ?? ""} className={dom.className} style={dom.style} />;
+		return (
+			<StaticText
+				text={text ?? ""}
+				className={dom.className}
+				style={dom.style}
+				data-sheet-node={dom["data-sheet-node"]}
+			/>
+		);
 	};
 
-	if (roll == null) return render({ className, style });
+	if (roll == null) return render({ className, style, "data-sheet-node": sheetNode });
 	return (
 		<Rollable
 			roll={roll}
 			fallbackReason={text ?? ""}
 			className={className}
 			style={style}
+			data-sheet-node={sheetNode}
 		>
 			{render}
 		</Rollable>

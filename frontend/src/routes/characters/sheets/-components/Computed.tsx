@@ -7,6 +7,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { type Expr, evaluate, FormulaError, type FormulaValue } from "./formula";
 import { useRefResolver } from "./loop-context";
 import {
@@ -17,7 +18,7 @@ import {
 } from "./sheet-values";
 import type { ComputedFormat } from "./types";
 
-interface ComputedProps {
+interface ComputedProps extends DesignNodeProps {
 	name: string;
 	formula: Expr;
 	format?: ComputedFormat;
@@ -30,7 +31,14 @@ interface ComputedProps {
  * formulas and the saved character can read it. Display mode only reads: a
  * missing result is filled once before first render (see `display-values.ts`).
  */
-export function Computed({ name, formula, format, className, style }: ComputedProps) {
+export function Computed({
+	name,
+	formula,
+	format,
+	className,
+	style,
+	"data-sheet-node": sheetNode,
+}: ComputedProps) {
 	const domId = useId();
 	const mode = useSheetMode();
 	const store = useSheetStore();
@@ -62,6 +70,7 @@ export function Computed({ name, formula, format, className, style }: ComputedPr
 		<div
 			className={clsx(styles["field"], styles["field--text"], className)}
 			style={style}
+			data-sheet-node={sheetNode}
 		>
 			<span id={domId} className={clsx(styles["value"], styles["text-value"])}>
 				{formatValue(value, format)}

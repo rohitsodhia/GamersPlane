@@ -1,0 +1,248 @@
+import { describe, expect, it } from "vitest";
+import type { SheetElement, SheetSchema } from "../-components/types";
+import {
+	canInsert,
+	complexKeysFor,
+	DESCRIPTORS,
+	ELEMENT_TYPES,
+	type ElementType,
+	slotsOf,
+	visibleFields,
+} from "./descriptors";
+import type { NodePath } from "./paths";
+
+const el = (node: unknown) => node as SheetElement;
+const layoutOf = (...elements: unknown[]) =>
+	({ schema_version: 1, elements }) as SheetSchema;
+
+const CHILD_SLOT_KEYS = ["content", "header", "row"];
+
+/** Every parent/slot/child triple below the root elements. */
+function* placements(
+	layout: SheetSchema,
+	path: NodePath = [],
+	nodes: SheetElement[] = layout.elements,
+	listKey = "elements",
+): Generator<{ parentPath: NodePath; slot: string; child: SheetElement }> {
+	for (const [index, child] of nodes.entries()) {
+		const childPath = [...path, listKey, index];
+		if (path.length > 0) yield { parentPath: path, slot: listKey, child };
+		for (const key of CHILD_SLOT_KEYS) {
+			const list = (child as unknown as Record<string, unknown>)[key];
+			if (Array.isArray(list)) {
+				yield* placements(layout, childPath, list as SheetElement[], key);
+			}
+		}
+	}
+}
+
+describe("registry", () => {
+	it("only withholds the palette from the types that need a Code-tab-only key", () => {
+		const hidden = ELEMENT_TYPES.filter(
+			(type) => DESCRIPTORS[type].palette === false,
+		).sort();
+		expect(hidden).toEqual(["collapsible-toggle", "grid_header", "grid_row"]);
+	});
+
+	it("builds every template out of nodes their parent's slots accept", () => {
+		for (const type of ELEMENT_TYPES) {
+			const template = DESCRIPTORS[type].template({ uniqueName: (base) => base });
+			const layout = layoutOf(template);
+			for (const { parentPath, slot, child } of placements(layout)) {
+				expect(
+					canInsert(layout, parentPath, slot, child),
+					`${type} template: ${child.type}`,
+				).toBe(true);
+			}
+		}
+	});
+
+	it("asks the context for a unique name for every named template", () => {
+		const asked: string[] = [];
+		const ctx = {
+			uniqueName: (base: string) => {
+				asked.push(base);
+				return `${base}_x`;
+			},
+		};
+		for (const type of ELEMENT_TYPES) {
+			const template = DESCRIPTORS[type].template(ctx) as { name?: string };
+			if (template.name !== undefined) expect(template.name).toMatch(/_x$/);
+		}
+		expect(asked.length).toBeGreaterThan(0);
+	});
+});
+
+describe("slotsOf", () => {
+	it("offers a compact grid row and header, and an explicit grid only content", () => {
+		const keys = (node: unknown) => slotsOf(el(node)).map((slot) => slot.key);
+		expect(keys({ type: "grid", name: "g", items: [], row: [] })).toEqual([
+			"row",
+			"header",
+		]);
+		expect(keys({ type: "grid", name: "g", content: [] })).toEqual(["content"]);
+		expect(keys({ type: "grid", name: "g" })).toEqual(["row", "header"]);
+	});
+});
+
+describe("canInsert", () => {
+	const layout = layoutOf(
+		{ type: "section", content: [] },
+		{ type: "repeater", name: "r", content: [], header: [] },
+		{ type: "grid", name: "g", items: [], row: [], header: [] },
+		{ type: "grid", name: "e", content: [] },
+	);
+
+	const rule = (parent: number | null, slot: string, type: ElementType) =>
+		canInsert(
+			layout,
+			parent === null ? null : ["elements", parent],
+			slot,
+			DESCRIPTORS[type].template({ uniqueName: (b) => b }),
+		);
+
+	it("keeps grid-only elements out of every slot but an explicit grid's content", () => {
+		expect(rule(null, "elements", "grid_row")).toBe(false);
+		expect(rule(0, "content", "grid_header")).toBe(false);
+		expect(rule(2, "row", "grid_row")).toBe(false);
+		expect(rule(3, "content", "grid_row")).toBe(true);
+		expect(rule(3, "content", "grid_header")).toBe(true);
+		expect(rule(3, "content", "input")).toBe(false);
+	});
+
+	it("keeps labels out of repeater and grid headers but not out of row templates", () => {
+		expect(rule(1, "header", "label")).toBe(false);
+		expect(rule(2, "header", "label")).toBe(false);
+		expect(rule(1, "header", "text")).toBe(true);
+		expect(rule(1, "content", "label")).toBe(true);
+	});
+
+	it("accepts layout and field types at the root", () => {
+		for (const type of ["section", "row", "input", "repeater", "grid"] as const) {
+			expect(rule(null, "elements", type)).toBe(true);
+		}
+	});
+
+	it("rejects an unknown slot, a slot on a leaf, and the root's wrong slot name", () => {
+		expect(rule(0, "row", "input")).toBe(false);
+		expect(canInsert(layout, null, "content", el({ type: "input", name: "x" }))).toBe(
+			false,
+		);
+		const withLeaf = layoutOf({ type: "input", name: "x" });
+		expect(
+			canInsert(withLeaf, ["elements", 0], "content", el({ type: "label", text: "t" })),
+		).toBe(false);
+	});
+
+	it("places the row button only in a repeater's template, at any depth", () => {
+		const nested = layoutOf({
+			type: "repeater",
+			name: "r",
+			header: [],
+			content: [{ type: "row", content: [{ type: "column", content: [] }] }],
+		});
+		const button = el({ type: "button", label: "x", on_click: { row: "remove" } });
+		expect(
+			canInsert(nested, ["elements", 0, "content", 0, "content", 0], "content", button),
+		).toBe(true);
+		expect(canInsert(nested, ["elements", 0], "header", button)).toBe(false);
+		expect(canInsert(nested, null, "elements", button)).toBe(false);
+	});
+
+	it("lets a set/to button go anywhere content goes", () => {
+		const setter = el({ type: "button", label: "x", on_click: { set: "hp", to: 1 } });
+		expect(canInsert(layout, ["elements", 0], "content", setter)).toBe(true);
+	});
+
+	it("treats a hand-written button with no on_click as a plain button", () => {
+		expect(
+			canInsert(layout, ["elements", 0], "content", el({ type: "button", label: "x" })),
+		).toBe(true);
+	});
+});
+
+describe("complexKeysFor", () => {
+	it("reports formula, roll, styles, and other Code-tab-only keys that are present", () => {
+		const node = el({
+			type: "text",
+			name: "m",
+			formula: 1,
+			roll: { dice: "1d20" },
+			styles: { color: "red" },
+		});
+		expect(complexKeysFor(node).sort()).toEqual(["formula", "roll", "styles"]);
+	});
+
+	it("reports nothing for a simple node", () => {
+		expect(complexKeysFor(el({ type: "input", name: "x", size: "sm" }))).toEqual([]);
+	});
+
+	it("flags a loop's count only when it is a formula", () => {
+		expect(complexKeysFor(el({ type: "loop", count: 3, content: [] }))).toEqual([]);
+		expect(
+			complexKeysFor(el({ type: "loop", count: { ref: "n" }, content: [] })),
+		).toEqual(["count"]);
+	});
+
+	it("flags a select's values only when an option is a value/label pair", () => {
+		expect(
+			complexKeysFor(el({ type: "select", name: "s", values: ["a", "b"] })),
+		).toEqual([]);
+		expect(
+			complexKeysFor(
+				el({ type: "select", name: "s", values: ["a", { value: "b", label: "B" }] }),
+			),
+		).toEqual(["values"]);
+	});
+
+	it("flags a button's on_click, a grid's items and columns, and a loop's items", () => {
+		expect(
+			complexKeysFor(el({ type: "button", label: "x", on_click: { row: "add" } })),
+		).toEqual(["on_click"]);
+		expect(
+			complexKeysFor(
+				el({ type: "grid", name: "g", items: [], columns: ["1fr"], row: [] }),
+			).sort(),
+		).toEqual(["columns", "items"]);
+		expect(
+			complexKeysFor(el({ type: "loop", items: [{ a: 1 }], content: [] })),
+		).toEqual(["items"]);
+	});
+});
+
+describe("visibleFields", () => {
+	const keys = (node: unknown) => visibleFields(el(node)).map((f) => f.key);
+
+	it("shows the text field of a literal text and the name/format/size of a computed one", () => {
+		expect(keys({ type: "text", text: "hi" })).toEqual(["text", "class"]);
+		expect(keys({ type: "text", name: "m", formula: 1 })).toEqual([
+			"name",
+			"format",
+			"size",
+			"class",
+		]);
+	});
+
+	it("hides a field the Code tab owns", () => {
+		expect(keys({ type: "select", name: "s", values: ["a"] })).toContain("values");
+		expect(
+			keys({ type: "select", name: "s", values: [{ value: "a", label: "A" }] }),
+		).not.toContain("values");
+		expect(keys({ type: "loop", count: 2, content: [] })).toContain("count");
+		expect(keys({ type: "loop", count: { ref: "n" }, content: [] })).not.toContain(
+			"count",
+		);
+		expect(keys({ type: "loop", items: [{ a: 1 }], content: [] })).not.toContain(
+			"count",
+		);
+	});
+
+	it("gives every enum field its options", () => {
+		for (const type of ELEMENT_TYPES) {
+			for (const field of DESCRIPTORS[type].fields) {
+				if (field.kind === "enum")
+					expect(field.options?.length, `${type}.${field.key}`).toBeGreaterThan(0);
+			}
+		}
+	});
+});

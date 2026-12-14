@@ -73,6 +73,21 @@
 	flex: 0 0 var(--char-sheet-label-col);
 }
 
+/* Design mode only: stands in for an empty container so it has a box to select.
+   Not a sheet node; it takes whatever room its parent's flex layout gives it. */
+.design-empty {
+	flex: 1 1 auto;
+	min-height: 2.5rem;
+	min-width: 6rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius);
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
 /* --- Size tokens (`size` on input, select, computed text) ------------------- */
 
 .size-xs {

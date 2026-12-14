@@ -2,8 +2,9 @@ import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./char-sheet.module.css";
 import { useCollapsible } from "./collapsible-scope";
+import type { DesignNodeProps } from "./design-node";
 
-interface CollapsibleProps {
+interface CollapsibleProps extends DesignNodeProps {
 	name: string;
 	collapsed?: boolean;
 	className?: string;
@@ -22,6 +23,7 @@ export function Collapsible({
 	className,
 	style,
 	children,
+	"data-sheet-node": sheetNode,
 }: CollapsibleProps) {
 	const { open, bodyId } = useCollapsible(name, collapsed);
 
@@ -33,6 +35,7 @@ export function Collapsible({
 		<div
 			className={clsx(styles["collapsible"], className)}
 			style={style}
+			data-sheet-node={sheetNode}
 			data-open={open}
 		>
 			<div id={bodyId} className={styles["collapsible-body"]} inert={!open}>

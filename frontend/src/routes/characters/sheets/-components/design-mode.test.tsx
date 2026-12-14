@@ -1,0 +1,382 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NodePath } from "../-builder/paths";
+import { pathKey } from "../-builder/paths";
+import { DesignCanvas, nodeSelector, parsePathKey } from "./design-canvas";
+import { SheetRenderer } from "./SheetRenderer";
+import { type SheetMode, SheetValuesProvider } from "./sheet-values";
+import type { SheetSchema } from "./types";
+
+beforeEach(() => {
+	vi.spyOn(console, "warn").mockImplementation(() => {});
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		},
+	);
+	// The rich-text Editor in the seed sheet reads both; jsdom has neither.
+	vi.stubGlobal("matchMedia", () => ({
+		matches: false,
+		addEventListener() {},
+		removeEventListener() {},
+	}));
+});
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
+
+const schemaOf = (elements: unknown[]) =>
+	({ schema_version: 1, elements }) as SheetSchema;
+
+function renderDesign(
+	elements: unknown[],
+	{
+		selected = null,
+		mode = "edit",
+	}: { selected?: NodePath | null; mode?: SheetMode } = {},
+) {
+	const onSelect = vi.fn();
+	const view = render(
+		<SheetValuesProvider mode={mode}>
+			<DesignCanvas selected={selected} onSelect={onSelect}>
+				<SheetRenderer schema={schemaOf(elements)} design />
+			</DesignCanvas>
+		</SheetValuesProvider>,
+	);
+	return { ...view, onSelect };
+}
+
+const nodesAt = (container: HTMLElement, key: string) =>
+	container.querySelectorAll(nodeSelector(key));
+
+describe("DesignCanvas selection", () => {
+	it("selects a clicked input without focusing or editing it", async () => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign([
+			{
+				type: "section",
+				content: [
+					{
+						type: "group",
+						content: [
+							{ type: "label", text: "STR" },
+							{ type: "input", name: "str" },
+						],
+					},
+				],
+			},
+		]);
+		const input = container.querySelector("input") as HTMLInputElement;
+
+		await user.click(input);
+		await user.keyboard("abc");
+
+		expect(onSelect).toHaveBeenCalledWith(["elements", 0, "content", 0, "content", 1]);
+		expect(input).not.toHaveFocus();
+		expect(input.value).toBe("");
+	});
+
+	it("selects a select field without opening it, from the node's own root", async () => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign([
+			{ type: "select", name: "size", values: ["Small", "Large"] },
+		]);
+
+		await user.click(screen.getByRole("button"));
+
+		expect(onSelect).toHaveBeenCalledWith(["elements", 0]);
+		expect(screen.queryByRole("listbox")).toBeNull();
+		expect(container.querySelector(nodeSelector("elements.0"))?.classList).toContain(
+			"react-aria-Select",
+		);
+	});
+
+	it("selects a checkbox without toggling it", async () => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign([
+			{ type: "checkbox", name: "inspired" },
+		]);
+
+		await user.click(container.querySelector("input") as HTMLInputElement);
+
+		expect(onSelect).toHaveBeenCalledWith(["elements", 0]);
+		expect(container.querySelector("input")).not.toBeChecked();
+	});
+
+	it("selects the repeater's template cell instead of adding or removing a row", async () => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign([
+			{
+				type: "repeater",
+				name: "items",
+				content: [
+					{ type: "input", name: "qty" },
+					{ type: "button", label: "Remove", on_click: { row: "remove" } },
+				],
+			},
+		]);
+
+		await user.click(screen.getByRole("button", { name: "Add" }));
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0]);
+		expect(container.querySelectorAll("input")).toHaveLength(1);
+
+		await user.click(screen.getByRole("button", { name: "Remove row" }));
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0, "content", 1]);
+		expect(container.querySelectorAll("input")).toHaveLength(1);
+	});
+
+	it("takes controls out of the tab order, including ones added later", async () => {
+		const { container } = renderDesign([
+			{ type: "input", name: "a" },
+			{
+				type: "repeater",
+				name: "items",
+				content: [{ type: "input", name: "qty" }],
+			},
+		]);
+		const controls = () =>
+			[...container.querySelectorAll("input, button")] as HTMLElement[];
+		expect(controls().length).toBeGreaterThan(1);
+		for (const el of controls()) expect(el).toHaveAttribute("tabindex", "-1");
+
+		container
+			.querySelector(nodeSelector("elements.1"))
+			?.append(
+				Object.assign(document.createElement("button"), { textContent: "late" }),
+			);
+		await vi.waitFor(() => {
+			for (const el of controls()) expect(el).toHaveAttribute("tabindex", "-1");
+		});
+	});
+
+	it("outlines the selected node with a rule keyed on its escaped path", () => {
+		const { container } = renderDesign(
+			[{ type: "section", content: [{ type: "text", text: "x" }] }],
+			{ selected: ["elements", 0, "content", 0] },
+		);
+		expect(container.querySelector("style")?.textContent).toContain(
+			'[data-sheet-node="elements.0.content.0"] { outline: 2px solid',
+		);
+	});
+
+	it("escapes quotes and backslashes in a selector value", () => {
+		expect(nodeSelector('a"b\\c')).toBe('[data-sheet-node="a\\"b\\\\c"]');
+	});
+
+	it("round-trips a path through its key", () => {
+		const path = ["elements", 0, "content", 12, "header", 3];
+		expect(parsePathKey(pathKey(path))).toEqual(path);
+	});
+});
+
+describe("design-mode rendering", () => {
+	it.each([
+		"section",
+		"row",
+		"column",
+		"group",
+		"collapsible",
+	])("renders a selectable placeholder for an empty %s", async (type) => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign([
+			{ type, name: "c", content: [] },
+			{ type, name: "d" },
+		]);
+
+		expect(screen.getAllByText(`Empty ${type}`)).toHaveLength(2);
+		expect(container.querySelectorAll("[data-sheet-node]")).toHaveLength(2);
+
+		await user.click(screen.getAllByText(`Empty ${type}`)[0]);
+		expect(onSelect).toHaveBeenCalledWith(["elements", 0]);
+	});
+
+	it("keeps the placeholder out of a populated container", () => {
+		renderDesign([{ type: "row", content: [{ type: "text", text: "hi" }] }]);
+		expect(screen.queryByText("Empty row")).toBeNull();
+	});
+
+	it("forces a collapsed collapsible open only in design mode", () => {
+		const elements = [
+			{
+				type: "collapsible",
+				name: "gm",
+				collapsed: true,
+				content: [{ type: "text", text: "secret" }],
+			},
+		];
+		const { container } = renderDesign(elements);
+		const body = (c: HTMLElement) => c.querySelector("[data-open]");
+		expect(body(container)).toHaveAttribute("data-open", "true");
+
+		const plain = render(
+			<SheetValuesProvider>
+				<SheetRenderer schema={schemaOf(elements)} />
+			</SheetValuesProvider>,
+		);
+		expect(body(plain.container)).toHaveAttribute("data-open", "false");
+	});
+
+	it("renders one iteration of a loop that would render none, only in design mode", () => {
+		const elements = [
+			{ type: "loop", count: 0, content: [{ type: "text", text: "tick" }] },
+		];
+		renderDesign(elements);
+		expect(screen.getAllByText("tick")).toHaveLength(1);
+
+		const plain = render(
+			<SheetValuesProvider>
+				<SheetRenderer schema={schemaOf(elements)} />
+			</SheetValuesProvider>,
+		);
+		expect(within(plain.container).queryAllByText("tick")).toHaveLength(0);
+	});
+
+	it("tags each loop iteration with the loop's path", () => {
+		const { container } = renderDesign([
+			{ type: "loop", count: 3, content: [{ type: "text", text: "tick" }] },
+		]);
+		expect(nodesAt(container, "elements.0")).toHaveLength(3);
+		expect(nodesAt(container, "elements.0.content.0")).toHaveLength(3);
+	});
+
+	it("tags readouts in display mode too", () => {
+		const { container } = renderDesign(
+			[
+				{ type: "input", name: "a" },
+				{ type: "select", name: "b", values: ["x"] },
+				{ type: "textarea", name: "c" },
+				{ type: "checkbox", name: "d" },
+			],
+			{ mode: "display" },
+		);
+		for (let i = 0; i < 4; i++) {
+			expect(nodesAt(container, `elements.${i}`)).toHaveLength(1);
+		}
+	});
+
+	it("puts a rollable label's attribute on its wrapper, once", () => {
+		const onRoll = vi.fn();
+		const { container } = render(
+			<SheetValuesProvider mode="display">
+				<SheetRenderer
+					design
+					onRoll={onRoll}
+					schema={schemaOf([
+						{ type: "label", text: "Perception", roll: { dice: "1d20" } },
+					])}
+				/>
+			</SheetValuesProvider>,
+		);
+		const tagged = nodesAt(container, "elements.0");
+		expect(tagged).toHaveLength(1);
+		expect(tagged[0].querySelector("label")).not.toBeNull();
+	});
+});
+
+describe("node paths", () => {
+	it("maps every repeater row's cells to the template node", () => {
+		const { container } = renderDesign([
+			{
+				type: "repeater",
+				name: "items",
+				min: 2,
+				header: [{ type: "text", text: "Qty" }],
+				content: [{ type: "input", name: "qty" }],
+			},
+		]);
+		expect(nodesAt(container, "elements.0.content.0")).toHaveLength(2);
+		expect(nodesAt(container, "elements.0.header.0")).toHaveLength(1);
+		expect(nodesAt(container, "elements.0")).toHaveLength(1);
+	});
+
+	it("maps a compact grid's cells to the template and its label cells to the grid", () => {
+		const { container } = renderDesign([
+			{
+				type: "grid",
+				name: "stats",
+				items: [
+					{ key: "str", label: "STR" },
+					{ key: "dex", label: "DEX" },
+				],
+				header: [{ type: "text", text: "Score" }],
+				row: [{ type: "input", name: "score" }],
+			},
+		]);
+		expect(nodesAt(container, "elements.0.row.0")).toHaveLength(2);
+		expect(nodesAt(container, "elements.0.header.0")).toHaveLength(1);
+		const labels = [...nodesAt(container, "elements.0")].filter(
+			(el) => el.textContent === "STR" || el.textContent === "DEX",
+		);
+		expect(labels).toHaveLength(2);
+	});
+
+	it("tags an explicit grid's header, rows, and their cells", () => {
+		const { container } = renderDesign([
+			{
+				type: "grid",
+				name: "saves",
+				content: [
+					{ type: "grid_header", content: [{ type: "text", text: "Bonus" }] },
+					{
+						type: "grid_row",
+						key: "fort",
+						content: [{ type: "input", name: "fort" }],
+					},
+				],
+			},
+		]);
+		expect(nodesAt(container, "elements.0.content.0")).toHaveLength(1);
+		expect(nodesAt(container, "elements.0.content.0.content.0")).toHaveLength(1);
+		expect(nodesAt(container, "elements.0.content.1")).toHaveLength(1);
+		expect(nodesAt(container, "elements.0.content.1.content.0")).toHaveLength(1);
+	});
+});
+
+const dnd5 = JSON.parse(
+	readFileSync(
+		resolve(process.cwd(), "..", "cli", "data", "sheets", "dnd5.json"),
+		"utf8",
+	),
+) as SheetSchema;
+
+describe("non-design rendering", () => {
+	it("emits no data-sheet-node attribute anywhere", () => {
+		const { container } = render(
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer schema={dnd5} />
+			</SheetValuesProvider>,
+		);
+		expect(container.querySelector("[data-sheet-node]")).toBeNull();
+	});
+});
+
+describe("dnd5 seed sheet in design mode", () => {
+	it("gives every node an element carrying its path", () => {
+		const { container } = renderDesign(dnd5.elements);
+
+		const missing: string[] = [];
+		const visit = (list: unknown, path: NodePath) => {
+			if (!Array.isArray(list)) return;
+			list.forEach((node, i) => {
+				const here = [...path, i];
+				const key = pathKey(here);
+				// A row add/remove button is hidden when the repeater's min/max rules it out.
+				const hiddenByDesign = node.type === "button" && node.on_click?.row != null;
+				if (!hiddenByDesign && nodesAt(container, key).length === 0) missing.push(key);
+				for (const slot of ["content", "header", "row"]) {
+					visit(node[slot], [...here, slot]);
+				}
+			});
+		};
+		visit(dnd5.elements, ["elements"]);
+
+		expect(missing).toEqual([]);
+	});
+});

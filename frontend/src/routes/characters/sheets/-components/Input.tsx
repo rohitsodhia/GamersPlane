@@ -1,12 +1,13 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 import { sizeClass } from "./style-allowlist";
 import type { SheetSize } from "./types";
 
-interface InputProps {
+interface InputProps extends DesignNodeProps {
 	name: string;
 	maxlength?: number;
 	default?: string | number;
@@ -29,6 +30,7 @@ export function Input({
 	size,
 	className: authorClassName,
 	style,
+	"data-sheet-node": sheetNode,
 }: InputProps) {
 	const className = clsx(
 		sizeClass(size, `input "${name}"`) ?? styles["size-full"],
@@ -41,7 +43,12 @@ export function Input({
 
 	if (mode === "display" && !live.editable) {
 		return (
-			<span id={domId} className={clsx(styles["value"], className)} style={style}>
+			<span
+				id={domId}
+				className={clsx(styles["value"], className)}
+				style={style}
+				data-sheet-node={sheetNode}
+			>
 				{value ?? ""}
 			</span>
 		);
@@ -55,6 +62,7 @@ export function Input({
 				type="text"
 				className={clsx(live.saving && styles["live--saving"], className) || undefined}
 				style={style}
+				data-sheet-node={sheetNode}
 				maxLength={maxlength}
 				value={value ?? ""}
 				onChange={(e) => {

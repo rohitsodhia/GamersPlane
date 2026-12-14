@@ -55,17 +55,21 @@ export function gridRowNodes(node: GridElement): GridRowNodes[] {
 	return rows;
 }
 
-function gridRows(node: GridElement): Map<string, GridRowEntry> {
+function gridRows(node: GridElement, quiet: boolean): Map<string, GridRowEntry> {
 	const rows = new Map<string, GridRowEntry>();
 	for (const row of gridRowNodes(node)) {
-		rows.set(row.key, { id: row.id, scope: scopeKeysFor(row.nodes) });
+		rows.set(row.key, { id: row.id, scope: scopeKeysFor(row.nodes, { quiet }) });
 	}
 	return rows;
 }
 
-function fieldEntry(node: SheetElement & { name: string }, id: string): FieldEntry {
+function fieldEntry(
+	node: SheetElement & { name: string },
+	id: string,
+	quiet: boolean,
+): FieldEntry {
 	if (node.type === "repeater") return { kind: "repeater", id };
-	if (node.type === "grid") return { kind: "grid", id, rows: gridRows(node) };
+	if (node.type === "grid") return { kind: "grid", id, rows: gridRows(node, quiet) };
 	return { kind: "value", id };
 }
 
@@ -88,7 +92,11 @@ export function sameScopeChildren(node: SheetElement): SheetElement[][] {
 	return Array.isArray(content) ? [content as SheetElement[]] : [];
 }
 
-function collect(nodes: readonly SheetElement[], keys: Map<string, FieldEntry>): void {
+function collect(
+	nodes: readonly SheetElement[],
+	keys: Map<string, FieldEntry>,
+	quiet: boolean,
+): void {
 	for (const node of nodes) {
 		if (isValueNode(node)) {
 			if (keys.has(node.name)) {
@@ -98,15 +106,15 @@ function collect(nodes: readonly SheetElement[], keys: Map<string, FieldEntry>):
 					);
 				}
 			} else {
-				if (!node.id && import.meta.env.DEV) {
+				if (!node.id && import.meta.env.DEV && !quiet) {
 					console.warn(
 						`[sheet] field "${node.name}" has no id; storing its value under its name`,
 					);
 				}
-				keys.set(node.name, fieldEntry(node, node.id || node.name));
+				keys.set(node.name, fieldEntry(node, node.id || node.name, quiet));
 			}
 		}
-		for (const children of sameScopeChildren(node)) collect(children, keys);
+		for (const children of sameScopeChildren(node)) collect(children, keys, quiet);
 	}
 }
 
@@ -117,11 +125,19 @@ const NO_NODES: readonly SheetElement[] = [];
 // (a context value) keeps its identity across renders.
 const cache = new WeakMap<readonly SheetElement[], ScopeKeys>();
 
-export function scopeKeysFor(nodes: readonly SheetElement[]): ScopeKeys {
+/**
+ * `quiet` silences the missing-id warning, for callers that inspect layouts
+ * whose nodes have no ids yet (the builder). Warnings fire only when the map is
+ * first built, so a cached map never warns again either way.
+ */
+export function scopeKeysFor(
+	nodes: readonly SheetElement[],
+	{ quiet = false }: { quiet?: boolean } = {},
+): ScopeKeys {
 	let keys = cache.get(nodes);
 	if (keys == null) {
 		const built = new Map<string, FieldEntry>();
-		collect(nodes, built);
+		collect(nodes, built, quiet);
 		keys = built;
 		cache.set(nodes, keys);
 	}

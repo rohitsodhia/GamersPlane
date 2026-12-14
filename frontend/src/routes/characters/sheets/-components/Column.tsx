@@ -1,9 +1,10 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import type { Orient } from "./style-allowlist";
 
-interface ColumnProps {
+interface ColumnProps extends DesignNodeProps {
 	className?: string;
 	style?: CSSProperties;
 	orient: Orient;
@@ -24,6 +25,7 @@ export function Column({
 	width,
 	grow,
 	children,
+	"data-sheet-node": sheetNode,
 }: ColumnProps) {
 	const vars: Record<string, string | number> = {};
 	if (width != null) vars[COLUMN_WIDTH_VAR] = width;
@@ -32,6 +34,7 @@ export function Column({
 		<div
 			className={clsx(styles["column"], styles[`orient-${orient}`], className)}
 			style={{ ...style, ...vars } as CSSProperties}
+			data-sheet-node={sheetNode}
 		>
 			{children}
 		</div>

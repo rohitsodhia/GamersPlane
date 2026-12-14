@@ -3,9 +3,11 @@ import {
 	type CSSProperties,
 	cloneElement,
 	type ReactElement,
+	type ReactNode,
 	useRef,
 } from "react";
 import "./char-sheet.css";
+import { type NodePath, pathKey, ROOT_SLOT } from "../-builder/paths";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
@@ -13,6 +15,7 @@ import { CollapsibleToggle } from "./CollapsibleToggle";
 import { Column } from "./Column";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
+import type { DesignNodeProps } from "./design-node";
 import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
 import { Group } from "./Group";
@@ -40,7 +43,6 @@ import { Textarea } from "./Textarea";
 import type {
 	BaseElement,
 	GridElement,
-	GridRowElement,
 	SheetElement,
 	SheetSchema,
 	StyleBundle,
@@ -85,22 +87,25 @@ const RESERVED_KEYS = new Set([
 
 /**
  * Shared by the `REGISTRY` path and the manually wired containers. `bundles` is
- * the schema's `classes` map; `path` is for DEV warnings.
+ * the schema's `classes` map; `path` is for DEV warnings; `designPath` is set
+ * only in design mode.
  */
 function commonDomProps(
 	node: BaseElement,
 	path: string,
 	bundles: StyleBundles,
-): { className?: string; style?: CSSProperties } {
+	designPath?: NodePath,
+): { className?: string; style?: CSSProperties } & DesignNodeProps {
 	const { className, style } = resolveElementStyles(
 		node.class,
 		node.styles,
 		bundles,
 		path,
 	);
-	const props: { className?: string; style?: CSSProperties } = {};
+	const props: { className?: string; style?: CSSProperties } & DesignNodeProps = {};
 	if (className != null) props.className = className;
 	if (style != null) props.style = style;
+	if (designPath != null) props["data-sheet-node"] = pathKey(designPath);
 	return props;
 }
 
@@ -177,28 +182,48 @@ function groupRollReason(content: SheetElement[]): string {
 	return "";
 }
 
+interface NormalizedGrid {
+	header?: GridHeader;
+	rows: GridRow[];
+	/** JSON path of each header cell, by index. */
+	headerPaths: NodePath[];
+	/** JSON path of each cell of each row, by row key then cell index. */
+	rowPaths: Map<string, NodePath[]>;
+}
+
 /**
  * Flattens a `grid`'s two authoring forms into one header + row list for `Grid`.
  * Compact (`items` + `row`) synthesises a leading literal `text` label cell per
  * row; explicit (`content`) reads `grid_header` / `grid_row` straight through.
+ * The paths map each cell back to the node that authored it: the compact form's
+ * label cell has none of its own, so it maps to the grid.
  */
-function normalizeGrid(node: GridElement): {
-	header?: GridHeader;
-	rows: GridRow[];
-} {
+function normalizeGrid(
+	node: GridElement,
+	jsonPath: NodePath,
+	design: boolean,
+): NormalizedGrid {
 	if (node.items != null && node.content != null && import.meta.env.DEV) {
 		console.warn(
 			`[sheet] grid "${node.name}": both "items" and "content" set; ignoring "content"`,
 		);
 	}
+	const nodeKey = (path: NodePath) => (design ? pathKey(path) : undefined);
 
 	if (node.items != null) {
 		const rowTemplate = node.row ?? [];
+		const templatePaths = rowTemplate.map((_, i): NodePath => [...jsonPath, "row", i]);
+		const rowPaths = new Map<string, NodePath[]>();
+		for (const item of node.items) {
+			rowPaths.set(item.key, [jsonPath, ...templatePaths]);
+		}
+		const hasHeader = node.header != null && node.header.length > 0;
 		return {
-			header:
-				node.header != null && node.header.length > 0
-					? { cells: node.header }
-					: undefined,
+			header: hasHeader ? { cells: node.header ?? [] } : undefined,
+			headerPaths: (node.header ?? []).map(
+				(_, i): NodePath => [...jsonPath, "header", i],
+			),
+			rowPaths,
 			rows: node.items.map((item) => ({
 				key: item.key,
 				storeKey: item.id || item.key,
@@ -209,23 +234,70 @@ function normalizeGrid(node: GridElement): {
 	}
 
 	const content = node.content ?? [];
-	const headerNode = content.find((c) => c.type === "grid_header");
-	const rowNodes = content.filter((c): c is GridRowElement => c.type === "grid_row");
+	const headerIndex = content.findIndex((c) => c.type === "grid_header");
+	const headerNode = headerIndex >= 0 ? content[headerIndex] : undefined;
+	const headerBase: NodePath = [...jsonPath, "content", headerIndex];
+	const rowPaths = new Map<string, NodePath[]>();
+	const rows: GridRow[] = [];
+	content.forEach((c, index) => {
+		if (c.type !== "grid_row") return;
+		const base: NodePath = [...jsonPath, "content", index];
+		rowPaths.set(
+			c.key,
+			c.content.map((_, i): NodePath => [...base, "content", i]),
+		);
+		rows.push({
+			key: c.key,
+			storeKey: c.id || c.key,
+			template: c.content,
+			cells: c.content,
+			rowClass: sanitizeClassAttr(c.class, `grid_row "${c.key}"`),
+			"data-sheet-node": nodeKey(base),
+		});
+	});
 	return {
-		header: headerNode ? { cells: headerNode.content } : undefined,
-		rows: rowNodes.map((r) => ({
-			key: r.key,
-			storeKey: r.id || r.key,
-			template: r.content,
-			cells: r.content,
-			rowClass: sanitizeClassAttr(r.class, `grid_row "${r.key}"`),
-		})),
+		header:
+			headerNode?.type === "grid_header"
+				? { cells: headerNode.content, "data-sheet-node": nodeKey(headerBase) }
+				: undefined,
+		headerPaths:
+			headerNode?.type === "grid_header"
+				? headerNode.content.map((_, i): NodePath => [...headerBase, "content", i])
+				: [],
+		rowPaths,
+		rows,
 	};
 }
 
-function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
+interface RenderCtx {
+	bundles: StyleBundles;
+	design: boolean;
+}
+
+function renderChildren(
+	list: SheetElement[] | undefined,
+	path: string,
+	jsonPath: NodePath,
+	ctx: RenderCtx,
+	emptyLabel: string,
+): ReactNode {
+	if (ctx.design && (list == null || list.length === 0)) {
+		return <div className={styles["design-empty"]}>{`Empty ${emptyLabel}`}</div>;
+	}
+	return (list ?? []).map((child, i) =>
+		renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx),
+	);
+}
+
+function renderNode(
+	node: SheetElement,
+	path: string,
+	jsonPath: NodePath,
+	ctx: RenderCtx,
+) {
+	const { bundles } = ctx;
 	const key = node.id ?? path;
-	const dom = commonDomProps(node, path, bundles);
+	const dom = commonDomProps(node, path, bundles, ctx.design ? jsonPath : undefined);
 
 	// The repeater renders its template dynamically and owns its add/remove
 	// controls, so it can't use the static `REGISTRY` path; it gets render
@@ -257,9 +329,16 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 				max={node.max}
 				{...dom}
 				renderCell={(cell, rowKey, cellIndex) =>
-					renderNode(cell, `${path}/row/${rowKey}/${cellIndex}`, bundles)
+					renderNode(
+						cell,
+						`${path}/row/${rowKey}/${cellIndex}`,
+						[...jsonPath, "content", cellIndex],
+						ctx,
+					)
 				}
-				renderHeaderCell={(cell, i) => renderNode(cell, `${path}/header/${i}`, bundles)}
+				renderHeaderCell={(cell, i) =>
+					renderNode(cell, `${path}/header/${i}`, [...jsonPath, "header", i], ctx)
+				}
 			/>,
 		);
 	}
@@ -277,9 +356,7 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 				{...dom}
 				orient={resolveOrient(node.orient_children, "horizontal", `row at ${path}`)}
 			>
-				{(node.content ?? []).map((child, i) =>
-					renderNode(child, `${path}/${i}`, bundles),
-				)}
+				{renderChildren(node.content, path, jsonPath, ctx, "row")}
 			</Row>,
 		);
 	}
@@ -295,9 +372,7 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 				{...dom}
 				orient={resolveOrient(node.orient_children, "vertical", `section at ${path}`)}
 			>
-				{(node.content ?? []).map((child, i) =>
-					renderNode(child, `${path}/${i}`, bundles),
-				)}
+				{renderChildren(node.content, path, jsonPath, ctx, "section")}
 			</Section>,
 		);
 	}
@@ -316,9 +391,7 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 				width={validateColumnWidth(node.width, context)}
 				grow={validateColumnGrow(node.grow, context)}
 			>
-				{(node.content ?? []).map((child, i) =>
-					renderNode(child, `${path}/${i}`, bundles),
-				)}
+				{renderChildren(node.content, path, jsonPath, ctx, "column")}
 			</Column>,
 		);
 	}
@@ -333,11 +406,11 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 			<Group
 				key={key}
 				{...dom}
-				labelFor={groupLabelTarget(node.content)}
+				labelFor={groupLabelTarget(node.content ?? [])}
 				roll={node.roll}
-				rollReason={groupRollReason(node.content)}
+				rollReason={groupRollReason(node.content ?? [])}
 			>
-				{node.content.map((child, i) => renderNode(child, `${path}/${i}`, bundles))}
+				{renderChildren(node.content, path, jsonPath, ctx, "group")}
 			</Group>,
 		);
 	}
@@ -345,7 +418,11 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 	// Like the repeater, grid needs render callbacks rather than pre-rendered
 	// children.
 	if (node.type === "grid") {
-		const { header, rows } = normalizeGrid(node);
+		const { header, rows, headerPaths, rowPaths } = normalizeGrid(
+			node,
+			jsonPath,
+			ctx.design,
+		);
 		return maybeWrapWhen(
 			node,
 			path,
@@ -360,9 +437,16 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 				header={header}
 				rows={rows}
 				renderCell={(cell, rowKey, cellIndex) =>
-					renderNode(cell, `${path}/row/${rowKey}/${cellIndex}`, bundles)
+					renderNode(
+						cell,
+						`${path}/row/${rowKey}/${cellIndex}`,
+						rowPaths.get(rowKey)?.[cellIndex] ?? jsonPath,
+						ctx,
+					)
 				}
-				renderHeaderCell={(cell, i) => renderNode(cell, `${path}/header/${i}`, bundles)}
+				renderHeaderCell={(cell, i) =>
+					renderNode(cell, `${path}/header/${i}`, headerPaths[i] ?? jsonPath, ctx)
+				}
 			/>,
 		);
 	}
@@ -382,8 +466,15 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 				classWhen={node.class_when}
 				styleWhen={node.style_when}
 				context={path}
+				design={ctx.design}
+				data-sheet-node={dom["data-sheet-node"]}
 				renderBody={(cell, index, cellIndex) =>
-					renderNode(cell, `${path}/${index}/${cellIndex}`, bundles)
+					renderNode(
+						cell,
+						`${path}/${index}/${cellIndex}`,
+						[...jsonPath, "content", cellIndex],
+						ctx,
+					)
 				}
 			/>
 		);
@@ -402,11 +493,17 @@ function renderNode(node: SheetElement, path: string, bundles: StyleBundles) {
 		if (!RESERVED_KEYS.has(k)) props[k] = value;
 	}
 	Object.assign(props, dom);
+	if (ctx.design && node.type === "collapsible") props["collapsed"] = false;
 
 	const content = "content" in node ? node.content : undefined;
-	const children = Array.isArray(content)
-		? content.map((child, i) => renderNode(child, `${path}/${i}`, bundles))
-		: undefined;
+	const children =
+		node.type === "collapsible"
+			? renderChildren(content, path, jsonPath, ctx, "collapsible")
+			: Array.isArray(content)
+				? content.map((child, i) =>
+						renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx),
+					)
+				: undefined;
 
 	return maybeWrapWhen(
 		node,
@@ -426,8 +523,15 @@ export function SheetRenderer({
 	schema,
 	onRoll,
 	rollBlockedReason,
+	design = false,
 }: {
 	schema: SheetSchema;
+	/**
+	 * Builder canvas: every node's DOM root carries `data-sheet-node` (its JSON
+	 * path), empty containers show a placeholder, and collapsibles and empty loops
+	 * render open. Leaves the output untouched when false.
+	 */
+	design?: boolean;
 	/**
 	 * Receives a roll the user activated on a rollable element (display mode
 	 * only). Without it, and without `rollBlockedReason`, rollable elements show
@@ -448,6 +552,8 @@ export function SheetRenderer({
 		store.set([], completeDisplayValues(schema.elements, store.snapshot()));
 	}
 
+	const ctx: RenderCtx = { bundles: schema.classes, design };
+
 	return (
 		<div className={styles["container"]}>
 			<div className={styles["root"]}>
@@ -456,7 +562,7 @@ export function SheetRenderer({
 						<RootScopeProvider nodes={schema.elements}>
 							<CollapsibleScopeProvider>
 								{schema.elements.map((node, i) =>
-									renderNode(node, `${i}`, schema.classes),
+									renderNode(node, `${i}`, [ROOT_SLOT, i], ctx),
 								)}
 							</CollapsibleScopeProvider>
 						</RootScopeProvider>

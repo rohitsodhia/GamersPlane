@@ -2,6 +2,7 @@ import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
+import type { DesignNodeProps } from "./design-node";
 import { KeyedScopeProvider } from "./sheet-values";
 import type { SheetElement } from "./types";
 
@@ -23,13 +24,17 @@ export interface GridRow {
 	template: SheetElement[];
 	/** Extra author class (prefixed like `class`) for this one row (explicit form's `grid_row` class). */
 	rowClass?: string;
+	/** Design mode: the explicit form's `grid_row` node key; the compact form's rows are not nodes. */
+	"data-sheet-node"?: string;
 }
 
 export interface GridHeader {
 	cells: SheetElement[];
+	/** Design mode: the explicit form's `grid_header` node key. */
+	"data-sheet-node"?: string;
 }
 
-interface GridProps {
+interface GridProps extends DesignNodeProps {
 	name: string;
 	/**
 	 * Pre-validated `grid-template-columns` value (see `validateColumns`), or
@@ -69,6 +74,7 @@ export function Grid({
 	rows,
 	renderCell,
 	renderHeaderCell,
+	"data-sheet-node": sheetNode,
 }: GridProps) {
 	// Applied after the author's `styles`, and inline, so neither a schema
 	// `styles` nor a helper class can override the track list.
@@ -77,9 +83,16 @@ export function Grid({
 		: style;
 
 	return (
-		<div className={clsx(styles["grid"], className)} style={gridStyle}>
+		<div
+			className={clsx(styles["grid"], className)}
+			style={gridStyle}
+			data-sheet-node={sheetNode}
+		>
 			{header != null && header.cells.length > 0 && (
-				<div className={styles["grid-header"]}>
+				<div
+					className={styles["grid-header"]}
+					data-sheet-node={header["data-sheet-node"]}
+				>
 					{header.cells.map((cell, i) => (
 						<div
 							key={cell.id ?? `h${i}`}
@@ -101,7 +114,10 @@ export function Grid({
 					template={row.template}
 				>
 					<CollapsibleScopeProvider>
-						<div className={clsx(styles["grid-row"], rowClass, row.rowClass)}>
+						<div
+							className={clsx(styles["grid-row"], rowClass, row.rowClass)}
+							data-sheet-node={row["data-sheet-node"]}
+						>
 							{row.cells.map((cell, ci) => renderCell(cell, row.key, ci))}
 						</div>
 					</CollapsibleScopeProvider>
