@@ -1,12 +1,30 @@
 # Character Sheet Authoring Guide
 
 How to build a GamersPlane character sheet definition as the renderer works
-**today**. A sheet is a single JSON document. There is no visual builder yet —
-you write the JSON by hand — so this guide is the reference for every element
-type, its keys, and the rules the renderer enforces.
+**today**. A sheet is a single JSON document. This guide is the reference for
+every element type, its keys, and the rules the renderer enforces.
 
 Everything here reflects the code in
 `frontend/src/routes/characters/sheets/-components/`.
+
+### Visual builder
+
+On a sheet you own, the **Visual** tab opens a builder with a palette of
+element types, a canvas showing the real sheet, and an inspector for the
+selected element's simple keys. Every builder action edits the same JSON you
+would write by hand, so the **Code** tab is always available and either side
+can be used at any time; edits made in the Code tab show up in the builder.
+
+- The builder covers adding, deleting, moving, and duplicating elements, plus
+  basic keys such as `name`, text, and sizes. Keys that need more than a plain
+  value (`formula`, `roll`, `styles`, `class_when`, `style_when`, `items`,
+  `columns`, `on_click`, and select options given as `{value, label}` pairs)
+  are listed in the inspector and edited in the Code tab.
+- The first builder edit normalises the JSON's formatting (four-space
+  indentation), so the Code tab may show whitespace changes beyond the edit.
+- Renaming a field does not yet rewrite references to it (formulas, `target`,
+  and so on). Fix those in the Code tab after a rename.
+- **Preview** shows the sheet as someone filling it in would see it.
 
 ---
 

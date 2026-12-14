@@ -160,6 +160,26 @@ h1:has(+ .top-links) {
 	min-height: 0;
 }
 
+.visual-mode {
+	display: flex;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+
+	button {
+		padding: 0.25rem 0.9rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+		background: var(--field-bg);
+		font: inherit;
+		cursor: pointer;
+
+		&[aria-pressed="true"] {
+			border-color: var(--gp-light-blue);
+			font-weight: bold;
+		}
+	}
+}
+
 .error-link {
 	padding: 0;
 	border: none;

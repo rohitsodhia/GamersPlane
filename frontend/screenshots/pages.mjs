@@ -29,6 +29,8 @@ export const pages = [
 	{ name: "sheet-library", path: "/characters/sheets/library", auth: "in" },
 	{ name: "sheet-test", path: "/characters/sheets/2", auth: "in" },
 	{ name: "sheet-dnd5", path: "/characters/sheets/3", auth: "in" },
+	// The Visual tab is the builder for the sheet's owner.
+	{ name: "sheet-builder", path: "/characters/sheets/2", auth: "in" },
 	{ name: "games", path: "/games", auth: "in" },
 	{
 		name: "games-list-filters",

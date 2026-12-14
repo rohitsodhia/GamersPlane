@@ -1,0 +1,290 @@
+import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { Checkbox } from "#/components/Checkbox";
+import { Select } from "#/components/Select";
+import type { SheetElement } from "../-components/types";
+import styles from "./builder.module.css";
+import {
+	complexKeysFor,
+	descriptorFor,
+	type FieldDescriptor,
+	visibleFields,
+} from "./descriptors";
+import { namesInScope } from "./names";
+import { getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
+
+const UNSET = "__unset__";
+
+type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
+
+function parseText(
+	field: FieldDescriptor,
+	raw: string,
+	taken: ReadonlySet<string> | null,
+): Parsed {
+	const value = field.key === "name" ? raw.trim() : raw;
+	if (value === "") {
+		return field.required
+			? { ok: false, error: `${field.label} is required.` }
+			: { ok: true, value: undefined };
+	}
+	if (taken?.has(value)) {
+		return { ok: false, error: `"${value}" is already used by another field here.` };
+	}
+	return { ok: true, value };
+}
+
+function parseNumber(field: FieldDescriptor, raw: string): Parsed {
+	if (raw.trim() === "") {
+		return field.required
+			? { ok: false, error: `${field.label} is required.` }
+			: { ok: true, value: undefined };
+	}
+	const value = Number(raw);
+	if (!Number.isFinite(value)) {
+		return { ok: false, error: `${field.label} must be a number.` };
+	}
+	return { ok: true, value };
+}
+
+function parseStringList(raw: string): Parsed {
+	const lines = raw
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => line !== "");
+	if (lines.length === 0) return { ok: false, error: "Add at least one option." };
+	return { ok: true, value: lines };
+}
+
+const fieldDomName = (node: SheetElement, field: FieldDescriptor) =>
+	`builder_${node.type.replace(/-/g, "_")}_${field.key}`;
+
+export function Inspector({
+	schema,
+	selection,
+	onSetKey,
+	onOpenCode,
+}: {
+	schema: Layout;
+	selection: NodePath | null;
+	onSetKey: (key: string, value: unknown) => void;
+	onOpenCode?: () => void;
+}) {
+	const node = selection ? getNode(schema, selection) : undefined;
+	return (
+		<div className={styles["inspector"]}>
+			<h2 className={styles["pane-heading"]}>
+				{node && selection ? descriptorFor(node).label : "Inspector"}
+			</h2>
+			<p className={styles["inspector-help"]}>
+				<a href="/characters/sheets/docs" target="_blank" rel="noopener">
+					Sheet Authoring Guide
+				</a>
+			</p>
+			{node && selection ? (
+				<InspectorFields
+					key={pathKey(selection)}
+					schema={schema}
+					selection={selection}
+					node={node}
+					onSetKey={onSetKey}
+					onOpenCode={onOpenCode}
+				/>
+			) : (
+				<p className={styles["inspector-empty"]}>
+					Select a block on the canvas to edit it.
+				</p>
+			)}
+		</div>
+	);
+}
+
+function InspectorFields({
+	schema,
+	selection,
+	node,
+	onSetKey,
+	onOpenCode,
+}: {
+	schema: Layout;
+	selection: NodePath;
+	node: SheetElement;
+	onSetKey: (key: string, value: unknown) => void;
+	onOpenCode?: () => void;
+}) {
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const record = node as unknown as Record<string, unknown>;
+	const fields = visibleFields(node);
+	const complex = complexKeysFor(node);
+
+	const apply = (field: FieldDescriptor, parsed: Parsed) => {
+		if (!parsed.ok) {
+			setErrors((current) => ({ ...current, [field.key]: parsed.error }));
+			return;
+		}
+		setErrors((current) => {
+			const { [field.key]: _cleared, ...rest } = current;
+			return rest;
+		});
+		onSetKey(field.key, parsed.value);
+	};
+
+	const takenNames = () => {
+		const ref = parentOf(selection);
+		if (!ref) return null;
+		const taken = new Set(namesInScope(schema, ref.parentPath, ref.slot));
+		if (typeof record["name"] === "string") taken.delete(record["name"]);
+		return taken;
+	};
+
+	const commitText = (field: FieldDescriptor, raw: string) => {
+		if (field.kind === "number") apply(field, parseNumber(field, raw));
+		else if (field.kind === "stringList") apply(field, parseStringList(raw));
+		else
+			apply(field, parseText(field, raw, field.key === "name" ? takenNames() : null));
+	};
+
+	return (
+		<form
+			className={styles["inspector-form"]}
+			onSubmit={(e) => e.preventDefault()}
+			aria-label={`${descriptorFor(node).label} properties`}
+		>
+			{fields.map((field) => {
+				const id = `builder-field-${field.key}`;
+				const domName = fieldDomName(node, field);
+				const error = errors[field.key];
+				const errorId = `${id}-error`;
+				const value = record[field.key];
+				const describedBy =
+					[error ? errorId : null, field.key === "name" ? `${id}-note` : null]
+						.filter(Boolean)
+						.join(" ") || undefined;
+
+				let control: ReactNode;
+				if (field.kind === "boolean") {
+					const checked = typeof value === "boolean" ? value : field.default === true;
+					control = (
+						<span className={styles["check-row"]}>
+							<Checkbox
+								id={id}
+								name={domName}
+								checked={checked}
+								onChange={(next) =>
+									apply(field, {
+										ok: true,
+										value: next === (field.default ?? false) ? undefined : next,
+									})
+								}
+							/>
+							<label htmlFor={id}>{field.label}</label>
+						</span>
+					);
+				} else if (field.kind === "enum") {
+					const options = field.options ?? [];
+					const items = [
+						...(field.required
+							? []
+							: [
+									{
+										id: UNSET,
+										label:
+											field.default !== undefined
+												? `Default (${field.default})`
+												: "Not set",
+									},
+								]),
+						...options.map((option) => ({ id: option, label: option })),
+					];
+					control = (
+						<Select
+							id={id}
+							name={domName}
+							ariaLabelledBy={`${id}-label`}
+							items={items}
+							getId={(item) => item.id}
+							getLabel={(item) => item.label}
+							selectedId={
+								typeof value === "string" ? value : field.required ? options[0] : UNSET
+							}
+							onChange={(next) =>
+								apply(field, { ok: true, value: next === UNSET ? undefined : next })
+							}
+						/>
+					);
+				} else if (field.kind === "stringList") {
+					const lines = Array.isArray(value) ? (value as unknown[]).map(String) : [];
+					control = (
+						<textarea
+							key={lines.join("\n")}
+							id={id}
+							name={domName}
+							rows={5}
+							className={error ? "field-invalid" : undefined}
+							defaultValue={lines.join("\n")}
+							aria-invalid={error ? true : undefined}
+							aria-describedby={describedBy}
+							onBlur={(e) => commitText(field, e.currentTarget.value)}
+						/>
+					);
+				} else {
+					const current = value === undefined || value === null ? "" : String(value);
+					control = (
+						<input
+							key={current}
+							id={id}
+							name={domName}
+							type={field.kind === "number" ? "number" : "text"}
+							step={field.kind === "number" ? "any" : undefined}
+							className={error ? "field-invalid" : undefined}
+							defaultValue={current}
+							placeholder={
+								field.default === undefined ? undefined : String(field.default)
+							}
+							aria-invalid={error ? true : undefined}
+							aria-describedby={describedBy}
+							onBlur={(e) => commitText(field, e.currentTarget.value)}
+							onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+								if (e.key === "Enter") {
+									e.preventDefault();
+									commitText(field, e.currentTarget.value);
+								}
+							}}
+						/>
+					);
+				}
+
+				return (
+					<div key={field.key} className={styles["field"]}>
+						{field.kind === "boolean" ? null : (
+							<label id={`${id}-label`} htmlFor={id}>
+								{field.label}
+								{field.kind === "stringList" ? " (one per line)" : ""}
+							</label>
+						)}
+						{control}
+						{field.key === "name" ? (
+							<p id={`${id}-note`} className={styles["field-note"]}>
+								References to the old name aren't updated yet. Fix them in the Code tab.
+							</p>
+						) : null}
+						{error ? (
+							<div className="error" role="alert" id={errorId}>
+								{error}
+							</div>
+						) : null}
+					</div>
+				);
+			})}
+			{complex.length > 0 ? (
+				<p className={styles["complex-note"]}>
+					Set in the Code tab: {complex.join(", ")}.{" "}
+					{onOpenCode ? (
+						<button type="button" className="link-btn" onClick={onOpenCode}>
+							Edit in the Code tab
+						</button>
+					) : null}
+				</p>
+			) : null}
+		</form>
+	);
+}

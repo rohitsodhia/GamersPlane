@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import * as ops from "./tree-ops";
 import { TreeOpError } from "./tree-ops";
@@ -15,13 +15,6 @@ const duplicate = (layout: unknown, ...rest: Tail<typeof ops.duplicate>) =>
 	ops.duplicate(layout as SheetSchema, ...rest);
 const setKey = (layout: unknown, ...rest: Tail<typeof ops.setKey>) =>
 	ops.setKey(layout as SheetSchema, ...rest);
-
-beforeEach(() => {
-	vi.spyOn(console, "warn").mockImplementation(() => {});
-});
-afterEach(() => {
-	vi.restoreAllMocks();
-});
 
 function deepFreeze<T>(value: T): T {
 	if (value && typeof value === "object") {

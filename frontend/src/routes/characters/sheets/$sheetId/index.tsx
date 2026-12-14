@@ -35,6 +35,8 @@ import {
 	updateCharacterSheetStatus,
 } from "#/queries/characterSheet";
 import { meQueryOptions } from "#/queries/me";
+import { SheetBuilder } from "../-builder/SheetBuilder";
+import { serializeLayout } from "../-builder/use-builder-history";
 import { SheetRenderer } from "../-components/SheetRenderer";
 import { SheetValuesProvider, useSheetStore } from "../-components/sheet-values";
 import type { SheetSchema } from "../-components/types";
@@ -98,6 +100,7 @@ function RouteComponent() {
 }
 
 type SheetView = "visual" | "code";
+type VisualMode = "design" | "preview";
 
 // JSON.parse only reports where it failed inside its message, in the engine's
 // own format: V8 gives "at position N", Firefox "at line L column C", and
@@ -161,6 +164,7 @@ function SheetEditor({
 }) {
 	const queryClient = useQueryClient();
 	const [view, setView] = useState<SheetView>("visual");
+	const [visualMode, setVisualMode] = useState<VisualMode>("design");
 	// Where to put the cursor when the Code tab opens from a JSON error link.
 	const [codeCursor, setCodeCursor] = useState<number | undefined>(undefined);
 	const [draft, setDraft] = useState(() => JSON.stringify(layout ?? {}, null, 4));
@@ -196,6 +200,14 @@ function SheetEditor({
 	const errorLocation = parseError ? jsonErrorLocation(parseError, draft) : null;
 
 	const hasLayout = Array.isArray(schema?.elements) && schema.elements.length > 0;
+	// Valid JSON that isn't an object (`null`, `5`, `[]`) has nothing to edit.
+	const isLayoutObject =
+		typeof schema === "object" && schema !== null && !Array.isArray(schema);
+
+	const openCode = () => {
+		setCodeCursor(undefined);
+		setView("code");
+	};
 
 	// Only a draft has a changelog to edit, and v1 has nothing to log changes
 	// against.
@@ -489,10 +501,7 @@ function SheetEditor({
 					<button
 						type="button"
 						className={view === "code" ? "current" : undefined}
-						onClick={() => {
-							setCodeCursor(undefined);
-							setView("code");
-						}}
+						onClick={openCode}
 					>
 						Code
 					</button>
@@ -542,6 +551,38 @@ function SheetEditor({
 								parseError
 							)}
 						</p>
+					) : isOwner && !isLayoutObject ? (
+						<p className="error">
+							The layout isn't a JSON object. Fix it in the Code tab.
+						</p>
+					) : isOwner ? (
+						<>
+							<div className={styles["visual-mode"]}>
+								{(["design", "preview"] as const).map((mode) => (
+									<button
+										key={mode}
+										type="button"
+										aria-pressed={visualMode === mode}
+										onClick={() => setVisualMode(mode)}
+									>
+										{mode === "design" ? "Design" : "Preview"}
+									</button>
+								))}
+							</div>
+							{visualMode === "design" ? (
+								<SheetBuilder
+									schema={schema ?? {}}
+									onChange={(next) => setDraft(serializeLayout(next))}
+									onOpenCode={openCode}
+								/>
+							) : hasLayout ? (
+								<SheetValuesProvider mode="edit">
+									<SheetFillForm schema={schema as SheetSchema} />
+								</SheetValuesProvider>
+							) : (
+								<p>This sheet doesn't have a layout yet.</p>
+							)}
+						</>
 					) : hasLayout ? (
 						<SheetValuesProvider mode="edit">
 							<SheetFillForm schema={schema as SheetSchema} />

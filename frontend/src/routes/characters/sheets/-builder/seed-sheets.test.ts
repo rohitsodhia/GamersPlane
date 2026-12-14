@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import { canInsert, ELEMENT_TYPES } from "./descriptors";
 import { isValidPath, type NodePath } from "./paths";
@@ -9,13 +9,6 @@ import { serializeLayout } from "./use-builder-history";
 
 const SHEETS_DIR = resolve(process.cwd(), "..", "cli", "data", "sheets");
 const files = readdirSync(SHEETS_DIR).filter((name) => name.endsWith(".json"));
-
-beforeEach(() => {
-	vi.spyOn(console, "warn").mockImplementation(() => {});
-});
-afterEach(() => {
-	vi.restoreAllMocks();
-});
 
 interface Placement {
 	path: NodePath;
