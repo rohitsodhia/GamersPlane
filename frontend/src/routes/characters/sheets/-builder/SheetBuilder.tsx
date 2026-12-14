@@ -2,6 +2,7 @@ import {
 	type MouseEvent,
 	type PointerEvent,
 	type ReactNode,
+	useEffect,
 	useRef,
 	useState,
 } from "react";
@@ -46,6 +47,16 @@ import { useBuilderShortcuts } from "./use-builder-shortcuts";
 const SLOT_ATTR = "data-add-slot";
 const TOOLBAR_ADD = "toolbar";
 
+// A click on bare page background closes the pane. Anything here is part of the
+// builder or a control that does its own thing, and popovers portal out of it.
+const KEEP_SELECTION_SELECTOR = [
+	"aside",
+	"[data-sheet-node]",
+	`[${SLOT_ATTR}]`,
+	"button, a, input, select, textarea, label",
+	"[role='dialog'], [role='menu'], [role='listbox'], [role='toolbar'], [role='alert']",
+].join(", ");
+
 const slotKeyAt = (target: EventTarget | null): string | null =>
 	target instanceof Element
 		? (target.closest(`[${SLOT_ATTR}]`)?.getAttribute(SLOT_ATTR) ?? null)
@@ -68,6 +79,7 @@ export function SheetBuilder({
 	onOpenCode?: () => void;
 }) {
 	const [selection, setSelection] = useState<NodePath | null>(null);
+	const [focusItem, setFocusItem] = useState<{ index: number } | null>(null);
 	// Which add popover is open: at most one, named by where it was opened.
 	const [openAdd, setOpenAdd] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -84,11 +96,13 @@ export function SheetBuilder({
 		setOpenAdd(null);
 	}
 
-	const select = (path: NodePath | null) => {
+	const select = (path: NodePath | null, item?: number) => {
 		// The canvas swallows mousedown, so focus stays in an inspector field that
 		// would otherwise be unmounted without ever committing its edit.
 		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 		setSelection(path);
+		// A fresh object each time, so clicking the same label again refocuses it.
+		setFocusItem(item === undefined ? null : { index: item });
 		setOpenAdd(null);
 		setError(null);
 	};
@@ -98,6 +112,7 @@ export function SheetBuilder({
 			const result = run();
 			history.commit(result.schema);
 			setSelection(result.selection);
+			setFocusItem(null);
 			setOpenAdd(null);
 			setError(null);
 		} catch (err) {
@@ -116,6 +131,21 @@ export function SheetBuilder({
 				newNode(schema, target, type),
 			),
 		);
+
+	const hasSelection = selected !== null;
+	useEffect(() => {
+		if (!hasSelection) return;
+		// Not `click`: opening a react-aria popover makes the page inert on
+		// pointerdown, so the click that follows is retargeted to <body>.
+		const onPagePress = (e: globalThis.PointerEvent) => {
+			if (!(e.target instanceof Element)) return;
+			if (e.target.closest(KEEP_SELECTION_SELECTOR)) return;
+			setSelection(null);
+			setOpenAdd(null);
+		};
+		document.addEventListener("pointerdown", onPagePress);
+		return () => document.removeEventListener("pointerdown", onPagePress);
+	}, [hasSelection]);
 
 	const parent = selected ? parentOf(selected) : null;
 	const moveSelected = (delta: -1 | 1) =>
@@ -276,6 +306,7 @@ export function SheetBuilder({
 					schema={schema}
 					selection={selected}
 					onSelect={select}
+					focusItem={focusItem}
 					actions={{
 						onMove: moveSelected,
 						onDuplicate: duplicateSelected,

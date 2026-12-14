@@ -224,8 +224,9 @@ function normalizeGrid(
 				(_, i): NodePath => [...jsonPath, "header", i],
 			),
 			rowPaths,
-			rows: node.items.map((item) => ({
+			rows: node.items.map((item, index) => ({
 				key: item.key,
+				"data-grid-item": design ? index : undefined,
 				storeKey: item.id || item.key,
 				template: rowTemplate,
 				cells: [{ type: "text", text: item.label } as SheetElement, ...rowTemplate],

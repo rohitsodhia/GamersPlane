@@ -7,8 +7,10 @@ import {
 	complexKeysFor,
 	descriptorFor,
 	type FieldDescriptor,
+	isGridItemList,
 	visibleFields,
 } from "./descriptors";
+import { ItemsEditor } from "./ItemsEditor";
 import { namesInScope } from "./names";
 import { getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
 
@@ -61,11 +63,13 @@ const fieldDomName = (node: SheetElement, field: FieldDescriptor) =>
 export function Inspector({
 	schema,
 	selection,
+	focusItem,
 	onSetKey,
 	onOpenCode,
 }: {
 	schema: Layout;
 	selection: NodePath;
+	focusItem?: { index: number } | null;
 	onSetKey: (key: string, value: unknown) => void;
 	onOpenCode?: () => void;
 }) {
@@ -83,6 +87,7 @@ export function Inspector({
 				schema={schema}
 				selection={selection}
 				node={node}
+				focusItem={focusItem}
 				onSetKey={onSetKey}
 				onOpenCode={onOpenCode}
 			/>
@@ -94,12 +99,14 @@ function InspectorFields({
 	schema,
 	selection,
 	node,
+	focusItem,
 	onSetKey,
 	onOpenCode,
 }: {
 	schema: Layout;
 	selection: NodePath;
 	node: SheetElement;
+	focusItem?: { index: number } | null;
 	onSetKey: (key: string, value: unknown) => void;
 	onOpenCode?: () => void;
 }) {
@@ -267,6 +274,15 @@ function InspectorFields({
 					</div>
 				);
 			})}
+			{node.type === "grid" &&
+			isGridItemList(node.items) &&
+			!complex.includes("items") ? (
+				<ItemsEditor
+					items={node.items}
+					focusItem={focusItem}
+					onChange={(next) => onSetKey("items", next)}
+				/>
+			) : null}
 			{complex.length > 0 ? (
 				<p className={styles["complex-note"]}>
 					Set in the Code tab: {complex.join(", ")}.{" "}

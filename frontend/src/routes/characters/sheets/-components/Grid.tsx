@@ -26,6 +26,8 @@ export interface GridRow {
 	rowClass?: string;
 	/** Design mode: the explicit form's `grid_row` node key; the compact form's rows are not nodes. */
 	"data-sheet-node"?: string;
+	/** Design mode: the compact form's index in `items`. */
+	"data-grid-item"?: number;
 }
 
 export interface GridHeader {
@@ -117,6 +119,7 @@ export function Grid({
 						<div
 							className={clsx(styles["grid-row"], rowClass, row.rowClass)}
 							data-sheet-node={row["data-sheet-node"]}
+							data-grid-item={row["data-grid-item"]}
 						>
 							{row.cells.map((cell, ci) => renderCell(cell, row.key, ci))}
 						</div>

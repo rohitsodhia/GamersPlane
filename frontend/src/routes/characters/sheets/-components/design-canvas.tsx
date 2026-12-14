@@ -7,7 +7,7 @@ import {
 	useState,
 } from "react";
 import { type NodePath, type PathSegment, pathKey } from "../-builder/paths";
-import { SHEET_NODE_ATTR } from "./design-node";
+import { GRID_ITEM_ATTR, SHEET_NODE_ATTR } from "./design-node";
 
 const FOCUSABLE =
 	'a[href], button, input, select, textarea, summary, [contenteditable="true"], [tabindex]';
@@ -29,6 +29,19 @@ function nodeKeyAt(target: EventTarget | null): string | null {
 }
 
 /**
+ * The `items` index of the compact grid row whose generated label cell `target`
+ * is in. A compact row has no node of its own, so a hit anywhere in it resolves
+ * to the grid (or to a template cell); only the former is a label click.
+ */
+function gridItemAt(target: EventTarget | null, key: string): number | null {
+	if (!(target instanceof Element)) return null;
+	const row = target.closest(`[${GRID_ITEM_ATTR}]`);
+	if (row?.parentElement?.getAttribute(SHEET_NODE_ATTR) !== key) return null;
+	const index = Number(row.getAttribute(GRID_ITEM_ATTR));
+	return Number.isInteger(index) ? index : null;
+}
+
+/**
  * Wraps a `<SheetRenderer design>` so a click selects a node instead of using
  * it. Interaction is blocked by capture-phase handlers rather than `inert`:
  * browsers skip inert subtrees when hit-testing, so a click on a field would
@@ -45,7 +58,8 @@ export function DesignCanvas({
 	children,
 }: {
 	selected: NodePath | null;
-	onSelect: (path: NodePath) => void;
+	/** `item`: set when the press was on a compact grid row's generated label. */
+	onSelect: (path: NodePath, item?: number) => void;
 	children: ReactNode;
 }) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -79,19 +93,22 @@ export function DesignCanvas({
 		const key = nodeKeyAt(e.target);
 		if (key == null) return;
 		swallow(e);
-		if (e.button === 0) onSelect(parsePathKey(key));
+		if (e.button !== 0) return;
+		const item = gridItemAt(e.target, key);
+		if (item == null) onSelect(parsePathKey(key));
+		else onSelect(parsePathKey(key), item);
 	};
 
 	const selectedKey = selected == null ? null : pathKey(selected);
 	const rules: string[] = [];
 	if (hovered != null && hovered !== selectedKey) {
 		rules.push(
-			`${nodeSelector(hovered)} { outline: 1px dashed var(--gp-light-blue); outline-offset: -1px; }`,
+			`${nodeSelector(hovered)} { outline: 1px dashed var(--gp-light-blue) !important; outline-offset: 3px !important; }`,
 		);
 	}
 	if (selectedKey != null) {
 		rules.push(
-			`${nodeSelector(selectedKey)} { outline: 2px solid var(--gp-light-blue); outline-offset: -2px; }`,
+			`${nodeSelector(selectedKey)} { outline: 2px solid var(--gp-light-blue) !important; outline-offset: 3px !important; }`,
 		);
 	}
 

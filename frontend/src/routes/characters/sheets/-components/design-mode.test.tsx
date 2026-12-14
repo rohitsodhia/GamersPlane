@@ -132,6 +132,27 @@ describe("DesignCanvas selection", () => {
 		expect(container.querySelectorAll("input")).toHaveLength(1);
 	});
 
+	it("reports which compact grid item's generated label was clicked, but not a template cell", async () => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign([
+			{
+				type: "grid",
+				name: "stats",
+				items: [
+					{ key: "str", label: "Strength" },
+					{ key: "dex", label: "Dexterity" },
+				],
+				row: [{ type: "input", name: "v" }],
+			},
+		]);
+
+		await user.click(screen.getByText("Dexterity"));
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0], 1);
+
+		await user.click(container.querySelectorAll("input")[0] as HTMLInputElement);
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0, "row", 0]);
+	});
+
 	it("takes controls out of the tab order, including ones added later", async () => {
 		const { container } = renderDesign([
 			{ type: "input", name: "a" },

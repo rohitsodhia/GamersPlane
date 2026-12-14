@@ -148,6 +148,137 @@ describe("other field kinds", () => {
 	});
 });
 
+describe("compact grid items", () => {
+	const ITEMS = [
+		{ id: "aaaaaaaa", key: "str", label: "Strength" },
+		{ id: "bbbbbbbb", key: "dex", label: "Dexterity" },
+	];
+	const grid = (items: unknown = ITEMS) =>
+		layout({ type: "grid", name: "stats", items, row: [{ type: "input", name: "v" }] });
+	const row = (n: number, field: "label" | "key") =>
+		screen.getByRole("textbox", { name: `Row ${n} ${field}` });
+
+	it("lists one row per item in place of the Code-tab note", () => {
+		setup(grid(), FIRST);
+
+		expect(row(1, "label")).toHaveValue("Strength");
+		expect(row(1, "key")).toHaveValue("str");
+		expect(row(2, "label")).toHaveValue("Dexterity");
+		expect(row(1, "label")).toHaveAttribute("name", "grid_item_label_0");
+		expect(screen.queryByText(/Set in the Code tab/)).not.toBeInTheDocument();
+	});
+
+	it("adds a row whose label and key are unused", async () => {
+		const { onSetKey, user } = setup(
+			grid([
+				{ key: "item_3", label: "A" },
+				{ key: "b", label: "B" },
+			]),
+			FIRST,
+		);
+
+		await user.click(screen.getByRole("button", { name: "Add row" }));
+
+		expect(onSetKey).toHaveBeenCalledWith("items", [
+			{ key: "item_3", label: "A" },
+			{ key: "b", label: "B" },
+			{ key: "item_2", label: "Item 3" },
+		]);
+	});
+
+	it("commits a label on blur and leaves the key and id alone", async () => {
+		const { onSetKey, user } = setup(grid(), FIRST);
+
+		await user.clear(row(1, "label"));
+		await user.type(row(1, "label"), "Might");
+		await user.tab();
+
+		expect(onSetKey).toHaveBeenCalledWith("items", [
+			{ id: "aaaaaaaa", key: "str", label: "Might" },
+			ITEMS[1],
+		]);
+	});
+
+	it("doesn't commit a label that didn't change", async () => {
+		const { onSetKey, user } = setup(grid(), FIRST);
+
+		await user.click(row(1, "label"));
+		await user.tab();
+
+		expect(onSetKey).not.toHaveBeenCalled();
+	});
+
+	it("rejects an empty label", async () => {
+		const { onSetKey, user } = setup(grid(), FIRST);
+
+		await user.clear(row(1, "label"));
+		await user.tab();
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Label is required.");
+		expect(onSetKey).not.toHaveBeenCalled();
+	});
+
+	it("commits a valid key edit and warns that references aren't updated", async () => {
+		const { onSetKey, user } = setup(grid(), FIRST);
+		expect(screen.getByText(/references to the old key aren't updated/i)).toBeVisible();
+
+		await user.clear(row(2, "key"));
+		await user.type(row(2, "key"), "agility{Enter}");
+
+		expect(onSetKey).toHaveBeenCalledWith("items", [
+			ITEMS[0],
+			{ id: "bbbbbbbb", key: "agility", label: "Dexterity" },
+		]);
+	});
+
+	it.each([
+		["empty", "", "Key is required."],
+		["with a space", "a b", "Use only letters"],
+		["a duplicate", "str", '"str" is already used'],
+	])("rejects a key that is %s", async (_name, typed, message) => {
+		const { onSetKey, user } = setup(grid(), FIRST);
+
+		await user.clear(row(2, "key"));
+		if (typed) await user.type(row(2, "key"), typed);
+		await user.tab();
+
+		expect(screen.getByRole("alert")).toHaveTextContent(message);
+		expect(onSetKey).not.toHaveBeenCalled();
+	});
+
+	it("reorders and removes rows, keeping each item's id", async () => {
+		const { onSetKey, user } = setup(grid(), FIRST);
+		expect(screen.getByRole("button", { name: "Move row 1 up" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Move row 2 down" })).toBeDisabled();
+
+		await user.click(screen.getByRole("button", { name: "Move row 1 down" }));
+		expect(onSetKey).toHaveBeenLastCalledWith("items", [ITEMS[1], ITEMS[0]]);
+
+		await user.click(screen.getByRole("button", { name: "Remove row 1" }));
+		expect(onSetKey).toHaveBeenLastCalledWith("items", [ITEMS[1]]);
+	});
+
+	it("focuses the label of the item asked for", () => {
+		render(
+			<Inspector
+				schema={grid()}
+				selection={FIRST}
+				focusItem={{ index: 1 }}
+				onSetKey={vi.fn()}
+			/>,
+		);
+
+		expect(row(2, "label")).toHaveFocus();
+	});
+
+	it("leaves items that aren't {key, label} strings to the Code tab", () => {
+		setup(grid([{ key: "a", label: 1 }]), FIRST);
+
+		expect(screen.getByText(/Set in the Code tab: items/)).toBeInTheDocument();
+		expect(screen.queryByRole("group", { name: "Items" })).not.toBeInTheDocument();
+	});
+});
+
 describe("Code-tab-only keys", () => {
 	it("are listed with a way to open the Code tab", async () => {
 		const { onOpenCode, user } = setup(

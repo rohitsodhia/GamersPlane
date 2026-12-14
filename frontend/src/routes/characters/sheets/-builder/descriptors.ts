@@ -1,6 +1,7 @@
 import type {
 	AddButtonPos,
 	ComputedFormat,
+	GridItem,
 	ListMarker,
 	OrientChildren,
 	RowLayout,
@@ -467,10 +468,30 @@ const ROOT_SLOT_DESCRIPTOR: SlotDescriptor = {
 	accepts: anyContent,
 };
 
-const CONDITIONALLY_COMPLEX: Record<string, (value: unknown) => boolean> = {
+/** A compact grid's `items` in the shape the Items editor handles. */
+export function isGridItemList(value: unknown): value is GridItem[] {
+	return (
+		Array.isArray(value) &&
+		value.every(
+			(item) =>
+				typeof item === "object" &&
+				item !== null &&
+				typeof item.key === "string" &&
+				typeof item.label === "string" &&
+				(item.id === undefined || typeof item.id === "string"),
+		)
+	);
+}
+
+const CONDITIONALLY_COMPLEX: Record<
+	string,
+	(value: unknown, node: SheetElement) => boolean
+> = {
 	count: (value) => typeof value !== "number",
 	values: (value) =>
 		Array.isArray(value) && value.some((option) => typeof option !== "string"),
+	// A loop's `items` are free-form objects; only a grid's are `{key, label}`.
+	items: (value, node) => node.type !== "grid" || !isGridItemList(value),
 };
 
 /** Keys on `node` that the inspector shows only as "Edit in the Code tab". */
@@ -478,7 +499,7 @@ export function complexKeysFor(node: SheetElement): string[] {
 	const record = node as unknown as Record<string, unknown>;
 	return descriptorFor(node).complexKeys.filter((key) => {
 		if (record[key] === undefined) return false;
-		return CONDITIONALLY_COMPLEX[key]?.(record[key]) ?? true;
+		return CONDITIONALLY_COMPLEX[key]?.(record[key], node) ?? true;
 	});
 }
 

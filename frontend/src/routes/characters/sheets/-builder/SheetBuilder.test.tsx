@@ -449,3 +449,26 @@ describe("selection", () => {
 		expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
 	});
 });
+
+describe("grid item label click", () => {
+	it("selects the grid and focuses that item's label field in the pane", async () => {
+		const user = userEvent.setup();
+		render(
+			<Harness
+				initial={layout({
+					type: "grid",
+					name: "stats",
+					items: [
+						{ key: "str", label: "Strength" },
+						{ key: "dex", label: "Dexterity" },
+					],
+					row: [{ type: "input", name: "v" }],
+				})}
+			/>,
+		);
+
+		await user.click(screen.getByText("Dexterity"));
+
+		expect(inPane().getByRole("textbox", { name: "Row 2 label" })).toHaveFocus();
+	});
+});

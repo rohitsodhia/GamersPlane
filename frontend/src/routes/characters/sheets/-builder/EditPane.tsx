@@ -32,6 +32,7 @@ export function EditPane({
 	actions,
 	renderAdd,
 	onSelect,
+	focusItem,
 	onSetKey,
 	onOpenCode,
 }: {
@@ -40,6 +41,8 @@ export function EditPane({
 	actions: PaneActions;
 	renderAdd: (mode: InsertMode, label: string) => ReactNode;
 	onSelect: (path: NodePath) => void;
+	/** The grid item whose label was clicked on the canvas; a new object per click. */
+	focusItem?: { index: number } | null;
 	onSetKey: (key: string, value: unknown) => void;
 	onOpenCode?: () => void;
 }) {
@@ -132,6 +135,7 @@ export function EditPane({
 				<Inspector
 					schema={schema}
 					selection={selection}
+					focusItem={focusItem}
 					onSetKey={onSetKey}
 					onOpenCode={onOpenCode}
 				/>

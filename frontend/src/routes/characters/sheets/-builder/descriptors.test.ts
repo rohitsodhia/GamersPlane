@@ -195,18 +195,30 @@ describe("complexKeysFor", () => {
 		).toEqual(["values"]);
 	});
 
-	it("flags a button's on_click, a grid's items and columns, and a loop's items", () => {
+	it("flags a button's on_click, a grid's columns, and a loop's items", () => {
 		expect(
 			complexKeysFor(el({ type: "button", label: "x", on_click: { row: "add" } })),
 		).toEqual(["on_click"]);
 		expect(
 			complexKeysFor(
 				el({ type: "grid", name: "g", items: [], columns: ["1fr"], row: [] }),
-			).sort(),
-		).toEqual(["columns", "items"]);
+			),
+		).toEqual(["columns"]);
 		expect(
 			complexKeysFor(el({ type: "loop", items: [{ a: 1 }], content: [] })),
 		).toEqual(["items"]);
+		expect(
+			complexKeysFor(
+				el({ type: "loop", items: [{ key: "a", label: "A" }], content: [] }),
+			),
+		).toEqual(["items"]);
+	});
+
+	it("flags a grid's items only when they aren't {key, label} strings", () => {
+		const grid = (items: unknown) => el({ type: "grid", name: "g", items, row: [] });
+		expect(complexKeysFor(grid([{ key: "a", label: "A" }]))).toEqual([]);
+		expect(complexKeysFor(grid([{ key: "a", label: 3 }]))).toEqual(["items"]);
+		expect(complexKeysFor(grid("nope"))).toEqual(["items"]);
 	});
 });
 
