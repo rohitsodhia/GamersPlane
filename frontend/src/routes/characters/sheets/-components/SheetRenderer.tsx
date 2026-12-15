@@ -227,7 +227,14 @@ function normalizeGrid(
 				"data-grid-item": design ? index : undefined,
 				storeKey: item.id || item.key,
 				template: rowTemplate,
-				cells: [{ type: "text", text: item.label } as SheetElement, ...rowTemplate],
+				cells: [
+					{
+						type: "text",
+						text: item.label,
+						...(node.label_roll ? { roll: node.label_roll } : {}),
+					} as SheetElement,
+					...rowTemplate,
+				],
 			})),
 		};
 	}

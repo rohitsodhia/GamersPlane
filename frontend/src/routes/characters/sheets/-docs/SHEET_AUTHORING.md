@@ -658,8 +658,10 @@ Keys common to both:
 | `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `template`, scoped under `name[key]`. |
 | `template` | array | The shared row template. Child `name`s are row-relative. |
 | `header` | array | Optional. Rendered once on the tracks. A child may carry `col` to pin it over a column. |
+| `label_roll` | object | Optional. A `roll` (§9.3) applied to every generated row label. `${$row.*}` resolves per row, and the reason defaults to the row's label. |
 
-`content` is not allowed on a `template_grid`.
+`content` is not allowed on a `template_grid`. `label_roll` is allowed only on a
+`template_grid`.
 
 ```jsonc
 {
@@ -1152,7 +1154,8 @@ page with no post composer to receive it (such as the character's own page): the
 icon only appears where a roll can be taken, or where the page can say why it
 can't (a thread with rolls turned off). A `group` with a `roll` makes the whole
 row clickable; clicks on its inputs, buttons and links do their own thing
-instead.
+instead. A `template_grid` can carry a `label_roll` (same keys as below), which
+makes every generated row label rollable.
 
 | Key | Type | Notes |
 |---|---|---|
@@ -1222,6 +1225,18 @@ icon shows an error.
       { "type": "input", "name": "bonus", "maxlength": 3 }
     ] }
 ] }
+
+// A template grid: every row label rolls, with the row's label as the reason
+// ("Strength", "Dexterity", ...). `mod` is a computed field in the template.
+{ "type": "template_grid", "name": "abilities",
+  "items": [ { "key": "str", "label": "Strength" }, { "key": "dex", "label": "Dexterity" } ],
+  "label_roll": { "dice": "1d20+${$row.mod}" },
+  "template": [
+    { "type": "input", "name": "score", "default": 10 },
+    { "type": "text", "name": "mod", "format": "signed", "formula": {
+      "op": "floor", "args": [ { "op": "/", "args": [
+        { "op": "-", "args": [ { "ref": "$row.score" }, 10 ] }, 2 ] } ] } }
+  ] }
 ```
 
 Refs in `dice` and `reason` are checked at publish like any other ref (`$row.*`,
@@ -1263,7 +1278,7 @@ way (it needs `$index` / `$item`).
 | `select` | `name → string` | — | `name`, `values`; optional `size` |
 | `checkbox` | `name → boolean` | — | `name` |
 | `repeater` | `name → array` | yes | `name`, `content` |
-| `template_grid` | `name → object` | yes | `name`, `items`, `template`; optional `header` |
+| `template_grid` | `name → object` | yes | `name`, `items`, `template`; optional `header`, `label_roll` |
 | `grid` | `name → object` | yes | `name`, `content` (`grid_header`, `grid_row`s) |
 | `grid_row` | — | yes | `key`, `content` (grid-only) |
 | `grid_header` | — | yes | `content` (grid-only) |

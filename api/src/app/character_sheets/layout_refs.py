@@ -113,6 +113,7 @@ def _check_node(node: dict, context: _Context, *, path: str) -> None:
 def _check_template_grid(node: dict, context: _Context, *, path: str) -> None:
     _check_nodes(node.get("header"), context, path=f"{path}.header")
     row = replace(context, row=scope_for(node.get("template")))
+    _check_roll(node.get("label_roll"), row, path=f"{path}.label_roll")
     _check_nodes(node.get("template"), row, path=f"{path}.template")
 
 

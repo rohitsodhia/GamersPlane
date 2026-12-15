@@ -451,6 +451,32 @@ class TestValidateRoll:
                 _layout({"type": "input", "name": "x", "roll": {"dice": "1d20"}})
             )
 
+    def test_label_roll_is_allowed_only_on_a_template_grid(self):
+        grid = {
+            "type": "template_grid",
+            "name": "abilities",
+            "items": [{"key": "str", "label": "Strength"}],
+            "template": [{"type": "input", "name": "mod"}],
+            "label_roll": {"dice": "1d20+${$row.mod}"},
+        }
+        validate_sheet_layout(_layout(grid))
+
+        grid["type"] = "grid"
+        del grid["items"], grid["template"]
+        with pytest.raises(ValidationError, match="'label_roll'.*only template_grid"):
+            validate_sheet_layout(_layout(grid))
+
+    def test_label_roll_is_validated_like_a_roll(self):
+        grid = {
+            "type": "template_grid",
+            "name": "abilities",
+            "items": [],
+            "template": [],
+            "label_roll": {"dice": "0d6"},
+        }
+        with pytest.raises(ValidationError, match="rolls 0 dice"):
+            validate_sheet_layout(_layout(grid))
+
     @pytest.mark.parametrize(
         ("roll", "match"),
         [

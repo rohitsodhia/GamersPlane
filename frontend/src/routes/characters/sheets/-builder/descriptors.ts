@@ -551,7 +551,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			text("row_class", "Row CSS classes", { advanced: true }),
 			CLASS_FIELD,
 		],
-		complexKeys: [...BASE_COMPLEX, "items", "columns"],
+		complexKeys: [...BASE_COMPLEX, "items", "columns", "label_roll"],
 	},
 	grid: {
 		type: "grid",

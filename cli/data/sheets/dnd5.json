@@ -209,6 +209,9 @@
 						{
 							"type": "template_grid",
 							"name": "abilities",
+							"label_roll": {
+								"dice": "1d20+${$row.mod}"
+							},
 							"columns": [
 								"5.5rem",
 								"2.5rem",

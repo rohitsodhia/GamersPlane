@@ -510,6 +510,30 @@ class TestRollRefs:
         with pytest.raises(ValidationError, match=f"Ref 'nope' at .*{where}"):
             validate_layout_refs(_root_with(self._roll(roll)))
 
+    @pytest.mark.parametrize(
+        ("label_roll", "fails"),
+        [
+            ({"dice": "1d20+${$row.score}", "reason": "${$row.score}"}, False),
+            ({"dice": "1d20+${nope}"}, True),
+        ],
+        ids=["row-refs-resolve", "bad-ref"],
+    )
+    def test_template_grid_label_roll_is_checked_in_the_row_scope(
+        self, label_roll, fails
+    ):
+        grid = {
+            "type": "template_grid",
+            "name": "stats",
+            "items": [{"key": "str", "label": "STR"}],
+            "template": [{"type": "input", "name": "score"}],
+            "label_roll": label_roll,
+        }
+        if fails:
+            with pytest.raises(ValidationError, match=r"Ref 'nope' .*label_roll\.dice"):
+                validate_layout_refs(_root_with(grid))
+        else:
+            validate_layout_refs(_root_with(grid))
+
     def test_roll_is_walked_with_the_repeater_row_context(self):
         validate_layout_refs(
             _in_repeater_row(

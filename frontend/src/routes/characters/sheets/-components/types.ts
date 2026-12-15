@@ -542,6 +542,11 @@ export interface TemplateGridElement extends BaseElement {
 	 */
 	header?: SheetElement[];
 	/**
+	 * Makes every generated row label rollable; `${$row.*}` resolves per row and
+	 * the reason defaults to the label.
+	 */
+	label_roll?: RollSpec;
+	/**
 	 * Track sizes, one whole token per entry, e.g.
 	 * `["var(--char-sheet-label-col)", "3rem", "max-content"]`. Validated against
 	 * a closed vocabulary (see `validateColumns`); bad entries are dropped with a

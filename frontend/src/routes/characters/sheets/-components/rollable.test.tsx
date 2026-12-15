@@ -152,6 +152,37 @@ describe("rollable elements", () => {
 		});
 	});
 
+	it("rolls each template grid label with the row's value and the label as reason", async () => {
+		const onRoll = vi.fn();
+		renderSheet(
+			[
+				{
+					type: "template_grid",
+					id: "g",
+					name: "abilities",
+					items: [
+						{ key: "str", label: "Strength", id: "i1" },
+						{ key: "dex", label: "Dexterity", id: "i2" },
+					],
+					label_roll: { dice: "1d20+${$row.mod}" },
+					template: [{ type: "input", id: "m", name: "mod" }],
+				},
+			],
+			{ values: { g: { i1: { m: "3" }, i2: { m: "-1" } } }, onRoll },
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Roll Dexterity: 1d20-1" }),
+		);
+		expect(onRoll).toHaveBeenCalledWith({
+			dice: "1d20-1",
+			reason: "Dexterity",
+			mode: "new",
+		});
+		expect(
+			screen.getByRole("button", { name: "Roll Strength: 1d20+3" }),
+		).toBeInTheDocument();
+	});
+
 	it("rolls from a group's row but not when an input inside it is clicked", async () => {
 		const onRoll = vi.fn();
 		renderSheet(

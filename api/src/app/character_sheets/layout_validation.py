@@ -123,6 +123,14 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
     if "roll" in node:
         _validate_roll(node_type, node["roll"], path=f"{path}.roll")
 
+    if "label_roll" in node:
+        if node_type != "template_grid":
+            raise ValidationError(
+                f"'label_roll' at {path}.label_roll isn't allowed on a "
+                f"'{node_type}' (only template_grid)"
+            )
+        _validate_roll("text", node["label_roll"], path=f"{path}.label_roll")
+
     if "live" in node:
         _validate_live(node_type, node, path=f"{path}.live")
 
