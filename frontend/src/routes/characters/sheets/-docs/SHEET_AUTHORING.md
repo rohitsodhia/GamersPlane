@@ -16,12 +16,16 @@ the same JSON you would write by hand, so the **Code** tab is always available
 and either side can be used at any time; edits made in the Code tab show up in
 the builder.
 
-- In Edit layout mode, click a block to select it. An edit pane opens on the
-  right, or on the left when the block starts in the right half of the screen,
-  so the start of the block stays visible. It shows the block's simple keys, its
-  path in the sheet, and actions (insert before or after, add inside, move,
-  duplicate, delete, select parent). Close it with the close button, `Esc`, or a
-  click on blank canvas.
+- In Edit layout mode, click a block to select it. An edit pane docks along the
+  bottom of the window, so the sheet keeps its full width and scrolls to keep the
+  selected block visible above it. It shows the block's simple keys, its path in
+  the sheet, and actions (insert before or after, add inside, move, duplicate,
+  delete, select parent), with lists such as a Templated Table's items and
+  columns in their own area. On a narrow screen the areas become Block,
+  Settings, and Lists tabs. Close it with the close button, `Esc`, or a click on
+  blank canvas. The pane's add-inside button is named for what it adds: **Add
+  column** on a Templated Table, **Add row** on a Table, **Add cell** on a Table
+  row or Header row, **Add field** on a Group, and **Add inside** elsewhere.
 - **Add element** in the toolbar opens a popover grouped as Layout, Fields,
   Text, and Tables and lists; entries the target can't hold are disabled, and
   a group with nothing the target can hold is left out. Fields adds just the

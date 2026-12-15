@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SheetSchema } from "../-components/types";
+import type { SheetElement, SheetSchema } from "../-components/types";
 import { PALETTE } from "./descriptors";
 import type { NodePath } from "./paths";
 import {
@@ -7,6 +7,7 @@ import {
 	describeTarget,
 	insertTarget,
 	insertWording,
+	insideLabel,
 	newNode,
 	slotTarget,
 } from "./targets";
@@ -34,6 +35,19 @@ describe("insertWording", () => {
 		["horizontal", "inside", "↳+", "Add inside"],
 	] as const)("%s %s reads %s %s", (axis, mode, glyph, label) => {
 		expect(insertWording(axis, mode)).toMatchObject({ glyph, label });
+	});
+});
+
+describe("insideLabel", () => {
+	it.each([
+		["template_grid", "Add column"],
+		["grid", "Add row"],
+		["grid_row", "Add cell"],
+		["grid_header", "Add cell"],
+		["group", "Add field"],
+		["section", "Add inside"],
+	])("%s reads %s", (type, label) => {
+		expect(insideLabel({ type } as SheetElement)).toBe(label);
 	});
 });
 

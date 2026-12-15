@@ -440,27 +440,70 @@ describe("edit pane", () => {
 		],
 	});
 
-	it("docks on the side away from the selected block, switching as the selection moves", async () => {
-		const user = userEvent.setup();
-		vi.stubGlobal("innerWidth", 1000);
-		const { container } = render(<Harness initial={SECTION} />);
-		const place = (key: string, left: number, right: number) =>
-			vi.spyOn(node(container, key), "getBoundingClientRect").mockReturnValue({
-				left,
-				right,
-				width: right - left,
-				top: 0,
-				bottom: 20,
-				height: 20,
-			} as DOMRect);
-		place("elements.0.content.0", 600, 900);
-		place("elements.0.content.1", 50, 300);
+	describe("lists area", () => {
+		const TABLE = {
+			type: "template_grid",
+			name: "t",
+			items: [{ key: "a", label: "A" }],
+			template: [{ type: "input", name: "v" }],
+		};
+		const TWO_TABLES_AND_SECTION = layout(
+			TABLE,
+			{ ...TABLE, name: "u" },
+			{ type: "section", content: [{ type: "label", text: "a" }] },
+		);
+		const stubNarrow = () =>
+			vi.stubGlobal("matchMedia", () => ({
+				matches: true,
+				addEventListener() {},
+				removeEventListener() {},
+			}));
+		const tab = (name: string) => screen.queryByRole("tab", { name });
 
-		await user.click(node(container, "elements.0.content.0"));
-		expect(pane()).toHaveAttribute("data-side", "start");
+		it("holds Items and Columns for a Templated Table, and is absent for a Section", async () => {
+			const user = userEvent.setup();
+			const { container } = render(<Harness initial={TWO_TABLES_AND_SECTION} />);
 
-		await user.click(node(container, "elements.0.content.1"));
-		expect(pane()).toHaveAttribute("data-side", "end");
+			await user.click(node(container, "elements.0"));
+			expect(pane()).toHaveAttribute("data-has-lists");
+			expect(inPane().getByRole("group", { name: "Items" })).toBeInTheDocument();
+			expect(inPane().getByRole("group", { name: "Columns" })).toBeInTheDocument();
+
+			await user.click(node(container, "elements.2"));
+			expect(pane()).not.toHaveAttribute("data-has-lists");
+			expect(inPane().queryByRole("group", { name: "Items" })).not.toBeInTheDocument();
+		});
+
+		it("splits into Block, Settings, and Lists tabs on a narrow screen, with Lists only when it has content", async () => {
+			stubNarrow();
+			const user = userEvent.setup();
+			const { container } = render(<Harness initial={TWO_TABLES_AND_SECTION} />);
+
+			await user.click(node(container, "elements.0"));
+			expect(tab("Block")).toBeInTheDocument();
+			expect(tab("Settings")).toHaveAttribute("aria-selected", "true");
+			expect(tab("Lists")).toBeInTheDocument();
+
+			await user.click(node(container, "elements.2"));
+			expect(tab("Settings")).toBeInTheDocument();
+			expect(tab("Lists")).not.toBeInTheDocument();
+		});
+
+		it("keeps the active tab across selections while it still exists, else falls back to Settings", async () => {
+			stubNarrow();
+			const user = userEvent.setup();
+			const { container } = render(<Harness initial={TWO_TABLES_AND_SECTION} />);
+
+			await user.click(node(container, "elements.0"));
+			await user.click(tab("Lists") as HTMLElement);
+			expect(inPane().getByRole("group", { name: "Items" })).toBeInTheDocument();
+
+			await user.click(node(container, "elements.1"));
+			expect(tab("Lists")).toHaveAttribute("aria-selected", "true");
+
+			await user.click(node(container, "elements.2"));
+			expect(tab("Settings")).toHaveAttribute("aria-selected", "true");
+		});
 	});
 
 	it("names a repeater by its plain-language label in the heading and path", async () => {
@@ -679,7 +722,7 @@ describe("edit pane", () => {
 			const { container } = render(<Harness initial={grid(ROW)} onChange={onChange} />);
 
 			await user.click(node(container, "elements.0"));
-			await user.click(inPane().getByRole("button", { name: "Add inside" }));
+			await user.click(inPane().getByRole("button", { name: "Add row" }));
 			await pick(user, "Table row");
 
 			const rows = (
@@ -704,7 +747,7 @@ describe("edit pane", () => {
 			const { container } = render(<Harness initial={grid(ROW)} onChange={onChange} />);
 
 			await user.click(node(container, "elements.0"));
-			await user.click(inPane().getByRole("button", { name: "Add inside" }));
+			await user.click(inPane().getByRole("button", { name: "Add row" }));
 			await pick(user, "Header row");
 			expect(
 				typesOf(
@@ -713,7 +756,7 @@ describe("edit pane", () => {
 			).toEqual(["grid_header", "grid_row"]);
 
 			await user.click(node(container, "elements.0"));
-			await user.click(inPane().getByRole("button", { name: "Add inside" }));
+			await user.click(inPane().getByRole("button", { name: "Add row" }));
 			expect(
 				within(picker() as HTMLElement).queryByRole("button", { name: "Header row" }),
 			).not.toBeInTheDocument();

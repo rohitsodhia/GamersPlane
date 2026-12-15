@@ -1,5 +1,5 @@
 .builder {
-	--pane-width: 22rem;
+	--dock-height: min(40vh, 22rem);
 	--handle-size: 1.6rem;
 
 	display: grid;
@@ -169,43 +169,76 @@
 	}
 }
 
+.docked {
+	padding-bottom: var(--dock-height);
+}
+
+.canvas [data-sheet-node] {
+	scroll-margin-bottom: calc(var(--dock-height) + 1rem);
+}
+
 .pane {
 	position: fixed;
 	/* Above the site header (100), so its shadow doesn't fall on the pane, and the
 	   tiptap toolbar (50). Modals are 100 but portal later, so they still win. */
 	z-index: 101;
-	inset: var(--header-height) 0 0 auto;
-	display: flex;
-	flex-direction: column;
-	width: min(var(--pane-width), 100vw);
-	border-inline-start: 1px solid var(--border-subtle);
+	inset: auto 0 0 0;
+	height: var(--dock-height);
+	border-top: 1px solid var(--border-subtle);
 	background: var(--bg);
-	box-shadow: -2px 0 8px rgb(0 0 0 / 0.2);
+	box-shadow: 0 -2px 8px rgb(0 0 0 / 0.2);
 }
 
-.pane[data-side="start"] {
-	inset: var(--header-height) auto 0 0;
-	border-inline-start: none;
-	border-inline-end: 1px solid var(--border-subtle);
-	box-shadow: 2px 0 8px rgb(0 0 0 / 0.2);
-}
+.pane-wide {
+	display: grid;
+	grid-template-columns: 20rem minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
 
-@media only screen and (max-width: 900px) {
-	.pane,
-	.pane[data-side="start"] {
-		inset: var(--header-height) 0 0 auto;
-		width: 100vw;
-		border-inline-start: 1px solid var(--border-subtle);
-		border-inline-end: none;
-		box-shadow: -2px 0 8px rgb(0 0 0 / 0.2);
+	&[data-has-lists] {
+		grid-template-columns: 20rem minmax(0, 1fr) minmax(16rem, 22rem);
+	}
+
+	> * {
+		min-width: 0;
+		min-height: 0;
+		overflow-y: auto;
 	}
 }
 
 .pane-header {
 	display: grid;
+	align-content: start;
 	gap: 0.5rem;
 	padding: 0.75rem;
-	border-bottom: 1px solid var(--border-subtle);
+}
+
+.pane-wide > .pane-header {
+	border-inline-end: 1px solid var(--border-subtle);
+}
+
+.pane-fields,
+.pane-lists {
+	padding: 0.75rem;
+}
+
+.pane-wide > .pane-fields {
+	border-inline-end: 1px solid var(--border-subtle);
+}
+
+.pane-wide > .pane-fields:last-child {
+	border-inline-end: none;
+}
+
+.inspector-lists {
+	display: grid;
+	align-content: start;
+	gap: 0.75rem;
+}
+
+@media only screen and (max-width: 899px) {
+	.builder {
+		--dock-height: min(45vh, 22rem);
+	}
 }
 
 .pane-title {
@@ -245,13 +278,6 @@
 	font-size: 1.5rem;
 	line-height: 1;
 	cursor: pointer;
-}
-
-.pane-body {
-	flex: 1;
-	min-height: 0;
-	padding: 0.75rem;
-	overflow-y: auto;
 }
 
 .crumbs {
@@ -363,6 +389,17 @@
 .inspector-form {
 	display: grid;
 	gap: 0.75rem;
+
+	.pane-fields & {
+		display: block;
+		columns: 16rem;
+		column-gap: 1.5rem;
+
+		> * {
+			break-inside: avoid;
+			margin-bottom: 0.75rem;
+		}
+	}
 
 	input:not([type="checkbox"]),
 	textarea {

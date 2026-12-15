@@ -78,12 +78,15 @@ export function Inspector({
 	onSetKey,
 	onEdit,
 	onOpenCode,
+	withLists = true,
 }: {
 	schema: Layout;
 	selection: NodePath;
 	focusItem?: { index: number } | null;
 	/** Set when the selection is, or binds, a required field; its name is then fixed. */
 	required?: RequiredName | null;
+	/** Off when the caller renders `InspectorLists` elsewhere. */
+	withLists?: boolean;
 	onSetKey: (key: string, value: unknown) => void;
 	/** Commits a virtual field's tree op as one history step. */
 	onEdit: (run: () => OpResult) => void;
@@ -105,6 +108,7 @@ export function Inspector({
 				node={node}
 				focusItem={focusItem}
 				required={required ?? null}
+				withLists={withLists}
 				onSetKey={onSetKey}
 				onEdit={onEdit}
 				onOpenCode={onOpenCode}
@@ -119,6 +123,7 @@ function InspectorFields({
 	node,
 	focusItem,
 	required,
+	withLists,
 	onSetKey,
 	onEdit,
 	onOpenCode,
@@ -128,6 +133,7 @@ function InspectorFields({
 	node: SheetElement;
 	focusItem?: { index: number } | null;
 	required: RequiredName | null;
+	withLists: boolean;
 	onSetKey: (key: string, value: unknown) => void;
 	onEdit: (run: () => OpResult) => void;
 	onOpenCode?: () => void;
@@ -135,7 +141,6 @@ function InspectorFields({
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const record = node as unknown as Record<string, unknown>;
 	const fields = visibleFields(node, { headerCell: isHeaderCell(schema, selection) });
-	const complex = complexKeysFor(node);
 
 	const apply = (field: FieldDescriptor, parsed: Parsed) => {
 		if (!parsed.ok) {
@@ -355,16 +360,59 @@ function InspectorFields({
 					{advancedFields.map(renderField)}
 				</details>
 			) : null}
-			{node.type === "template_grid" &&
+			{withLists ? (
+				<InspectorListEditors
+					node={node}
+					focusItem={focusItem}
+					onSetKey={onSetKey}
+					onOpenCode={onOpenCode}
+				/>
+			) : null}
+		</form>
+	);
+}
+
+function listParts(node: SheetElement) {
+	const complex = complexKeysFor(node);
+	return {
+		items:
+			node.type === "template_grid" &&
 			isGridItemList(node.items) &&
-			!complex.includes("items") ? (
+			!complex.includes("items"),
+		columns: HAS_COLUMNS.has(node.type) && !complex.includes("columns"),
+		complex,
+	};
+}
+
+/** Whether the node has list editors or a Code-tab note for a separate lists area. */
+export function hasInspectorLists(node: SheetElement): boolean {
+	const { items, columns, complex } = listParts(node);
+	return items || columns || complex.length > 0;
+}
+
+function InspectorListEditors({
+	node,
+	focusItem,
+	onSetKey,
+	onOpenCode,
+}: {
+	node: SheetElement;
+	focusItem?: { index: number } | null;
+	onSetKey: (key: string, value: unknown) => void;
+	onOpenCode?: () => void;
+}) {
+	const { items, columns, complex } = listParts(node);
+	const record = node as unknown as Record<string, unknown>;
+	return (
+		<>
+			{items && node.type === "template_grid" && isGridItemList(node.items) ? (
 				<ItemsEditor
 					items={node.items}
 					focusItem={focusItem}
 					onChange={(next) => onSetKey("items", next)}
 				/>
 			) : null}
-			{HAS_COLUMNS.has(node.type) && !complex.includes("columns") ? (
+			{columns ? (
 				<ColumnsEditor
 					columns={(record["columns"] as string[] | undefined) ?? []}
 					widestRow={widestRowCells(node)}
@@ -381,6 +429,34 @@ function InspectorFields({
 					) : null}
 				</p>
 			) : null}
-		</form>
+		</>
+	);
+}
+
+/** The list editors and Code-tab note, for a pane that lays them out apart from the fields. */
+export function InspectorLists({
+	schema,
+	selection,
+	focusItem,
+	onSetKey,
+	onOpenCode,
+}: {
+	schema: Layout;
+	selection: NodePath;
+	focusItem?: { index: number } | null;
+	onSetKey: (key: string, value: unknown) => void;
+	onOpenCode?: () => void;
+}) {
+	const node = getNode(schema, selection);
+	if (!node) return null;
+	return (
+		<div className={styles["inspector-lists"]}>
+			<InspectorListEditors
+				node={node}
+				focusItem={focusItem}
+				onSetKey={onSetKey}
+				onOpenCode={onOpenCode}
+			/>
+		</div>
 	);
 }

@@ -50,6 +50,19 @@ export function insertWording(axis: Axis, mode: InsertMode): InsertWording {
 		: { glyph: "↓+", label: "Add after", verb: "after" };
 }
 
+const INSIDE_LABELS: Partial<Record<string, string>> = {
+	template_grid: "Add column",
+	grid: "Add row",
+	grid_row: "Add cell",
+	grid_header: "Add cell",
+	group: "Add field",
+};
+
+/** The pane's inside-add button label, named for what the container's main slot holds. */
+export function insideLabel(node: SheetElement): string {
+	return INSIDE_LABELS[node.type] ?? "Add inside";
+}
+
 export function describeTarget(target: InsertTarget): string {
 	if (!target.anchor || target.where === "end") return "Adds to the end of the sheet.";
 	const label = nodeLabel(target.anchor);

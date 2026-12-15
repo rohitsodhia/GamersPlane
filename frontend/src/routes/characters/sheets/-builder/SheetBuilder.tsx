@@ -4,7 +4,6 @@ import {
 	type PointerEvent,
 	type ReactNode,
 	useEffect,
-	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -24,7 +23,6 @@ import {
 	slotsOf,
 } from "./descriptors";
 import { EditPane } from "./EditPane";
-import { type PaneSide, paneSideFor } from "./pane-side";
 import {
 	getNode,
 	isValidPath,
@@ -105,7 +103,6 @@ export function SheetBuilder({
 	// Which add popover is open: at most one, named by where it was opened.
 	const [openAdd, setOpenAdd] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [paneSide, setPaneSide] = useState<PaneSide>("end");
 	// The hook can't be skipped when a history is passed in, so it is created
 	// regardless and left unused.
 	const ownHistory = useBuilderHistory(schema as SheetSchema, onChange);
@@ -173,13 +170,14 @@ export function SheetBuilder({
 		);
 
 	const selectedKey = selected ? pathKey(selected) : null;
-	// Runs on a selection change only: re-measuring on reflow or typing would
-	// make the pane jump under the cursor.
-	useLayoutEffect(() => {
+	// Selection changes only: scrolling on every edit would fight the user's own scrolling.
+	useEffect(() => {
 		if (selectedKey === null) return;
 		const node = wrapRef.current?.querySelector(nodeSelector(selectedKey));
-		if (!node) return;
-		setPaneSide(paneSideFor(node.getBoundingClientRect(), window.innerWidth));
+		// jsdom has no scrollIntoView.
+		if (node && typeof node.scrollIntoView === "function") {
+			node.scrollIntoView({ block: "nearest" });
+		}
 	}, [selectedKey]);
 
 	const hasSelection = selected !== null;
@@ -351,7 +349,7 @@ export function SheetBuilder({
 	}
 
 	return (
-		<div className={styles["builder"]}>
+		<div className={clsx(styles["builder"], selected && styles["docked"])}>
 			<BuilderToolbar
 				canUndo={history.canUndo}
 				canRedo={history.canRedo}
@@ -454,7 +452,6 @@ export function SheetBuilder({
 				<EditPane
 					schema={schema}
 					selection={selected}
-					side={paneSide}
 					onSelect={select}
 					focusItem={focusItem}
 					required={requiredInfo}
