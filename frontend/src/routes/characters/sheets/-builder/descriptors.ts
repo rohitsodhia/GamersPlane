@@ -71,7 +71,14 @@ export interface SlotDescriptor {
 	/** The key holding the child array. */
 	key: string;
 	label: string;
+	/** Whether a node of `type` may exist in this slot at all. */
 	accepts: (type: ElementType) => boolean;
+	/**
+	 * A narrower rule for what the Add menu offers, given the node holding the
+	 * slot. Kept apart from `accepts` because a tree that already breaks it (two
+	 * labels in a group, say) is still valid.
+	 */
+	offers?: (type: ElementType, parent: SheetElement) => boolean;
 }
 
 export interface TemplateContext {
@@ -175,15 +182,24 @@ const contentSlot = (label = "Content"): SlotDescriptor => ({
 	accepts: anyContent,
 });
 
-// Insertion only: a group that already holds other types still loads and edits.
-const GROUP_INSERTABLE = new Set<ElementType>([
+const GROUP_CONTROLS = new Set<ElementType>([
 	"input",
 	"textarea",
 	"select",
 	"checkbox",
-	"label",
-	"text",
 ]);
+
+const GROUP_INSERTABLE = new Set<ElementType>([...GROUP_CONTROLS, "label", "text"]);
+
+// A group exists to tie one label to a field: a second label, or text beside a
+// label with no field, is just more text, so the menu doesn't offer them.
+function groupOffers(type: ElementType, group: SheetElement): boolean {
+	if (GROUP_CONTROLS.has(type)) return true;
+	const content = (group as { content?: SheetElement[] }).content ?? [];
+	if (type === "label") return !content.some((child) => child.type === "label");
+	if (type === "text") return content.some((child) => GROUP_CONTROLS.has(child.type));
+	return false;
+}
 
 const text = (
 	key: string,
@@ -368,6 +384,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			{
 				...contentSlot(),
 				accepts: (type) => GROUP_INSERTABLE.has(type),
+				offers: groupOffers,
 			},
 		],
 		template: () => ({
@@ -851,4 +868,18 @@ export function canInsert(
 		return insideRepeaterTemplate(layout, [...(parentPath ?? []), slot]);
 	}
 	return true;
+}
+
+/** Whether the Add menu should offer `node` there: `canInsert` plus the slot's `offers` rule. */
+export function canOffer(
+	layout: Layout,
+	parentPath: NodePath | null,
+	slot: string,
+	node: SheetElement,
+): boolean {
+	if (!canInsert(layout, parentPath, slot, node)) return false;
+	const parent = parentPath ? getNode(layout, parentPath) : undefined;
+	if (!parent) return true;
+	const rule = slotsOf(parent).find((candidate) => candidate.key === slot);
+	return rule?.offers?.(node.type, parent) ?? true;
 }

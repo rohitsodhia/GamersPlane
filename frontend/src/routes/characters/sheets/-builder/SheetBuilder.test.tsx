@@ -165,24 +165,44 @@ describe("add popover", () => {
 		expect(inPane().getByRole("heading", { name: /^Dropdown/ })).toBeInTheDocument();
 	});
 
-	it("shows only the groups a group's slot accepts", async () => {
+	it("offers a label-only group just fields, and Text only once it has a field", async () => {
 		const user = userEvent.setup();
 		const { container } = render(
 			<Harness
 				initial={layout({
 					type: "section",
-					content: [{ type: "group", content: [{ type: "label", text: "Label" }] }],
+					content: [
+						{ type: "group", content: [{ type: "label", text: "Label" }] },
+						{
+							type: "group",
+							content: [
+								{ type: "label", text: "Dex" },
+								{ type: "input", name: "dex" },
+							],
+						},
+					],
 				})}
 			/>,
 		);
 
 		await user.click(node(container, "elements.0.content.0"));
 		await user.click(toolbarAdd());
-		const dialog = within(picker() as HTMLElement);
+		let dialog = within(picker() as HTMLElement);
+		expect(
+			dialog.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+		).toEqual(["Fields"]);
+		expect(dialog.queryByRole("button", { name: "Label" })).toBeNull();
+		expect(dialog.queryByRole("button", { name: "Text" })).toBeNull();
 
+		await user.keyboard("{Escape}");
+		await user.click(node(container, "elements.0.content.1"));
+		await user.click(toolbarAdd());
+		dialog = within(picker() as HTMLElement);
 		expect(
 			dialog.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
 		).toEqual(["Fields", "Text"]);
+		expect(dialog.getByRole("button", { name: "Text" })).toBeTruthy();
+		expect(dialog.queryByRole("button", { name: "Label" })).toBeNull();
 	});
 
 	it("offers + Add field in a label-only group, and a field added there is one undo step named for the label", async () => {

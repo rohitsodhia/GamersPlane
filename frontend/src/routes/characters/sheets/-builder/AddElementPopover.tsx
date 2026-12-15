@@ -60,24 +60,21 @@ export function AddElementPopover({
 
 	const groups = GROUPS.map((group) => ({
 		group,
-		entries: PALETTE.filter((entry) => entry.group === group).map((entry) => ({
-			entry,
-			enabled: canInsertEntry(schema, target, entry),
-		})),
-	})).filter((g) => g.entries.some((e) => e.enabled));
-	const firstEnabled = groups.flatMap((g) => g.entries).find((e) => e.enabled)
-		?.entry.id;
+		entries: PALETTE.filter(
+			(entry) => entry.group === group && canInsertEntry(schema, target, entry),
+		),
+	})).filter((g) => g.entries.length > 0);
+	const firstEntry = groups[0]?.entries[0]?.id;
 
 	const renderEntries = (entries: (typeof groups)[number]["entries"]) => (
 		<ul className={styles["add-list"]}>
-			{entries.map(({ entry, enabled }) => (
+			{entries.map((entry) => (
 				<li key={entry.id}>
 					<Button
 						className={styles["add-item"]}
 						aria-label={entry.label}
 						aria-description={entry.description || undefined}
-						isDisabled={!enabled}
-						autoFocus={entry.id === firstEnabled}
+						autoFocus={entry.id === firstEntry}
 						onPress={() => onInsert(entry)}
 					>
 						{entry.label}

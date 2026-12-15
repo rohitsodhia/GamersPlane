@@ -1,5 +1,5 @@
 import type { SheetElement } from "../-components/types";
-import { canInsert, type PalettePreset, slotsOf, typeLabel } from "./descriptors";
+import { canOffer, type PalettePreset, slotsOf, typeLabel } from "./descriptors";
 import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
 import { uniqueName } from "./names";
 import {
@@ -126,7 +126,7 @@ export function canInsertEntry(
 	target: InsertTarget,
 	entry: Pick<PalettePreset, "template">,
 ): boolean {
-	return canInsert(
+	return canOffer(
 		layout,
 		target.parentPath,
 		target.slot,
