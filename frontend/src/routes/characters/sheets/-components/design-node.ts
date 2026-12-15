@@ -1,6 +1,6 @@
 export const SHEET_NODE_ATTR = "data-sheet-node";
 
-/** Design mode: a compact grid row's index in `items`, stamped on the row wrapper. */
+/** Design mode: a template grid row's index in `items`, stamped on the row wrapper. */
 export const GRID_ITEM_ATTR = "data-grid-item";
 
 /**

@@ -45,6 +45,7 @@ import type {
 	SheetElement,
 	SheetSchema,
 	StyleBundle,
+	TemplateGridElement,
 } from "./types";
 import { WhenStyled } from "./when-styling";
 
@@ -191,29 +192,27 @@ interface NormalizedGrid {
 }
 
 /**
- * Flattens a `grid`'s two authoring forms into one header + row list for `Grid`.
- * Compact (`items` + `row`) synthesises a leading literal `text` label cell per
- * row; explicit (`content`) reads `grid_header` / `grid_row` straight through.
- * The paths map each cell back to the node that authored it: the compact form's
- * label cell has none of its own, so it maps to the grid.
+ * Flattens a `template_grid` or `grid` into one header + row list for `Grid`.
+ * A template grid (`items` + `template`) synthesises a leading literal `text`
+ * label cell per row; a grid (`content`) reads `grid_header` / `grid_row`
+ * straight through. The paths map each cell back to the node that authored it:
+ * a template grid's label cell has none of its own, so it maps to the grid.
  */
 function normalizeGrid(
-	node: GridElement,
+	node: GridElement | TemplateGridElement,
 	jsonPath: NodePath,
 	design: boolean,
 ): NormalizedGrid {
-	if (node.items != null && node.content != null && import.meta.env.DEV) {
-		console.warn(
-			`[sheet] grid "${node.name}": both "items" and "content" set; ignoring "content"`,
-		);
-	}
 	const nodeKey = (path: NodePath) => (design ? pathKey(path) : undefined);
 
-	if (node.items != null) {
-		const rowTemplate = node.row ?? [];
-		const templatePaths = rowTemplate.map((_, i): NodePath => [...jsonPath, "row", i]);
+	if (node.type === "template_grid") {
+		const rowTemplate = node.template ?? [];
+		const templatePaths = rowTemplate.map(
+			(_, i): NodePath => [...jsonPath, "template", i],
+		);
 		const rowPaths = new Map<string, NodePath[]>();
-		for (const item of node.items) {
+		const items = node.items ?? [];
+		for (const item of items) {
 			rowPaths.set(item.key, [jsonPath, ...templatePaths]);
 		}
 		const hasHeader = node.header != null && node.header.length > 0;
@@ -223,7 +222,7 @@ function normalizeGrid(
 				(_, i): NodePath => [...jsonPath, "header", i],
 			),
 			rowPaths,
-			rows: node.items.map((item, index) => ({
+			rows: items.map((item, index) => ({
 				key: item.key,
 				"data-grid-item": design ? index : undefined,
 				storeKey: item.id || item.key,
@@ -399,7 +398,7 @@ function renderNode(
 
 	// Like the repeater, grid needs render callbacks rather than pre-rendered
 	// children.
-	if (node.type === "grid") {
+	if (node.type === "grid" || node.type === "template_grid") {
 		const { header, rows, headerPaths, rowPaths } = normalizeGrid(
 			node,
 			jsonPath,

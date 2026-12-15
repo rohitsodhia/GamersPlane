@@ -29,9 +29,9 @@ function nodeKeyAt(target: EventTarget | null): string | null {
 }
 
 /**
- * The `items` index of the compact grid row whose generated label cell `target`
- * is in. A compact row has no node of its own, so a hit anywhere in it resolves
- * to the grid (or to a template cell); only the former is a label click.
+ * The `items` index of the template grid row whose generated label cell `target`
+ * is in. A template grid row has no node of its own, so a hit anywhere in it
+ * resolves to the grid (or to a template cell); only the former is a label click.
  */
 function gridItemAt(target: EventTarget | null, key: string): number | null {
 	if (!(target instanceof Element)) return null;
@@ -58,7 +58,7 @@ export function DesignCanvas({
 	children,
 }: {
 	selected: NodePath | null;
-	/** `item`: set when the press was on a compact grid row's generated label. */
+	/** `item`: set when the press was on a template grid row's generated label. */
 	onSelect: (path: NodePath, item?: number) => void;
 	children: ReactNode;
 }) {

@@ -24,11 +24,11 @@ const layout = {
 			content: [{ type: "input", name: "qty" }],
 		},
 		{
-			type: "grid",
+			type: "template_grid",
 			name: "stats",
 			items: [{ key: "a", label: "A" }],
 			header: [{ type: "text", name: "hdr_sum", formula: 1 }],
-			row: [{ type: "input", name: "score" }],
+			template: [{ type: "input", name: "score" }],
 		},
 		{
 			type: "grid",
@@ -79,8 +79,8 @@ describe("namesInScope", () => {
 		expect(namesInScope(layout, ["elements", 2], "header").has("str")).toBe(true);
 	});
 
-	it("treats a compact grid's row template and an explicit grid_row as their own scopes", () => {
-		expect([...namesInScope(layout, ["elements", 3], "row")]).toEqual(["score"]);
+	it("treats a template grid's template and a grid_row as their own scopes", () => {
+		expect([...namesInScope(layout, ["elements", 3], "template")]).toEqual(["score"]);
 		expect([...namesInScope(layout, ["elements", 4, "content", 1], "content")]).toEqual(
 			["value"],
 		);

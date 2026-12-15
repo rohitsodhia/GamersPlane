@@ -26,7 +26,7 @@ function walk(
 	nodes.forEach((node, index) => {
 		const path = [...(parentPath ?? []), slot, index];
 		out.push({ path, parentPath, slot, node });
-		for (const key of ["content", "header", "row"]) {
+		for (const key of ["content", "header", "template"]) {
 			const children = (node as unknown as Record<string, unknown>)[key];
 			if (Array.isArray(children)) walk(children as SheetElement[], path, key, out);
 		}

@@ -342,7 +342,7 @@ function InspectorFields({
 					{advancedFields.map(renderField)}
 				</details>
 			) : null}
-			{node.type === "grid" &&
+			{node.type === "template_grid" &&
 			isGridItemList(node.items) &&
 			!complex.includes("items") ? (
 				<ItemsEditor

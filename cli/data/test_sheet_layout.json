@@ -255,9 +255,9 @@
 			"type": "section",
 			"class": "boxed",
 			"content": [
-				{ "type": "header", "text": "Abilities (compact grid)" },
+				{ "type": "header", "text": "Abilities (template grid)" },
 				{
-					"type": "grid",
+					"type": "template_grid",
 					"name": "abilities",
 					"columns": ["var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content"],
 					"items": [
@@ -273,7 +273,7 @@
 						{ "type": "text", "text": "Mod", "col": 3 },
 						{ "type": "text", "text": "Save?", "col": 4 }
 					],
-					"row": [
+					"template": [
 						{
 							"type": "input",
 							"name": "score",
@@ -313,7 +313,7 @@
 			"type": "section",
 			"class": "boxed",
 			"content": [
-				{ "type": "header", "text": "Defenses (explicit grid)" },
+				{ "type": "header", "text": "Defenses (grid)" },
 				{
 					"type": "grid",
 					"name": "defenses",
@@ -361,9 +361,9 @@
 						}
 					]
 				},
-				{ "type": "header", "text": "Spell slots (grid with a live field)" },
+				{ "type": "header", "text": "Spell slots (template grid with a live field)" },
 				{
-					"type": "grid",
+					"type": "template_grid",
 					"name": "slots",
 					"columns": ["var(--char-sheet-label-col)", "3rem", "3rem", "max-content"],
 					"row_class": "tint",
@@ -377,7 +377,7 @@
 						{ "type": "text", "text": "Used", "col": 3 },
 						{ "type": "text", "text": "Left", "col": 4 }
 					],
-					"row": [
+					"template": [
 						{ "type": "input", "name": "max", "maxlength": 1, "default": 2 },
 						{ "type": "input", "name": "used", "maxlength": 1, "default": 0, "live": true },
 						{

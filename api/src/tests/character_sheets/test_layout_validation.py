@@ -109,10 +109,10 @@ class TestValidateSheetLayoutAccepts:
                     "type": "section",
                     "content": [
                         {
-                            "type": "grid",
+                            "type": "template_grid",
                             "name": "stats",
                             "header": [{"type": "text", "text": "Score"}],
-                            "row": [{"type": "input", "name": "score"}],
+                            "template": [{"type": "input", "name": "score"}],
                         },
                         {
                             "type": "repeater",
@@ -218,6 +218,31 @@ class TestValidateSheetLayoutRejects:
 
         with pytest.raises(ValidationError, match="nests too deeply"):
             validate_sheet_layout({"schema_version": 1, "elements": [root]})
+
+    @pytest.mark.parametrize(
+        "node, match",
+        [
+            ({"type": "grid", "name": "g", "items": []}, "'items' at .* a 'grid'"),
+            (
+                {"type": "grid", "name": "g", "template": []},
+                "'template' at .* a 'grid'",
+            ),
+            (
+                {"type": "template_grid", "name": "g", "content": []},
+                "'content' at .* a 'template_grid'",
+            ),
+            ({"type": "grid", "name": "g", "row": []}, "old grid shape"),
+        ],
+        ids=[
+            "grid-items",
+            "grid-template",
+            "template-grid-content",
+            "grid-row-key",
+        ],
+    )
+    def test_rejects_the_other_grid_types_keys(self, node, match):
+        with pytest.raises(ValidationError, match=match):
+            validate_sheet_layout({"schema_version": 1, "elements": [node]})
 
 
 def _row(*children):

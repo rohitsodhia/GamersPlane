@@ -132,17 +132,17 @@ describe("DesignCanvas selection", () => {
 		expect(container.querySelectorAll("input")).toHaveLength(1);
 	});
 
-	it("reports which compact grid item's generated label was clicked, but not a template cell", async () => {
+	it("reports which template grid item's generated label was clicked, but not a template cell", async () => {
 		const user = userEvent.setup();
 		const { container, onSelect } = renderDesign([
 			{
-				type: "grid",
+				type: "template_grid",
 				name: "stats",
 				items: [
 					{ key: "str", label: "Strength" },
 					{ key: "dex", label: "Dexterity" },
 				],
-				row: [{ type: "input", name: "v" }],
+				template: [{ type: "input", name: "v" }],
 			},
 		]);
 
@@ -150,7 +150,7 @@ describe("DesignCanvas selection", () => {
 		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0], 1);
 
 		await user.click(container.querySelectorAll("input")[0] as HTMLInputElement);
-		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0, "row", 0]);
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0, "template", 0]);
 	});
 
 	it("takes controls out of the tab order, including ones added later", async () => {
@@ -329,20 +329,20 @@ describe("node paths", () => {
 		expect(nodesAt(container, "elements.0")).toHaveLength(1);
 	});
 
-	it("maps a compact grid's cells to the template and its label cells to the grid", () => {
+	it("maps a template grid's cells to the template and its label cells to the grid", () => {
 		const { container } = renderDesign([
 			{
-				type: "grid",
+				type: "template_grid",
 				name: "stats",
 				items: [
 					{ key: "str", label: "STR" },
 					{ key: "dex", label: "DEX" },
 				],
 				header: [{ type: "text", text: "Score" }],
-				row: [{ type: "input", name: "score" }],
+				template: [{ type: "input", name: "score" }],
 			},
 		]);
-		expect(nodesAt(container, "elements.0.row.0")).toHaveLength(2);
+		expect(nodesAt(container, "elements.0.template.0")).toHaveLength(2);
 		expect(nodesAt(container, "elements.0.header.0")).toHaveLength(1);
 		const labels = [...nodesAt(container, "elements.0")].filter(
 			(el) => el.textContent === "STR" || el.textContent === "DEX",
@@ -350,7 +350,7 @@ describe("node paths", () => {
 		expect(labels).toHaveLength(2);
 	});
 
-	it("tags an explicit grid's header, rows, and their cells", () => {
+	it("tags a grid's header, rows, and their cells", () => {
 		const { container } = renderDesign([
 			{
 				type: "grid",
@@ -403,7 +403,7 @@ describe("dnd5 seed sheet in design mode", () => {
 				// A row add/remove button is hidden when the repeater's min/max rules it out.
 				const hiddenByDesign = node.type === "button" && node.on_click?.row != null;
 				if (!hiddenByDesign && nodesAt(container, key).length === 0) missing.push(key);
-				for (const slot of ["content", "header", "row"]) {
+				for (const slot of ["content", "header", "template"]) {
 					visit(node[slot], [...here, slot]);
 				}
 			});

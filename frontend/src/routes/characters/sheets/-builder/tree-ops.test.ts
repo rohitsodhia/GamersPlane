@@ -104,15 +104,17 @@ describe("insert", () => {
 		]);
 	});
 
-	it("inserts into the grid slot that matches its form", () => {
-		const compact = {
+	it("inserts into the slot that matches the grid type", () => {
+		const templateGrid = {
 			schema_version: 1,
-			elements: [{ type: "grid", name: "g", items: [], row: [] }],
+			elements: [{ type: "template_grid", name: "g", items: [], template: [] }],
 		};
-		expect(() => insert(compact, ["elements", 0], "row", 0, input("v"))).not.toThrow();
+		expect(() =>
+			insert(templateGrid, ["elements", 0], "template", 0, input("v")),
+		).not.toThrow();
 		expect(() =>
 			insert(
-				compact,
+				templateGrid,
 				["elements", 0],
 				"content",
 				0,
@@ -120,20 +122,20 @@ describe("insert", () => {
 			),
 		).toThrow(TreeOpError);
 
-		const explicit = {
+		const grid = {
 			schema_version: 1,
 			elements: [{ type: "grid", name: "g", content: [] }],
 		};
 		expect(() =>
 			insert(
-				explicit,
+				grid,
 				["elements", 0],
 				"content",
 				0,
 				el({ type: "grid_row", key: "a", content: [] }),
 			),
 		).not.toThrow();
-		expect(() => insert(explicit, ["elements", 0], "row", 0, input("v"))).toThrow(
+		expect(() => insert(grid, ["elements", 0], "template", 0, input("v"))).toThrow(
 			TreeOpError,
 		);
 	});
@@ -297,7 +299,7 @@ describe("duplicate", () => {
 		expect(result.selection).toEqual(["elements", 0, "content", 1]);
 	});
 
-	it("drops copied ids at every depth, including grid items, but keeps the original's", () => {
+	it("drops copied ids at every depth, including template grid items, but keeps the original's", () => {
 		const layout = {
 			schema_version: 1,
 			elements: [
@@ -306,11 +308,11 @@ describe("duplicate", () => {
 					id: "s1",
 					content: [
 						{
-							type: "grid",
+							type: "template_grid",
 							name: "stats",
 							id: "g1",
 							items: [{ id: "i1", key: "a", label: "A" }],
-							row: [{ type: "input", name: "score", id: "f1" }],
+							template: [{ type: "input", name: "score", id: "f1" }],
 						},
 					],
 				},

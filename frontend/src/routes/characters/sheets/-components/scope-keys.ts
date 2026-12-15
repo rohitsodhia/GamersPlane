@@ -5,11 +5,11 @@
 //
 // A scope is the root of the sheet, one repeater row template, or one grid row.
 // Its fields are the value-bearing nodes reachable without crossing into a
-// nested repeater's rows or grid's rows — a `repeater` / `grid` itself is a
-// field of the enclosing scope (it owns one array / object there), but its
-// row fields belong to the row's own scope.
+// nested repeater's rows or grid's rows — a `repeater` / `grid` /
+// `template_grid` itself is a field of the enclosing scope (it owns one array /
+// object there), but its row fields belong to the row's own scope.
 
-import type { GridElement, SheetElement } from "./types";
+import type { GridElement, SheetElement, TemplateGridElement } from "./types";
 
 export interface GridRowEntry {
 	id: string;
@@ -28,7 +28,7 @@ const SCALAR_FIELD_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
 function isValueNode(node: SheetElement): node is SheetElement & { name: string } {
 	if (typeof (node as { name?: unknown }).name !== "string") return false;
 	if (SCALAR_FIELD_TYPES.has(node.type)) return true;
-	if (node.type === "repeater" || node.type === "grid") return true;
+	if (isGridNode(node) || node.type === "repeater") return true;
 	return node.type === "text" && node.formula != null;
 }
 
@@ -38,12 +38,18 @@ export interface GridRowNodes {
 	nodes: readonly SheetElement[];
 }
 
-export function gridRowNodes(node: GridElement): GridRowNodes[] {
-	if (node.items != null) {
-		return node.items.map((item) => ({
+export function isGridNode(
+	node: SheetElement,
+): node is GridElement | TemplateGridElement {
+	return node.type === "grid" || node.type === "template_grid";
+}
+
+export function gridRowNodes(node: GridElement | TemplateGridElement): GridRowNodes[] {
+	if (node.type === "template_grid") {
+		return (node.items ?? []).map((item) => ({
 			key: item.key,
 			id: item.id || item.key,
-			nodes: node.row ?? NO_NODES,
+			nodes: node.template ?? NO_NODES,
 		}));
 	}
 	const rows: GridRowNodes[] = [];
@@ -55,7 +61,10 @@ export function gridRowNodes(node: GridElement): GridRowNodes[] {
 	return rows;
 }
 
-function gridRows(node: GridElement, quiet: boolean): Map<string, GridRowEntry> {
+function gridRows(
+	node: GridElement | TemplateGridElement,
+	quiet: boolean,
+): Map<string, GridRowEntry> {
 	const rows = new Map<string, GridRowEntry>();
 	for (const row of gridRowNodes(node)) {
 		rows.set(row.key, { id: row.id, scope: scopeKeysFor(row.nodes, { quiet }) });
@@ -69,7 +78,7 @@ function fieldEntry(
 	quiet: boolean,
 ): FieldEntry {
 	if (node.type === "repeater") return { kind: "repeater", id };
-	if (node.type === "grid") return { kind: "grid", id, rows: gridRows(node, quiet) };
+	if (isGridNode(node)) return { kind: "grid", id, rows: gridRows(node, quiet) };
 	return { kind: "value", id };
 }
 
@@ -80,9 +89,9 @@ function fieldEntry(
  */
 export function sameScopeChildren(node: SheetElement): SheetElement[][] {
 	if (node.type === "repeater") return node.header ? [node.header] : [];
+	if (node.type === "template_grid") return node.header ? [node.header] : [];
 	if (node.type === "grid") {
 		const lists: SheetElement[][] = [];
-		if (node.header) lists.push(node.header);
 		for (const c of node.content ?? []) {
 			if (c.type === "grid_header") lists.push(c.content);
 		}

@@ -36,14 +36,14 @@ describe("completeDisplayValues", () => {
 	it("fills grid defaults for every row, even rows with nothing stored", () => {
 		const elements: SheetElement[] = [
 			{
-				type: "grid",
+				type: "template_grid",
 				id: "g",
 				name: "stats",
 				items: [
 					{ id: "r1", key: "str", label: "Str" },
 					{ id: "r2", key: "dex", label: "Dex" },
 				],
-				row: [{ type: "input", id: "score", name: "score", default: 10 }],
+				template: [{ type: "input", id: "score", name: "score", default: 10 }],
 			},
 		];
 		expect(completeDisplayValues(elements, { g: { r1: { score: "15" } } })).toEqual({
@@ -69,11 +69,11 @@ describe("completeDisplayValues", () => {
 	it("computes a grid field from defaults rather than reading a blank score", () => {
 		const elements: SheetElement[] = [
 			{
-				type: "grid",
+				type: "template_grid",
 				id: "g",
 				name: "stats",
 				items: [{ id: "r1", key: "str", label: "Str" }],
-				row: [
+				template: [
 					{ type: "input", id: "score", name: "score", default: 10 },
 					{
 						type: "text",

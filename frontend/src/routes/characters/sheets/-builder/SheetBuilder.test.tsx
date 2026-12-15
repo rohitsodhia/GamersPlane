@@ -578,19 +578,19 @@ describe("selection", () => {
 	});
 });
 
-describe("grid item label click", () => {
+describe("template grid item label click", () => {
 	it("selects the grid and focuses that item's label field in the pane", async () => {
 		const user = userEvent.setup();
 		render(
 			<Harness
 				initial={layout({
-					type: "grid",
+					type: "template_grid",
 					name: "stats",
 					items: [
 						{ key: "str", label: "Strength" },
 						{ key: "dex", label: "Dexterity" },
 					],
-					row: [{ type: "input", name: "v" }],
+					template: [{ type: "input", name: "v" }],
 				})}
 			/>,
 		);

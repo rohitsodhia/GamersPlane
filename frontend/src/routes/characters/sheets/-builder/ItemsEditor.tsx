@@ -32,7 +32,7 @@ function validateKey(raw: string, others: readonly string[]): string | null {
 }
 
 /**
- * The rows of a compact grid. Keys name where each row's saved values live, so
+ * The rows of a template grid. Keys name where each row's saved values live, so
  * they change only when edited here, never as a side effect of a label edit.
  */
 export function ItemsEditor({

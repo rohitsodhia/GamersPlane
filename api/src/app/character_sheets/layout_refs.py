@@ -102,21 +102,23 @@ def _check_node(node: dict, context: _Context, *, path: str) -> None:
         _check_nodes(node.get("header"), context, path=f"{path}.header")
         row = replace(context, row=scope_for(node.get("content")))
         _check_nodes(node.get("content"), row, path=f"{path}.content")
+    elif node_type == "template_grid":
+        _check_template_grid(node, context, path=path)
     elif node_type == "grid":
         _check_grid(node, context, path=path)
     else:
         _check_nodes(node.get("content"), context, path=f"{path}.content")
 
 
+def _check_template_grid(node: dict, context: _Context, *, path: str) -> None:
+    _check_nodes(node.get("header"), context, path=f"{path}.header")
+    row = replace(context, row=scope_for(node.get("template")))
+    _check_nodes(node.get("template"), row, path=f"{path}.template")
+
+
 def _check_grid(node: dict, context: _Context, *, path: str) -> None:
-    # Only what the renderer draws: the compact form's `header` + `row`, or
-    # the explicit form's `grid_header` / `grid_row` children (whose own
-    # `class_when` / `style_when` the renderer ignores).
-    if node.get("items") is not None:
-        _check_nodes(node.get("header"), context, path=f"{path}.header")
-        row = replace(context, row=scope_for(node.get("row")))
-        _check_nodes(node.get("row"), row, path=f"{path}.row")
-        return
+    # Only what the renderer draws: the `grid_header` / `grid_row` children
+    # (whose own `class_when` / `style_when` the renderer ignores).
     content = node.get("content")
     for index, child in enumerate(content if isinstance(content, list) else []):
         if not isinstance(child, dict):

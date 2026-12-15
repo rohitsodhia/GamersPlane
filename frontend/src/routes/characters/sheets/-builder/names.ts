@@ -9,11 +9,11 @@ import {
 	ROOT_SLOT,
 } from "./paths";
 
-// A repeater's template and a grid's row cells each get their own value scope.
+// A repeater's template and a table's row cells each get their own value scope.
 function startsOwnScope(ownerType: string, slot: string | number): boolean {
 	return (
 		(ownerType === "repeater" && slot === "content") ||
-		(ownerType === "grid" && slot === "row") ||
+		(ownerType === "template_grid" && slot === "template") ||
 		(ownerType === "grid_row" && slot === "content")
 	);
 }

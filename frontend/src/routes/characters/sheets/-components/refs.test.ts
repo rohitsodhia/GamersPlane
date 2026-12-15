@@ -7,25 +7,25 @@ import type { SheetElement } from "./types";
 const REPEATER_ROW = [
 	{ type: "input", name: "level", id: "l1" },
 	{
-		type: "grid",
+		type: "template_grid",
 		name: "sub",
 		id: "g3",
 		items: [{ key: "a", label: "A", id: "ra" }],
-		row: [{ type: "input", name: "x", id: "x1" }],
+		template: [{ type: "input", name: "x", id: "x1" }],
 	},
 ] as SheetElement[];
 
 const ROOT_NODES = [
 	{ type: "input", name: "hp", id: "f1" },
 	{
-		type: "grid",
+		type: "template_grid",
 		name: "stats",
 		id: "g1",
 		items: [
 			{ key: "str", label: "STR", id: "r1" },
 			{ key: "dex", label: "DEX", id: "r2" },
 		],
-		row: [{ type: "input", name: "score", id: "s1" }],
+		template: [{ type: "input", name: "score", id: "s1" }],
 	},
 	{
 		type: "grid",
@@ -61,11 +61,11 @@ describe("resolveRefPath", () => {
 		expect(resolveRefPath("level", IN_REPEATER_ROW)).toBeUndefined();
 	});
 
-	it("walks into a compact-form grid row by its key", () => {
+	it("walks into a template grid row by its key", () => {
 		expect(resolveRefPath("stats.dex.score", ROOT)).toEqual(["g1", "r2", "s1"]);
 	});
 
-	it("walks into an explicit-form grid row by its key", () => {
+	it("walks into a grid row by its key", () => {
 		expect(resolveRefPath("saves.fort.bonus", ROOT)).toEqual(["g2", "rf", "b1"]);
 	});
 
@@ -91,11 +91,11 @@ describe("resolveRefPath", () => {
 	it("keys a grid row with no id by its key", () => {
 		const nodes = [
 			{
-				type: "grid",
+				type: "template_grid",
 				name: "g",
 				id: "g9",
 				items: [{ key: "k", label: "K" }],
-				row: [{ type: "input", name: "x", id: "x9" }],
+				template: [{ type: "input", name: "x", id: "x9" }],
 			},
 		] as SheetElement[];
 		const keys = scopeKeysFor(nodes);

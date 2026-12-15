@@ -48,6 +48,7 @@ KNOWN_ELEMENT_TYPES = frozenset(
         "checkbox",
         "repeater",
         "grid",
+        "template_grid",
         "grid_row",
         "grid_header",
         "list",
@@ -59,9 +60,14 @@ KNOWN_ELEMENT_TYPES = frozenset(
 )
 
 # Node keys that hold an ordered array of child element nodes. Other array-valued
-# keys (``items`` on grid/loop, ``values`` on select, ``columns``, ``style_when``)
-# are not element arrays and are left to the renderer.
-_CHILD_ELEMENT_KEYS = ("content", "header", "row")
+# keys (``items`` on template_grid/loop, ``values`` on select, ``columns``,
+# ``style_when``) are not element arrays and are left to the renderer.
+_CHILD_ELEMENT_KEYS = ("content", "header", "template")
+
+# Keys that belong to only one grid type; the other type rejects them so an
+# old-shape or mixed-up layout fails loudly instead of rendering empty.
+_GRID_ONLY_KEYS = ("items", "template", "header")
+_TEMPLATE_GRID_ONLY_KEYS = ("content",)
 
 # Guards against a pathological deeply-nested payload blowing the recursion
 # limit. Real sheets nest a handful of levels; 64 is far past anything sane.
@@ -102,6 +108,9 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
     if node_type not in KNOWN_ELEMENT_TYPES:
         raise ValidationError(f"Sheet element at {path} has unknown type '{node_type}'")
 
+    if node_type in ("grid", "template_grid"):
+        _validate_grid_keys(node_type, node, path=path)
+
     if node_type == "section":
         _validate_section_sizing(node, path=path)
 
@@ -128,6 +137,24 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
                 child,
                 path=f"{path}.{key}[{index}]",
                 depth=depth + 1,
+            )
+
+
+def _validate_grid_keys(node_type: str, node: dict, *, path: str) -> None:
+    if "row" in node:
+        raise ValidationError(
+            f"'row' at {path} is the old grid shape; a table of generated rows is "
+            "a 'template_grid' with 'items' and a 'template', and a grid takes "
+            "'content' ('grid_row's)"
+        )
+    if node_type == "grid":
+        wrong, hint = _GRID_ONLY_KEYS, "use a 'template_grid' for 'items'"
+    else:
+        wrong, hint = _TEMPLATE_GRID_ONLY_KEYS, "use a 'grid' for 'content'"
+    for key in wrong:
+        if key in node:
+            raise ValidationError(
+                f"'{key}' at {path}.{key} isn't allowed on a '{node_type}'; {hint}"
             )
 
 

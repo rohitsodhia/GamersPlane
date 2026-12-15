@@ -12,11 +12,11 @@ const schema: SheetSchema = {
 		{ type: "input", id: "ac1", name: "ac" },
 		{ type: "checkbox", id: "ins1", name: "inspired", live: true },
 		{
-			type: "grid",
+			type: "template_grid",
 			id: "g1",
 			name: "skills",
 			items: [{ key: "stealth", id: "r1", label: "Stealth" }],
-			row: [{ type: "input", id: "c1", name: "rank", live: true }],
+			template: [{ type: "input", id: "c1", name: "rank", live: true }],
 		},
 	],
 };

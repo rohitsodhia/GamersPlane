@@ -487,13 +487,18 @@ describe("virtual fields", () => {
 	});
 });
 
-describe("compact grid items", () => {
+describe("template grid items", () => {
 	const ITEMS = [
 		{ id: "aaaaaaaa", key: "str", label: "Strength" },
 		{ id: "bbbbbbbb", key: "dex", label: "Dexterity" },
 	];
 	const grid = (items: unknown = ITEMS) =>
-		layout({ type: "grid", name: "stats", items, row: [{ type: "input", name: "v" }] });
+		layout({
+			type: "template_grid",
+			name: "stats",
+			items,
+			template: [{ type: "input", name: "v" }],
+		});
 	const row = (n: number, field: "label" | "key") =>
 		screen.getByRole("textbox", { name: `Row ${n} ${field}` });
 

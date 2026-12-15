@@ -32,7 +32,7 @@ export class TreeOpError extends Error {
 	}
 }
 
-const CHILD_KEYS = ["content", "header", "row"] as const;
+const CHILD_KEYS = ["content", "header", "template"] as const;
 
 // Copies only the objects along `path`, so every untouched subtree keeps its identity.
 function setIn(node: unknown, path: NodePath, depth: number, value: unknown): unknown {
@@ -149,7 +149,7 @@ export function move(layout: Layout, path: NodePath, delta: -1 | 1): OpResult {
 
 function stripIds(node: SheetElement): void {
 	delete node.id;
-	if (node.type === "grid") {
+	if (node.type === "template_grid") {
 		for (const item of node.items ?? []) delete item.id;
 	}
 	for (const key of CHILD_KEYS) {

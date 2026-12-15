@@ -48,14 +48,14 @@ describe("createRefResolver", () => {
 		const keys = scopeKeysFor([
 			{ type: "select", name: "pick", id: "p1", values: ["str", "dex"] },
 			{
-				type: "grid",
+				type: "template_grid",
 				name: "stats",
 				id: "g1",
 				items: [
 					{ key: "str", label: "STR", id: "r1" },
 					{ key: "dex", label: "DEX", id: "r2" },
 				],
-				row: [{ type: "input", name: "score", id: "s1" }],
+				template: [{ type: "input", name: "score", id: "s1" }],
 			},
 		] as SheetElement[]);
 		const scope: Scope = { path: [], keys, root: keys };

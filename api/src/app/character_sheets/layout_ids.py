@@ -3,7 +3,7 @@
 Every node that owns a slot in the
 value store -- a scalar field (`input`/`textarea`/`select`/`checkbox`/a
 computed `text`) or a whole array/object (`repeater`/`grid`), plus a grid's
-per-row entries (a compact `items[]` item or an explicit `grid_row`) -- gets a
+per-row entries (a template grid's `items[]` item or a grid's `grid_row`) -- gets a
 stable, server-minted `id`, unique across the document. Authors leave `id`
 blank; :func:`mint_ids` fills it in on every draft save. Renaming a field's
 `name` later doesn't orphan it, because publish tracks the field by `id`, not
@@ -27,11 +27,11 @@ from app.exceptions import ValidationError
 _SCALAR_FIELD_TYPES = frozenset({"input", "textarea", "select", "checkbox"})
 
 # Container types that write one array/object under their own `name`.
-_CONTAINER_FIELD_TYPES = frozenset({"repeater", "grid"})
+_CONTAINER_FIELD_TYPES = frozenset({"repeater", "grid", "template_grid"})
 
 # Child-element keys walked on every node (mirrors
-# `layout_validation._CHILD_ELEMENT_KEYS`, minus `row`, which only a grid has --
-# handled alongside its `items` below).
+# `layout_validation._CHILD_ELEMENT_KEYS`, minus `template`, which only a
+# template grid has -- handled alongside its `items` below).
 _CHILD_ELEMENT_KEYS = ("content", "header")
 
 # 8 lowercase hex chars -- short, and shaped distinctly from anything a human
@@ -51,12 +51,15 @@ def _new_id(used: set[str]) -> str:
 def _field_type(node: dict) -> str | None:
     """The id-bearing "kind" of `node`, or None if it owns no value-store id.
 
-    Both authoring forms of a grid row (a compact `items[]` entry, handled by
-    the caller since it isn't a `type`-tagged node, and an explicit
-    `grid_row`) are recorded as `"grid_row"` -- switching authoring forms
-    shouldn't look like a type change to `validate_publish_ids`.
+    A template grid's `items[]` entry (handled by the caller since it isn't a
+    `type`-tagged node) and a grid's `grid_row` are both recorded as
+    `"grid_row"`, and `template_grid` counts as `"grid"` -- switching between
+    the two grid types shouldn't look like a type change to
+    `validate_publish_ids`.
     """
     node_type = node.get("type")
+    if node_type == "template_grid":
+        return "grid"
     if node_type in _SCALAR_FIELD_TYPES or node_type in _CONTAINER_FIELD_TYPES:
         return node_type
     if node_type == "text" and "formula" in node:
@@ -101,13 +104,13 @@ def _mint_node(node: dict, *, used: set[str]) -> None:
     if _field_type(node) is not None:
         _assign_id(node, used)
 
-    if node_type == "grid":
+    if node_type == "template_grid":
         items = node.get("items")
         if isinstance(items, list):
             for item in items:
                 if isinstance(item, dict):
                     _assign_id(item, used)
-        _mint_scope(node.get("row"), used=used)
+        _mint_scope(node.get("template"), used=used)
 
     for key in _CHILD_ELEMENT_KEYS:
         _mint_scope(node.get(key), used=used)
@@ -140,13 +143,13 @@ def _collect_node(
     if field_type is not None:
         _record(node.get("id"), field_type, found, path)
 
-    if node_type == "grid":
+    if node_type == "template_grid":
         items = node.get("items")
         if isinstance(items, list):
             for index, item in enumerate(items):
                 if isinstance(item, dict):
                     _record(item.get("id"), "grid_row", found, f"{path}.items[{index}]")
-        _collect_scope(node.get("row"), found, path=f"{path}.row")
+        _collect_scope(node.get("template"), found, path=f"{path}.template")
 
     for key in _CHILD_ELEMENT_KEYS:
         _collect_scope(node.get(key), found, path=f"{path}.{key}")
@@ -199,13 +202,13 @@ def _label_node(node: dict, labels: dict[str, str], *, prefix: str) -> None:
         # Named fields and grid rows open a value scope for their children.
         scope_prefix = label
 
-    if node_type == "grid":
+    if node_type == "template_grid":
         items = node.get("items")
         if isinstance(items, list):
             for item in items:
                 if isinstance(item, dict) and isinstance(item.get("id"), str):
                     labels[item["id"]] = _join_label(scope_prefix, item.get("key"))
-        _label_scope(node.get("row"), labels, prefix=scope_prefix)
+        _label_scope(node.get("template"), labels, prefix=scope_prefix)
 
     for key in _CHILD_ELEMENT_KEYS:
         _label_scope(node.get(key), labels, prefix=scope_prefix)

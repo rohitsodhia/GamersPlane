@@ -24,9 +24,11 @@ the builder.
   Text, Tables and lists, and a collapsed Advanced group; entries the target
   can't hold are disabled. Fields adds a ready-made `group`: **Text field**,
   **Long text**, **Checkbox**, or **Dropdown**, each a `label` plus its
-  control. Advanced holds the bare Group and the raw Input, Text area, Select,
-  and Checkbox. The builder calls the `grid` element **Table**, `repeater`
-  **Repeating rows**, and `list` **Bulleted list**. **Loop** and the add/remove
+  control. Layout also holds the bare **Group**, which pairs a label with any
+  input, text area, select, or checkbox. Advanced holds the raw Input, Text
+  area, Select, and Checkbox. The builder calls the `template_grid` element
+  **Table**, `grid` **Custom-row table**, `repeater` **Repeating rows**, and
+  `list` **Bulleted list**. **Loop** and the add/remove
   row button are no longer in the menu; existing ones still render and edit,
   and the Code tab can add them. In the edit pane, `name` (shown as **Saved
   as**), CSS classes, and a few other rarely used keys sit under a collapsed
@@ -84,7 +86,7 @@ the builder.
   },
   "elements": [               // required — the sheet, top to bottom
     { "type": "section", "content": [ /* ... */ ] },
-    { "type": "grid", "name": "stats", /* ... */ }
+    { "type": "template_grid", "name": "stats", /* ... */ }
   ]
 }
 ```
@@ -130,7 +132,8 @@ nesting, not its visual nesting:
   children write into the parent scope. They add no nesting.
 - A `repeater` contributes one key holding an **array**, one entry per row:
   `name → [ { ...row }, { ...row } ]`.
-- A `grid` contributes one key holding an **object**, one entry per fixed row,
+- A `template_grid` or `grid` contributes one key holding an **object**, one
+  entry per fixed row,
   keyed by the row's `key`: `name → { str: { ...row }, dex: { ...row } }`.
 
 So a sheet with a top-level `name` input, a `classes` repeater, and a `stats`
@@ -163,7 +166,7 @@ Regardless of `type`, any node may include:
 
 | Key | Type | Purpose |
 |---|---|---|
-| `id` | string | Stable identifier, used as the React key. Optional in hand-written JSON (the renderer falls back to the tree path). On a value-bearing node — `input`/`textarea`/`select`/`checkbox`, a computed `text`, a `repeater`/`grid`, or a grid row (an `items[]` entry or a `grid_row`) — leave it blank and the API mints one on save; don't type your own. Publish tracks that field by this id, not by `name`, so renaming `name` later doesn't lose it — but changing what kind of field an id is attached to (e.g. `input` → `select`) is rejected; give it a new (blank) id instead. |
+| `id` | string | Stable identifier, used as the React key. Optional in hand-written JSON (the renderer falls back to the tree path). On a value-bearing node — `input`/`textarea`/`select`/`checkbox`, a computed `text`, a `repeater`/`grid`/`template_grid`, or a grid row (an `items[]` entry or a `grid_row`) — leave it blank and the API mints one on save; don't type your own. Publish tracks that field by this id, not by `name`, so renaming `name` later doesn't lose it — but changing what kind of field an id is attached to (e.g. `input` → `select`) is rejected; give it a new (blank) id instead. |
 | `class` | string | Space-separated class tokens. Each token is the name of a `classes` bundle (§8.3) or a short utility name such as `stacked` (§8.1), which the renderer prefixes with `char-sheet--` automatically. Authored as `class`, not `className`. |
 | `styles` | object | Inline style overrides, restricted to an allowlist of properties and value formats (§8.2). Authored kebab-case like CSS. |
 | `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.4) |
@@ -452,7 +455,7 @@ alike, so a sheet looks the same in both modes.
 Widths never exceed the container. Defaults without a `size`: an `input` is
 `full` (in a `group` that is the space beside the label column; in a `section`,
 the section); a `select` and a computed `text` keep their natural content width.
-Inside a `grid` or a grid-mode `repeater` the track decides the width and `size`
+Inside a `template_grid`, `grid`, or a grid-mode `repeater` the track decides the width and `size`
 has no effect.
 
 ### 4.2 `textarea`
@@ -625,14 +628,21 @@ a no-op (DEV-warned).
 { "type": "button", "label": "×", "on_click": { "row": "remove" } }
 ```
 
-### 5.3 `grid` — fixed table
+### 5.3 `template_grid` and `grid` — fixed tables
 
 A fixed-layout table on CSS-grid tracks, with each row a subgrid so cells line
-up. A grid **never changes its row count** — "repeat" here is author-time
+up. A table **never changes its row count** — "repeat" here is author-time
 template expansion, not a runtime control. Value doc:
 `name → { <key>: { <field>: value } }`.
 
-Common keys:
+There are two element types. Use a `template_grid` when every row has the same
+cells and only the label and key differ; use a `grid` when each row is written
+out by hand (different cells per row, or a label you want to style). A layout
+that puts one type's keys on the other, or uses the old `row` key, is rejected
+at save. The builder calls them **Table** (`template_grid`) and **Custom-row
+table** (`grid`).
+
+Keys common to both:
 
 | Key | Type | Notes |
 |---|---|---|
@@ -640,19 +650,19 @@ Common keys:
 | `columns` | string[] | Optional. Grid track list (§8.4), one entry per column. Falls back to a label column + one flexible column. |
 | `row_class` | string | Optional. Extra class on every row wrapper. |
 
-There are **two authoring forms**, and setting both is an error:
-
-**Compact form** — `items` + `row`:
+#### `template_grid` — `items` + `template`
 
 | Key | Type | Notes |
 |---|---|---|
-| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `row`, scoped under `name[key]`. |
-| `row` | array | The row template. Child `name`s are row-relative. |
+| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `template`, scoped under `name[key]`. |
+| `template` | array | The shared row template. Child `name`s are row-relative. |
 | `header` | array | Optional. Rendered once on the tracks. A child may carry `col` to pin it over a column. |
+
+`content` is not allowed on a `template_grid`.
 
 ```jsonc
 {
-  "type": "grid",
+  "type": "template_grid",
   "name": "stats",
   "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ],
   "items": [
@@ -661,7 +671,7 @@ There are **two authoring forms**, and setting both is an error:
     { "key": "con", "label": "Constitution" }
   ],
   "header": [ { "type": "text", "text": "Save Prof?", "col": 4 } ],
-  "row": [
+  "template": [
     { "type": "input", "name": "score", "maxlength": 2, "default": 10 },
     { "type": "text", "name": "mod", "format": "signed", "formula": {
       "op": "floor", "args": [ { "op": "/", "args": [
@@ -671,8 +681,11 @@ There are **two authoring forms**, and setting both is an error:
 }
 ```
 
-**Explicit form** — `content`: an optional leading `grid_header`, then one
-`grid_row` per row.
+#### `grid` — `content`
+
+`content` is an optional leading `grid_header`, then one `grid_row` per row.
+`items`, `template`, and a top-level `header` are not allowed on a `grid`; the
+header is a `grid_header` node inside `content`.
 
 - `grid_row` — `{ "key", "content": [ ...cells ] }`. The row label is just an
   ordinary first cell you write (`label` or `text`). Accepts `class`.
@@ -701,12 +714,13 @@ There are **two authoring forms**, and setting both is an error:
 }
 ```
 
-### 5.4 `grid` vs. `repeater` vs. `loop`
+### 5.4 `template_grid` / `grid` vs. `repeater` vs. `loop`
 
 | | Row count | Per-row value scope |
 |---|---|---|
 | `repeater` | Runtime (user add/remove) | Yes — array entries |
-| `grid` | Fixed by author | Yes — object keyed by `key` |
+| `template_grid` | Fixed by author (`items`) | Yes — object keyed by `key` |
+| `grid` | Fixed by author (`grid_row`s) | Yes — object keyed by `key` |
 | `loop` | Fixed by author (or a formula) | **No** — see §6 |
 
 ---
@@ -715,7 +729,7 @@ There are **two authoring forms**, and setting both is an error:
 
 Repeats its `content` template. **Presentational only:** a `loop` adds no value
 scope, so a bound or computed field inside a loop writes **one shared key** every
-iteration. Use `grid` when each iteration needs its own values; use `loop` for
+iteration. Use a `template_grid` or `grid` when each iteration needs its own values; use `loop` for
 segmented visuals (clocks, tracks, wound rows) and click-to-set patterns.
 
 Two forms, discriminated by `items`:
@@ -906,7 +920,7 @@ lowercase letters, digits, `-`, and `_` is dropped with a dev warning. Because
 of the prefix, a token can never reach a global or app class, and the internal
 styling the components apply to themselves isn't authorable (§13). The same rule applies to
 `class_when` keys (§7.5) and to `row_class` / `add_class` on `repeater` /
-`grid`.
+`template_grid` / `grid`.
 
 ### 8.2 Inline `styles` allowlist
 
@@ -980,7 +994,7 @@ pseudo-classes, or media queries.
 
 ### 8.4 Grid track lists (`columns`)
 
-On `grid` and `repeater`, `columns` is an **array where each entry is one whole
+On `template_grid`, `grid`, and `repeater`, `columns` is an **array where each entry is one whole
 track token** (not a space-separated string). Each entry is validated against a
 closed vocabulary; a bad entry is dropped (dev-warned).
 
@@ -1011,7 +1025,7 @@ behaves the same on a full page, in the narrow game-bar panel, and on a phone.
 - At 37.5rem (600px) or narrower, `--char-sheet-label-col` shrinks to `7rem`
   (unless an element sets its own, §8.2),
   groups (other than `stacked` ones) wrap their label above the control, and
-  `grid` / `repeater` tables scroll inside their own box instead of widening the
+  `template_grid` / `grid` / `repeater` tables scroll inside their own box instead of widening the
   page.
 
 ---
@@ -1111,7 +1125,7 @@ the region is closed.
 | `label` | string | Required. Button text. |
 
 The two are matched within the **nearest disclosure scope**: one is minted at
-the sheet root, and one per `repeater` / `grid` row. So a `collapsible` named
+the sheet root, and one per `repeater` / `template_grid` / `grid` row. So a `collapsible` named
 `note` and its toggle can appear in every repeater row and each pair toggles
 independently.
 
@@ -1248,7 +1262,8 @@ way (it needs `$index` / `$item`).
 | `select` | `name → string` | — | `name`, `values`; optional `size` |
 | `checkbox` | `name → boolean` | — | `name` |
 | `repeater` | `name → array` | yes | `name`, `content` |
-| `grid` | `name → object` | yes | `name` + (`items`+`row`) or `content` |
+| `template_grid` | `name → object` | yes | `name`, `items`, `template`; optional `header` |
+| `grid` | `name → object` | yes | `name`, `content` (`grid_header`, `grid_row`s) |
 | `grid_row` | — | yes | `key`, `content` (grid-only) |
 | `grid_header` | — | yes | `content` (grid-only) |
 | `list` | — | yes (transparent) | `variant`, `content` |
@@ -1298,7 +1313,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
       "content": [
         { "type": "header", "text": "Abilities" },
         {
-          "type": "grid",
+          "type": "template_grid",
           "name": "abilities",
           "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ],
           "items": [
@@ -1314,7 +1329,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
             { "type": "text", "text": "Mod", "col": 3 },
             { "type": "text", "text": "Save?", "col": 4 }
           ],
-          "row": [
+          "template": [
             { "type": "input", "name": "score", "maxlength": 2, "default": 10,
               "style_when": [
                 { "when": { "op": ">=", "args": [ { "ref": "$row.score" }, 16 ] },

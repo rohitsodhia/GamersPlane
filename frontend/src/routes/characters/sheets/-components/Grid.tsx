@@ -18,21 +18,21 @@ export interface GridRow {
 	cells: SheetElement[];
 	/**
 	 * The author-written cells whose fields make up the row's value scope (the
-	 * compact form's shared `row` template, or the explicit row's `content`) —
+	 * template grid's shared `template`, or a grid row's `content`) —
 	 * unlike `cells`, stable across renders.
 	 */
 	template: SheetElement[];
-	/** Extra author class (prefixed like `class`) for this one row (explicit form's `grid_row` class). */
+	/** Extra author class (prefixed like `class`) for this one row (a `grid_row`'s class). */
 	rowClass?: string;
-	/** Design mode: the explicit form's `grid_row` node key; the compact form's rows are not nodes. */
+	/** Design mode: a `grid_row` node key; a template grid's rows are not nodes. */
 	"data-sheet-node"?: string;
-	/** Design mode: the compact form's index in `items`. */
+	/** Design mode: a template grid row's index in `items`. */
 	"data-grid-item"?: number;
 }
 
 export interface GridHeader {
 	cells: SheetElement[];
-	/** Design mode: the explicit form's `grid_header` node key. */
+	/** Design mode: a `grid_header` node key. */
 	"data-sheet-node"?: string;
 }
 

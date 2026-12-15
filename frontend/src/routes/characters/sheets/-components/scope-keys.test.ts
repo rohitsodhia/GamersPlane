@@ -74,12 +74,12 @@ describe("scopeKeysFor", () => {
 					content: [{ type: "input", name: "level", id: "x1" }],
 				},
 				{
-					type: "grid",
+					type: "template_grid",
 					name: "stats",
 					id: "g1",
 					items: [{ key: "str", label: "STR", id: "row1" }],
 					header: [{ type: "input", name: "grid_head", id: "h2" }],
-					row: [{ type: "input", name: "score", id: "x2" }],
+					template: [{ type: "input", name: "score", id: "x2" }],
 				},
 				{
 					type: "grid",

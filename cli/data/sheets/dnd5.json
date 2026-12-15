@@ -207,7 +207,7 @@
 							]
 						},
 						{
-							"type": "grid",
+							"type": "template_grid",
 							"name": "abilities",
 							"columns": [
 								"5.5rem",
@@ -270,7 +270,7 @@
 									"col": 5
 								}
 							],
-							"row": [
+							"template": [
 								{
 									"type": "input",
 									"name": "score",

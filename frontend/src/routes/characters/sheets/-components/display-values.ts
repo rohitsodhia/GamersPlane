@@ -77,6 +77,7 @@ export function completeDisplayValues(
 					break;
 				}
 				case "grid":
+				case "template_grid":
 					for (const row of gridRowNodes(node)) {
 						walkScope(row.nodes, [...path, row.id]);
 					}

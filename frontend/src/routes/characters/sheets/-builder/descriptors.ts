@@ -77,8 +77,6 @@ export interface SlotDescriptor {
 	key: string;
 	label: string;
 	accepts: (type: ElementType) => boolean;
-	/** A slot that exists only in some forms of its element (the two grid forms). */
-	available?: (node: SheetElement) => boolean;
 }
 
 export interface TemplateContext {
@@ -177,8 +175,6 @@ const anyContent = (type: ElementType) => !isGridOnly(type);
 const headerContent = (type: ElementType) => anyContent(type) && type !== "label";
 
 const isComputed = (node: SheetElement) => node.type === "text" && node.formula != null;
-const isCompactGrid = (node: SheetElement) =>
-	node.type === "grid" && (node.items != null || node.content == null);
 
 const contentSlot = (label = "Content"): SlotDescriptor => ({
 	key: "content",
@@ -429,8 +425,8 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			{
 				id: "group",
 				label: "Group",
-				description: "Wires a label to the field beside it.",
-				group: "Advanced",
+				description: "Pairs a label with an input, text area, select, or checkbox.",
+				group: "Layout",
 				template: (ctx) => ({
 					type: "group",
 					content: [
@@ -594,35 +590,19 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		],
 		complexKeys: [...BASE_COMPLEX, "formula", "roll"],
 	},
-	grid: {
-		type: "grid",
+	template_grid: {
+		type: "template_grid",
 		label: "Table",
 		palette: "Tables and lists",
 		slots: [
-			{
-				key: "row",
-				label: "Row template",
-				accepts: anyContent,
-				available: isCompactGrid,
-			},
-			{
-				key: "header",
-				label: "Header",
-				accepts: headerContent,
-				available: isCompactGrid,
-			},
-			{
-				key: "content",
-				label: "Rows",
-				accepts: isGridOnly,
-				available: (node) => !isCompactGrid(node),
-			},
+			{ key: "template", label: "Row template", accepts: anyContent },
+			{ key: "header", label: "Header", accepts: headerContent },
 		],
 		template: (ctx) => ({
-			type: "grid",
+			type: "template_grid",
 			name: ctx.uniqueName("grid"),
 			items: [{ key: "item_1", label: "Item 1" }],
-			row: [{ type: "input", name: "value" }],
+			template: [{ type: "input", name: "value" }],
 		}),
 		fields: [
 			NAME_FIELD,
@@ -630,6 +610,33 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			CLASS_FIELD,
 		],
 		complexKeys: [...BASE_COMPLEX, "items", "columns"],
+	},
+	grid: {
+		type: "grid",
+		label: "Custom-row table",
+		palette: "Tables and lists",
+		slots: [{ key: "content", label: "Rows", accepts: isGridOnly }],
+		template: (ctx) => ({
+			type: "grid",
+			name: ctx.uniqueName("grid"),
+			content: [
+				{ type: "grid_header", content: [{ type: "text", text: "Value", col: 2 }] },
+				{
+					type: "grid_row",
+					key: "row_1",
+					content: [
+						{ type: "text", text: "Row 1" },
+						{ type: "input", name: "value" },
+					],
+				},
+			],
+		}),
+		fields: [
+			NAME_FIELD,
+			text("row_class", "Row CSS classes", { advanced: true }),
+			CLASS_FIELD,
+		],
+		complexKeys: [...BASE_COMPLEX, "columns"],
 	},
 	repeater: {
 		type: "repeater",
@@ -785,7 +792,7 @@ export const requiredBlock = (key: RequiredName): SheetElement =>
 	structuredClone(REQUIRED_BLOCKS[key]);
 
 export function slotsOf(node: SheetElement): readonly SlotDescriptor[] {
-	return descriptorFor(node).slots.filter((slot) => slot.available?.(node) ?? true);
+	return descriptorFor(node).slots;
 }
 
 // Insertion only: a sheet that already holds other types at the root still loads and edits.
@@ -795,7 +802,7 @@ const ROOT_SLOT_DESCRIPTOR: SlotDescriptor = {
 	accepts: (type) => type === "section" || type === "collapsible",
 };
 
-/** A compact grid's `items` in the shape the Items editor handles. */
+/** A template grid's `items` in the shape the Items editor handles. */
 export function isGridItemList(value: unknown): value is GridItem[] {
 	return (
 		Array.isArray(value) &&
@@ -817,8 +824,8 @@ const CONDITIONALLY_COMPLEX: Record<
 	count: (value) => typeof value !== "number",
 	values: (value) =>
 		Array.isArray(value) && value.some((option) => typeof option !== "string"),
-	// A loop's `items` are free-form objects; only a grid's are `{key, label}`.
-	items: (value, node) => node.type !== "grid" || !isGridItemList(value),
+	// A loop's `items` are free-form objects; only a template grid's are `{key, label}`.
+	items: (value, node) => node.type !== "template_grid" || !isGridItemList(value),
 };
 
 /** Keys on `node` that the inspector shows only as "Edit in the Code tab". */
@@ -850,7 +857,7 @@ export const isRowRemoveButton = (node: SheetElement) =>
 	node.on_click !== null &&
 	(node.on_click as { row?: unknown }).row === "remove";
 
-const TEMPLATE_CHILD_KEYS = ["content", "header", "row"] as const;
+const TEMPLATE_CHILD_KEYS = ["content", "header", "template"] as const;
 
 /**
  * Paths, relative to a repeater, of the row-remove buttons in its template, in

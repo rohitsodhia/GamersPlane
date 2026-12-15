@@ -17,7 +17,7 @@ const el = (node: unknown) => node as SheetElement;
 const layoutOf = (...elements: unknown[]) =>
 	({ schema_version: 1, elements }) as SheetSchema;
 
-const CHILD_SLOT_KEYS = ["content", "header", "row"];
+const CHILD_SLOT_KEYS = ["content", "header", "template"];
 
 /** Every parent/slot/child triple below the root elements. */
 function* placements(
@@ -55,7 +55,13 @@ describe("registry", () => {
 	it("orders the palette groups and entries", () => {
 		const byGroup = (group: string) =>
 			PALETTE.filter((e) => e.group === group).map((e) => e.label);
-		expect(byGroup("Layout")).toEqual(["Section", "Row", "Column", "Collapsible"]);
+		expect(byGroup("Layout")).toEqual([
+			"Section",
+			"Row",
+			"Column",
+			"Group",
+			"Collapsible",
+		]);
 		expect(byGroup("Fields")).toEqual([
 			"Text field",
 			"Long text",
@@ -65,16 +71,11 @@ describe("registry", () => {
 		expect(byGroup("Text")).toEqual(["Label", "Header", "Text"]);
 		expect(byGroup("Tables and lists")).toEqual([
 			"Table",
+			"Custom-row table",
 			"Repeating rows",
 			"Bulleted list",
 		]);
-		expect(byGroup("Advanced")).toEqual([
-			"Group",
-			"Input",
-			"Text area",
-			"Select",
-			"Checkbox",
-		]);
+		expect(byGroup("Advanced")).toEqual(["Input", "Text area", "Select", "Checkbox"]);
 	});
 
 	it("builds each field preset as a label plus its control, with fresh names", () => {
@@ -175,14 +176,12 @@ describe("registry", () => {
 });
 
 describe("slotsOf", () => {
-	it("offers a compact grid row and header, and an explicit grid only content", () => {
+	it("offers a template grid a template and header, and a grid only content", () => {
 		const keys = (node: unknown) => slotsOf(el(node)).map((slot) => slot.key);
-		expect(keys({ type: "grid", name: "g", items: [], row: [] })).toEqual([
-			"row",
-			"header",
-		]);
+		expect(keys({ type: "template_grid", name: "g", items: [], template: [] })).toEqual(
+			["template", "header"],
+		);
 		expect(keys({ type: "grid", name: "g", content: [] })).toEqual(["content"]);
-		expect(keys({ type: "grid", name: "g" })).toEqual(["row", "header"]);
 	});
 });
 
@@ -190,7 +189,7 @@ describe("canInsert", () => {
 	const layout = layoutOf(
 		{ type: "section", content: [] },
 		{ type: "repeater", name: "r", content: [], header: [] },
-		{ type: "grid", name: "g", items: [], row: [], header: [] },
+		{ type: "template_grid", name: "g", items: [], template: [], header: [] },
 		{ type: "grid", name: "e", content: [] },
 	);
 
@@ -202,10 +201,10 @@ describe("canInsert", () => {
 			DESCRIPTORS[type].template({ uniqueName: (b) => b }),
 		);
 
-	it("keeps grid-only elements out of every slot but an explicit grid's content", () => {
+	it("keeps grid-only elements out of every slot but a grid's content", () => {
 		expect(rule(null, "elements", "grid_row")).toBe(false);
 		expect(rule(0, "content", "grid_header")).toBe(false);
-		expect(rule(2, "row", "grid_row")).toBe(false);
+		expect(rule(2, "template", "grid_row")).toBe(false);
 		expect(rule(3, "content", "grid_row")).toBe(true);
 		expect(rule(3, "content", "grid_header")).toBe(true);
 		expect(rule(3, "content", "input")).toBe(false);
@@ -232,6 +231,7 @@ describe("canInsert", () => {
 			"header",
 			"repeater",
 			"grid",
+			"template_grid",
 			"list",
 		] as const) {
 			expect(rule(null, "elements", type), type).toBe(false);
@@ -239,7 +239,14 @@ describe("canInsert", () => {
 	});
 
 	it("still lets those types go inside a section", () => {
-		for (const type of ["group", "input", "header", "repeater", "grid"] as const) {
+		for (const type of [
+			"group",
+			"input",
+			"header",
+			"repeater",
+			"grid",
+			"template_grid",
+		] as const) {
 			expect(rule(0, "content", type), type).toBe(true);
 		}
 	});
@@ -296,7 +303,8 @@ describe("typeLabel", () => {
 		[{ type: "section", grow: 0, content: [] }, "Column"],
 		[{ type: "section", orient_children: "horizontal", grow: 1, content: [] }, "Row"],
 		[{ type: "group", content: [] }, "Group"],
-		[{ type: "grid", name: "g", content: [] }, "Table"],
+		[{ type: "template_grid", name: "g", items: [], template: [] }, "Table"],
+		[{ type: "grid", name: "g", content: [] }, "Custom-row table"],
 		[{ type: "repeater", name: "r", content: [] }, "Repeating rows"],
 		[{ type: "list", variant: "unordered", content: [] }, "Bulleted list"],
 	])("names %j as %s", (node, expected) => {
@@ -345,13 +353,19 @@ describe("complexKeysFor", () => {
 		).toEqual(["values"]);
 	});
 
-	it("flags a button's on_click, a grid's columns, and a loop's items", () => {
+	it("flags a button's on_click, a template grid's columns, and a loop's items", () => {
 		expect(
 			complexKeysFor(el({ type: "button", label: "x", on_click: { row: "add" } })),
 		).toEqual(["on_click"]);
 		expect(
 			complexKeysFor(
-				el({ type: "grid", name: "g", items: [], columns: ["1fr"], row: [] }),
+				el({
+					type: "template_grid",
+					name: "g",
+					items: [],
+					columns: ["1fr"],
+					template: [],
+				}),
 			),
 		).toEqual(["columns"]);
 		expect(
@@ -364,8 +378,9 @@ describe("complexKeysFor", () => {
 		).toEqual(["items"]);
 	});
 
-	it("flags a grid's items only when they aren't {key, label} strings", () => {
-		const grid = (items: unknown) => el({ type: "grid", name: "g", items, row: [] });
+	it("flags a template grid's items only when they aren't {key, label} strings", () => {
+		const grid = (items: unknown) =>
+			el({ type: "template_grid", name: "g", items, template: [] });
 		expect(complexKeysFor(grid([{ key: "a", label: "A" }]))).toEqual([]);
 		expect(complexKeysFor(grid([{ key: "a", label: 3 }]))).toEqual(["items"]);
 		expect(complexKeysFor(grid("nope"))).toEqual(["items"]);
