@@ -1,0 +1,29 @@
+name: Suggest a feature
+description: An idea, or something you miss from the old Gamers' Plane
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to be able to do?
+      description: Describe what you're trying to accomplish. Don't worry about how it should work.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
+  - type: textarea
+    id: v1
+    attributes:
+      label: Did the old Gamers' Plane have this?
+      description: If you remember this from the old site, tell us how it worked. Something may have been missed in the move.
+  - type: textarea
+    id: media
+    attributes:
+      label: Mockups, screenshots, or examples
+      description: |
+        A sketch, a screenshot, or a link to another site that does it well can say more than words.
+        Drag and drop files into this box, or paste them in.
+
+        Please crop or blur private messages, private game posts, and personal details first.
