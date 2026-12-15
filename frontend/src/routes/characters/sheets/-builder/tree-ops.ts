@@ -113,13 +113,21 @@ export function insert(
 	if (existing !== undefined && !Array.isArray(existing)) {
 		throw new TreeOpError(`"${slot}" is not a list`);
 	}
-	return placeAt(
-		base,
-		listPath,
-		(existing as SheetElement[] | undefined) ?? [],
-		index,
-		node,
-	);
+	const list = (existing as SheetElement[] | undefined) ?? [];
+	return placeAt(base, listPath, list, gridRowIndex(list, node, index), node);
+}
+
+// The renderer reads a grid's first header, so a header goes first and a row never ahead of it.
+function gridRowIndex(
+	list: readonly SheetElement[],
+	node: SheetElement,
+	index: number,
+): number {
+	if (node.type === "grid_header") return 0;
+	if (node.type === "grid_row" && list[0]?.type === "grid_header") {
+		return Math.max(index, 1);
+	}
+	return index;
 }
 
 export function remove(layout: Layout, path: NodePath): OpResult {
@@ -147,7 +155,7 @@ export function move(layout: Layout, path: NodePath, delta: -1 | 1): OpResult {
 	};
 }
 
-function stripIds(node: SheetElement): void {
+export function stripIds(node: SheetElement): void {
 	delete node.id;
 	if (node.type === "template_grid") {
 		for (const item of node.items ?? []) delete item.id;
@@ -171,6 +179,13 @@ export function duplicate(layout: Layout, path: NodePath): OpResult {
 	const copy = structuredClone(list[ref.index]);
 	stripIds(copy);
 	renameCollisions([copy], namesInScope(layout, ref.parentPath, ref.slot));
+	if (copy.type === "grid_row") {
+		const keys = new Set<string>();
+		for (const sibling of list) {
+			if (sibling.type === "grid_row") keys.add(sibling.key);
+		}
+		copy.key = nextFreeName(copy.key, keys);
+	}
 	return placeAt(layout, listPath, list, ref.index + 1, copy);
 }
 

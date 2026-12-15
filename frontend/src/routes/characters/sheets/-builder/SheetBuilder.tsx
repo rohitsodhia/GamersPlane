@@ -474,6 +474,14 @@ export function SheetBuilder({
 							undefined,
 						)
 					}
+					renderAddToSlot={(slot, label) =>
+						addControl(
+							`pane-slot-${slot}`,
+							slotTarget(schema, selected, slot),
+							label,
+							undefined,
+						)
+					}
 					onSetKey={(key, value) => apply(() => setKey(schema, selected, key, value))}
 					onEdit={apply}
 					onOpenCode={onOpenCode}

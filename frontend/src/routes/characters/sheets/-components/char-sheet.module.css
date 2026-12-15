@@ -89,6 +89,12 @@
 	font-size: var(--font-size-sm);
 }
 
+/* A row and a header are subgrids, so the placeholder spans every track. */
+.grid-row > .design-empty,
+.grid-header > .design-empty {
+	grid-column: 1 / -1;
+}
+
 /* --- Size tokens (`size` on input, select, computed text) ------------------- */
 
 .size-xs {

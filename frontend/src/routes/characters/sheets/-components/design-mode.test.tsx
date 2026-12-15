@@ -408,6 +408,36 @@ describe("node paths", () => {
 		expect(nodesAt(container, "elements.0.content.1")).toHaveLength(1);
 		expect(nodesAt(container, "elements.0.content.1.content.0")).toHaveLength(1);
 	});
+
+	describe("an empty grid row or header", () => {
+		const EMPTY_GRID = {
+			type: "grid",
+			name: "saves",
+			content: [
+				{ type: "grid_header", content: [] },
+				{ type: "grid_row", key: "fort", content: [] },
+			],
+		};
+
+		it("renders a tagged placeholder in design mode so it can be selected and filled", () => {
+			const { container } = renderDesign([EMPTY_GRID]);
+			for (const key of ["elements.0.content.0", "elements.0.content.1"]) {
+				const target = nodesAt(container, key)[0] as HTMLElement;
+				expect(target, key).toBeDefined();
+				expect(target.textContent, key).toMatch(/^Empty (header|row)$/);
+			}
+		});
+
+		it("renders nothing for it outside design mode", () => {
+			const { container } = render(
+				<SheetValuesProvider mode="edit">
+					<SheetRenderer schema={schemaOf([EMPTY_GRID])} />
+				</SheetValuesProvider>,
+			);
+			expect(container.textContent).toBe("");
+			expect(container.querySelector("[data-sheet-node]")).toBeNull();
+		});
+	});
 });
 
 const dnd5 = JSON.parse(

@@ -8,7 +8,7 @@ import {
 	typeLabel,
 } from "./descriptors";
 import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
-import { uniqueName } from "./names";
+import { uniqueName, uniqueRowKey } from "./names";
 import {
 	getAt,
 	getNode,
@@ -17,6 +17,7 @@ import {
 	parentOf,
 	ROOT_SLOT,
 } from "./paths";
+import { stripIds } from "./tree-ops";
 
 export type InsertMode = "before" | "after" | "inside";
 
@@ -132,7 +133,17 @@ export function newNode(
 			? getNode(layout, target.parentPath)
 			: undefined;
 	const labelSlug = group?.type === "group" ? groupLabelSlug(group) : "";
+	const grid = group?.type === "grid" ? group : undefined;
 	return entry.template({
+		uniqueRowKey: () => uniqueRowKey(grid?.content ?? []),
+		rowCells: () => {
+			const source =
+				target.anchor?.type === "grid_row" ? target.anchor : lastRow(grid?.content);
+			if (!source) return undefined;
+			const copy = structuredClone(source.content);
+			for (const cell of copy) stripIds(cell);
+			return copy;
+		},
 		uniqueName: (base) =>
 			uniqueName(
 				layout,
@@ -141,6 +152,10 @@ export function newNode(
 				labelSlug && PLACEHOLDER_NAME.test(base) ? labelSlug : base,
 			),
 	});
+}
+
+function lastRow(content: readonly SheetElement[] | undefined) {
+	return content?.filter((child) => child.type === "grid_row").at(-1);
 }
 
 // An untouched "Label" says nothing about the field, so it keeps the control's usual base.

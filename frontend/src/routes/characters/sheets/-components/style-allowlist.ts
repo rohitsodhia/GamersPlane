@@ -352,6 +352,9 @@ export function resolveOrient(
 	return fallback;
 }
 
+/** Whether one `columns` entry is an allowed track; the same test `validateColumns` applies, without the DEV warning. */
+export const isValidColumnTrack = (entry: string): boolean => isTrackToken(entry);
+
 /**
  * Returns `undefined` for an empty or all-invalid list so the element falls back
  * to its CSS default tracks instead of breaking the layout.

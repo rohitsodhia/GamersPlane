@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SheetSchema } from "../-components/types";
-import { namesInScope, nextFreeName, uniqueName } from "./names";
+import type { SheetElement, SheetSchema } from "../-components/types";
+import { namesInScope, nextFreeName, uniqueName, uniqueRowKey } from "./names";
 
 const layout = {
 	schema_version: 1,
@@ -103,5 +103,21 @@ describe("uniqueName", () => {
 
 	it("resolves a nested container's slot to the enclosing scope", () => {
 		expect(uniqueName(layout, ["elements", 1], "content", "str")).toBe("str_2");
+	});
+});
+
+describe("uniqueRowKey", () => {
+	const row = (key: string) => ({ type: "grid_row", key, content: [] }) as SheetElement;
+
+	it("starts at row_1 and skips the keys the grid's rows use", () => {
+		expect(uniqueRowKey([])).toBe("row_1");
+		expect(uniqueRowKey([row("row_1"), row("row_3")])).toBe("row_2");
+		expect(uniqueRowKey([row("row_1"), row("row_2")])).toBe("row_3");
+	});
+
+	it("ignores a header and cells whose names look like row keys", () => {
+		const header = { type: "grid_header", content: [] } as SheetElement;
+		const input = { type: "input", name: "row_1" } as SheetElement;
+		expect(uniqueRowKey([header, input])).toBe("row_1");
 	});
 });

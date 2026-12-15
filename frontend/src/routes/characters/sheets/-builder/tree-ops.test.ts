@@ -214,6 +214,57 @@ describe("insert", () => {
 	});
 });
 
+describe("insert into a custom-row table", () => {
+	const row = (key: string) => ({ type: "grid_row", key, content: [] });
+	const header = { type: "grid_header", content: [] };
+	const typesAfter = (result: ops.OpResult) =>
+		(
+			result.schema.elements[0] as unknown as { content: { type: string }[] }
+		).content.map((child) => child.type);
+	const gridOf = (...content: unknown[]) => ({
+		schema_version: 1,
+		elements: [{ type: "grid", name: "g", content }],
+	});
+
+	it("puts a header first whatever index it was given", () => {
+		const result = insert(
+			gridOf(row("a"), row("b")),
+			["elements", 0],
+			"content",
+			2,
+			el(header),
+		);
+		expect(typesAfter(result)).toEqual(["grid_header", "grid_row", "grid_row"]);
+		expect(result.selection).toEqual(["elements", 0, "content", 0]);
+	});
+
+	it("keeps a row behind the header even when asked to go before it", () => {
+		const result = insert(
+			gridOf(header, row("a")),
+			["elements", 0],
+			"content",
+			0,
+			el(row("b")),
+		);
+		expect(typesAfter(result)).toEqual(["grid_header", "grid_row", "grid_row"]);
+		expect(result.selection).toEqual(["elements", 0, "content", 1]);
+	});
+
+	it("lets a row go first when there is no header", () => {
+		const result = insert(
+			gridOf(row("a")),
+			["elements", 0],
+			"content",
+			0,
+			el(row("b")),
+		);
+		expect(
+			(result.schema.elements[0] as unknown as { content: { key: string }[] })
+				.content[0].key,
+		).toBe("b");
+	});
+});
+
 describe("remove", () => {
 	const content = (schema: SheetSchema) =>
 		(schema.elements[0] as { content: SheetElement[] }).content;
@@ -326,6 +377,35 @@ describe("duplicate", () => {
 		expect(copy.content[0]).toMatchObject({
 			name: "stats_2",
 			items: [{ key: "a", label: "A" }],
+		});
+	});
+
+	it("gives a duplicated custom row a key its grid does not use, and keeps its cells", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "grid",
+					name: "saves",
+					content: [
+						{ type: "grid_row", key: "fort", id: "r1", content: [input("fort")] },
+						{ type: "grid_row", key: "fort_2", content: [] },
+					],
+				},
+			],
+		};
+		const result = duplicate(layout, ["elements", 0, "content", 0]);
+		const content = (result.schema.elements[0] as unknown as { content: unknown[] })
+			.content;
+		expect(content.map((row) => (row as { key: string }).key)).toEqual([
+			"fort",
+			"fort_3",
+			"fort_2",
+		]);
+		expect(content[1]).toEqual({
+			type: "grid_row",
+			key: "fort_3",
+			content: [input("fort")],
 		});
 	});
 

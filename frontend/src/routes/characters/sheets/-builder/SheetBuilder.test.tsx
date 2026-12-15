@@ -598,6 +598,155 @@ describe("edit pane", () => {
 		await pick(user, "Header");
 		expect(types()).toEqual(["label", "input", "label", "header"]);
 	});
+
+	describe("adding to a slot past the main one", () => {
+		const TABLE = layout({
+			type: "template_grid",
+			name: "t",
+			items: [{ key: "a", label: "A" }],
+			template: [{ type: "input", name: "v" }],
+		});
+		const REPEATER = layout({
+			type: "repeater",
+			name: "r",
+			content: [{ type: "input", name: "f" }],
+		});
+
+		it("adds a header cell to a Table and never offers a label there", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(<Harness initial={TABLE} onChange={onChange} />);
+
+			await user.click(node(container, "elements.0"));
+			await user.click(inPane().getByRole("button", { name: "Add header cell" }));
+			expect(
+				within(picker() as HTMLElement).queryByRole("button", { name: "Label" }),
+			).not.toBeInTheDocument();
+			await pick(user, "Text");
+
+			const table = lastChange(onChange).elements[0] as unknown as {
+				header: { type: string }[];
+				template: unknown[];
+			};
+			expect(typesOf(table.header)).toEqual(["text"]);
+			expect(table.template).toHaveLength(1);
+			expect(inPane().getByLabelText("Column")).toBeInTheDocument();
+		});
+
+		it("adds a header cell to Repeating rows", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(<Harness initial={REPEATER} onChange={onChange} />);
+
+			await user.click(node(container, "elements.0"));
+			await user.click(inPane().getByRole("button", { name: "Add header cell" }));
+			await pick(user, "Text");
+
+			const repeater = lastChange(onChange).elements[0] as unknown as {
+				header: { type: string }[];
+			};
+			expect(typesOf(repeater.header)).toEqual(["text"]);
+		});
+
+		it.each([
+			["a Table", { type: "grid", name: "g", content: [] }],
+			["a Section", { type: "section", content: [{ type: "text", text: "x" }] }],
+		])("has no extra slot button on %s", async (_name, block) => {
+			const user = userEvent.setup();
+			const { container } = render(<Harness initial={layout(block)} />);
+
+			await user.click(node(container, "elements.0"));
+
+			expect(inPane().queryByRole("button", { name: /^Add .* cell$/ })).toBeNull();
+		});
+	});
+
+	describe("rows of a Table", () => {
+		const ROW = {
+			type: "grid_row",
+			key: "row_1",
+			content: [
+				{ type: "text", text: "Row 1" },
+				{ type: "input", name: "fort" },
+			],
+		};
+		const grid = (...content: unknown[]) =>
+			layout({ type: "grid", name: "saves", content });
+
+		it("adds a row inside the grid that copies the last one under a fresh key", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(<Harness initial={grid(ROW)} onChange={onChange} />);
+
+			await user.click(node(container, "elements.0"));
+			await user.click(inPane().getByRole("button", { name: "Add inside" }));
+			await pick(user, "Table row");
+
+			const rows = (
+				lastChange(onChange).elements[0] as unknown as { content: unknown[] }
+			).content;
+			expect(rows).toEqual([
+				ROW,
+				{
+					type: "grid_row",
+					key: "row_2",
+					content: [
+						{ type: "text", text: "Row 2" },
+						{ type: "input", name: "fort" },
+					],
+				},
+			]);
+		});
+
+		it("offers a header only while the grid has none, and puts it first", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(<Harness initial={grid(ROW)} onChange={onChange} />);
+
+			await user.click(node(container, "elements.0"));
+			await user.click(inPane().getByRole("button", { name: "Add inside" }));
+			await pick(user, "Header row");
+			expect(
+				typesOf(
+					(lastChange(onChange).elements[0] as unknown as { content: unknown }).content,
+				),
+			).toEqual(["grid_header", "grid_row"]);
+
+			await user.click(node(container, "elements.0"));
+			await user.click(inPane().getByRole("button", { name: "Add inside" }));
+			expect(
+				within(picker() as HTMLElement).queryByRole("button", { name: "Header row" }),
+			).not.toBeInTheDocument();
+			expect(
+				within(picker() as HTMLElement).getByRole("button", { name: "Table row" }),
+			).toBeInTheDocument();
+		});
+
+		it("lets an empty row be selected from its placeholder and filled", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(
+				<Harness
+					initial={grid({ type: "grid_row", key: "row_1", content: [] })}
+					onChange={onChange}
+				/>,
+			);
+
+			await user.click(screen.getByRole("button", { name: "+ Add to empty row" }));
+			await pick(user, "Text field");
+
+			expect(
+				typesOf(
+					(
+						lastChange(onChange).elements[0] as unknown as {
+							content: { content: unknown }[];
+						}
+					).content[0].content,
+				),
+			).toEqual(["input"]);
+			expect(node(container, "elements.0.content.0")).toBeInTheDocument();
+		});
+	});
 });
 
 describe("history and shortcuts", () => {

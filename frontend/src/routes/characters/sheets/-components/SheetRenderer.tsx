@@ -202,6 +202,7 @@ function normalizeGrid(
 	node: GridElement | TemplateGridElement,
 	jsonPath: NodePath,
 	design: boolean,
+	emptyFor: (path: NodePath, label: string) => ReactNode,
 ): NormalizedGrid {
 	const nodeKey = (path: NodePath) => (design ? pathKey(path) : undefined);
 
@@ -259,12 +260,20 @@ function normalizeGrid(
 			cells: c.content,
 			rowClass: sanitizeClassAttr(c.class, `grid_row "${c.key}"`),
 			"data-sheet-node": nodeKey(base),
+			empty: design && c.content.length === 0 ? emptyFor(base, "row") : undefined,
 		});
 	});
 	return {
 		header:
 			headerNode?.type === "grid_header"
-				? { cells: headerNode.content, "data-sheet-node": nodeKey(headerBase) }
+				? {
+						cells: headerNode.content,
+						"data-sheet-node": nodeKey(headerBase),
+						empty:
+							design && headerNode.content.length === 0
+								? emptyFor(headerBase, "header")
+								: undefined,
+					}
 				: undefined,
 		headerPaths:
 			headerNode?.type === "grid_header"
@@ -291,6 +300,14 @@ interface RenderCtx {
 	renderEmptySlot?: (slot: EmptySlot) => ReactNode;
 }
 
+function designEmpty(ctx: RenderCtx, jsonPath: NodePath, label: string): ReactNode {
+	return (
+		<div className={styles["design-empty"]}>
+			{ctx.renderEmptySlot?.({ path: jsonPath, label }) ?? `Empty ${label}`}
+		</div>
+	);
+}
+
 function renderChildren(
 	list: SheetElement[] | undefined,
 	path: string,
@@ -299,12 +316,7 @@ function renderChildren(
 	emptyLabel: string,
 ): ReactNode {
 	if (ctx.design && (list == null || list.length === 0)) {
-		return (
-			<div className={styles["design-empty"]}>
-				{ctx.renderEmptySlot?.({ path: jsonPath, label: emptyLabel }) ??
-					`Empty ${emptyLabel}`}
-			</div>
-		);
+		return designEmpty(ctx, jsonPath, emptyLabel);
 	}
 	return (list ?? []).map((child, i) =>
 		renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx),
@@ -417,6 +429,7 @@ function renderNode(
 			node,
 			jsonPath,
 			ctx.design,
+			(emptyPath, label) => designEmpty(ctx, emptyPath, label),
 		);
 		return maybeWrapWhen(
 			node,

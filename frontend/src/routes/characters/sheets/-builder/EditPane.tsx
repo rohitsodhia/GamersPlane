@@ -35,6 +35,7 @@ export function EditPane({
 	side,
 	actions,
 	renderAdd,
+	renderAddToSlot,
 	onSelect,
 	focusItem,
 	required = null,
@@ -52,6 +53,8 @@ export function EditPane({
 	/** Why Delete is unavailable, or `null` when it is. */
 	deleteBlock?: string | null;
 	renderAdd: (mode: InsertMode, label: string) => ReactNode;
+	/** An Add control for one named slot of the selection, past the main one. */
+	renderAddToSlot: (slot: string, label: string) => ReactNode;
 	onSelect: (path: NodePath) => void;
 	/** The grid item whose label was clicked on the canvas; a new object per click. */
 	focusItem?: { index: number } | null;
@@ -131,6 +134,11 @@ export function EditPane({
 					{isContainer
 						? renderAdd("inside", node.type === "group" ? "Add field" : "Add inside")
 						: null}
+					{slotsOf(node)
+						.slice(1)
+						.map((slot) =>
+							renderAddToSlot(slot.key, `Add ${slot.label.toLowerCase()} cell`),
+						)}
 					<button
 						type="button"
 						disabled={(ref?.index ?? 0) === 0}

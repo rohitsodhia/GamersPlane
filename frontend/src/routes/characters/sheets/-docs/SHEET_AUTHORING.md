@@ -29,8 +29,8 @@ the builder.
   **Checkbox**, or **Dropdown** (`select`). Layout also holds **Group**, which
   inserts a `group` with only a `label`; the canvas shows a **+ Add field**
   button in it that adds any input, text area, dropdown, or checkbox. The
-  builder calls the `template_grid` element
-  **Table**, `grid` **Custom-row table**, `repeater` **Repeating rows**, and
+  builder calls the `grid` element **Table**, `template_grid` **Templated
+  Table**, `repeater` **Repeating rows**, and
   `list` **Bulleted list**. **Loop** and the add/remove
   row button are no longer in the menu; existing ones still render and edit,
   and the Code tab can add them. In the edit pane, `name` (shown as **Saved
@@ -57,6 +57,12 @@ the builder.
 - **Repeating rows** has a "Show a remove button on each row" toggle. Turning
   it on adds a `button` with `on_click: { "row": "remove" }` to the end of the
   row template, and turning it off removes every such button.
+- Inside a **Table**, the menu offers **Table row** (a `grid_row`)
+  and **Header row** (a `grid_header`, only while the table has none, and always
+  placed first). A new row copies the cells of the row it is added beside, with
+  the next free `key` (`row_2`, `row_3`, and so on) and its first literal text
+  cell reset to "Row N". An empty row or header shows an add button on the
+  canvas.
 - A sheet needs a `name` input and a `notes` textarea to be published. New
   sheets start with both, as two boxed sections. If either is missing, a notice
   offers **Add them**, which appends the missing sections at the end in one step.
@@ -68,9 +74,11 @@ the builder.
   duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects.
 - The builder covers adding, deleting, moving, and duplicating elements, plus
   basic keys such as `name`, text, and sizes. Keys that need more than a plain
-  value (`formula`, `roll`, `styles`, `class_when`, `style_when`, `items`,
-  `columns`, `on_click`, and select options given as `{value, label}` pairs)
-  are listed in the edit pane and edited in the Code tab.
+  value (`formula`, `roll`, `styles`, `class_when`, `style_when`, `on_click`,
+  and select options given as `{value, label}` pairs) are listed in the edit
+  pane and edited in the Code tab. So are a `columns` that isn't a list of
+  strings and a loop's `items`; a table's `columns` list and a template grid's
+  `{key, label}` rows have their own editors in the pane.
 - The first builder edit normalises the JSON's formatting (four-space
   indentation), so the Code tab may show whitespace changes beyond the edit.
 - Renaming a field does not yet rewrite references to it (formulas, `target`,
@@ -643,8 +651,8 @@ There are two element types. Use a `template_grid` when every row has the same
 cells and only the label and key differ; use a `grid` when each row is written
 out by hand (different cells per row, or a label you want to style). A layout
 that puts one type's keys on the other, or uses the old `row` key, is rejected
-at save. The builder calls them **Table** (`template_grid`) and **Custom-row
-table** (`grid`).
+at save. The builder calls them **Templated Table** (`template_grid`) and
+**Table** (`grid`).
 
 Keys common to both:
 

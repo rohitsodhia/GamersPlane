@@ -82,6 +82,15 @@ export function uniqueName(
 	return nextFreeName(base, namesInScope(layout, parentPath, slot));
 }
 
+/** The first of `row_1`, `row_2`, ... not used as a key by a `grid_row` in `content`. */
+export function uniqueRowKey(content: readonly SheetElement[]): string {
+	const taken = new Set<string>();
+	for (const node of content) {
+		if (node.type === "grid_row") taken.add(node.key);
+	}
+	return nextFreeName("row_1", taken);
+}
+
 function holdsScopeName(node: SheetElement): node is SheetElement & { name: string } {
 	if (typeof (node as { name?: unknown }).name !== "string") return false;
 	return node.type === "text" ? node.formula != null : true;

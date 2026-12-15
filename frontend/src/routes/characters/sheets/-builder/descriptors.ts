@@ -11,7 +11,14 @@ import type {
 	SheetSize,
 } from "../-components/types";
 import { boundControlIndex, firstLabelIndex, hasClassToken } from "./group-field";
-import { getNode, type Layout, type NodePath, outerLists, ROOT_SLOT } from "./paths";
+import {
+	getNode,
+	type Layout,
+	type NodePath,
+	outerLists,
+	parentOf,
+	ROOT_SLOT,
+} from "./paths";
 import type { RequiredName } from "./required";
 import {
 	type OpResult,
@@ -64,7 +71,13 @@ export interface FieldDescriptor {
 	/** An error message for a non-empty value the renderer would reject, else `null`. */
 	validate?: (value: string | number) => string | null;
 	/** Hide the field for nodes it doesn't apply to (the literal form of `text`, say). */
-	visible?: (node: SheetElement) => boolean;
+	visible?: (node: SheetElement, context?: FieldContext) => boolean;
+}
+
+/** Where the selected node sits, for fields that depend on more than the node. */
+export interface FieldContext {
+	/** The node is a cell of a table header. */
+	headerCell: boolean;
 }
 
 export interface SlotDescriptor {
@@ -90,6 +103,10 @@ const horizontal = (): Axis => "horizontal";
 export interface TemplateContext {
 	/** A `name` not yet taken in the scope the new node joins. */
 	uniqueName: (base: string) => string;
+	/** A `grid_row` key not yet used in the grid the row joins (`row_2`, `row_3`, ...). */
+	uniqueRowKey?: () => string;
+	/** Id-free copies of the cells of the row a new `grid_row` is added beside, if any. */
+	rowCells?: () => SheetElement[] | undefined;
 }
 
 /** One way to create an element: a palette entry may preset keys on its type. */
@@ -205,6 +222,13 @@ function groupOffers(type: ElementType, group: SheetElement): boolean {
 	if (type === "label") return !content.some((child) => child.type === "label");
 	if (type === "text") return content.some((child) => GROUP_CONTROLS.has(child.type));
 	return false;
+}
+
+// A grid reads only its first header, so a second one is never offered.
+function gridOffers(type: ElementType, grid: SheetElement): boolean {
+	if (type !== "grid_header") return true;
+	const content = (grid as { content?: SheetElement[] }).content ?? [];
+	return !content.some((child) => child.type === "grid_header");
 }
 
 const text = (
@@ -567,32 +591,12 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		],
 		complexKeys: [...BASE_COMPLEX, "formula", "roll"],
 	},
-	template_grid: {
-		type: "template_grid",
-		label: "Table",
-		palette: "Tables and lists",
-		slots: [
-			{ key: "template", label: "Row template", accepts: anyContent, axis: horizontal },
-			{ key: "header", label: "Header", accepts: headerContent, axis: horizontal },
-		],
-		template: (ctx) => ({
-			type: "template_grid",
-			name: ctx.uniqueName("grid"),
-			items: [{ key: "item_1", label: "Item 1" }],
-			template: [{ type: "input", name: "value" }],
-		}),
-		fields: [
-			NAME_FIELD,
-			text("row_class", "Row CSS classes", { advanced: true }),
-			CLASS_FIELD,
-		],
-		complexKeys: [...BASE_COMPLEX, "items", "columns", "label_roll"],
-	},
 	grid: {
 		type: "grid",
-		label: "Custom-row table",
+		label: "Table",
+		description: "A grid you fill in cell by cell.",
 		palette: "Tables and lists",
-		slots: [{ key: "content", label: "Rows", accepts: isGridOnly }],
+		slots: [{ key: "content", label: "Rows", accepts: isGridOnly, offers: gridOffers }],
 		template: (ctx) => ({
 			type: "grid",
 			name: ctx.uniqueName("grid"),
@@ -614,6 +618,28 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			CLASS_FIELD,
 		],
 		complexKeys: [...BASE_COMPLEX, "columns"],
+	},
+	template_grid: {
+		type: "template_grid",
+		label: "Templated Table",
+		description: "Rows made from a list of items, all sharing one layout.",
+		palette: "Tables and lists",
+		slots: [
+			{ key: "template", label: "Row template", accepts: anyContent, axis: horizontal },
+			{ key: "header", label: "Header", accepts: headerContent, axis: horizontal },
+		],
+		template: (ctx) => ({
+			type: "template_grid",
+			name: ctx.uniqueName("grid"),
+			items: [{ key: "item_1", label: "Item 1" }],
+			template: [{ type: "input", name: "value" }],
+		}),
+		fields: [
+			NAME_FIELD,
+			text("row_class", "Row CSS classes", { advanced: true }),
+			CLASS_FIELD,
+		],
+		complexKeys: [...BASE_COMPLEX, "items", "columns", "label_roll"],
 	},
 	repeater: {
 		type: "repeater",
@@ -655,17 +681,28 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	},
 	grid_row: {
 		type: "grid_row",
-		label: "Grid row",
-		palette: false,
+		label: "Table row",
+		description: "A row of a custom-row table.",
+		palette: "Tables and lists",
 		slots: [{ ...contentSlot("Cells"), axis: horizontal }],
-		template: () => ({ type: "grid_row", key: "row_1", content: [] }),
+		template: (ctx) => {
+			const key = ctx.uniqueRowKey?.() ?? "row_1";
+			const label = `Row ${key.match(/\d+$/)?.[0] ?? 1}`;
+			const cells = ctx.rowCells?.() ?? [{ type: "text", text: label }];
+			const [first] = cells;
+			if (first?.type === "text" && first.formula == null) {
+				first.text = label;
+			}
+			return { type: "grid_row", key, content: cells };
+		},
 		fields: [text("key", "Key", { required: true }), CLASS_FIELD],
 		complexKeys: BASE_COMPLEX,
 	},
 	grid_header: {
 		type: "grid_header",
-		label: "Grid header",
-		palette: false,
+		label: "Header row",
+		description: "The header cells over a custom-row table's columns.",
+		palette: "Tables and lists",
 		slots: [
 			{ key: "content", label: "Cells", accepts: headerContent, axis: horizontal },
 		],
@@ -814,6 +851,8 @@ const CONDITIONALLY_COMPLEX: Record<
 		Array.isArray(value) && value.some((option) => typeof option !== "string"),
 	// A loop's `items` are free-form objects; only a template grid's are `{key, label}`.
 	items: (value, node) => node.type !== "template_grid" || !isGridItemList(value),
+	columns: (value) =>
+		!Array.isArray(value) || value.some((track) => typeof track !== "string"),
 };
 
 /** Keys on `node` that the inspector shows only as "Edit in the Code tab". */
@@ -825,11 +864,39 @@ export function complexKeysFor(node: SheetElement): string[] {
 	});
 }
 
+/** Whether the node at `path` is a cell of a table header (where `col` pins it over a column). */
+export function isHeaderCell(layout: Layout, path: NodePath): boolean {
+	const ref = parentOf(path);
+	const parent = ref?.parentPath ? getNode(layout, ref.parentPath) : undefined;
+	if (!ref || !parent) return false;
+	if (parent.type === "grid_header") return ref.slot === "content";
+	return (
+		(parent.type === "template_grid" || parent.type === "repeater") &&
+		ref.slot === "header"
+	);
+}
+
+// Not in any descriptor's `fields`: it applies to every type, but only inside a header.
+const COL_FIELD: FieldDescriptor = {
+	key: "col",
+	label: "Column",
+	kind: "number",
+	hint: "Which column this header cell sits over, counting from 1. Leave empty to follow the cell order.",
+	validate: (value) =>
+		typeof value === "number" && Number.isInteger(value) && value >= 1
+			? null
+			: "Column must be a whole number, 1 or higher.",
+	visible: (_node, context) => context?.headerCell === true,
+};
+
 /** The descriptor fields the inspector should show for `node`. */
-export function visibleFields(node: SheetElement): FieldDescriptor[] {
+export function visibleFields(
+	node: SheetElement,
+	context?: FieldContext,
+): FieldDescriptor[] {
 	const complex = complexKeysFor(node);
-	return descriptorFor(node).fields.filter(
-		(field) => !complex.includes(field.key) && (field.visible?.(node) ?? true),
+	return [...descriptorFor(node).fields, COL_FIELD].filter(
+		(field) => !complex.includes(field.key) && (field.visible?.(node, context) ?? true),
 	);
 }
 

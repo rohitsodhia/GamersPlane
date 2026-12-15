@@ -28,12 +28,16 @@ export interface GridRow {
 	"data-sheet-node"?: string;
 	/** Design mode: a template grid row's index in `items`. */
 	"data-grid-item"?: number;
+	/** Design mode: the placeholder shown in place of `cells` while the row is empty. */
+	empty?: ReactNode;
 }
 
 export interface GridHeader {
 	cells: SheetElement[];
 	/** Design mode: a `grid_header` node key. */
 	"data-sheet-node"?: string;
+	/** Design mode: the placeholder shown in place of `cells` while the header is empty. */
+	empty?: ReactNode;
 }
 
 interface GridProps extends DesignNodeProps {
@@ -90,11 +94,12 @@ export function Grid({
 			style={gridStyle}
 			data-sheet-node={sheetNode}
 		>
-			{header != null && header.cells.length > 0 && (
+			{header != null && (header.cells.length > 0 || header.empty != null) && (
 				<div
 					className={styles["grid-header"]}
 					data-sheet-node={header["data-sheet-node"]}
 				>
+					{header.empty}
 					{header.cells.map((cell, i) => (
 						<div
 							key={cell.id ?? `h${i}`}
@@ -121,6 +126,7 @@ export function Grid({
 							data-sheet-node={row["data-sheet-node"]}
 							data-grid-item={row["data-grid-item"]}
 						>
+							{row.empty}
 							{row.cells.map((cell, ci) => renderCell(cell, row.key, ci))}
 						</div>
 					</CollapsibleScopeProvider>

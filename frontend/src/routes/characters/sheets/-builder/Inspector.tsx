@@ -3,10 +3,12 @@ import { Checkbox } from "#/components/Checkbox";
 import { Select } from "#/components/Select";
 import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
+import { ColumnsEditor, widestRowCells } from "./ColumnsEditor";
 import {
 	complexKeysFor,
 	type FieldDescriptor,
 	isGridItemList,
+	isHeaderCell,
 	typeLabel,
 	visibleFields,
 } from "./descriptors";
@@ -19,6 +21,7 @@ import type { OpResult } from "./tree-ops";
 
 const UNSET = "__unset__";
 const BOUND_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
+const HAS_COLUMNS = new Set(["template_grid", "grid", "repeater"]);
 
 type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
 
@@ -131,7 +134,7 @@ function InspectorFields({
 }) {
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const record = node as unknown as Record<string, unknown>;
-	const fields = visibleFields(node);
+	const fields = visibleFields(node, { headerCell: isHeaderCell(schema, selection) });
 	const complex = complexKeysFor(node);
 
 	const apply = (field: FieldDescriptor, parsed: Parsed) => {
@@ -359,6 +362,13 @@ function InspectorFields({
 					items={node.items}
 					focusItem={focusItem}
 					onChange={(next) => onSetKey("items", next)}
+				/>
+			) : null}
+			{HAS_COLUMNS.has(node.type) && !complex.includes("columns") ? (
+				<ColumnsEditor
+					columns={(record["columns"] as string[] | undefined) ?? []}
+					widestRow={widestRowCells(node)}
+					onChange={(next) => onSetKey("columns", next.length > 0 ? next : undefined)}
 				/>
 			) : null}
 			{complex.length > 0 ? (

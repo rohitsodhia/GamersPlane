@@ -298,6 +298,7 @@
 	padding: 0;
 	list-style: none;
 
+	/* Lets the button stretch to the row's height, so a row reads as equal boxes. */
 	& > li {
 		display: grid;
 	}

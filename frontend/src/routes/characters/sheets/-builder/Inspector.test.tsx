@@ -656,6 +656,98 @@ describe("template grid items", () => {
 	});
 });
 
+describe("table columns", () => {
+	const table = (type: string, extra: object = {}) =>
+		layout({ type, name: "t", content: [], ...extra });
+	const columns = () => screen.queryByRole("group", { name: "Columns" });
+
+	it.each([
+		"template_grid",
+		"grid",
+		"repeater",
+	])("is offered on a %s with none yet", async (type) => {
+		const { onSetKey, user } = setup(table(type), FIRST);
+
+		expect(columns()).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Add column" }));
+
+		expect(onSetKey).toHaveBeenCalledWith("columns", ["1fr"]);
+	});
+
+	it("removes the key when the last track is removed", async () => {
+		const { onSetKey, user } = setup(table("grid", { columns: ["1fr"] }), FIRST);
+
+		await user.click(screen.getByRole("button", { name: "Remove column 1" }));
+
+		expect(onSetKey).toHaveBeenCalledWith("columns", undefined);
+	});
+
+	it("compares the tracks with the widest row", () => {
+		setup(
+			layout({
+				type: "template_grid",
+				name: "t",
+				items: [],
+				template: [{ type: "input", name: "a" }],
+				columns: ["1fr", "1fr", "1fr"],
+			}),
+			FIRST,
+		);
+
+		expect(screen.getByText("3 tracks; the widest row has 2 cells.")).toBeVisible();
+	});
+
+	it("leaves a columns value that isn't a list of strings to the Code tab", () => {
+		setup(table("grid", { columns: "1fr 2fr" }), FIRST);
+
+		expect(screen.getByText(/Set in the Code tab: columns/)).toBeInTheDocument();
+		expect(columns()).not.toBeInTheDocument();
+	});
+});
+
+describe("header cell column", () => {
+	const TABLE = layout({
+		type: "template_grid",
+		name: "t",
+		items: [],
+		template: [{ type: "text", text: "cell" }],
+		header: [{ type: "text", text: "Score", col: 2 }],
+	});
+
+	it("is shown for a header cell, shows the current value, and rejects a bad one", async () => {
+		const { onSetKey, user } = setup(TABLE, ["elements", 0, "header", 0]);
+		const field = screen.getByLabelText("Column");
+		expect(field).toHaveValue(2);
+		expect(field).toHaveAttribute("name", "builder_text_col");
+
+		await user.clear(field);
+		await user.type(field, "0");
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("whole number, 1 or higher");
+		expect(onSetKey).not.toHaveBeenCalled();
+
+		await user.clear(field);
+		await user.type(field, "3");
+		await user.tab();
+		expect(onSetKey).toHaveBeenLastCalledWith("col", 3);
+	});
+
+	it("removes the key when cleared", async () => {
+		const { onSetKey, user } = setup(TABLE, ["elements", 0, "header", 0]);
+
+		await user.clear(screen.getByLabelText("Column"));
+		await user.tab();
+
+		expect(onSetKey).toHaveBeenCalledWith("col", undefined);
+	});
+
+	it("is hidden for a cell in the row template", () => {
+		setup(TABLE, ["elements", 0, "template", 0]);
+
+		expect(screen.queryByLabelText("Column")).not.toBeInTheDocument();
+	});
+});
+
 describe("Code-tab-only keys", () => {
 	it("are listed with a way to open the Code tab", async () => {
 		const { onOpenCode, user } = setup(

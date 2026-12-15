@@ -6,6 +6,7 @@ import {
 	DESCRIPTORS,
 	ELEMENT_TYPES,
 	type ElementType,
+	isHeaderCell,
 	PALETTE,
 	slotAxis,
 	slotsOf,
@@ -44,13 +45,7 @@ describe("registry", () => {
 		const hidden = ELEMENT_TYPES.filter(
 			(type) => DESCRIPTORS[type].palette === false,
 		).sort();
-		expect(hidden).toEqual([
-			"button",
-			"collapsible-toggle",
-			"grid_header",
-			"grid_row",
-			"loop",
-		]);
+		expect(hidden).toEqual(["button", "collapsible-toggle", "loop"]);
 	});
 
 	it("orders the palette groups and entries", () => {
@@ -72,8 +67,10 @@ describe("registry", () => {
 		expect(byGroup("Text")).toEqual(["Label", "Header", "Text"]);
 		expect(byGroup("Tables and lists")).toEqual([
 			"Table",
-			"Custom-row table",
+			"Templated Table",
 			"Repeating rows",
+			"Table row",
+			"Header row",
 			"Bulleted list",
 		]);
 	});
@@ -353,8 +350,8 @@ describe("typeLabel", () => {
 		[{ type: "section", grow: 0, content: [] }, "Column"],
 		[{ type: "section", orient_children: "horizontal", grow: 1, content: [] }, "Row"],
 		[{ type: "group", content: [] }, "Group"],
-		[{ type: "template_grid", name: "g", items: [], template: [] }, "Table"],
-		[{ type: "grid", name: "g", content: [] }, "Custom-row table"],
+		[{ type: "template_grid", name: "g", items: [], template: [] }, "Templated Table"],
+		[{ type: "grid", name: "g", content: [] }, "Table"],
 		[{ type: "repeater", name: "r", content: [] }, "Repeating rows"],
 		[{ type: "list", variant: "unordered", content: [] }, "Bulleted list"],
 	])("names %j as %s", (node, expected) => {
@@ -403,7 +400,7 @@ describe("complexKeysFor", () => {
 		).toEqual(["values"]);
 	});
 
-	it("flags a button's on_click, a template grid's columns, and a loop's items", () => {
+	it("flags a button's on_click, a template grid's non-string columns, and a loop's items", () => {
 		expect(
 			complexKeysFor(el({ type: "button", label: "x", on_click: { row: "add" } })),
 		).toEqual(["on_click"]);
@@ -413,7 +410,7 @@ describe("complexKeysFor", () => {
 					type: "template_grid",
 					name: "g",
 					items: [],
-					columns: ["1fr"],
+					columns: [{ track: "1fr" }],
 					template: [],
 				}),
 			),
@@ -434,6 +431,53 @@ describe("complexKeysFor", () => {
 		expect(complexKeysFor(grid([{ key: "a", label: "A" }]))).toEqual([]);
 		expect(complexKeysFor(grid([{ key: "a", label: 3 }]))).toEqual(["items"]);
 		expect(complexKeysFor(grid("nope"))).toEqual(["items"]);
+	});
+
+	it("flags `columns` only when it isn't a list of strings", () => {
+		const grid = (columns: unknown) =>
+			el({ type: "grid", name: "g", content: [], columns });
+		expect(complexKeysFor(grid(["1fr", "3rem"]))).toEqual([]);
+		expect(complexKeysFor(grid([]))).toEqual([]);
+		expect(complexKeysFor(grid(["1fr", 3]))).toEqual(["columns"]);
+		expect(complexKeysFor(grid("1fr 3rem"))).toEqual(["columns"]);
+	});
+});
+
+describe("isHeaderCell", () => {
+	const TABLES = layoutOf(
+		{
+			type: "template_grid",
+			name: "t",
+			items: [],
+			template: [{ type: "input", name: "v" }],
+			header: [{ type: "text", text: "H" }],
+		},
+		{
+			type: "grid",
+			name: "g",
+			content: [
+				{ type: "grid_header", content: [{ type: "text", text: "H" }] },
+				{ type: "grid_row", key: "r", content: [{ type: "text", text: "R" }] },
+			],
+		},
+		{
+			type: "repeater",
+			name: "r",
+			content: [{ type: "input", name: "f" }],
+			header: [{ type: "text", text: "H" }],
+		},
+	);
+
+	it.each([
+		["a template grid's header", ["elements", 0, "header", 0], true],
+		["a custom table's header row", ["elements", 1, "content", 0, "content", 0], true],
+		["a repeater's header", ["elements", 2, "header", 0], true],
+		["a template grid's row template", ["elements", 0, "template", 0], false],
+		["a custom row's cell", ["elements", 1, "content", 1, "content", 0], false],
+		["a repeater's row template", ["elements", 2, "content", 0], false],
+		["a block at the top of the sheet", ["elements", 0], false],
+	] as const)("is %s: %s", (_name, path, expected) => {
+		expect(isHeaderCell(TABLES, path)).toBe(expected);
 	});
 });
 
