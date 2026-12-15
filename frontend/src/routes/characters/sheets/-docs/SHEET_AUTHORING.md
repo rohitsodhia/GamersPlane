@@ -10,16 +10,18 @@ Everything here reflects the code in
 ### Visual builder
 
 On a sheet you own, the **Visual** tab shows the real sheet in one of two
-modes. In **Build** you arrange and edit blocks; in **Try it out** you fill in
+modes. In **Edit layout** you arrange and edit blocks; in **Preview** you fill in
 the sheet as a player would, and nothing is saved. Every builder action edits
 the same JSON you would write by hand, so the **Code** tab is always available
 and either side can be used at any time; edits made in the Code tab show up in
 the builder.
 
-- In Build mode, click a block to select it. An edit pane opens on the right
-  with the block's simple keys, its path in the sheet, and actions (insert
-  before or after, add inside, move, duplicate, delete, select parent). Close it
-  with the close button, `Esc`, or a click on blank canvas.
+- In Edit layout mode, click a block to select it. An edit pane opens on the
+  right, or on the left when the block starts in the right half of the screen,
+  so the start of the block stays visible. It shows the block's simple keys, its
+  path in the sheet, and actions (insert before or after, add inside, move,
+  duplicate, delete, select parent). Close it with the close button, `Esc`, or a
+  click on blank canvas.
 - **Add element** in the toolbar opens a popover grouped as Layout, Fields,
   Text, and Tables and lists; entries the target can't hold are disabled, and
   a group with nothing the target can hold is left out. Fields adds just the
@@ -36,7 +38,9 @@ the builder.
   **Advanced** section. The block goes inside the selected container, otherwise after the
   selected block, otherwise at the end of the sheet. An empty section, group, or
   collapsible shows its own add button, and the selected block has small add
-  buttons for before, after, and inside. You can only add sections and
+  buttons for before, after, and inside; when the block sits side by side with
+  its siblings (in a Row, a group, or table cells), they read left and right
+  instead of before and after. You can only add sections and
   collapsibles at the sheet root; a sheet that already has other types there
   still loads and edits normally.
 - The Layout group lists **Section**, **Row**, and **Column**, but they are all
@@ -71,7 +75,6 @@ the builder.
   indentation), so the Code tab may show whitespace changes beyond the edit.
 - Renaming a field does not yet rewrite references to it (formulas, `target`,
   and so on). Fix those in the Code tab after a rename.
-- Switching to **Try it out** and back clears the builder's undo history.
 
 ---
 

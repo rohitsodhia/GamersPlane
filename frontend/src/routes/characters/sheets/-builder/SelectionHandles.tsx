@@ -5,11 +5,12 @@ import styles from "./builder.module.css";
 interface Anchor {
 	left: number;
 	bottom: number;
+	width: number;
 }
 
 /**
- * Where the selected node's bottom-left corner sits inside `wrapRef`. The
- * markup of the sheet's components stays untouched, so this reads the node's
+ * Where the selected node's bottom-left corner sits inside `wrapRef`, and how
+ * wide it is. The markup of the sheet's components stays untouched, so this reads the node's
  * rect and re-reads it whenever the sheet could have reflowed.
  */
 function useNodeAnchor(wrapRef: RefObject<HTMLElement | null>, nodeKey: string) {
@@ -27,9 +28,13 @@ function useNodeAnchor(wrapRef: RefObject<HTMLElement | null>, nodeKey: string) 
 			const next = {
 				left: rect.left - wrapRect.left,
 				bottom: rect.bottom - wrapRect.top,
+				width: rect.width,
 			};
 			setAnchor((current) =>
-				current && current.left === next.left && current.bottom === next.bottom
+				current &&
+				current.left === next.left &&
+				current.bottom === next.bottom &&
+				current.width === next.width
 					? current
 					: next,
 			);
@@ -45,15 +50,20 @@ function useNodeAnchor(wrapRef: RefObject<HTMLElement | null>, nodeKey: string) 
 	return anchor;
 }
 
-/** Add buttons hanging off the selected node's bottom edge. */
+/**
+ * Add buttons hanging off the selected node's bottom edge: `start` under the
+ * bottom-left corner, `end` under the bottom-right one.
+ */
 export function SelectionHandles({
 	wrapRef,
 	nodeKey,
-	children,
+	start,
+	end,
 }: {
 	wrapRef: RefObject<HTMLElement | null>;
 	nodeKey: string;
-	children: ReactNode;
+	start: ReactNode;
+	end?: ReactNode;
 }) {
 	const anchor = useNodeAnchor(wrapRef, nodeKey);
 	if (!anchor) return null;
@@ -62,9 +72,14 @@ export function SelectionHandles({
 			className={styles["handles"]}
 			role="toolbar"
 			aria-label="Add around selected block"
-			style={{ left: `${anchor.left}px`, top: `${anchor.bottom}px` }}
+			style={{
+				left: `${anchor.left}px`,
+				top: `${anchor.bottom}px`,
+				width: `${anchor.width}px`,
+			}}
 		>
-			{children}
+			<div className={styles["handles-group"]}>{start}</div>
+			{end ? <div className={styles["handles-end"]}>{end}</div> : null}
 		</div>
 	);
 }

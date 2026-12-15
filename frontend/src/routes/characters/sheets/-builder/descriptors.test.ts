@@ -7,6 +7,7 @@ import {
 	ELEMENT_TYPES,
 	type ElementType,
 	PALETTE,
+	slotAxis,
 	slotsOf,
 	typeLabel,
 	visibleFields,
@@ -297,6 +298,50 @@ describe("canInsert", () => {
 		expect(
 			canInsert(layout, ["elements", 0], "content", el({ type: "button", label: "x" })),
 		).toBe(true);
+	});
+});
+
+describe("slotAxis", () => {
+	const axisOf = (node: unknown, slot = "content") =>
+		slotAxis(layoutOf(node), ["elements", 0], slot);
+
+	it.each([
+		["a section with no direction", { type: "section", content: [] }, "vertical"],
+		[
+			"a horizontal section",
+			{ type: "section", orient_children: "horizontal", content: [] },
+			"horizontal",
+		],
+		["a group", { type: "group", content: [] }, "horizontal"],
+		[
+			"a stacked group",
+			{ type: "group", class: "boxed stacked", content: [] },
+			"vertical",
+		],
+		["a default repeater", { type: "repeater", name: "r", content: [] }, "vertical"],
+		[
+			"a side-by-side repeater",
+			{ type: "repeater", name: "r", row_layout: "row", content: [] },
+			"horizontal",
+		],
+		[
+			"a repeater with columns",
+			{ type: "repeater", name: "r", columns: "1fr 1fr", content: [] },
+			"horizontal",
+		],
+		["a grid row", { type: "grid_row", key: "a", content: [] }, "horizontal"],
+	])("treats the content of %s as %s", (_name, node, expected) => {
+		expect(axisOf(node)).toBe(expected);
+	});
+
+	it("treats a repeater's header as horizontal", () => {
+		expect(axisOf({ type: "repeater", name: "r", content: [] }, "header")).toBe(
+			"horizontal",
+		);
+	});
+
+	it("treats the sheet root as vertical", () => {
+		expect(slotAxis(layoutOf(), null, "elements")).toBe("vertical");
 	});
 });
 

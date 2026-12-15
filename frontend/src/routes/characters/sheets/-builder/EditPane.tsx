@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 import styles from "./builder.module.css";
-import { slotsOf } from "./descriptors";
+import { slotAxis, slotsOf } from "./descriptors";
 import { Inspector } from "./Inspector";
+import type { PaneSide } from "./pane-side";
 import {
 	ancestorsOf,
 	getAt,
@@ -31,6 +32,7 @@ export interface PaneActions {
 export function EditPane({
 	schema,
 	selection,
+	side,
 	actions,
 	renderAdd,
 	onSelect,
@@ -43,6 +45,7 @@ export function EditPane({
 }: {
 	schema: Layout;
 	selection: NodePath;
+	side: PaneSide;
 	actions: PaneActions;
 	/** The required field the selection is, or binds. */
 	required?: RequiredName | null;
@@ -64,9 +67,15 @@ export function EditPane({
 	const siblingCount = Array.isArray(siblings) ? siblings.length : 0;
 	const crumbs = [...ancestorsOf(selection), selection];
 	const isContainer = slotsOf(node).length > 0;
+	const sideBySide = ref && slotAxis(schema, ref.parentPath, ref.slot) === "horizontal";
 
 	return (
-		<aside className={styles["pane"]} aria-label="Edit block" data-builder-pane>
+		<aside
+			className={styles["pane"]}
+			aria-label="Edit block"
+			data-builder-pane
+			data-side={side}
+		>
 			<header className={styles["pane-header"]}>
 				<div className={styles["pane-title"]}>
 					<div className={styles["pane-heading-group"]}>
@@ -117,8 +126,8 @@ export function EditPane({
 					role="toolbar"
 					aria-label="Block actions"
 				>
-					{renderAdd("before", "Insert before")}
-					{renderAdd("after", "Insert after")}
+					{renderAdd("before", sideBySide ? "Insert left" : "Insert before")}
+					{renderAdd("after", sideBySide ? "Insert right" : "Insert after")}
 					{isContainer
 						? renderAdd("inside", node.type === "group" ? "Add field" : "Add inside")
 						: null}

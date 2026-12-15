@@ -79,7 +79,13 @@ export interface SlotDescriptor {
 	 * labels in a group, say) is still valid.
 	 */
 	offers?: (type: ElementType, parent: SheetElement) => boolean;
+	/** Which way children lay out; vertical when absent. */
+	axis?: (parent: SheetElement) => Axis;
 }
+
+export type Axis = "horizontal" | "vertical";
+
+const horizontal = (): Axis => "horizontal";
 
 export interface TemplateContext {
 	/** A `name` not yet taken in the scope the new node joins. */
@@ -324,7 +330,15 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "section",
 		label: "Section",
 		palette: "Layout",
-		slots: [contentSlot()],
+		slots: [
+			{
+				...contentSlot(),
+				axis: (parent) =>
+					(parent as { orient_children?: unknown }).orient_children === "horizontal"
+						? "horizontal"
+						: "vertical",
+			},
+		],
 		template: () => ({ type: "section", content: [] }),
 		presets: [
 			{
@@ -385,6 +399,10 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 				...contentSlot(),
 				accepts: (type) => GROUP_INSERTABLE.has(type),
 				offers: groupOffers,
+				axis: (parent) =>
+					hasClassToken((parent as { class?: string }).class, "stacked")
+						? "vertical"
+						: "horizontal",
 			},
 		],
 		template: () => ({
@@ -554,8 +572,8 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Table",
 		palette: "Tables and lists",
 		slots: [
-			{ key: "template", label: "Row template", accepts: anyContent },
-			{ key: "header", label: "Header", accepts: headerContent },
+			{ key: "template", label: "Row template", accepts: anyContent, axis: horizontal },
+			{ key: "header", label: "Header", accepts: headerContent, axis: horizontal },
 		],
 		template: (ctx) => ({
 			type: "template_grid",
@@ -602,8 +620,17 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Repeating rows",
 		palette: "Tables and lists",
 		slots: [
-			contentSlot("Row template"),
-			{ key: "header", label: "Header", accepts: headerContent },
+			{
+				...contentSlot("Row template"),
+				axis: (parent) => {
+					const { row_layout, columns } = parent as {
+						row_layout?: unknown;
+						columns?: unknown;
+					};
+					return row_layout === "row" || columns != null ? "horizontal" : "vertical";
+				},
+			},
+			{ key: "header", label: "Header", accepts: headerContent, axis: horizontal },
 		],
 		template: (ctx) => ({
 			type: "repeater",
@@ -630,7 +657,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "grid_row",
 		label: "Grid row",
 		palette: false,
-		slots: [contentSlot("Cells")],
+		slots: [{ ...contentSlot("Cells"), axis: horizontal }],
 		template: () => ({ type: "grid_row", key: "row_1", content: [] }),
 		fields: [text("key", "Key", { required: true }), CLASS_FIELD],
 		complexKeys: BASE_COMPLEX,
@@ -639,7 +666,9 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "grid_header",
 		label: "Grid header",
 		palette: false,
-		slots: [{ key: "content", label: "Cells", accepts: headerContent }],
+		slots: [
+			{ key: "content", label: "Cells", accepts: headerContent, axis: horizontal },
+		],
 		template: () => ({ type: "grid_header", content: [] }),
 		fields: [CLASS_FIELD],
 		complexKeys: BASE_COMPLEX,
@@ -846,6 +875,18 @@ function insideRepeaterTemplate(layout: Layout, listPath: NodePath): boolean {
 			list[list.length - 1] === "content" &&
 			getNode(layout, list.slice(0, -1))?.type === "repeater",
 	);
+}
+
+/** Which way the children of `parentPath`'s `slot` lay out; the sheet root is vertical. */
+export function slotAxis(
+	layout: Layout,
+	parentPath: NodePath | null,
+	slot: string,
+): Axis {
+	const parent = parentPath ? getNode(layout, parentPath) : undefined;
+	if (!parent) return "vertical";
+	const rule = slotsOf(parent).find((candidate) => candidate.key === slot);
+	return rule?.axis?.(parent) ?? "vertical";
 }
 
 /** Whether `node` may be placed in `parentPath`'s `slot` (`null`: the sheet root). */

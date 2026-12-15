@@ -199,7 +199,7 @@ function SheetEditor({
 		parseError = err instanceof Error ? err.message : String(err);
 	}
 	const errorLocation = parseError ? jsonErrorLocation(parseError, draft) : null;
-	// Held here, not in SheetBuilder, so Try it out doesn't drop the undo stack.
+	// Held here, not in SheetBuilder, so Preview doesn't drop the undo stack.
 	const builderHistory = useBuilderHistory((schema ?? {}) as SheetSchema, (next) =>
 		setDraft(serializeLayout(next)),
 	);

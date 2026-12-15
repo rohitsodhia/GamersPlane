@@ -131,8 +131,21 @@
 	position: absolute;
 	z-index: 10;
 	display: flex;
+	justify-content: space-between;
 	gap: 0.25rem;
+	min-width: max-content;
 	translate: 0.5rem 2px;
+}
+
+.handles-group {
+	display: flex;
+	gap: 0.25rem;
+}
+
+/* Cancels the container's translate so the button lines up with the right outline. */
+.handles-end {
+	display: flex;
+	margin-inline-end: 0.5rem;
 }
 
 .handle {
@@ -170,9 +183,21 @@
 	box-shadow: -2px 0 8px rgb(0 0 0 / 0.2);
 }
 
+.pane[data-side="start"] {
+	inset: var(--header-height) auto 0 0;
+	border-inline-start: none;
+	border-inline-end: 1px solid var(--border-subtle);
+	box-shadow: 2px 0 8px rgb(0 0 0 / 0.2);
+}
+
 @media only screen and (max-width: 900px) {
-	.pane {
+	.pane,
+	.pane[data-side="start"] {
+		inset: var(--header-height) 0 0 auto;
 		width: 100vw;
+		border-inline-start: 1px solid var(--border-subtle);
+		border-inline-end: none;
+		box-shadow: -2px 0 8px rgb(0 0 0 / 0.2);
 	}
 }
 

@@ -1,5 +1,12 @@
 import type { SheetElement } from "../-components/types";
-import { canOffer, type PalettePreset, slotsOf, typeLabel } from "./descriptors";
+import {
+	type Axis,
+	canOffer,
+	type PalettePreset,
+	slotAxis,
+	slotsOf,
+	typeLabel,
+} from "./descriptors";
 import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
 import { uniqueName } from "./names";
 import {
@@ -20,13 +27,33 @@ export interface InsertTarget {
 	where: "end" | InsertMode;
 	/** The element the insertion is relative to. */
 	anchor: SheetElement | undefined;
+	/** Which way the slot being inserted into lays out. */
+	axis: Axis;
+}
+
+interface InsertWording {
+	glyph: string;
+	label: string;
+	verb: string;
+}
+
+/** The button glyph, accessible label, and note wording for an insert mode. */
+export function insertWording(axis: Axis, mode: InsertMode): InsertWording {
+	if (mode === "inside") return { glyph: "↳+", label: "Add inside", verb: "inside" };
+	if (axis === "horizontal") {
+		return mode === "before"
+			? { glyph: "←+", label: "Add to the left", verb: "left of" }
+			: { glyph: "→+", label: "Add to the right", verb: "right of" };
+	}
+	return mode === "before"
+		? { glyph: "↑+", label: "Add before", verb: "before" }
+		: { glyph: "↓+", label: "Add after", verb: "after" };
 }
 
 export function describeTarget(target: InsertTarget): string {
-	if (!target.anchor) return "Adds to the end of the sheet.";
+	if (!target.anchor || target.where === "end") return "Adds to the end of the sheet.";
 	const label = nodeLabel(target.anchor);
-	if (target.where === "inside") return `Adds inside ${label}.`;
-	return `Adds ${target.where} ${label}.`;
+	return `Adds ${insertWording(target.axis, target.where).verb} ${label}.`;
 }
 
 /** `Section`, `Row`, or `Input "str"` for a named element. */
@@ -53,6 +80,7 @@ export function slotTarget(
 		index: listLength(layout, [...parentPath, slot]),
 		where: "inside",
 		anchor: getNode(layout, parentPath),
+		axis: slotAxis(layout, parentPath, slot),
 	};
 }
 
@@ -76,6 +104,7 @@ export function insertTarget(
 			index: listLength(layout, [ROOT_SLOT]),
 			where: "end",
 			anchor: undefined,
+			axis: "vertical",
 		};
 	}
 	const [mainSlot] = slotsOf(anchor);
@@ -89,6 +118,7 @@ export function insertTarget(
 		index: where === "before" ? ref.index : ref.index + 1,
 		where,
 		anchor,
+		axis: slotAxis(layout, ref.parentPath, ref.slot),
 	};
 }
 

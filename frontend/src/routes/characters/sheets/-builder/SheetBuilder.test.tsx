@@ -388,6 +388,47 @@ describe("add popover", () => {
 		await user.click(node(container, "elements.0"));
 		expect(handles().getByRole("button", { name: "Add inside" })).toBeInTheDocument();
 	});
+
+	it("reads left and right for a child of a Row, and inserts to the right at index + 1", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({
+					type: "section",
+					orient_children: "horizontal",
+					content: [
+						{ type: "input", name: "str" },
+						{ type: "input", name: "dex" },
+					],
+				})}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0.content.0"));
+		const handles = within(
+			screen.getByRole("toolbar", { name: "Add around selected block" }),
+		);
+		expect(
+			handles.getByRole("button", { name: "Add to the left" }),
+		).toBeInTheDocument();
+		expect(
+			handles.queryByRole("button", { name: "Add before" }),
+		).not.toBeInTheDocument();
+		expect(
+			handles.queryByRole("button", { name: "Add after" }),
+		).not.toBeInTheDocument();
+
+		await user.click(handles.getByRole("button", { name: "Add to the right" }));
+		expect(
+			within(picker() as HTMLElement).getByText('Adds right of Text field "str".'),
+		).toBeVisible();
+		await pick(user, "Header");
+
+		const section = lastChange(onChange).elements[0] as unknown as { content: unknown };
+		expect(typesOf(section.content)).toEqual(["input", "header", "input"]);
+	});
 });
 
 describe("edit pane", () => {
@@ -397,6 +438,29 @@ describe("edit pane", () => {
 			{ type: "label", text: "a" },
 			{ type: "label", text: "b" },
 		],
+	});
+
+	it("docks on the side away from the selected block, switching as the selection moves", async () => {
+		const user = userEvent.setup();
+		vi.stubGlobal("innerWidth", 1000);
+		const { container } = render(<Harness initial={SECTION} />);
+		const place = (key: string, left: number, right: number) =>
+			vi.spyOn(node(container, key), "getBoundingClientRect").mockReturnValue({
+				left,
+				right,
+				width: right - left,
+				top: 0,
+				bottom: 20,
+				height: 20,
+			} as DOMRect);
+		place("elements.0.content.0", 600, 900);
+		place("elements.0.content.1", 50, 300);
+
+		await user.click(node(container, "elements.0.content.0"));
+		expect(pane()).toHaveAttribute("data-side", "start");
+
+		await user.click(node(container, "elements.0.content.1"));
+		expect(pane()).toHaveAttribute("data-side", "end");
 	});
 
 	it("names a repeater by its plain-language label in the heading and path", async () => {

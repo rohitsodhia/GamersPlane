@@ -4,19 +4,27 @@ import {
 	type PointerEvent,
 	type ReactNode,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 import { Button } from "react-aria-components";
-import { DesignCanvas, parsePathKey } from "../-components/design-canvas";
+import { DesignCanvas, nodeSelector, parsePathKey } from "../-components/design-canvas";
 import { SheetRenderer } from "../-components/SheetRenderer";
 import { SheetValuesProvider } from "../-components/sheet-values";
 import type { SheetSchema } from "../-components/types";
 import { AddElementPopover } from "./AddElementPopover";
 import { BuilderToolbar } from "./BuilderToolbar";
 import styles from "./builder.module.css";
-import { DESCRIPTORS, type PaletteEntry, requiredBlock, slotsOf } from "./descriptors";
+import {
+	DESCRIPTORS,
+	type PaletteEntry,
+	requiredBlock,
+	slotAxis,
+	slotsOf,
+} from "./descriptors";
 import { EditPane } from "./EditPane";
+import { type PaneSide, paneSideFor } from "./pane-side";
 import {
 	getNode,
 	isValidPath,
@@ -40,6 +48,7 @@ import {
 	type InsertMode,
 	type InsertTarget,
 	insertTarget,
+	insertWording,
 	newNode,
 	nodeLabel,
 	slotTarget,
@@ -78,12 +87,6 @@ const slotKeyAt = (target: EventTarget | null): string | null =>
 		? (target.closest(`[${SLOT_ATTR}]`)?.getAttribute(SLOT_ATTR) ?? null)
 		: null;
 
-const HANDLE_MODES: { mode: InsertMode; glyph: string; label: string }[] = [
-	{ mode: "before", glyph: "↑+", label: "Add before" },
-	{ mode: "after", glyph: "↓+", label: "Add after" },
-	{ mode: "inside", glyph: "↳+", label: "Add inside" },
-];
-
 export function SheetBuilder({
 	schema,
 	onChange,
@@ -102,6 +105,7 @@ export function SheetBuilder({
 	// Which add popover is open: at most one, named by where it was opened.
 	const [openAdd, setOpenAdd] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [paneSide, setPaneSide] = useState<PaneSide>("end");
 	// The hook can't be skipped when a history is passed in, so it is created
 	// regardless and left unused.
 	const ownHistory = useBuilderHistory(schema as SheetSchema, onChange);
@@ -167,6 +171,16 @@ export function SheetBuilder({
 				newNode(schema, target, entry),
 			),
 		);
+
+	const selectedKey = selected ? pathKey(selected) : null;
+	// Runs on a selection change only: re-measuring on reflow or typing would
+	// make the pane jump under the cursor.
+	useLayoutEffect(() => {
+		if (selectedKey === null) return;
+		const node = wrapRef.current?.querySelector(nodeSelector(selectedKey));
+		if (!node) return;
+		setPaneSide(paneSideFor(node.getBoundingClientRect(), window.innerWidth));
+	}, [selectedKey]);
 
 	const hasSelection = selected !== null;
 	useEffect(() => {
@@ -268,6 +282,24 @@ export function SheetBuilder({
 	const hasElements = Array.isArray(schema.elements) && schema.elements.length > 0;
 	const selectedNode = selected ? getNode(schema, selected) : undefined;
 	const hasSlot = selectedNode ? slotsOf(selectedNode).length > 0 : false;
+
+	const handleAxis = parent
+		? slotAxis(schema, parent.parentPath, parent.slot)
+		: "vertical";
+	const sideBySide = handleAxis === "horizontal";
+	const startModes: InsertMode[] = sideBySide ? ["before"] : ["before", "after"];
+	if (hasSlot) startModes.push("inside");
+	const endModes: InsertMode[] = sideBySide ? ["after"] : [];
+	const handle = (mode: InsertMode) => {
+		const { glyph, label } = insertWording(handleAxis, mode);
+		return addControl(
+			`handle-${mode}`,
+			insertTarget(schema, selected, mode),
+			glyph,
+			styles["handle"],
+			label,
+		);
+	};
 
 	const rootLength = Array.isArray(schema.elements) ? schema.elements.length : 0;
 	const appendRequired = (keys: readonly RequiredName[]) =>
@@ -400,18 +432,12 @@ export function SheetBuilder({
 					)}
 				</section>
 				{selected ? (
-					<SelectionHandles wrapRef={wrapRef} nodeKey={pathKey(selected)}>
-						{HANDLE_MODES.filter(({ mode }) => mode !== "inside" || hasSlot).map(
-							({ mode, glyph, label }) =>
-								addControl(
-									`handle-${mode}`,
-									insertTarget(schema, selected, mode),
-									glyph,
-									styles["handle"],
-									label,
-								),
-						)}
-					</SelectionHandles>
+					<SelectionHandles
+						wrapRef={wrapRef}
+						nodeKey={pathKey(selected)}
+						start={startModes.map(handle)}
+						end={endModes.map(handle)}
+					/>
 				) : null}
 			</div>
 			{slotPath && slotContainer ? (
@@ -428,6 +454,7 @@ export function SheetBuilder({
 				<EditPane
 					schema={schema}
 					selection={selected}
+					side={paneSide}
 					onSelect={select}
 					focusItem={focusItem}
 					required={requiredInfo}
