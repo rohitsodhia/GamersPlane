@@ -56,7 +56,6 @@ export function requiredCounts(layout: Layout): Record<RequiredName, number> {
 export const requiredLabel = (name: RequiredName) =>
 	name === "name" ? "Name" : "Notes";
 
-/** Which required field the element at `path` is, or `null`. */
 export function requiredNameAt(layout: Layout, path: NodePath): RequiredName | null {
 	const key = path.join(".");
 	const found = collectRequired(layout);

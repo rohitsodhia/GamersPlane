@@ -10,8 +10,9 @@ interface Anchor {
 
 /**
  * Where the selected node's bottom-left corner sits inside `wrapRef`, and how
- * wide it is. The markup of the sheet's components stays untouched, so this reads the node's
- * rect and re-reads it whenever the sheet could have reflowed.
+ * wide it is. The markup of the sheet's components stays untouched, so this
+ * reads the node's rect and re-reads it whenever the sheet could have
+ * reflowed.
  */
 function useNodeAnchor(wrapRef: RefObject<HTMLElement | null>, nodeKey: string) {
 	const [anchor, setAnchor] = useState<Anchor | null>(null);

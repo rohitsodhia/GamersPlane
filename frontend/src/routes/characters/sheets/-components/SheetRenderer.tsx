@@ -185,7 +185,6 @@ function groupRollReason(content: SheetElement[]): string {
 interface NormalizedGrid {
 	header?: GridHeader;
 	rows: GridRow[];
-	/** JSON path of each header cell, by index. */
 	headerPaths: NodePath[];
 	/** JSON path of each cell of each row, by row key then cell index. */
 	rowPaths: Map<string, NodePath[]>;

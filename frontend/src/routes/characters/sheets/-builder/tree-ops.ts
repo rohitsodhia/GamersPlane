@@ -291,7 +291,6 @@ export function setLabelText(
 	return setKey(layout, labelPath, "text", text);
 }
 
-/** Sets the `name` of a group's bound control. */
 export function setGroupControlName(
 	layout: Layout,
 	groupPath: NodePath,
@@ -304,7 +303,6 @@ export function setGroupControlName(
 	return { ...result, selection: groupPath };
 }
 
-/** Adds or removes the `stacked` class token on a group. */
 export function setStacked(
 	layout: Layout,
 	groupPath: NodePath,

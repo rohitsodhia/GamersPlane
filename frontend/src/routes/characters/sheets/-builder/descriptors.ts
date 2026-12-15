@@ -76,7 +76,6 @@ export interface FieldDescriptor {
 
 /** Where the selected node sits, for fields that depend on more than the node. */
 export interface FieldContext {
-	/** The node is a cell of a table header. */
 	headerCell: boolean;
 }
 
@@ -889,7 +888,6 @@ const COL_FIELD: FieldDescriptor = {
 	visible: (_node, context) => context?.headerCell === true,
 };
 
-/** The descriptor fields the inspector should show for `node`. */
 export function visibleFields(
 	node: SheetElement,
 	context?: FieldContext,

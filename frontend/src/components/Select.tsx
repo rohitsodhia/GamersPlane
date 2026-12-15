@@ -38,7 +38,6 @@ export function Select<T>({
 	/** Extra classes on the RAC Select wrapper (the RAC default class is kept). */
 	className?: string;
 	style?: CSSProperties;
-	/** `data-*` attributes for the root element. */
 	dataAttributes?: Record<`data-${string}`, string | undefined>;
 }) {
 	return (

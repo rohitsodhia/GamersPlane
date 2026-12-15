@@ -8,7 +8,6 @@ const contentOf = (group: SheetElement): readonly SheetElement[] => {
 	return Array.isArray(content) ? (content as SheetElement[]) : [];
 };
 
-/** Index of a group's first `label` child, or -1. */
 export function firstLabelIndex(group: SheetElement): number {
 	return contentOf(group).findIndex((child) => child.type === "label");
 }

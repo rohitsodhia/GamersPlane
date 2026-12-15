@@ -26,7 +26,6 @@ export interface InsertTarget {
 	slot: string;
 	index: number;
 	where: "end" | InsertMode;
-	/** The element the insertion is relative to. */
 	anchor: SheetElement | undefined;
 	/** Which way the slot being inserted into lays out. */
 	axis: Axis;
