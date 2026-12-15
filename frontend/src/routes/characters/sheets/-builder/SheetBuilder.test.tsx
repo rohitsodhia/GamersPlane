@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SheetSchema } from "../-components/types";
+import { requiredBlock } from "./descriptors";
 import { SheetBuilder } from "./SheetBuilder";
+import { useBuilderHistory } from "./use-builder-history";
 
 beforeEach(() => {
 	vi.stubGlobal(
@@ -28,6 +30,8 @@ const layout = (...elements: unknown[]) =>
 	({ schema_version: 1, elements }) as SheetSchema;
 
 const EXTERNAL = layout({ type: "section", content: [] });
+const NAME_FIELD = { type: "input", name: "name" };
+const NOTES_FIELD = { type: "textarea", name: "notes" };
 
 // Stands in for the page: it owns the document, so a "Code tab edit" is a prop change.
 function Harness({
@@ -121,9 +125,45 @@ describe("add popover", () => {
 		for (const name of ["Section", "Row", "Column", "Collapsible"]) {
 			expect(dialog.getByRole("button", { name })).toBeEnabled();
 		}
-		for (const name of ["Group", "Input", "Header", "Repeater"]) {
+		for (const name of ["Text field", "Header", "Repeating rows"]) {
 			expect(dialog.getByRole("button", { name })).toBeDisabled();
 		}
+	});
+
+	it("lists the visible groups in order with Advanced collapsed", async () => {
+		const user = userEvent.setup();
+		render(<Harness initial={{}} />);
+
+		await user.click(toolbarAdd());
+		const dialog = within(picker() as HTMLElement);
+
+		expect(
+			dialog.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+		).toEqual(["Layout", "Fields", "Text", "Tables and lists"]);
+		const advanced = dialog
+			.getByText("Advanced")
+			.closest("details") as HTMLDetailsElement;
+		expect(advanced.open).toBe(false);
+	});
+
+	it("adds a Dropdown preset as a labelled group", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "section", content: [] })}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0"));
+		await user.click(toolbarAdd());
+		await pick(user, "Dropdown");
+
+		expect(lastChange(onChange).elements[0]).toMatchObject({
+			content: [{ type: "group", content: [{ type: "label" }, { type: "select" }] }],
+		});
+		expect(inPane().getByRole("heading", { name: "Group" })).toBeInTheDocument();
 	});
 
 	it("adds inside a selected container", async () => {
@@ -180,17 +220,15 @@ describe("add popover", () => {
 				})}
 			/>,
 		);
-		const rowButton = () =>
-			within(picker() as HTMLElement).getByRole("button", {
-				name: "Add/remove row button",
-			});
+		const header = () =>
+			within(picker() as HTMLElement).getByRole("button", { name: "Header" });
 
 		await user.click(toolbarAdd());
-		expect(rowButton()).toBeDisabled();
+		expect(header()).toBeDisabled();
 
 		await user.click(node(container, "elements.0"));
 		await user.click(toolbarAdd());
-		expect(rowButton()).toBeEnabled();
+		expect(header()).toBeEnabled();
 	});
 
 	it("opens on the first press, closes on the second, and closes on Esc", async () => {
@@ -271,6 +309,27 @@ describe("edit pane", () => {
 			{ type: "label", text: "a" },
 			{ type: "label", text: "b" },
 		],
+	});
+
+	it("names a repeater by its plain-language label in the heading and path", async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<Harness
+				initial={layout({
+					type: "section",
+					content: [{ type: "repeater", name: "r", content: [] }],
+				})}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0.content.0"));
+
+		expect(
+			inPane().getByRole("heading", { name: 'Repeating rows "r"' }),
+		).toBeInTheDocument();
+		expect(
+			inPane().getByRole("navigation", { name: "Selected element" }),
+		).toHaveTextContent('Section›Repeating rows "r"');
 	});
 
 	it("opens on selection, swaps content for another block, and shows the path", async () => {
@@ -379,13 +438,13 @@ describe("edit pane", () => {
 
 		await user.click(node(container, "elements.0.content.0"));
 		await user.click(inPane().getByRole("button", { name: "Insert after" }));
-		await pick(user, "Input");
-		expect(types()).toEqual(["label", "input", "label"]);
+		await pick(user, "Text field");
+		expect(types()).toEqual(["label", "group", "label"]);
 
 		await user.click(node(container, "elements.0"));
 		await user.click(inPane().getByRole("button", { name: "Add inside" }));
 		await pick(user, "Header");
-		expect(types()).toEqual(["label", "input", "label", "header"]);
+		expect(types()).toEqual(["label", "group", "label", "header"]);
 	});
 });
 
@@ -403,6 +462,43 @@ describe("history and shortcuts", () => {
 
 		await user.click(screen.getByRole("button", { name: "Redo" }));
 		expect(lastChange(onChange)).toEqual(layout({ type: "section", content: [] }));
+	});
+
+	it("reverts a label edit and the name that followed it in one undo", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const GROUP = layout({
+			type: "section",
+			content: [
+				{
+					type: "group",
+					content: [
+						{ type: "label", text: "Label" },
+						{ type: "input", name: "field" },
+					],
+				},
+			],
+		});
+		const { container } = render(<Harness initial={GROUP} onChange={onChange} />);
+
+		await user.click(node(container, "elements.0.content.0.content.0"));
+		const text = inPane().getByLabelText("Text");
+		await user.clear(text);
+		await user.type(text, "Strength{Enter}");
+		const group = () =>
+			(lastChange(onChange).elements[0] as unknown as { content: unknown[] })
+				.content[0];
+		expect(group()).toEqual({
+			type: "group",
+			content: [
+				{ type: "label", text: "Strength" },
+				{ type: "input", name: "strength" },
+			],
+		});
+
+		await user.click(screen.getByRole("button", { name: "Undo" }));
+
+		expect(lastChange(onChange)).toEqual(GROUP);
 	});
 
 	const TWO = layout({ type: "label", text: "a" }, { type: "label", text: "b" });
@@ -502,5 +598,252 @@ describe("grid item label click", () => {
 		await user.click(screen.getByText("Dexterity"));
 
 		expect(inPane().getByRole("textbox", { name: "Row 2 label" })).toHaveFocus();
+	});
+});
+
+describe("delete notice", () => {
+	it("announces a delete, restores the block on Undo, and clears on dismiss", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "input", name: "str" }, { type: "label", text: "b" })}
+				onChange={onChange}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Delete}");
+
+		expect(screen.getByRole("status")).toHaveTextContent('Deleted Input "str".');
+		expect(lastChange(onChange).elements).toHaveLength(1);
+
+		await user.click(
+			within(screen.getByRole("status")).getByRole("button", { name: "Undo" }),
+		);
+		expect(lastChange(onChange).elements).toHaveLength(2);
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+		await user.click(node(container, "elements.0"));
+		await user.click(inPane().getByRole("button", { name: "Delete" }));
+		await user.click(screen.getByRole("button", { name: "Dismiss" }));
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+
+	it("goes away on the next selection", async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "label", text: "a" }, { type: "label", text: "b" })}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Delete}");
+		expect(screen.getByRole("status")).toBeInTheDocument();
+
+		await user.click(node(container, "elements.0"));
+
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+});
+
+describe("history across remounts", () => {
+	function RemountHarness() {
+		const [schema, setSchema] = useState<SheetSchema>(
+			layout({ type: "label", text: "a" }, { type: "label", text: "b" }),
+		);
+		const [shown, setShown] = useState(true);
+		const history = useBuilderHistory(schema, setSchema);
+		return (
+			<>
+				<button type="button" onClick={() => setShown((s) => !s)}>
+					toggle
+				</button>
+				{shown ? (
+					<SheetBuilder schema={schema} onChange={setSchema} history={history} />
+				) : null}
+				<span data-testid="count">{(schema.elements as unknown[]).length}</span>
+			</>
+		);
+	}
+
+	it("keeps the undo stack when the builder is unmounted and mounted again", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<RemountHarness />);
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Delete}");
+		expect(screen.getByTestId("count")).toHaveTextContent("1");
+
+		await user.click(screen.getByRole("button", { name: "toggle" }));
+		await user.click(screen.getByRole("button", { name: "toggle" }));
+		await user.click(screen.getByRole("button", { name: "Undo" }));
+
+		expect(screen.getByTestId("count")).toHaveTextContent("2");
+	});
+});
+
+describe("required fields", () => {
+	const GROUP_PATH = "elements.0.content.0";
+	const REQUIRED = layout(requiredBlock("name"), requiredBlock("notes"));
+	const field = (name: string) => screen.getByRole("button", { name });
+	// The rich-text editor's own toolbar has an Undo button too.
+	const toolbarUndo = () => screen.getByText("Undo", { selector: "button" });
+
+	it("marks a required group, explains it, and disables Delete with the reason", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(<Harness initial={REQUIRED} onChange={onChange} />);
+
+		await user.click(node(container, GROUP_PATH));
+
+		expect(inPane().getByText("Required")).toBeInTheDocument();
+		expect(inPane().getByRole("button", { name: "Delete" })).toBeDisabled();
+		expect(inPane().getByText("Every sheet needs a Name field.")).toBeInTheDocument();
+
+		await user.keyboard("{Delete}");
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Every sheet needs a Name field.",
+		);
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("blocks deleting a container that holds a required field", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<Harness initial={REQUIRED} />);
+
+		await user.click(node(container, "elements.0"));
+
+		expect(inPane().getByRole("button", { name: "Delete" })).toBeDisabled();
+		expect(inPane().queryByText("Required")).not.toBeInTheDocument();
+	});
+
+	it("leaves Delete on for a field that isn't required", async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<Harness
+				initial={layout({
+					type: "section",
+					content: [{ type: "input", name: "str" }, NAME_FIELD, NOTES_FIELD],
+				})}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0.content.0"));
+
+		expect(inPane().getByRole("button", { name: "Delete" })).toBeEnabled();
+		expect(inPane().queryByText("Required")).not.toBeInTheDocument();
+	});
+
+	it("shows Saved as read-only on the required control and, through its group, on the group", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<Harness initial={REQUIRED} />);
+
+		await user.click(node(container, `${GROUP_PATH}.content.1`));
+		expect(inPane().getByText("Required")).toBeInTheDocument();
+		expect(inPane().getByLabelText("Saved as")).toHaveAttribute("readonly");
+		expect(inPane().getByLabelText("Saved as")).toHaveValue("name");
+
+		await user.click(node(container, GROUP_PATH));
+		expect(inPane().getByLabelText("Saved as")).toHaveAttribute("readonly");
+		expect(inPane().getByLabelText("Saved as")).toHaveValue("name");
+	});
+
+	it("lets an extra duplicate go, since one match remains", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout(NAME_FIELD, NAME_FIELD, NOTES_FIELD)}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(node(container, "elements.1"));
+		expect(inPane().getByRole("button", { name: "Delete" })).toBeEnabled();
+		await user.keyboard("{Delete}");
+
+		expect(typesOf(lastChange(onChange).elements)).toEqual(["input", "textarea"]);
+	});
+
+	describe("on an empty sheet", () => {
+		it("offers both fields and adds them as one undoable step", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			render(<Harness initial={{}} onChange={onChange} />);
+
+			expect(screen.getByRole("note")).toHaveTextContent(
+				"until it has a Name field and a Notes field.",
+			);
+
+			await user.click(field("Add them"));
+
+			expect(lastChange(onChange)).toEqual(REQUIRED);
+			expect(onChange).toHaveBeenCalledTimes(1);
+			expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
+			expect(screen.queryByRole("note")).not.toBeInTheDocument();
+
+			await user.click(toolbarUndo());
+			expect(lastChange(onChange)).toEqual({});
+			expect(toolbarUndo()).toBeDisabled();
+			expect(field("Add them")).toBeInTheDocument();
+		});
+	});
+
+	describe("on a sheet missing required fields", () => {
+		it("names only what is missing and appends one section with just that", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			render(
+				<Harness
+					initial={layout({ type: "section", content: [NAME_FIELD] })}
+					onChange={onChange}
+				/>,
+			);
+
+			expect(screen.getByRole("note")).toHaveTextContent(
+				"This sheet can't be published until it has a Notes field.",
+			);
+
+			await user.click(field("Add them"));
+
+			const elements = lastChange(onChange).elements as unknown as { type: string }[];
+			expect(elements).toHaveLength(2);
+			expect(elements[1]).toEqual(requiredBlock("notes"));
+			expect(screen.queryByRole("note")).not.toBeInTheDocument();
+
+			await user.click(toolbarUndo());
+			expect(lastChange(onChange).elements).toHaveLength(1);
+		});
+
+		it("explains a wrong-type clash and offers no button", () => {
+			render(
+				<Harness
+					initial={layout({ type: "select", name: "name", values: ["a"] }, NOTES_FIELD)}
+				/>,
+			);
+
+			expect(screen.getByRole("note")).toHaveTextContent('Select "name"');
+			expect(
+				screen.queryByRole("button", { name: "Add them" }),
+			).not.toBeInTheDocument();
+		});
+	});
+});
+
+describe("click outside", () => {
+	it("closes the pane on a press inside an unrelated aside", async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<>
+				<Harness initial={layout({ type: "label", text: "a" })} />
+				<aside>elsewhere</aside>
+			</>,
+		);
+		await user.click(node(container, "elements.0"));
+		expect(pane()).toBeInTheDocument();
+
+		await user.click(screen.getByText("elsewhere"));
+
+		expect(pane()).not.toBeInTheDocument();
 	});
 });

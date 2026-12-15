@@ -13,17 +13,23 @@ import {
 import { ItemsEditor } from "./ItemsEditor";
 import { namesInScope } from "./names";
 import { getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
+import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
+import { SyncedInput, SyncedTextarea } from "./SyncedField";
+import type { OpResult } from "./tree-ops";
 
 const UNSET = "__unset__";
 
 type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
+
+const isSavedName = (field: FieldDescriptor) =>
+	field.key === "name" || field.savedName === true;
 
 function parseText(
 	field: FieldDescriptor,
 	raw: string,
 	taken: ReadonlySet<string> | null,
 ): Parsed {
-	const value = field.key === "name" ? raw.trim() : raw;
+	const value = isSavedName(field) ? raw.trim() : raw;
 	if (value === "") {
 		return field.required
 			? { ok: false, error: `${field.label} is required.` }
@@ -64,13 +70,19 @@ export function Inspector({
 	schema,
 	selection,
 	focusItem,
+	required,
 	onSetKey,
+	onEdit,
 	onOpenCode,
 }: {
 	schema: Layout;
 	selection: NodePath;
 	focusItem?: { index: number } | null;
+	/** Set when the selection is, or binds, a required field; its name is then fixed. */
+	required?: RequiredName | null;
 	onSetKey: (key: string, value: unknown) => void;
+	/** Commits a virtual field's tree op as one history step. */
+	onEdit: (run: () => OpResult) => void;
 	onOpenCode?: () => void;
 }) {
 	const node = getNode(schema, selection);
@@ -88,7 +100,9 @@ export function Inspector({
 				selection={selection}
 				node={node}
 				focusItem={focusItem}
+				required={required ?? null}
 				onSetKey={onSetKey}
+				onEdit={onEdit}
 				onOpenCode={onOpenCode}
 			/>
 		</div>
@@ -100,14 +114,18 @@ function InspectorFields({
 	selection,
 	node,
 	focusItem,
+	required,
 	onSetKey,
+	onEdit,
 	onOpenCode,
 }: {
 	schema: Layout;
 	selection: NodePath;
 	node: SheetElement;
 	focusItem?: { index: number } | null;
+	required: RequiredName | null;
 	onSetKey: (key: string, value: unknown) => void;
+	onEdit: (run: () => OpResult) => void;
 	onOpenCode?: () => void;
 }) {
 	const [errors, setErrors] = useState<Record<string, string>>({});
@@ -124,14 +142,21 @@ function InspectorFields({
 			const { [field.key]: _cleared, ...rest } = current;
 			return rest;
 		});
-		onSetKey(field.key, parsed.value);
+		const { virtual } = field;
+		if (virtual) {
+			const value = parsed.value as string | boolean | undefined;
+			onEdit(() => virtual.write(schema, selection, value));
+		} else {
+			onSetKey(field.key, parsed.value);
+		}
 	};
 
-	const takenNames = () => {
+	const takenNames = (field: FieldDescriptor) => {
 		const ref = parentOf(selection);
 		if (!ref) return null;
 		const taken = new Set(namesInScope(schema, ref.parentPath, ref.slot));
-		if (typeof record["name"] === "string") taken.delete(record["name"]);
+		const own = field.virtual ? field.virtual.read(node) : record["name"];
+		if (typeof own === "string") taken.delete(own);
 		return taken;
 	};
 
@@ -139,7 +164,7 @@ function InspectorFields({
 		let parsed: Parsed;
 		if (field.kind === "number") parsed = parseNumber(field, raw);
 		else if (field.kind === "stringList") parsed = parseStringList(raw);
-		else parsed = parseText(field, raw, field.key === "name" ? takenNames() : null);
+		else parsed = parseText(field, raw, isSavedName(field) ? takenNames(field) : null);
 		if (parsed.ok && parsed.value !== undefined && field.validate) {
 			const error = field.validate(parsed.value as string | number);
 			if (error) parsed = { ok: false, error };
@@ -147,148 +172,176 @@ function InspectorFields({
 		apply(field, parsed);
 	};
 
+	const renderField = (field: FieldDescriptor) => {
+		const id = `builder-field-${field.key}`;
+		const domName = fieldDomName(node, field);
+		const error = errors[field.key];
+		const errorId = `${id}-error`;
+		const value = field.virtual ? field.virtual.read(node) : record[field.key];
+		if (required && isSavedName(field)) {
+			return (
+				<div key={field.key} className={styles["field"]}>
+					<label id={`${id}-label`} htmlFor={id}>
+						{field.label}
+					</label>
+					<input
+						id={id}
+						name={domName}
+						readOnly
+						value={typeof value === "string" ? value : ""}
+						aria-describedby={`${id}-note`}
+					/>
+					<p id={`${id}-note`} className={styles["field-note"]}>
+						{REQUIRED_EXPLANATION}
+					</p>
+				</div>
+			);
+		}
+		const describedBy =
+			[error ? errorId : null, isSavedName(field) || field.hint ? `${id}-note` : null]
+				.filter(Boolean)
+				.join(" ") || undefined;
+
+		let control: ReactNode;
+		if (field.kind === "boolean") {
+			const checked = typeof value === "boolean" ? value : field.default === true;
+			control = (
+				<span className={styles["check-row"]}>
+					<Checkbox
+						id={id}
+						name={domName}
+						checked={checked}
+						onChange={(next) =>
+							apply(field, {
+								ok: true,
+								value: next === (field.default ?? false) ? undefined : next,
+							})
+						}
+					/>
+					<label htmlFor={id}>{field.label}</label>
+				</span>
+			);
+		} else if (field.kind === "enum") {
+			const options = (field.options ?? []).map((option) =>
+				typeof option === "string" ? { value: option, label: option } : option,
+			);
+			const fallback =
+				!field.required && typeof field.default === "string" ? field.default : null;
+			const fallbackOption = options.find((o) => o.value === fallback);
+			const items = [
+				...(field.required || fallback !== null
+					? []
+					: [{ id: UNSET, label: "Not set" }]),
+				...(fallbackOption
+					? [fallbackOption, ...options.filter((o) => o !== fallbackOption)]
+					: options
+				).map((option) => ({ id: option.value, label: option.label })),
+			];
+			control = (
+				<Select
+					id={id}
+					name={domName}
+					ariaLabelledBy={`${id}-label`}
+					items={items}
+					getId={(item) => item.id}
+					getLabel={(item) => item.label}
+					selectedId={
+						typeof value === "string"
+							? value
+							: (fallback ?? (field.required ? options[0]?.value : UNSET))
+					}
+					onChange={(next) =>
+						apply(field, {
+							ok: true,
+							value: next === UNSET || next === fallback ? undefined : next,
+						})
+					}
+				/>
+			);
+		} else if (field.kind === "stringList") {
+			const lines = Array.isArray(value) ? (value as unknown[]).map(String) : [];
+			control = (
+				<SyncedTextarea
+					id={id}
+					name={domName}
+					rows={5}
+					className={error ? "field-invalid" : undefined}
+					value={lines.join("\n")}
+					aria-invalid={error ? true : undefined}
+					aria-describedby={describedBy}
+					onBlur={(e) => commitText(field, e.currentTarget.value)}
+				/>
+			);
+		} else {
+			const current = value === undefined || value === null ? "" : String(value);
+			control = (
+				<SyncedInput
+					id={id}
+					name={domName}
+					type={field.kind === "number" ? "number" : "text"}
+					step={field.kind === "number" ? "any" : undefined}
+					className={error ? "field-invalid" : undefined}
+					value={current}
+					placeholder={field.default === undefined ? undefined : String(field.default)}
+					aria-invalid={error ? true : undefined}
+					aria-describedby={describedBy}
+					onBlur={(e) => commitText(field, e.currentTarget.value)}
+					onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+						if (e.key === "Enter") {
+							e.preventDefault();
+							commitText(field, e.currentTarget.value);
+						}
+					}}
+				/>
+			);
+		}
+
+		return (
+			<div key={field.key} className={styles["field"]}>
+				{field.kind === "boolean" ? null : (
+					<label id={`${id}-label`} htmlFor={id}>
+						{field.label}
+						{field.kind === "stringList" ? " (one per line)" : ""}
+					</label>
+				)}
+				{control}
+				{isSavedName(field) ? (
+					<p id={`${id}-note`} className={styles["field-note"]}>
+						References to the old name aren't updated yet. Fix them in the Code tab.
+					</p>
+				) : null}
+				{field.hint ? (
+					<p id={`${id}-note`} className={styles["field-note"]}>
+						{field.hint}
+					</p>
+				) : null}
+				{error ? (
+					<div className="error" role="alert" id={errorId}>
+						{error}
+					</div>
+				) : null}
+			</div>
+		);
+	};
+
+	const advancedFields = fields.filter((field) => field.advanced);
+
 	return (
 		<form
 			className={styles["inspector-form"]}
 			onSubmit={(e) => e.preventDefault()}
 			aria-label={`${typeLabel(node)} properties`}
 		>
-			{fields.map((field) => {
-				const id = `builder-field-${field.key}`;
-				const domName = fieldDomName(node, field);
-				const error = errors[field.key];
-				const errorId = `${id}-error`;
-				const value = record[field.key];
-				const describedBy =
-					[
-						error ? errorId : null,
-						field.key === "name" || field.hint ? `${id}-note` : null,
-					]
-						.filter(Boolean)
-						.join(" ") || undefined;
-
-				let control: ReactNode;
-				if (field.kind === "boolean") {
-					const checked = typeof value === "boolean" ? value : field.default === true;
-					control = (
-						<span className={styles["check-row"]}>
-							<Checkbox
-								id={id}
-								name={domName}
-								checked={checked}
-								onChange={(next) =>
-									apply(field, {
-										ok: true,
-										value: next === (field.default ?? false) ? undefined : next,
-									})
-								}
-							/>
-							<label htmlFor={id}>{field.label}</label>
-						</span>
-					);
-				} else if (field.kind === "enum") {
-					const options = field.options ?? [];
-					const fallback =
-						!field.required && typeof field.default === "string" ? field.default : null;
-					const items = [
-						...(field.required || fallback !== null
-							? []
-							: [{ id: UNSET, label: "Not set" }]),
-						...(fallback === null
-							? options
-							: [fallback, ...options.filter((o) => o !== fallback)]
-						).map((option) => ({ id: option, label: option })),
-					];
-					control = (
-						<Select
-							id={id}
-							name={domName}
-							ariaLabelledBy={`${id}-label`}
-							items={items}
-							getId={(item) => item.id}
-							getLabel={(item) => item.label}
-							selectedId={
-								typeof value === "string"
-									? value
-									: (fallback ?? (field.required ? options[0] : UNSET))
-							}
-							onChange={(next) =>
-								apply(field, {
-									ok: true,
-									value: next === UNSET || next === fallback ? undefined : next,
-								})
-							}
-						/>
-					);
-				} else if (field.kind === "stringList") {
-					const lines = Array.isArray(value) ? (value as unknown[]).map(String) : [];
-					control = (
-						<textarea
-							key={lines.join("\n")}
-							id={id}
-							name={domName}
-							rows={5}
-							className={error ? "field-invalid" : undefined}
-							defaultValue={lines.join("\n")}
-							aria-invalid={error ? true : undefined}
-							aria-describedby={describedBy}
-							onBlur={(e) => commitText(field, e.currentTarget.value)}
-						/>
-					);
-				} else {
-					const current = value === undefined || value === null ? "" : String(value);
-					control = (
-						<input
-							key={current}
-							id={id}
-							name={domName}
-							type={field.kind === "number" ? "number" : "text"}
-							step={field.kind === "number" ? "any" : undefined}
-							className={error ? "field-invalid" : undefined}
-							defaultValue={current}
-							placeholder={
-								field.default === undefined ? undefined : String(field.default)
-							}
-							aria-invalid={error ? true : undefined}
-							aria-describedby={describedBy}
-							onBlur={(e) => commitText(field, e.currentTarget.value)}
-							onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-								if (e.key === "Enter") {
-									e.preventDefault();
-									commitText(field, e.currentTarget.value);
-								}
-							}}
-						/>
-					);
-				}
-
-				return (
-					<div key={field.key} className={styles["field"]}>
-						{field.kind === "boolean" ? null : (
-							<label id={`${id}-label`} htmlFor={id}>
-								{field.label}
-								{field.kind === "stringList" ? " (one per line)" : ""}
-							</label>
-						)}
-						{control}
-						{field.key === "name" ? (
-							<p id={`${id}-note`} className={styles["field-note"]}>
-								References to the old name aren't updated yet. Fix them in the Code tab.
-							</p>
-						) : null}
-						{field.hint ? (
-							<p id={`${id}-note`} className={styles["field-note"]}>
-								{field.hint}
-							</p>
-						) : null}
-						{error ? (
-							<div className="error" role="alert" id={errorId}>
-								{error}
-							</div>
-						) : null}
-					</div>
-				);
-			})}
+			{fields.filter((field) => !field.advanced).map(renderField)}
+			{advancedFields.length > 0 ? (
+				<details
+					className={styles["advanced"]}
+					open={advancedFields.some((field) => errors[field.key]) || undefined}
+				>
+					<summary>Advanced</summary>
+					{advancedFields.map(renderField)}
+				</details>
+			) : null}
 			{node.type === "grid" &&
 			isGridItemList(node.items) &&
 			!complex.includes("items") ? (

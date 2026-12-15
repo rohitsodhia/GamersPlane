@@ -2,6 +2,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { GridItem } from "../-components/types";
 import styles from "./builder.module.css";
 import { nextFreeName } from "./names";
+import { SyncedInput } from "./SyncedField";
 
 // Keys nest saved values (`stats.str.*`) and are written into formula refs, so
 // whitespace and dots would break a path.
@@ -119,15 +120,14 @@ export function ItemsEditor({
 					return (
 						<li key={item.id ?? item.key} className={styles["item-row"]}>
 							<div className={styles["item-fields"]}>
-								<input
-									key={item.label}
+								<SyncedInput
 									ref={(el) => {
 										labelInputs.current[index] = el;
 									}}
 									name={`grid_item_label_${index}`}
 									aria-label={`Row ${index + 1} label`}
 									className={labelError ? "field-invalid" : undefined}
-									defaultValue={item.label}
+									value={item.label}
 									aria-invalid={labelError ? true : undefined}
 									aria-describedby={
 										labelError ? `item-label-error-${index}` : undefined
@@ -135,12 +135,11 @@ export function ItemsEditor({
 									onBlur={(e) => commitLabel(index, e.currentTarget.value)}
 									onKeyDown={commitOnEnter(commitLabel, index)}
 								/>
-								<input
-									key={item.key}
+								<SyncedInput
 									name={`grid_item_key_${index}`}
 									aria-label={`Row ${index + 1} key`}
 									className={`${styles["item-key"]} ${keyError ? "field-invalid" : ""}`}
-									defaultValue={item.key}
+									value={item.key}
 									aria-invalid={keyError ? true : undefined}
 									aria-describedby={keyError ? `item-key-error-${index}` : undefined}
 									onBlur={(e) => commitKey(index, e.currentTarget.value)}

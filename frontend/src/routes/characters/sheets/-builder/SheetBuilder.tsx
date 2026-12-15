@@ -14,7 +14,7 @@ import type { SheetSchema } from "../-components/types";
 import { AddElementPopover } from "./AddElementPopover";
 import { BuilderToolbar } from "./BuilderToolbar";
 import styles from "./builder.module.css";
-import { type PaletteEntry, slotsOf } from "./descriptors";
+import { DESCRIPTORS, type PaletteEntry, requiredBlock, slotsOf } from "./descriptors";
 import { EditPane } from "./EditPane";
 import {
 	getNode,
@@ -23,13 +23,24 @@ import {
 	type NodePath,
 	parentOf,
 	pathKey,
+	ROOT_SLOT,
 } from "./paths";
+import {
+	collectRequired,
+	REQUIRED_FIELDS,
+	REQUIRED_NAMES,
+	type RequiredName,
+	requiredFieldFor,
+	requiredLabel,
+	requiredLoss,
+} from "./required";
 import { SelectionHandles } from "./SelectionHandles";
 import {
 	type InsertMode,
 	type InsertTarget,
 	insertTarget,
 	newNode,
+	nodeLabel,
 	slotTarget,
 } from "./targets";
 import {
@@ -41,7 +52,11 @@ import {
 	setKey,
 	TreeOpError,
 } from "./tree-ops";
-import { useBuilderHistory } from "./use-builder-history";
+import {
+	type BuilderHistory,
+	serializeLayout,
+	useBuilderHistory,
+} from "./use-builder-history";
 import { useBuilderShortcuts } from "./use-builder-shortcuts";
 
 const SLOT_ATTR = "data-add-slot";
@@ -50,7 +65,7 @@ const TOOLBAR_ADD = "toolbar";
 // A click on bare page background closes the pane. Anything here is part of the
 // builder or a control that does its own thing, and popovers portal out of it.
 const KEEP_SELECTION_SELECTOR = [
-	"aside",
+	"[data-builder-pane]",
 	"[data-sheet-node]",
 	`[${SLOT_ATTR}]`,
 	"button, a, input, select, textarea, label",
@@ -72,18 +87,26 @@ export function SheetBuilder({
 	schema,
 	onChange,
 	onOpenCode,
+	history: sharedHistory,
 }: {
 	/** Any parsed layout, including `{}` and one with no `elements` yet. */
 	schema: Layout;
 	onChange: (next: SheetSchema) => void;
 	onOpenCode?: () => void;
+	/** Lets the caller keep the undo stack alive while this builder is unmounted. */
+	history?: BuilderHistory;
 }) {
 	const [selection, setSelection] = useState<NodePath | null>(null);
 	const [focusItem, setFocusItem] = useState<{ index: number } | null>(null);
 	// Which add popover is open: at most one, named by where it was opened.
 	const [openAdd, setOpenAdd] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const history = useBuilderHistory(schema as SheetSchema, onChange);
+	// The hook can't be skipped when a history is passed in, so it is created
+	// regardless and left unused.
+	const ownHistory = useBuilderHistory(schema as SheetSchema, onChange);
+	const history = sharedHistory ?? ownHistory;
+	// Tied to the layout it produced, so any later edit (even an undo) drops it.
+	const [notice, setNotice] = useState<{ label: string; layout: string } | null>(null);
 	const wrapRef = useRef<HTMLDivElement>(null);
 	const slotAnchor = useRef<HTMLElement | null>(null);
 	const slotWasOpen = useRef(false);
@@ -96,6 +119,12 @@ export function SheetBuilder({
 		setOpenAdd(null);
 	}
 
+	let activeNotice = notice;
+	if (notice && notice.layout !== serializeLayout(schema as SheetSchema)) {
+		activeNotice = null;
+		setNotice(null);
+	}
+
 	const select = (path: NodePath | null, item?: number) => {
 		// The canvas swallows mousedown, so focus stays in an inspector field that
 		// would otherwise be unmounted without ever committing its edit.
@@ -105,19 +134,25 @@ export function SheetBuilder({
 		setFocusItem(item === undefined ? null : { index: item });
 		setOpenAdd(null);
 		setError(null);
+		setNotice(null);
 	};
 
-	const apply = (run: () => OpResult) => {
+	const apply = (run: () => OpResult): OpResult | null => {
 		try {
 			const result = run();
+			const lost = requiredLoss(schema, result.schema);
+			if (lost) throw new TreeOpError(lost);
 			history.commit(result.schema);
 			setSelection(result.selection);
 			setFocusItem(null);
 			setOpenAdd(null);
 			setError(null);
+			setNotice(null);
+			return result;
 		} catch (err) {
 			if (!(err instanceof TreeOpError)) throw err;
 			setError(err.message);
+			return null;
 		}
 	};
 
@@ -142,6 +177,7 @@ export function SheetBuilder({
 			if (e.target.closest(KEEP_SELECTION_SELECTOR)) return;
 			setSelection(null);
 			setOpenAdd(null);
+			setNotice(null);
 		};
 		document.addEventListener("pointerdown", onPagePress);
 		return () => document.removeEventListener("pointerdown", onPagePress);
@@ -151,7 +187,17 @@ export function SheetBuilder({
 	const moveSelected = (delta: -1 | 1) =>
 		selected && apply(() => move(schema, selected, delta));
 	const duplicateSelected = () => selected && apply(() => duplicate(schema, selected));
-	const deleteSelected = () => selected && apply(() => remove(schema, selected));
+	const deleteSelected = () => {
+		if (!selected) return;
+		const node = getNode(schema, selected);
+		const result = apply(() => remove(schema, selected));
+		if (result && node) {
+			setNotice({
+				label: nodeLabel(node),
+				layout: serializeLayout(result.schema as SheetSchema),
+			});
+		}
+	};
 	const selectParent = () => parent?.parentPath && select(parent.parentPath);
 
 	useBuilderShortcuts(
@@ -222,6 +268,55 @@ export function SheetBuilder({
 	const selectedNode = selected ? getNode(schema, selected) : undefined;
 	const hasSlot = selectedNode ? slotsOf(selectedNode).length > 0 : false;
 
+	const rootLength = Array.isArray(schema.elements) ? schema.elements.length : 0;
+	const appendRequired = (keys: readonly RequiredName[]) =>
+		apply(() => {
+			let next: OpResult | null = null;
+			keys.forEach((key, i) => {
+				const result = insert(
+					next?.schema ?? schema,
+					null,
+					ROOT_SLOT,
+					rootLength + i,
+					requiredBlock(key),
+				);
+				next = next ? { ...result, selection: next.selection } : result;
+			});
+			if (!next) throw new TreeOpError("Nothing to add");
+			return next;
+		});
+
+	const requiredInfo = selected ? requiredFieldFor(schema, selected) : null;
+	let deleteBlock: string | null = null;
+	if (selected) {
+		try {
+			deleteBlock = requiredLoss(schema, remove(schema, selected).schema);
+		} catch (err) {
+			if (!(err instanceof TreeOpError)) throw err;
+		}
+	}
+
+	const found = collectRequired(schema);
+	const missing = REQUIRED_NAMES.filter((key) => found[key].matches.length === 0);
+	const conflicts = REQUIRED_NAMES.flatMap((key) =>
+		found[key].conflicts.map((path) => ({ key, node: getNode(schema, path) })),
+	);
+	const missingText = missing
+		.map((key) => `a ${requiredLabel(key)} field`)
+		.join(" and ");
+	let requiredNotice: string | null = null;
+	if (conflicts.length > 0) {
+		const clashes = conflicts
+			.map(
+				({ key, node }) =>
+					`${node ? nodeLabel(node) : `An element named "${key}"`} uses the name the ${requiredLabel(key)} field needs, and that field has to be of type ${DESCRIPTORS[REQUIRED_FIELDS[key]].label}`,
+			)
+			.join(". ");
+		requiredNotice = `This sheet can't be published: ${clashes}. Rename or delete it first.`;
+	} else if (missing.length > 0) {
+		requiredNotice = `This sheet can't be published until it has ${missingText}.`;
+	}
+
 	return (
 		<div className={styles["builder"]}>
 			<BuilderToolbar
@@ -236,9 +331,31 @@ export function SheetBuilder({
 					styles["add-button"],
 				)}
 			/>
+			{activeNotice ? (
+				// biome-ignore lint/a11y/useSemanticElements: a plain div keeps the notice's layout under our control
+				<div role="status" className={styles["notice"]}>
+					<span className={styles["notice-text"]}>Deleted {activeNotice.label}.</span>
+					<button type="button" onClick={history.undo}>
+						Undo
+					</button>
+					<button type="button" aria-label="Dismiss" onClick={() => setNotice(null)}>
+						×
+					</button>
+				</div>
+			) : null}
 			{error ? (
 				<div className="error" role="alert">
 					{error}
+				</div>
+			) : null}
+			{requiredNotice ? (
+				<div role="note" className={styles["notice"]}>
+					<span className={styles["notice-text"]}>{requiredNotice}</span>
+					{conflicts.length === 0 ? (
+						<button type="button" onClick={() => appendRequired(missing)}>
+							Add them
+						</button>
+					) : null}
 				</div>
 			) : null}
 			<div ref={wrapRef} className={styles["canvas-wrap"]}>
@@ -271,9 +388,11 @@ export function SheetBuilder({
 							</DesignCanvas>
 						</SheetValuesProvider>
 					) : (
-						<p className={styles["canvas-empty"]}>
-							This sheet is empty. Use "Add element" to add a Section or Row to start.
-						</p>
+						<div className={styles["canvas-empty"]}>
+							<p>
+								This sheet is empty. Use Add element, or add the required fields above.
+							</p>
+						</div>
 					)}
 				</section>
 				{selected ? (
@@ -307,6 +426,8 @@ export function SheetBuilder({
 					selection={selected}
 					onSelect={select}
 					focusItem={focusItem}
+					required={requiredInfo}
+					deleteBlock={deleteBlock}
 					actions={{
 						onMove: moveSelected,
 						onDuplicate: duplicateSelected,
@@ -323,6 +444,7 @@ export function SheetBuilder({
 						)
 					}
 					onSetKey={(key, value) => apply(() => setKey(schema, selected, key, value))}
+					onEdit={apply}
 					onOpenCode={onOpenCode}
 				/>
 			) : null}

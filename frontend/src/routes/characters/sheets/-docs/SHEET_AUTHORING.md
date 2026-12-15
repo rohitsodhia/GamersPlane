@@ -20,9 +20,17 @@ the builder.
   with the block's simple keys, its path in the sheet, and actions (insert
   before or after, add inside, move, duplicate, delete, select parent). Close it
   with the close button, `Esc`, or a click on blank canvas.
-- **Add element** in the toolbar opens a popover of element types grouped as
-  Layout, Fields, Text, and Repeating; types the target can't hold are
-  disabled. The block goes inside the selected container, otherwise after the
+- **Add element** in the toolbar opens a popover grouped as Layout, Fields,
+  Text, Tables and lists, and a collapsed Advanced group; entries the target
+  can't hold are disabled. Fields adds a ready-made `group`: **Text field**,
+  **Long text**, **Checkbox**, or **Dropdown**, each a `label` plus its
+  control. Advanced holds the bare Group and the raw Input, Text area, Select,
+  and Checkbox. The builder calls the `grid` element **Table**, `repeater`
+  **Repeating rows**, and `list` **Bulleted list**. **Loop** and the add/remove
+  row button are no longer in the menu; existing ones still render and edit,
+  and the Code tab can add them. In the edit pane, `name` (shown as **Saved
+  as**), CSS classes, and a few other rarely used keys sit under a collapsed
+  **Advanced** section. The block goes inside the selected container, otherwise after the
   selected block, otherwise at the end of the sheet. An empty section, group, or
   collapsible shows its own add button, and the selected block has small add
   buttons for before, after, and inside. You can only add sections and
@@ -34,6 +42,20 @@ the builder.
   `grow` and `width`. The builder labels a section "Row" when it is horizontal
   and "Column" when it has `width` or `grow`; the JSON never says `row` or
   `column`.
+- On a field's `group`, the pane's **Label** edits its first `label`, and
+  the field's saved `name` follows the label until you edit the name by hand
+  (a name still generated from the old label, or a preset placeholder such as
+  `field_2`, is renamed). **Label position** sets or clears the `stacked` token
+  in the group's `class`.
+- **Repeating rows** has a "Show a remove button on each row" toggle. Turning
+  it on adds a `button` with `on_click: { "row": "remove" }` to the end of the
+  row template, and turning it off removes every such button.
+- A sheet needs a `name` input and a `notes` textarea to be published. New
+  sheets start with both, as two boxed sections. If either is missing, a notice
+  offers **Add them**, which appends the missing sections at the end in one step.
+  The builder marks them Required, shows their **Saved as** read-only, and
+  refuses to delete them (or a block holding them) or rename them away. Editing
+  their label doesn't change the name.
 - Shortcuts (outside text fields): `Delete` removes the selected block,
   `Ctrl`/`Cmd`+`Z` undoes, `Ctrl`/`Cmd`+`Shift`+`Z` redoes, `Ctrl`/`Cmd`+`D`
   duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects.

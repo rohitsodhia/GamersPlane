@@ -10,24 +10,60 @@ import type {
 	SheetElement,
 	SheetSize,
 } from "../-components/types";
+import { boundControlIndex, firstLabelIndex, hasClassToken } from "./group-field";
 import { getNode, type Layout, type NodePath, outerLists, ROOT_SLOT } from "./paths";
+import type { RequiredName } from "./required";
+import {
+	type OpResult,
+	renameField,
+	setGroupControlName,
+	setLabelText,
+	setRowRemoveButton,
+	setStacked,
+} from "./tree-ops";
 
 export type ElementType = SheetElement["type"];
 type ElementOf<K extends ElementType> = Extract<SheetElement, { type: K }>;
 
-export type PaletteGroup = "Layout" | "Fields" | "Text" | "Repeating";
+export type PaletteGroup =
+	| "Layout"
+	| "Fields"
+	| "Text"
+	| "Tables and lists"
+	| "Advanced";
 
 export type FieldKind = "text" | "number" | "boolean" | "enum" | "stringList";
 
+export type FieldOption = string | { value: string; label: string };
+
+/**
+ * For a pane field that isn't one key on the selected node (a group's label
+ * text, say). `write` is a tree op, so the edit is one history step.
+ */
+export interface VirtualBinding {
+	read: (node: SheetElement) => string | boolean | undefined;
+	write: (
+		layout: Layout,
+		path: NodePath,
+		value: string | boolean | undefined,
+	) => OpResult;
+}
+
 export interface FieldDescriptor {
+	/** A virtual field's key is only an id; it must be unique among the node's fields. */
 	key: string;
 	label: string;
 	kind: FieldKind;
-	/** `enum` only. */
-	options?: readonly string[];
+	virtual?: VirtualBinding;
+	/** Holds a `name` the author sees as "Saved as": same uniqueness check and note. */
+	savedName?: true;
+	/** `enum` only. An object option writes `value` to the JSON and shows `label`. */
+	options?: readonly FieldOption[];
 	/** What the renderer assumes when the key is absent; shown, never written. */
 	default?: string | number | boolean;
 	required?: boolean;
+	/** Shown in the pane's collapsed Advanced section instead of the default view. */
+	advanced?: true;
 	/** A note shown under the field. */
 	hint?: string;
 	/** An error message for a non-empty value the renderer would reject, else `null`. */
@@ -56,13 +92,14 @@ export interface PalettePreset {
 	label: string;
 	description: string;
 	template: (ctx: TemplateContext) => SheetElement;
+	/** Overrides the descriptor's palette group for this entry. */
+	group?: PaletteGroup;
 }
 
 export interface PaletteEntry extends PalettePreset {
 	type: ElementType;
 	group: PaletteGroup;
 }
-
 export interface ElementDescriptor<T extends SheetElement = SheetElement> {
 	type: T["type"];
 	label: string;
@@ -86,22 +123,52 @@ const DEFAULT_SECTION_WIDTH = "15rem";
 const DEFAULT_SECTION_GROW = 1;
 const SIZING_HINT = "Only used when this block sits inside a Row.";
 
-const SIZES: readonly SheetSize[] = ["xs", "sm", "md", "lg", "full"];
-const ORIENTS: readonly OrientChildren[] = ["horizontal", "vertical"];
-const ROW_LAYOUTS: readonly RowLayout[] = ["stack", "row"];
-const ADD_POSITIONS: readonly AddButtonPos[] = ["top", "bottom", "header", "row-end"];
-const FORMATS: readonly ComputedFormat[] = ["signed", "number", "text"];
-const MARKERS: readonly ListMarker[] = [
-	"disc",
-	"circle",
-	"square",
-	"decimal",
-	"decimal-leading-zero",
-	"lower-alpha",
-	"upper-alpha",
-	"lower-roman",
-	"upper-roman",
-	"none",
+interface Labeled<T extends string> {
+	value: T;
+	label: string;
+}
+
+const SIZES: readonly Labeled<SheetSize>[] = [
+	{ value: "xs", label: "Extra small" },
+	{ value: "sm", label: "Small" },
+	{ value: "md", label: "Medium" },
+	{ value: "lg", label: "Large" },
+	{ value: "full", label: "Full width" },
+];
+const ORIENTS: readonly Labeled<OrientChildren>[] = [
+	{ value: "horizontal", label: "Horizontal" },
+	{ value: "vertical", label: "Vertical" },
+];
+const ROW_LAYOUTS: readonly Labeled<RowLayout>[] = [
+	{ value: "stack", label: "Stacked" },
+	{ value: "row", label: "Side by side" },
+];
+const ADD_POSITIONS: readonly Labeled<AddButtonPos>[] = [
+	{ value: "top", label: "Above rows" },
+	{ value: "bottom", label: "Below rows" },
+	{ value: "header", label: "In the header" },
+	{ value: "row-end", label: "End of each row" },
+];
+const FORMATS: readonly Labeled<ComputedFormat>[] = [
+	{ value: "signed", label: "Signed (+2)" },
+	{ value: "number", label: "Number" },
+	{ value: "text", label: "Text" },
+];
+const LIST_VARIANTS: readonly Labeled<"unordered" | "ordered">[] = [
+	{ value: "unordered", label: "Bulleted" },
+	{ value: "ordered", label: "Numbered" },
+];
+const MARKERS: readonly Labeled<ListMarker>[] = [
+	{ value: "disc", label: "Bullets" },
+	{ value: "circle", label: "Circles" },
+	{ value: "square", label: "Squares" },
+	{ value: "decimal", label: "1, 2, 3" },
+	{ value: "decimal-leading-zero", label: "01, 02, 03" },
+	{ value: "lower-alpha", label: "a, b, c" },
+	{ value: "upper-alpha", label: "A, B, C" },
+	{ value: "lower-roman", label: "i, ii, iii" },
+	{ value: "upper-roman", label: "I, II, III" },
+	{ value: "none", label: "None" },
 ];
 
 const isGridOnly = (type: ElementType) => type === "grid_row" || type === "grid_header";
@@ -152,17 +219,90 @@ const bool = (
 const choice = (
 	key: string,
 	label: string,
-	options: readonly string[],
+	options: readonly FieldOption[],
 	extra: Partial<FieldDescriptor> = {},
 ): FieldDescriptor => ({ key, label, kind: "enum", options, ...extra });
 
-const CLASS_FIELD = text("class", "CSS classes");
+const CLASS_FIELD = text("class", "CSS classes", { advanced: true });
 const BASE_COMPLEX = ["styles", "class_when", "style_when"] as const;
 
-const NAME_FIELD = text("name", "Name", { required: true });
-const LIVE_FIELD = bool("live", "Editable during play");
-const ATTACH_LABEL_FIELD = bool("attach_label", "Label targets this field");
+const NAME_FIELD = text("name", "Saved as", { required: true, advanced: true });
+const LIVE_FIELD = bool("live", "Editable during play", { advanced: true });
+const ATTACH_LABEL_FIELD = bool("attach_label", "Label targets this field", {
+	advanced: true,
+});
 const SIZE_FIELD = choice("size", "Size", SIZES, { default: "full" });
+// A select with no size renders at its natural width, unlike an input.
+const SELECT_SIZE_FIELD = choice("size", "Size", SIZES);
+
+const childAt = (node: SheetElement, index: number): SheetElement | undefined =>
+	index < 0 ? undefined : (node as { content?: SheetElement[] }).content?.[index];
+
+const LABEL_POSITIONS: readonly Labeled<"beside" | "above">[] = [
+	{ value: "beside", label: "Beside" },
+	{ value: "above", label: "Above" },
+];
+
+// The group's label and its control's name are edited from the group, since the
+// canvas selects the label and the control only when clicked directly.
+const GROUP_FIELDS: readonly FieldDescriptor[] = [
+	{
+		key: "label_text",
+		label: "Label",
+		kind: "text",
+		required: true,
+		visible: (node) => firstLabelIndex(node) >= 0,
+		virtual: {
+			read: (node) => (childAt(node, firstLabelIndex(node)) as { text?: string })?.text,
+			write: (layout, path, value) => renameField(layout, path, String(value ?? "")),
+		},
+	},
+	{
+		key: "label_position",
+		label: "Label position",
+		kind: "enum",
+		options: LABEL_POSITIONS,
+		default: "beside",
+		virtual: {
+			read: (node) =>
+				hasClassToken((node as { class?: string }).class, "stacked")
+					? "above"
+					: undefined,
+			write: (layout, path, value) => setStacked(layout, path, value === "above"),
+		},
+	},
+	{
+		key: "bound_name",
+		label: "Saved as",
+		kind: "text",
+		required: true,
+		advanced: true,
+		savedName: true,
+		visible: (node) => boundControlIndex(node) >= 0,
+		virtual: {
+			read: (node) =>
+				(childAt(node, boundControlIndex(node)) as { name?: string } | undefined)?.name,
+			write: (layout, path, value) =>
+				setGroupControlName(
+					layout,
+					path,
+					value === undefined ? undefined : String(value),
+				),
+		},
+	},
+	CLASS_FIELD,
+];
+
+const ROW_REMOVE_FIELD: FieldDescriptor = {
+	key: "row_remove_button",
+	label: "Show a remove button on each row",
+	kind: "boolean",
+	default: false,
+	virtual: {
+		read: (node) => rowRemoveButtonPaths(node).length > 0,
+		write: (layout, path, value) => setRowRemoveButton(layout, path, value === true),
+	},
+};
 
 export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> } = {
 	section: {
@@ -224,7 +364,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "group",
 		label: "Group",
 		description: "Wires a label to the field beside it.",
-		palette: "Layout",
+		palette: "Fields",
 		slots: [contentSlot()],
 		template: (ctx) => ({
 			type: "group",
@@ -233,7 +373,74 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 				{ type: "input", name: ctx.uniqueName("field") },
 			],
 		}),
-		fields: [CLASS_FIELD],
+		presets: [
+			{
+				id: "field-text",
+				label: "Text field",
+				description: "A label with a single-line text box.",
+				template: (ctx) => ({
+					type: "group",
+					content: [
+						{ type: "label", text: "Label" },
+						{ type: "input", name: ctx.uniqueName("field") },
+					],
+				}),
+			},
+			{
+				id: "field-longtext",
+				label: "Long text",
+				description: "A label with a multi-line text box.",
+				template: (ctx) => ({
+					type: "group",
+					content: [
+						{ type: "label", text: "Label" },
+						{ type: "textarea", name: ctx.uniqueName("textarea") },
+					],
+				}),
+			},
+			{
+				id: "field-checkbox",
+				label: "Checkbox",
+				description: "A label with a checkbox.",
+				template: (ctx) => ({
+					type: "group",
+					content: [
+						{ type: "label", text: "Label" },
+						{ type: "checkbox", name: ctx.uniqueName("checkbox") },
+					],
+				}),
+			},
+			{
+				id: "field-dropdown",
+				label: "Dropdown",
+				description: "A label with a list of choices.",
+				template: (ctx) => ({
+					type: "group",
+					content: [
+						{ type: "label", text: "Label" },
+						{
+							type: "select",
+							name: ctx.uniqueName("select"),
+							values: ["Option 1", "Option 2"],
+						},
+					],
+				}),
+			},
+			{
+				id: "group",
+				label: "Group",
+				description: "Wires a label to the field beside it.",
+				group: "Advanced",
+				template: (ctx) => ({
+					type: "group",
+					content: [
+						{ type: "label", text: "Label" },
+						{ type: "input", name: ctx.uniqueName("field") },
+					],
+				}),
+			},
+		],
+		fields: GROUP_FIELDS,
 		complexKeys: [...BASE_COMPLEX, "roll"],
 	},
 	collapsible: {
@@ -271,7 +478,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	input: {
 		type: "input",
 		label: "Input",
-		palette: "Fields",
+		palette: "Advanced",
 		slots: [],
 		template: (ctx) => ({ type: "input", name: ctx.uniqueName("field") }),
 		fields: [
@@ -288,7 +495,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	textarea: {
 		type: "textarea",
 		label: "Text area",
-		palette: "Fields",
+		palette: "Advanced",
 		slots: [],
 		template: (ctx) => ({ type: "textarea", name: ctx.uniqueName("textarea") }),
 		fields: [
@@ -306,7 +513,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	select: {
 		type: "select",
 		label: "Select",
-		palette: "Fields",
+		palette: "Advanced",
 		slots: [],
 		template: (ctx) => ({
 			type: "select",
@@ -317,7 +524,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			NAME_FIELD,
 			{ key: "values", label: "Options", kind: "stringList", required: true },
 			text("default", "Default"),
-			SIZE_FIELD,
+			SELECT_SIZE_FIELD,
 			LIVE_FIELD,
 			ATTACH_LABEL_FIELD,
 			CLASS_FIELD,
@@ -327,7 +534,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	checkbox: {
 		type: "checkbox",
 		label: "Checkbox",
-		palette: "Fields",
+		palette: "Advanced",
 		slots: [],
 		template: (ctx) => ({ type: "checkbox", name: ctx.uniqueName("checkbox") }),
 		fields: [
@@ -345,7 +552,17 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		palette: "Text",
 		slots: [],
 		template: () => ({ type: "label", text: "Label" }),
-		fields: [text("text", "Text", { required: true }), CLASS_FIELD],
+		fields: [
+			text("text", "Text", {
+				required: true,
+				virtual: {
+					read: (node) => (node as { text?: string }).text,
+					write: (layout, path, value) =>
+						setLabelText(layout, path, String(value ?? "")),
+				},
+			}),
+			CLASS_FIELD,
+		],
 		complexKeys: [...BASE_COMPLEX, "roll"],
 	},
 	header: {
@@ -370,45 +587,17 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		template: () => ({ type: "text", text: "Text" }),
 		fields: [
 			text("text", "Text", { visible: (node) => !isComputed(node) }),
-			text("name", "Name", { required: true, visible: isComputed }),
+			text("name", "Saved as", { required: true, advanced: true, visible: isComputed }),
 			choice("format", "Format", FORMATS, { default: "number", visible: isComputed }),
 			choice("size", "Size", SIZES, { visible: isComputed }),
 			CLASS_FIELD,
 		],
 		complexKeys: [...BASE_COMPLEX, "formula", "roll"],
 	},
-	repeater: {
-		type: "repeater",
-		label: "Repeater",
-		palette: "Repeating",
-		slots: [
-			contentSlot("Row template"),
-			{ key: "header", label: "Header", accepts: headerContent },
-		],
-		template: (ctx) => ({
-			type: "repeater",
-			name: ctx.uniqueName("repeater"),
-			content: [{ type: "input", name: "field" }],
-		}),
-		fields: [
-			NAME_FIELD,
-			choice("row_layout", "Row layout", ROW_LAYOUTS, { default: "stack" }),
-			text("row_class", "Row CSS classes"),
-			text("add_label", "Add button text", { default: "Add" }),
-			text("add_class", "Add button CSS classes"),
-			choice("add_button_pos", "Add button position", ADD_POSITIONS, {
-				default: "bottom",
-			}),
-			number("min", "Minimum rows", { default: 0 }),
-			number("max", "Maximum rows"),
-			CLASS_FIELD,
-		],
-		complexKeys: [...BASE_COMPLEX, "columns"],
-	},
 	grid: {
 		type: "grid",
-		label: "Grid",
-		palette: "Repeating",
+		label: "Table",
+		palette: "Tables and lists",
 		slots: [
 			{
 				key: "row",
@@ -435,8 +624,41 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			items: [{ key: "item_1", label: "Item 1" }],
 			row: [{ type: "input", name: "value" }],
 		}),
-		fields: [NAME_FIELD, text("row_class", "Row CSS classes"), CLASS_FIELD],
+		fields: [
+			NAME_FIELD,
+			text("row_class", "Row CSS classes", { advanced: true }),
+			CLASS_FIELD,
+		],
 		complexKeys: [...BASE_COMPLEX, "items", "columns"],
+	},
+	repeater: {
+		type: "repeater",
+		label: "Repeating rows",
+		palette: "Tables and lists",
+		slots: [
+			contentSlot("Row template"),
+			{ key: "header", label: "Header", accepts: headerContent },
+		],
+		template: (ctx) => ({
+			type: "repeater",
+			name: ctx.uniqueName("repeater"),
+			content: [{ type: "input", name: "field" }],
+		}),
+		fields: [
+			NAME_FIELD,
+			ROW_REMOVE_FIELD,
+			choice("row_layout", "Row layout", ROW_LAYOUTS, { default: "stack" }),
+			text("row_class", "Row CSS classes", { advanced: true }),
+			text("add_label", "Add button text", { default: "Add" }),
+			text("add_class", "Add button CSS classes", { advanced: true }),
+			choice("add_button_pos", "Add button position", ADD_POSITIONS, {
+				default: "bottom",
+			}),
+			number("min", "Minimum rows", { default: 0 }),
+			number("max", "Maximum rows"),
+			CLASS_FIELD,
+		],
+		complexKeys: [...BASE_COMPLEX, "columns"],
 	},
 	grid_row: {
 		type: "grid_row",
@@ -458,8 +680,8 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	},
 	list: {
 		type: "list",
-		label: "List",
-		palette: "Repeating",
+		label: "Bulleted list",
+		palette: "Tables and lists",
 		slots: [contentSlot()],
 		template: () => ({
 			type: "list",
@@ -467,7 +689,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			content: [{ type: "loop", count: 3, content: [{ type: "text", text: "Item" }] }],
 		}),
 		fields: [
-			choice("variant", "Kind", ["unordered", "ordered"], { required: true }),
+			choice("variant", "Kind", LIST_VARIANTS, { required: true }),
 			choice("marker", "Marker", MARKERS),
 			CLASS_FIELD,
 		],
@@ -476,7 +698,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	loop: {
 		type: "loop",
 		label: "Loop",
-		palette: "Repeating",
+		palette: false,
 		slots: [contentSlot()],
 		template: () => ({ type: "loop", count: 3, content: [] }),
 		fields: [
@@ -490,8 +712,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	button: {
 		type: "button",
 		label: "Add/remove row button",
-		// Only the repeater row action is offered; `set`/`to` needs a formula.
-		palette: "Repeating",
+		palette: false,
 		slots: [],
 		template: () => ({ type: "button", label: "Add", on_click: { row: "add" } }),
 		fields: [text("label", "Label", { required: true }), CLASS_FIELD],
@@ -526,8 +747,42 @@ export const PALETTE: readonly PaletteEntry[] = ELEMENT_TYPES.flatMap((type) => 
 			template: descriptor.template,
 		},
 	];
-	return presets.map((preset) => ({ ...preset, type, group }));
+	return presets.map((preset) => ({
+		...preset,
+		type,
+		group: preset.group ?? group,
+	}));
 });
+
+// Keep in step with the elements of api/src/app/character_sheets/default_layout.json;
+// required-blocks-parity.test.ts fails when they drift.
+const REQUIRED_BLOCKS: Record<RequiredName, SheetElement> = {
+	name: {
+		type: "section",
+		class: "boxed",
+		content: [
+			{
+				type: "group",
+				content: [
+					{ type: "label", text: "Name" },
+					{ type: "input", name: "name" },
+				],
+			},
+		],
+	},
+	notes: {
+		type: "section",
+		class: "boxed",
+		content: [
+			{ type: "header", text: "Notes", headerbar: true },
+			{ type: "textarea", name: "notes", richtext: true },
+		],
+	},
+} as Record<RequiredName, SheetElement>;
+
+/** A fresh copy of the top-level section a new sheet starts with for a required field. */
+export const requiredBlock = (key: RequiredName): SheetElement =>
+	structuredClone(REQUIRED_BLOCKS[key]);
 
 export function slotsOf(node: SheetElement): readonly SlotDescriptor[] {
 	return descriptorFor(node).slots.filter((slot) => slot.available?.(node) ?? true);
@@ -588,6 +843,36 @@ export const isRowButton = (node: SheetElement) =>
 	typeof node.on_click === "object" &&
 	node.on_click !== null &&
 	"row" in node.on_click;
+
+export const isRowRemoveButton = (node: SheetElement) =>
+	node.type === "button" &&
+	typeof node.on_click === "object" &&
+	node.on_click !== null &&
+	(node.on_click as { row?: unknown }).row === "remove";
+
+const TEMPLATE_CHILD_KEYS = ["content", "header", "row"] as const;
+
+/**
+ * Paths, relative to a repeater, of the row-remove buttons in its template, in
+ * document order. A nested repeater's own template is skipped.
+ */
+export function rowRemoveButtonPaths(repeater: SheetElement): NodePath[] {
+	const found: NodePath[] = [];
+	const walk = (node: SheetElement, prefix: NodePath, top: boolean) => {
+		if (!top && node.type === "repeater") return;
+		if (!top && isRowRemoveButton(node)) found.push(prefix);
+		for (const key of TEMPLATE_CHILD_KEYS) {
+			if (top && key !== "content") continue;
+			const children = (node as unknown as Record<string, unknown>)[key];
+			if (!Array.isArray(children)) continue;
+			children.forEach((child, i) => {
+				walk(child as SheetElement, [...prefix, key, i], false);
+			});
+		}
+	};
+	walk(repeater, [], true);
+	return found;
+}
 
 function insideRepeaterTemplate(layout: Layout, listPath: NodePath): boolean {
 	return outerLists(listPath).some(

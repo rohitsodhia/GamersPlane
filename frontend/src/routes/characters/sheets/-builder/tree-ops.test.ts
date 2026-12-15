@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SheetElement, SheetSchema } from "../-components/types";
+import { getNode, type NodePath } from "./paths";
 import * as ops from "./tree-ops";
 import { TreeOpError } from "./tree-ops";
 
@@ -421,5 +422,319 @@ describe("setKey", () => {
 	it("refuses to change the type and rejects a missing path", () => {
 		expect(() => setKey(sample(), path, "type", "textarea")).toThrow(TreeOpError);
 		expect(() => setKey(sample(), ["elements", 9], "name", "x")).toThrow(TreeOpError);
+	});
+});
+
+describe("renameField", () => {
+	const GROUP: NodePath = ["elements", 0, "content", 0];
+	const field = (label: string, control: object) => ({
+		type: "group",
+		content: [{ type: "label", text: label }, control],
+	});
+	const sheet = (first: object, ...others: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "section", content: [first, ...others] }],
+		}) as SheetSchema;
+	const rename = (layout: unknown, label: string, path: NodePath = GROUP) =>
+		ops.renameField(layout as SheetSchema, path, label);
+	const groupAt = (result: ops.OpResult, path: NodePath = GROUP) =>
+		getNode(result.schema, path) as unknown as {
+			content: { text?: string; name?: string }[];
+		};
+
+	it("renames a placeholder name along with the label, as one result", () => {
+		const result = rename(
+			sheet(field("Label", { type: "input", name: "field" })),
+			"Strength",
+		);
+
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: "Strength" },
+			{ type: "input", name: "strength" },
+		]);
+		expect(result.selection).toEqual(GROUP);
+	});
+
+	it.each([
+		["textarea", { type: "textarea", name: "textarea_2" }],
+		["checkbox", { type: "checkbox", name: "checkbox" }],
+		["select", { type: "select", name: "select", values: ["a"] }],
+	])("treats the %s preset's placeholder as generated", (_type, control) => {
+		const result = rename(sheet(field("Label", control)), "Notes");
+		expect(groupAt(result).content[1].name).toBe("notes");
+	});
+
+	it("keeps following while the name is the slug of the previous label", () => {
+		const result = rename(
+			sheet(field("Strength", { type: "input", name: "strength" })),
+			"Brawn",
+		);
+		expect(groupAt(result).content[1].name).toBe("brawn");
+	});
+
+	it("follows a name that only differs by the unique suffix its old label needed", () => {
+		const result = rename(
+			sheet(
+				field("Strength", { type: "input", name: "strength_2" }),
+				input("strength"),
+			),
+			"Brawn",
+		);
+		expect(groupAt(result).content[1].name).toBe("brawn");
+	});
+
+	it("stops following once the name was edited by hand", () => {
+		const result = rename(
+			sheet(field("Strength", { type: "input", name: "str" })),
+			"Brawn",
+		);
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: "Brawn" },
+			{ type: "input", name: "str" },
+		]);
+	});
+
+	it("adds a suffix when the slug is taken in scope", () => {
+		const result = rename(
+			sheet(field("Label", { type: "input", name: "field" }), input("brawn")),
+			"Brawn",
+		);
+		expect(groupAt(result).content[1].name).toBe("brawn_2");
+	});
+
+	it("doesn't count the control's own name as a collision", () => {
+		const before = sheet(field("Strength", { type: "input", name: "strength" }));
+		const result = rename(before, "STRENGTH");
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: "STRENGTH" },
+			{ type: "input", name: "strength" },
+		]);
+	});
+
+	it("returns the same layout when the label doesn't change", () => {
+		const before = sheet(field("Label", { type: "input", name: "field" }));
+		expect(rename(before, "Label").schema).toBe(before);
+	});
+
+	it.each([
+		["a label starting with a digit", "3 Strikes"],
+		["an empty label", ""],
+	])("changes the label but leaves the name for %s", (_case, label) => {
+		const result = rename(
+			sheet(field("Label", { type: "input", name: "field" })),
+			label,
+		);
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: label },
+			{ type: "input", name: "field" },
+		]);
+	});
+
+	it("renames the control flagged attach_label among several", () => {
+		const result = rename(
+			sheet({
+				type: "group",
+				content: [
+					{ type: "label", text: "Label" },
+					{ type: "input", name: "field" },
+					{ type: "input", name: "field_2", attach_label: true },
+				],
+			}),
+			"Brawn",
+		);
+		expect(groupAt(result).content.map((c) => c.name)).toEqual([
+			undefined,
+			"field",
+			"brawn",
+		]);
+	});
+
+	it("leaves every name alone when the group's control is ambiguous", () => {
+		const result = rename(
+			sheet({
+				type: "group",
+				content: [
+					{ type: "label", text: "Label" },
+					{ type: "input", name: "field" },
+					{ type: "input", name: "field_2" },
+				],
+			}),
+			"Brawn",
+		);
+		expect(groupAt(result).content.map((c) => c.name)).toEqual([
+			undefined,
+			"field",
+			"field_2",
+		]);
+	});
+
+	it("uses the scope of a repeater's row template, not the sheet's", () => {
+		const layout = deepFreeze({
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					content: [
+						input("brawn"),
+						{
+							type: "repeater",
+							name: "r",
+							content: [field("Label", { type: "input", name: "field" })],
+						},
+					],
+				},
+			],
+		}) as SheetSchema;
+		const path: NodePath = ["elements", 0, "content", 1, "content", 0];
+
+		expect(groupAt(rename(layout, "Brawn", path), path).content[1].name).toBe("brawn");
+	});
+
+	it("refuses an element that isn't a group, and a group with no label", () => {
+		expect(() => rename(sheet(input("a")), "x")).toThrow(TreeOpError);
+		expect(() => rename(sheet({ type: "group", content: [input("a")] }), "x")).toThrow(
+			TreeOpError,
+		);
+	});
+});
+
+describe("setLabelText", () => {
+	const labelAt = (index: number): NodePath => ["elements", 0, "content", index];
+	const sheet = deepFreeze({
+		schema_version: 1,
+		elements: [
+			{
+				type: "section",
+				content: [
+					{
+						type: "group",
+						content: [
+							{ type: "label", text: "Label" },
+							{ type: "label", text: "Second" },
+							{ type: "input", name: "field" },
+						],
+					},
+					{ type: "label", text: "Loose" },
+				],
+			},
+		],
+	}) as SheetSchema;
+	const inGroup = (index: number): NodePath => [
+		"elements",
+		0,
+		"content",
+		0,
+		"content",
+		index,
+	];
+
+	it("sends a group's first label through renameField and keeps the label selected", () => {
+		const result = ops.setLabelText(sheet, inGroup(0), "Brawn");
+		const content = (
+			getNode(result.schema, ["elements", 0, "content", 0]) as unknown as {
+				content: { name?: string }[];
+			}
+		).content;
+
+		expect(content[2].name).toBe("brawn");
+		expect(result.selection).toEqual(inGroup(0));
+	});
+
+	it("only sets the text of a later label or one outside a group", () => {
+		const second = ops.setLabelText(sheet, inGroup(1), "Other");
+		expect(getNode(second.schema, inGroup(2))).toEqual({
+			type: "input",
+			name: "field",
+		});
+		expect(getNode(second.schema, inGroup(1))).toMatchObject({ text: "Other" });
+
+		const loose = ops.setLabelText(sheet, labelAt(1), "Free");
+		expect(getNode(loose.schema, labelAt(1))).toMatchObject({ text: "Free" });
+	});
+});
+
+describe("setGroupControlName", () => {
+	const sheet = (...content: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "section", content: [{ type: "group", content }] }],
+		}) as SheetSchema;
+	const GROUP: NodePath = ["elements", 0, "content", 0];
+
+	it("sets the bound control's name and keeps the group selected", () => {
+		const result = ops.setGroupControlName(
+			sheet({ type: "label", text: "L" }, { type: "input", name: "a" }),
+			GROUP,
+			"b",
+		);
+		expect(getNode(result.schema, [...GROUP, "content", 1])).toEqual({
+			type: "input",
+			name: "b",
+		});
+		expect(result.selection).toEqual(GROUP);
+	});
+
+	it("refuses when no single control can be told", () => {
+		expect(() =>
+			ops.setGroupControlName(sheet({ type: "label", text: "L" }), GROUP, "b"),
+		).toThrow(TreeOpError);
+	});
+});
+
+describe("setRowRemoveButton", () => {
+	const REMOVE = { type: "button", label: "×", on_click: { row: "remove" } };
+	const repeater = (...content: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					content: [{ type: "repeater", name: "r", content }],
+				},
+			],
+		}) as SheetSchema;
+	const REPEATER: NodePath = ["elements", 0, "content", 0];
+	const templateOf = (result: ops.OpResult) =>
+		(getNode(result.schema, REPEATER) as unknown as { content: object[] }).content;
+
+	it("appends the button last, keeping the repeater selected", () => {
+		const result = ops.setRowRemoveButton(
+			repeater(input("a"), input("b")),
+			REPEATER,
+			true,
+		);
+		expect(templateOf(result)).toEqual([input("a"), input("b"), REMOVE]);
+		expect(result.selection).toEqual(REPEATER);
+	});
+
+	it("adds nothing when a remove button is already there", () => {
+		const before = repeater(input("a"), REMOVE);
+		expect(ops.setRowRemoveButton(before, REPEATER, true).schema).toBe(before);
+	});
+
+	it("removes every remove button, nested ones too, and keeps add buttons", () => {
+		const add = { type: "button", label: "Add", on_click: { row: "add" } };
+		const result = ops.setRowRemoveButton(
+			repeater(
+				input("a"),
+				REMOVE,
+				{ type: "section", content: [add, REMOVE, input("c")] },
+				REMOVE,
+			),
+			REPEATER,
+			false,
+		);
+		expect(templateOf(result)).toEqual([
+			input("a"),
+			{ type: "section", content: [add, input("c")] },
+		]);
+		expect(result.selection).toEqual(REPEATER);
+	});
+
+	it("ignores a nested repeater's own remove button", () => {
+		const nested = { type: "repeater", name: "inner", content: [REMOVE] };
+		const before = repeater(input("a"), nested);
+		expect(ops.setRowRemoveButton(before, REPEATER, false).schema).toBe(before);
 	});
 });

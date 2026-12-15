@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SheetSchema } from "../-components/types";
 import { Inspector } from "./Inspector";
 import type { NodePath } from "./paths";
+import type { OpResult } from "./tree-ops";
 
 const layout = (...elements: unknown[]) =>
 	({ schema_version: 1, elements }) as SheetSchema;
@@ -11,19 +12,35 @@ const layout = (...elements: unknown[]) =>
 function setup(schema: SheetSchema, selection: NodePath) {
 	const onSetKey = vi.fn();
 	const onOpenCode = vi.fn();
-	render(
+	// Runs the op the way the builder's `apply` does, keeping what it produced.
+	const edits: OpResult[] = [];
+	const onEdit = vi.fn((run: () => OpResult) => {
+		edits.push(run());
+	});
+	const ui = (current: SheetSchema) => (
 		<Inspector
-			schema={schema}
+			schema={current}
 			selection={selection}
 			onSetKey={onSetKey}
+			onEdit={onEdit}
 			onOpenCode={onOpenCode}
-		/>,
+		/>
 	);
-	return { onSetKey, onOpenCode, user: userEvent.setup() };
+	const { rerender } = render(ui(schema));
+	// Stands in for the page applying a committed key back to the document.
+	const rerenderWith = (key: string, value: unknown) => {
+		const elements = [...(schema.elements as object[])];
+		elements[0] = { ...elements[0], [key]: value };
+		rerender(ui({ ...schema, elements } as SheetSchema));
+	};
+	return { onSetKey, onEdit, edits, onOpenCode, rerenderWith, user: userEvent.setup() };
 }
 
 const HEADER = layout({ type: "header", text: "Stats" });
 const FIRST: NodePath = ["elements", 0];
+
+const openAdvanced = (user: ReturnType<typeof userEvent.setup>) =>
+	user.click(screen.getByText("Advanced"));
 
 describe("text fields", () => {
 	it("commit on blur, and on Enter, under a descriptive name", async () => {
@@ -58,6 +75,7 @@ describe("text fields", () => {
 			FIRST,
 		);
 
+		await openAdvanced(user);
 		await user.clear(screen.getByLabelText("CSS classes"));
 		await user.tab();
 
@@ -71,6 +89,106 @@ describe("text fields", () => {
 		await user.tab();
 
 		expect(onSetKey).toHaveBeenCalledWith("grow", 2);
+	});
+});
+
+describe("focus after a commit", () => {
+	// The mock never feeds the value back, so re-render with it, as the page does.
+	it.each([
+		["text field", HEADER, "Text", "text", "Skills", "Skills{Enter}"],
+		[
+			"number field",
+			layout({ type: "section", content: [] }),
+			"Grow",
+			"grow",
+			2,
+			"2{Enter}",
+		],
+	])("keeps focus in a %s after Enter", async (_kind, schema, label, key, committed, keys) => {
+		const { user, rerenderWith } = setup(schema, FIRST);
+		const field = screen.getByLabelText(label);
+
+		await user.clear(field);
+		await user.type(field, keys);
+		rerenderWith(key, committed);
+
+		expect(document.activeElement).toBe(field);
+		expect(screen.getByLabelText(label)).toBe(field);
+	});
+
+	it("shows the document's normalized value in the focused field", async () => {
+		const { user, rerenderWith } = setup(layout({ type: "input", name: "str" }), FIRST);
+		await openAdvanced(user);
+		const field = screen.getByLabelText("Saved as");
+
+		await user.clear(field);
+		await user.type(field, " dex {Enter}");
+		rerenderWith("name", "dex");
+
+		expect(field).toHaveValue("dex");
+		expect(field).toHaveFocus();
+	});
+});
+
+describe("select size", () => {
+	it("reads Not set when absent, unlike an input, which reads full", () => {
+		const { unmount } = render(
+			<Inspector
+				schema={layout({ type: "select", name: "s", values: ["a"] })}
+				selection={FIRST}
+				onSetKey={vi.fn()}
+				onEdit={vi.fn()}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: /Size/ })).toHaveTextContent("Not set");
+		unmount();
+
+		render(
+			<Inspector
+				schema={layout({ type: "input", name: "i" })}
+				selection={FIRST}
+				onSetKey={vi.fn()}
+				onEdit={vi.fn()}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: /Size/ })).toHaveTextContent(
+			"Full width",
+		);
+	});
+});
+
+describe("Advanced section", () => {
+	const INPUT = layout({ type: "input", name: "str" });
+	const advanced = () =>
+		screen.getByText("Advanced").closest("details") as HTMLDetailsElement;
+
+	it("holds the naming, live, and class fields, collapsed by default, and leaves the rest in view", () => {
+		setup(INPUT, FIRST);
+
+		expect(advanced().open).toBe(false);
+		for (const label of ["Saved as", "Editable during play", "CSS classes"]) {
+			expect(advanced()).toContainElement(screen.getByLabelText(label));
+		}
+		expect(advanced()).not.toContainElement(screen.getByLabelText("Max length"));
+		expect(advanced()).not.toContainElement(screen.getByLabelText("Default"));
+	});
+});
+
+describe("option labels", () => {
+	it("lists the default first, unmarked, and drops the key when it is picked", async () => {
+		const { onSetKey, user } = setup(
+			layout({ type: "input", name: "str", size: "lg" }),
+			FIRST,
+		);
+
+		await user.click(screen.getByRole("button", { name: /Size/ }));
+		const options = await screen.findAllByRole("option");
+		expect(options[0]).toHaveTextContent(/^Full width$/);
+		expect(screen.queryByText(/Default \(/)).not.toBeInTheDocument();
+		expect(screen.queryByText("Not set")).not.toBeInTheDocument();
+
+		await user.click(options[0] as HTMLElement);
+		expect(onSetKey).toHaveBeenCalledWith("size", undefined);
 	});
 });
 
@@ -119,7 +237,8 @@ describe("name", () => {
 			screen.getByText(/references to the old name aren't updated yet/i),
 		).toBeInTheDocument();
 
-		const field = screen.getByLabelText("Name");
+		await openAdvanced(user);
+		const field = screen.getByLabelText("Saved as");
 		await user.clear(field);
 		await user.type(field, "str");
 		await user.tab();
@@ -130,7 +249,8 @@ describe("name", () => {
 
 	it("is accepted when free, including keeping its own name", async () => {
 		const { onSetKey, user } = setup(named, DEX);
-		const field = screen.getByLabelText("Name");
+		await openAdvanced(user);
+		const field = screen.getByLabelText("Saved as");
 
 		await user.click(field);
 		await user.tab();
@@ -148,7 +268,7 @@ describe("other field kinds", () => {
 		const { onSetKey, user } = setup(layout({ type: "section", content: [] }), FIRST);
 
 		await user.click(screen.getByRole("button", { name: /Direction/ }));
-		await user.click(await screen.findByRole("option", { name: "horizontal" }));
+		await user.click(await screen.findByRole("option", { name: "Horizontal" }));
 
 		expect(onSetKey).toHaveBeenCalledWith("orient_children", "horizontal");
 	});
@@ -174,6 +294,196 @@ describe("other field kinds", () => {
 		await user.tab();
 
 		expect(onSetKey).toHaveBeenCalledWith("values", ["Rogue", "Cleric"]);
+	});
+});
+
+describe("virtual fields", () => {
+	const fieldGroup = (extra: object = {}, ...more: object[]) =>
+		layout({
+			type: "section",
+			content: [
+				{
+					type: "group",
+					...extra,
+					content: [
+						{ type: "label", text: "Strength" },
+						{ type: "input", name: "strength" },
+						...more,
+					],
+				},
+			],
+		});
+	const GROUP: NodePath = ["elements", 0, "content", 0];
+	const groupOf = (result: OpResult) =>
+		(result.schema.elements[0] as unknown as { content: Record<string, unknown>[] })
+			.content[0] as { class?: string; content: { text?: string; name?: string }[] };
+
+	it("edits a group's label through one op that also carries the name, never setKey", async () => {
+		const { onSetKey, edits, user } = setup(fieldGroup(), GROUP);
+		const label = screen.getByLabelText("Label");
+		expect(label).toHaveValue("Strength");
+		expect(label).toHaveAttribute("name", "builder_group_label_text");
+
+		await user.clear(label);
+		await user.type(label, "Brawn");
+		await user.tab();
+
+		expect(onSetKey).not.toHaveBeenCalled();
+		expect(edits).toHaveLength(1);
+		expect(groupOf(edits[0]).content).toEqual([
+			{ type: "label", text: "Brawn" },
+			{ type: "input", name: "brawn" },
+		]);
+	});
+
+	it("renames the control from Saved as, refusing a name taken in scope or an empty one", async () => {
+		const { edits, user } = setup(
+			layout({
+				type: "section",
+				content: [
+					{
+						type: "group",
+						content: [
+							{ type: "label", text: "Strength" },
+							{ type: "input", name: "str" },
+						],
+					},
+					{ type: "input", name: "dex" },
+				],
+			}),
+			GROUP,
+		);
+		await openAdvanced(user);
+		const field = screen.getByLabelText("Saved as");
+		expect(field).toHaveValue("str");
+		expect(
+			screen.getByText(/references to the old name aren't updated yet/i),
+		).toBeInTheDocument();
+
+		await user.clear(field);
+		await user.type(field, "dex");
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent('"dex" is already used');
+
+		await user.clear(field);
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("Saved as is required.");
+		expect(edits).toHaveLength(0);
+
+		await user.type(field, "str");
+		await user.tab();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+		await user.clear(field);
+		await user.type(field, "brawn");
+		await user.tab();
+		expect(groupOf(edits.at(-1) as OpResult).content[1].name).toBe("brawn");
+	});
+
+	it("hides Saved as when the control is ambiguous, and Label when there is none", async () => {
+		setup(
+			layout({
+				type: "group",
+				content: [
+					{ type: "input", name: "a" },
+					{ type: "input", name: "b" },
+				],
+			}),
+			FIRST,
+		);
+
+		expect(screen.queryByLabelText("Label")).not.toBeInTheDocument();
+		expect(screen.queryByLabelText("Saved as")).not.toBeInTheDocument();
+	});
+
+	it("reads Label position from the stacked token and writes it back keeping other tokens", async () => {
+		const { edits, user } = setup(fieldGroup({ class: "big stacked wide" }), GROUP);
+		const position = screen.getByRole("button", { name: /Label position/ });
+		expect(position).toHaveTextContent("Above");
+
+		await user.click(position);
+		await user.click(await screen.findByRole("option", { name: "Beside" }));
+
+		expect(groupOf(edits[0]).class).toBe("big wide");
+	});
+
+	it("drops class entirely when Above is undone on a group with no other tokens", async () => {
+		const { edits, user } = setup(fieldGroup({ class: "stacked" }), GROUP);
+
+		await user.click(screen.getByRole("button", { name: /Label position/ }));
+		await user.click(await screen.findByRole("option", { name: "Beside" }));
+
+		expect("class" in groupOf(edits[0])).toBe(false);
+	});
+
+	describe("repeater remove button", () => {
+		const REMOVE = { type: "button", label: "×", on_click: { row: "remove" } };
+		const repeater = (...content: object[]) =>
+			layout({ type: "repeater", name: "rows", content });
+		const templateOf = (result: OpResult) =>
+			(result.schema.elements[0] as unknown as { content: object[] }).content;
+		const TOGGLE = "Show a remove button on each row";
+
+		it("adds the button when switched on", async () => {
+			const { edits, onSetKey, user } = setup(
+				repeater({ type: "input", name: "v" }),
+				FIRST,
+			);
+			const toggle = screen.getByLabelText(TOGGLE);
+			expect(toggle).not.toBeChecked();
+
+			await user.click(toggle);
+
+			expect(onSetKey).not.toHaveBeenCalled();
+			expect(templateOf(edits[0])).toEqual([{ type: "input", name: "v" }, REMOVE]);
+		});
+
+		it("reads a hand-placed remove button as on and removes it when switched off", async () => {
+			const { edits, user } = setup(
+				repeater(
+					{ type: "section", content: [{ type: "input", name: "v" }, REMOVE] },
+					{ type: "button", label: "Add", on_click: { row: "add" } },
+				),
+				FIRST,
+			);
+			const toggle = screen.getByLabelText(TOGGLE);
+			expect(toggle).toBeChecked();
+
+			await user.click(toggle);
+
+			expect(templateOf(edits[0])).toEqual([
+				{ type: "section", content: [{ type: "input", name: "v" }] },
+				{ type: "button", label: "Add", on_click: { row: "add" } },
+			]);
+		});
+
+		it("doesn't read an add button, or a loop, as a remove button", () => {
+			setup(
+				repeater(
+					{ type: "button", label: "Add", on_click: { row: "add" } },
+					{ type: "loop", count: 2, content: [{ type: "text", text: "x" }] },
+				),
+				FIRST,
+			);
+
+			expect(screen.getByLabelText(TOGGLE)).not.toBeChecked();
+		});
+	});
+
+	it("edits a group's first label from the label's own Text field through the same op", async () => {
+		const { onSetKey, edits, user } = setup(fieldGroup(), [...GROUP, "content", 0]);
+
+		const text = screen.getByLabelText("Text");
+		await user.clear(text);
+		await user.type(text, "Brawn");
+		await user.tab();
+
+		expect(onSetKey).not.toHaveBeenCalled();
+		expect(groupOf(edits[0]).content).toEqual([
+			{ type: "label", text: "Brawn" },
+			{ type: "input", name: "brawn" },
+		]);
+		expect(edits[0].selection).toEqual([...GROUP, "content", 0]);
 	});
 });
 
@@ -294,6 +604,7 @@ describe("compact grid items", () => {
 				selection={FIRST}
 				focusItem={{ index: 1 }}
 				onSetKey={vi.fn()}
+				onEdit={vi.fn()}
 			/>,
 		);
 

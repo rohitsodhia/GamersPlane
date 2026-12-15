@@ -39,11 +39,81 @@ function* placements(
 }
 
 describe("registry", () => {
-	it("only withholds the palette from the types that need a Code-tab-only key", () => {
+	it("withholds the palette from Code-tab-only types and the retired loop and button", () => {
 		const hidden = ELEMENT_TYPES.filter(
 			(type) => DESCRIPTORS[type].palette === false,
 		).sort();
-		expect(hidden).toEqual(["collapsible-toggle", "grid_header", "grid_row"]);
+		expect(hidden).toEqual([
+			"button",
+			"collapsible-toggle",
+			"grid_header",
+			"grid_row",
+			"loop",
+		]);
+	});
+
+	it("orders the palette groups and entries", () => {
+		const byGroup = (group: string) =>
+			PALETTE.filter((e) => e.group === group).map((e) => e.label);
+		expect(byGroup("Layout")).toEqual(["Section", "Row", "Column", "Collapsible"]);
+		expect(byGroup("Fields")).toEqual([
+			"Text field",
+			"Long text",
+			"Checkbox",
+			"Dropdown",
+		]);
+		expect(byGroup("Text")).toEqual(["Label", "Header", "Text"]);
+		expect(byGroup("Tables and lists")).toEqual([
+			"Table",
+			"Repeating rows",
+			"Bulleted list",
+		]);
+		expect(byGroup("Advanced")).toEqual([
+			"Group",
+			"Input",
+			"Text area",
+			"Select",
+			"Checkbox",
+		]);
+	});
+
+	it("builds each field preset as a label plus its control, with fresh names", () => {
+		const taken = new Set<string>();
+		const ctx = {
+			uniqueName: (base: string) => {
+				let name = base;
+				for (let n = 2; taken.has(name); n++) name = `${base}_${n}`;
+				taken.add(name);
+				return name;
+			},
+		};
+		const made = (id: string) =>
+			PALETTE.find((entry) => entry.id === id)?.template(ctx) as unknown as {
+				type: string;
+				content: { type: string; name?: string; values?: string[] }[];
+			};
+		const label = { type: "label", text: "Label" };
+
+		expect(made("field-text")).toEqual({
+			type: "group",
+			content: [label, { type: "input", name: "field" }],
+		});
+		expect(made("field-longtext")).toEqual({
+			type: "group",
+			content: [label, { type: "textarea", name: "textarea" }],
+		});
+		expect(made("field-checkbox")).toEqual({
+			type: "group",
+			content: [label, { type: "checkbox", name: "checkbox" }],
+		});
+		expect(made("field-dropdown")).toEqual({
+			type: "group",
+			content: [
+				label,
+				{ type: "select", name: "select", values: ["Option 1", "Option 2"] },
+			],
+		});
+		expect(made("field-text").content[1]?.name).toBe("field_2");
 	});
 
 	it("builds every template out of nodes their parent's slots accept", () => {
@@ -226,6 +296,9 @@ describe("typeLabel", () => {
 		[{ type: "section", grow: 0, content: [] }, "Column"],
 		[{ type: "section", orient_children: "horizontal", grow: 1, content: [] }, "Row"],
 		[{ type: "group", content: [] }, "Group"],
+		[{ type: "grid", name: "g", content: [] }, "Table"],
+		[{ type: "repeater", name: "r", content: [] }, "Repeating rows"],
+		[{ type: "list", variant: "unordered", content: [] }, "Bulleted list"],
 	])("names %j as %s", (node, expected) => {
 		expect(typeLabel(el(node))).toBe(expected);
 	});

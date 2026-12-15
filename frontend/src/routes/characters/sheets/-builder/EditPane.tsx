@@ -11,7 +11,9 @@ import {
 	parentOf,
 	pathKey,
 } from "./paths";
+import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
 import { type InsertMode, nodeLabel } from "./targets";
+import type { OpResult } from "./tree-ops";
 
 export interface PaneActions {
 	onMove: (delta: -1 | 1) => void;
@@ -33,17 +35,25 @@ export function EditPane({
 	renderAdd,
 	onSelect,
 	focusItem,
+	required = null,
+	deleteBlock = null,
 	onSetKey,
+	onEdit,
 	onOpenCode,
 }: {
 	schema: Layout;
 	selection: NodePath;
 	actions: PaneActions;
+	/** The required field the selection is, or binds. */
+	required?: RequiredName | null;
+	/** Why Delete is unavailable, or `null` when it is. */
+	deleteBlock?: string | null;
 	renderAdd: (mode: InsertMode, label: string) => ReactNode;
 	onSelect: (path: NodePath) => void;
 	/** The grid item whose label was clicked on the canvas; a new object per click. */
 	focusItem?: { index: number } | null;
 	onSetKey: (key: string, value: unknown) => void;
+	onEdit: (run: () => OpResult) => void;
 	onOpenCode?: () => void;
 }) {
 	const node = getNode(schema, selection);
@@ -56,10 +66,15 @@ export function EditPane({
 	const isContainer = slotsOf(node).length > 0;
 
 	return (
-		<aside className={styles["pane"]} aria-label="Edit block">
+		<aside className={styles["pane"]} aria-label="Edit block" data-builder-pane>
 			<header className={styles["pane-header"]}>
 				<div className={styles["pane-title"]}>
-					<h2 className={styles["pane-heading"]}>{nodeLabel(node)}</h2>
+					<div className={styles["pane-heading-group"]}>
+						<h2 className={styles["pane-heading"]}>{nodeLabel(node)}</h2>
+						{required ? (
+							<span className={styles["required-badge"]}>Required</span>
+						) : null}
+					</div>
 					<button
 						type="button"
 						className={styles["pane-close"]}
@@ -69,6 +84,9 @@ export function EditPane({
 						×
 					</button>
 				</div>
+				{required ? (
+					<p className={styles["field-note"]}>{REQUIRED_EXPLANATION}</p>
+				) : null}
 				<nav className={styles["crumbs"]} aria-label="Selected element">
 					{crumbs.map((path, i) => {
 						const crumbNode = getNode(schema, path);
@@ -119,7 +137,12 @@ export function EditPane({
 					<button type="button" onClick={actions.onDuplicate}>
 						Duplicate
 					</button>
-					<button type="button" onClick={actions.onDelete}>
+					<button
+						type="button"
+						disabled={deleteBlock !== null}
+						aria-describedby={deleteBlock ? "builder-delete-reason" : undefined}
+						onClick={actions.onDelete}
+					>
 						Delete
 					</button>
 					<button
@@ -130,13 +153,20 @@ export function EditPane({
 						Select parent
 					</button>
 				</div>
+				{deleteBlock ? (
+					<p id="builder-delete-reason" className={styles["field-note"]}>
+						{deleteBlock}
+					</p>
+				) : null}
 			</header>
 			<div key={pathKey(selection)} className={styles["pane-body"]}>
 				<Inspector
 					schema={schema}
 					selection={selection}
 					focusItem={focusItem}
+					required={required}
 					onSetKey={onSetKey}
+					onEdit={onEdit}
 					onOpenCode={onOpenCode}
 				/>
 			</div>

@@ -1,6 +1,13 @@
 import type { SheetElement, SheetSchema } from "../-components/types";
-import { canInsert } from "./descriptors";
-import { namesInScope, renameCollisions } from "./names";
+import { canInsert, rowRemoveButtonPaths } from "./descriptors";
+import {
+	boundControlIndex,
+	firstLabelIndex,
+	PLACEHOLDER_NAME,
+	slugName,
+	withClassToken,
+} from "./group-field";
+import { namesInScope, nextFreeName, renameCollisions } from "./names";
 import {
 	getAt,
 	getNode,
@@ -10,6 +17,7 @@ import {
 	parentOf,
 	ROOT_SLOT,
 } from "./paths";
+import { isRequiredField } from "./required";
 
 export interface OpResult {
 	schema: SheetSchema;
@@ -184,4 +192,143 @@ export function setKey(
 			? Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
 			: { ...record, [key]: value };
 	return { schema: setIn(layout, path, 0, next) as SheetSchema, selection: path };
+}
+
+function requireGroup(layout: Layout, path: NodePath): SheetElement {
+	const node = requireNode(layout, path);
+	if (node.type !== "group") throw new TreeOpError("Only a group has a label");
+	return node;
+}
+
+/**
+ * Sets the group's first label and lets the bound control's `name` follow it,
+ * in one result so a single undo reverts both. The name follows only while it is
+ * still the generated one: a placeholder from the Fields presets (`field_2`), or
+ * what `nextFreeName(slugName(oldLabel))` would give. A name the author typed
+ * matches neither, so it is left alone; there is no stored "auto" flag, which
+ * keeps hand-written JSON working. An unusable slug (empty, or starting with a
+ * digit) also leaves the name alone, as does a required field (`name`, `notes`).
+ * References to the old name aren't updated.
+ */
+export function renameField(
+	layout: Layout,
+	groupPath: NodePath,
+	label: string,
+): OpResult {
+	const group = requireGroup(layout, groupPath);
+	const content = (group as { content: SheetElement[] }).content;
+	const labelIndex = firstLabelIndex(group);
+	if (labelIndex < 0) throw new TreeOpError("This group has no label");
+	const oldLabel = (content[labelIndex] as { text: string }).text;
+	if (oldLabel === label)
+		return { schema: layout as SheetSchema, selection: groupPath };
+
+	let schema = setKey(
+		layout,
+		[...groupPath, "content", labelIndex],
+		"text",
+		label,
+	).schema;
+	const controlIndex = boundControlIndex(group);
+	const ref = parentOf(groupPath);
+	const slug = slugName(label);
+	const oldName = (content[controlIndex] as { name?: unknown } | undefined)?.name;
+	if (
+		controlIndex >= 0 &&
+		ref &&
+		slug &&
+		typeof oldName === "string" &&
+		!isRequiredField(layout, [...groupPath, "content", controlIndex])
+	) {
+		const taken = new Set(namesInScope(layout, ref.parentPath, ref.slot));
+		taken.delete(oldName);
+		const oldSlug = slugName(oldLabel);
+		const generated =
+			PLACEHOLDER_NAME.test(oldName) ||
+			(oldSlug !== "" && oldName === nextFreeName(oldSlug, taken));
+		if (generated) {
+			schema = setKey(
+				schema,
+				[...groupPath, "content", controlIndex],
+				"name",
+				nextFreeName(slug, taken),
+			).schema;
+		}
+	}
+	return { schema, selection: groupPath };
+}
+
+/** Edits a `label`'s text; the first label of a group goes through `renameField`. */
+export function setLabelText(
+	layout: Layout,
+	labelPath: NodePath,
+	text: string,
+): OpResult {
+	const ref = parentOf(labelPath);
+	const parent = ref?.parentPath ? getNode(layout, ref.parentPath) : undefined;
+	if (
+		ref?.parentPath &&
+		parent?.type === "group" &&
+		firstLabelIndex(parent) === ref.index
+	) {
+		return { ...renameField(layout, ref.parentPath, text), selection: labelPath };
+	}
+	return setKey(layout, labelPath, "text", text);
+}
+
+/** Sets the `name` of a group's bound control. */
+export function setGroupControlName(
+	layout: Layout,
+	groupPath: NodePath,
+	name: string | undefined,
+): OpResult {
+	const group = requireGroup(layout, groupPath);
+	const index = boundControlIndex(group);
+	if (index < 0) throw new TreeOpError("This group has no single field to name");
+	const result = setKey(layout, [...groupPath, "content", index], "name", name);
+	return { ...result, selection: groupPath };
+}
+
+/** Adds or removes the `stacked` class token on a group. */
+export function setStacked(
+	layout: Layout,
+	groupPath: NodePath,
+	stacked: boolean,
+): OpResult {
+	const group = requireGroup(layout, groupPath);
+	return setKey(
+		layout,
+		groupPath,
+		"class",
+		withClassToken((group as { class?: string }).class, "stacked", stacked),
+	);
+}
+
+/** Adds a remove button to a repeater's row template, or removes every one it has. */
+export function setRowRemoveButton(
+	layout: Layout,
+	repeaterPath: NodePath,
+	on: boolean,
+): OpResult {
+	const repeater = requireNode(layout, repeaterPath);
+	if (repeater.type !== "repeater")
+		throw new TreeOpError("Only repeating rows have one");
+	const existing = rowRemoveButtonPaths(repeater);
+	let result: OpResult = { schema: layout as SheetSchema, selection: repeaterPath };
+	if (on) {
+		if (existing.length > 0) return result;
+		return {
+			...insert(layout, repeaterPath, "content", repeater.content?.length ?? 0, {
+				type: "button",
+				label: "×",
+				on_click: { row: "remove" },
+			}),
+			selection: repeaterPath,
+		};
+	}
+	// Last first, so earlier paths stay valid as siblings shift.
+	for (const relative of [...existing].reverse()) {
+		result = remove(result.schema, [...repeaterPath, ...relative]);
+	}
+	return { ...result, selection: repeaterPath };
 }
