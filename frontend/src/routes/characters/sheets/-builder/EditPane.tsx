@@ -119,7 +119,9 @@ export function EditPane({
 				>
 					{renderAdd("before", "Insert before")}
 					{renderAdd("after", "Insert after")}
-					{isContainer ? renderAdd("inside", "Add inside") : null}
+					{isContainer
+						? renderAdd("inside", node.type === "group" ? "Add field" : "Add inside")
+						: null}
 					<button
 						type="button"
 						disabled={(ref?.index ?? 0) === 0}

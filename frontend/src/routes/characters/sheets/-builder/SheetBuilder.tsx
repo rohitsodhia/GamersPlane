@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import {
 	type MouseEvent,
 	type PointerEvent,
@@ -375,13 +376,16 @@ export function SheetBuilder({
 								<SheetRenderer
 									schema={schema as SheetSchema}
 									design
-									renderEmptySlot={({ path, label }) => (
+									renderEmptySlot={({ path, label, kind }) => (
 										<button
 											type="button"
-											className={styles["empty-add"]}
+											className={clsx(
+												styles["empty-add"],
+												kind === "field" && styles["field-add"],
+											)}
 											{...{ [SLOT_ATTR]: pathKey(path) }}
 										>
-											{`+ Add to empty ${label}`}
+											{kind === "field" ? "+ Add field" : `+ Add to empty ${label}`}
 										</button>
 									)}
 								/>

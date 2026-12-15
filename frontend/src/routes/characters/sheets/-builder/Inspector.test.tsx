@@ -172,6 +172,38 @@ describe("Advanced section", () => {
 		expect(advanced()).not.toContainElement(screen.getByLabelText("Max length"));
 		expect(advanced()).not.toContainElement(screen.getByLabelText("Default"));
 	});
+
+	it("keeps Saved as in view for a control outside a group, and under Advanced inside one", () => {
+		const { unmount } = render(
+			<Inspector
+				schema={layout({
+					type: "section",
+					content: [{ type: "input", name: "str" }],
+				})}
+				selection={["elements", 0, "content", 0]}
+				onSetKey={vi.fn()}
+				onEdit={vi.fn()}
+			/>,
+		);
+		expect(advanced()).not.toContainElement(screen.getByLabelText("Saved as"));
+		unmount();
+
+		render(
+			<Inspector
+				schema={layout({
+					type: "group",
+					content: [
+						{ type: "label", text: "Strength" },
+						{ type: "input", name: "str" },
+					],
+				})}
+				selection={["elements", 0, "content", 1]}
+				onSetKey={vi.fn()}
+				onEdit={vi.fn()}
+			/>,
+		);
+		expect(advanced()).toContainElement(screen.getByLabelText("Saved as"));
+	});
 });
 
 describe("option labels", () => {

@@ -274,6 +274,8 @@ export interface EmptySlot {
 	path: NodePath;
 	/** `section`, `row`, `column`, `group`, `collapsible`, and so on. */
 	label: string;
+	/** `field`: a group's prompt for its missing control; default `empty`. */
+	kind?: "empty" | "field";
 }
 
 interface RenderCtx {
@@ -392,6 +394,11 @@ function renderNode(
 				rollReason={groupRollReason(node.content ?? [])}
 			>
 				{renderChildren(node.content, path, jsonPath, ctx, "group")}
+				{ctx.design &&
+				node.content?.length &&
+				!node.content.some((c) => LABEL_TARGET_TYPES.has(c.type))
+					? ctx.renderEmptySlot?.({ path: jsonPath, label: "field", kind: "field" })
+					: null}
 			</Group>,
 		);
 	}

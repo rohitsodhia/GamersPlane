@@ -18,6 +18,7 @@ import { SyncedInput, SyncedTextarea } from "./SyncedField";
 import type { OpResult } from "./tree-ops";
 
 const UNSET = "__unset__";
+const BOUND_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
 
 type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
 
@@ -324,7 +325,16 @@ function InspectorFields({
 		);
 	};
 
-	const advancedFields = fields.filter((field) => field.advanced);
+	// A control with no group has no label to name it after, so its name is not advanced.
+	const parentPath = parentOf(selection)?.parentPath;
+	const parentNode = parentPath ? getNode(schema, parentPath) : undefined;
+	const bareControl =
+		BOUND_TYPES.has(node.type) &&
+		parentNode !== undefined &&
+		parentNode.type !== "group";
+	const isAdvanced = (field: FieldDescriptor) =>
+		field.advanced === true && !(bareControl && field.key === "name");
+	const advancedFields = fields.filter(isAdvanced);
 
 	return (
 		<form
@@ -332,7 +342,7 @@ function InspectorFields({
 			onSubmit={(e) => e.preventDefault()}
 			aria-label={`${typeLabel(node)} properties`}
 		>
-			{fields.filter((field) => !field.advanced).map(renderField)}
+			{fields.filter((field) => !isAdvanced(field)).map(renderField)}
 			{advancedFields.length > 0 ? (
 				<details
 					className={styles["advanced"]}

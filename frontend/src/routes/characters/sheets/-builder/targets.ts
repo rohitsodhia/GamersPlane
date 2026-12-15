@@ -1,5 +1,6 @@
 import type { SheetElement } from "../-components/types";
 import { canInsert, type PalettePreset, slotsOf, typeLabel } from "./descriptors";
+import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
 import { uniqueName } from "./names";
 import {
 	getAt,
@@ -96,9 +97,28 @@ export function newNode(
 	target: InsertTarget,
 	entry: Pick<PalettePreset, "template">,
 ): SheetElement {
+	const group =
+		target.parentPath && target.slot === "content"
+			? getNode(layout, target.parentPath)
+			: undefined;
+	const labelSlug = group?.type === "group" ? groupLabelSlug(group) : "";
 	return entry.template({
-		uniqueName: (base) => uniqueName(layout, target.parentPath, target.slot, base),
+		uniqueName: (base) =>
+			uniqueName(
+				layout,
+				target.parentPath,
+				target.slot,
+				labelSlug && PLACEHOLDER_NAME.test(base) ? labelSlug : base,
+			),
 	});
+}
+
+// An untouched "Label" says nothing about the field, so it keeps the control's usual base.
+function groupLabelSlug(group: SheetElement): string {
+	const content = (group as { content?: SheetElement[] }).content ?? [];
+	const label = content[firstLabelIndex(group)];
+	if (label?.type !== "label" || label.text === "Label") return "";
+	return slugName(label.text);
 }
 
 export function canInsertEntry(

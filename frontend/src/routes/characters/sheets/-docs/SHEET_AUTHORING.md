@@ -21,12 +21,13 @@ the builder.
   before or after, add inside, move, duplicate, delete, select parent). Close it
   with the close button, `Esc`, or a click on blank canvas.
 - **Add element** in the toolbar opens a popover grouped as Layout, Fields,
-  Text, Tables and lists, and a collapsed Advanced group; entries the target
-  can't hold are disabled. Fields adds a ready-made `group`: **Text field**,
-  **Long text**, **Checkbox**, or **Dropdown**, each a `label` plus its
-  control. Layout also holds the bare **Group**, which pairs a label with any
-  input, text area, select, or checkbox. Advanced holds the raw Input, Text
-  area, Select, and Checkbox. The builder calls the `template_grid` element
+  Text, and Tables and lists; entries the target can't hold are disabled, and
+  a group with nothing the target can hold is left out. Fields adds just the
+  control: **Text field** (`input`), **Long text** (`textarea`),
+  **Checkbox**, or **Dropdown** (`select`). Layout also holds **Group**, which
+  inserts a `group` with only a `label`; the canvas shows a **+ Add field**
+  button in it that adds any input, text area, dropdown, or checkbox. The
+  builder calls the `template_grid` element
   **Table**, `grid` **Custom-row table**, `repeater` **Repeating rows**, and
   `list` **Bulleted list**. **Loop** and the add/remove
   row button are no longer in the menu; existing ones still render and edit,

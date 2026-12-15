@@ -7,14 +7,7 @@ import { PALETTE, type PaletteEntry, type PaletteGroup } from "./descriptors";
 import type { Layout } from "./paths";
 import { canInsertEntry, describeTarget, type InsertTarget } from "./targets";
 
-const GROUPS: PaletteGroup[] = [
-	"Layout",
-	"Fields",
-	"Text",
-	"Tables and lists",
-	"Advanced",
-];
-const COLLAPSED_GROUP: PaletteGroup = "Advanced";
+const GROUPS: PaletteGroup[] = ["Layout", "Fields", "Text", "Tables and lists"];
 
 export interface TriggerProps {
 	ref: Ref<HTMLButtonElement>;
@@ -71,11 +64,9 @@ export function AddElementPopover({
 			entry,
 			enabled: canInsertEntry(schema, target, entry),
 		})),
-	}));
-	const firstEnabled = groups
-		.filter((g) => g.group !== COLLAPSED_GROUP)
-		.flatMap((g) => g.entries)
-		.find((e) => e.enabled)?.entry.id;
+	})).filter((g) => g.entries.some((e) => e.enabled));
+	const firstEnabled = groups.flatMap((g) => g.entries).find((e) => e.enabled)
+		?.entry.id;
 
 	const renderEntries = (entries: (typeof groups)[number]["entries"]) => (
 		<ul className={styles["add-list"]}>
@@ -118,21 +109,14 @@ export function AddElementPopover({
 						The top of the sheet takes only Sections, Rows, Columns, and Collapsibles.
 					</p>
 				) : null}
-				{groups.map(({ group, entries }) =>
-					group === COLLAPSED_GROUP ? (
-						<details key={group} className={styles["add-advanced"]}>
-							<summary>{group}</summary>
-							{renderEntries(entries)}
-						</details>
-					) : (
-						<section key={group} aria-labelledby={`add-group-${group}`}>
-							<h3 id={`add-group-${group}`} className={styles["add-group"]}>
-								{group}
-							</h3>
-							{renderEntries(entries)}
-						</section>
-					),
-				)}
+				{groups.map(({ group, entries }) => (
+					<section key={group} aria-labelledby={`add-group-${group}`}>
+						<h3 id={`add-group-${group}`} className={styles["add-group"]}>
+							{group}
+						</h3>
+						{renderEntries(entries)}
+					</section>
+				))}
 			</Dialog>
 		</Popover>
 	);

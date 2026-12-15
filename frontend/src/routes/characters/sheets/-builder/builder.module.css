@@ -121,6 +121,12 @@
 	}
 }
 
+.field-add {
+	width: auto;
+	min-height: 0;
+	flex: none;
+}
+
 .handles {
 	position: absolute;
 	z-index: 10;
@@ -343,8 +349,7 @@
 	}
 }
 
-.advanced,
-.add-advanced {
+.advanced {
 	summary {
 		cursor: pointer;
 		color: var(--text-muted);
@@ -353,10 +358,6 @@
 }
 
 .advanced > .field {
-	margin-top: 0.75rem;
-}
-
-.add-advanced {
 	margin-top: 0.75rem;
 }
 

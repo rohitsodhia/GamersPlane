@@ -75,10 +75,9 @@ describe("registry", () => {
 			"Repeating rows",
 			"Bulleted list",
 		]);
-		expect(byGroup("Advanced")).toEqual(["Input", "Text area", "Select", "Checkbox"]);
 	});
 
-	it("builds each field preset as a label plus its control, with fresh names", () => {
+	it("builds each Fields entry as the bare control, with fresh names", () => {
 		const taken = new Set<string>();
 		const ctx = {
 			uniqueName: (base: string) => {
@@ -90,31 +89,37 @@ describe("registry", () => {
 		};
 		const made = (id: string) =>
 			PALETTE.find((entry) => entry.id === id)?.template(ctx) as unknown as {
-				type: string;
-				content: { type: string; name?: string; values?: string[] }[];
+				name?: string;
 			};
-		const label = { type: "label", text: "Label" };
 
-		expect(made("field-text")).toEqual({
-			type: "group",
-			content: [label, { type: "input", name: "field" }],
+		expect(made("input")).toEqual({ type: "input", name: "field" });
+		expect(made("textarea")).toEqual({ type: "textarea", name: "textarea" });
+		expect(made("checkbox")).toEqual({ type: "checkbox", name: "checkbox" });
+		expect(made("select")).toEqual({
+			type: "select",
+			name: "select",
+			values: ["Option 1", "Option 2"],
 		});
-		expect(made("field-longtext")).toEqual({
+		expect(made("input").name).toBe("field_2");
+	});
+
+	it("builds Group as a label-only group whose slot takes fields and text but not blocks", () => {
+		const group = PALETTE.find((entry) => entry.id === "group");
+		const made = group?.template({ uniqueName: (b) => b }) as SheetElement;
+		expect(made).toEqual({
 			type: "group",
-			content: [label, { type: "textarea", name: "textarea" }],
+			content: [{ type: "label", text: "Label" }],
 		});
-		expect(made("field-checkbox")).toEqual({
-			type: "group",
-			content: [label, { type: "checkbox", name: "checkbox" }],
-		});
-		expect(made("field-dropdown")).toEqual({
-			type: "group",
-			content: [
-				label,
-				{ type: "select", name: "select", values: ["Option 1", "Option 2"] },
-			],
-		});
-		expect(made("field-text").content[1]?.name).toBe("field_2");
+
+		const layout = layoutOf(made);
+		const accepts = (type: string) =>
+			canInsert(layout, ["elements", 0], "content", el({ type }));
+		for (const type of ["input", "textarea", "select", "checkbox", "label", "text"]) {
+			expect(accepts(type), type).toBe(true);
+		}
+		for (const type of ["section", "header", "group"]) {
+			expect(accepts(type), type).toBe(false);
+		}
 	});
 
 	it("builds every template out of nodes their parent's slots accept", () => {

@@ -25,12 +25,7 @@ import {
 export type ElementType = SheetElement["type"];
 type ElementOf<K extends ElementType> = Extract<SheetElement, { type: K }>;
 
-export type PaletteGroup =
-	| "Layout"
-	| "Fields"
-	| "Text"
-	| "Tables and lists"
-	| "Advanced";
+export type PaletteGroup = "Layout" | "Fields" | "Text" | "Tables and lists";
 
 export type FieldKind = "text" | "number" | "boolean" | "enum" | "stringList";
 
@@ -90,8 +85,6 @@ export interface PalettePreset {
 	label: string;
 	description: string;
 	template: (ctx: TemplateContext) => SheetElement;
-	/** Overrides the descriptor's palette group for this entry. */
-	group?: PaletteGroup;
 }
 
 export interface PaletteEntry extends PalettePreset {
@@ -181,6 +174,16 @@ const contentSlot = (label = "Content"): SlotDescriptor => ({
 	label,
 	accepts: anyContent,
 });
+
+// Insertion only: a group that already holds other types still loads and edits.
+const GROUP_INSERTABLE = new Set<ElementType>([
+	"input",
+	"textarea",
+	"select",
+	"checkbox",
+	"label",
+	"text",
+]);
 
 const text = (
 	key: string,
@@ -359,83 +362,18 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	group: {
 		type: "group",
 		label: "Group",
-		description: "Wires a label to the field beside it.",
-		palette: "Fields",
-		slots: [contentSlot()],
-		template: (ctx) => ({
-			type: "group",
-			content: [
-				{ type: "label", text: "Label" },
-				{ type: "input", name: ctx.uniqueName("field") },
-			],
-		}),
-		presets: [
+		description: "Pairs a label with a field.",
+		palette: "Layout",
+		slots: [
 			{
-				id: "field-text",
-				label: "Text field",
-				description: "A label with a single-line text box.",
-				template: (ctx) => ({
-					type: "group",
-					content: [
-						{ type: "label", text: "Label" },
-						{ type: "input", name: ctx.uniqueName("field") },
-					],
-				}),
-			},
-			{
-				id: "field-longtext",
-				label: "Long text",
-				description: "A label with a multi-line text box.",
-				template: (ctx) => ({
-					type: "group",
-					content: [
-						{ type: "label", text: "Label" },
-						{ type: "textarea", name: ctx.uniqueName("textarea") },
-					],
-				}),
-			},
-			{
-				id: "field-checkbox",
-				label: "Checkbox",
-				description: "A label with a checkbox.",
-				template: (ctx) => ({
-					type: "group",
-					content: [
-						{ type: "label", text: "Label" },
-						{ type: "checkbox", name: ctx.uniqueName("checkbox") },
-					],
-				}),
-			},
-			{
-				id: "field-dropdown",
-				label: "Dropdown",
-				description: "A label with a list of choices.",
-				template: (ctx) => ({
-					type: "group",
-					content: [
-						{ type: "label", text: "Label" },
-						{
-							type: "select",
-							name: ctx.uniqueName("select"),
-							values: ["Option 1", "Option 2"],
-						},
-					],
-				}),
-			},
-			{
-				id: "group",
-				label: "Group",
-				description: "Pairs a label with an input, text area, select, or checkbox.",
-				group: "Layout",
-				template: (ctx) => ({
-					type: "group",
-					content: [
-						{ type: "label", text: "Label" },
-						{ type: "input", name: ctx.uniqueName("field") },
-					],
-				}),
+				...contentSlot(),
+				accepts: (type) => GROUP_INSERTABLE.has(type),
 			},
 		],
+		template: () => ({
+			type: "group",
+			content: [{ type: "label", text: "Label" }],
+		}),
 		fields: GROUP_FIELDS,
 		complexKeys: [...BASE_COMPLEX, "roll"],
 	},
@@ -473,8 +411,9 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	},
 	input: {
 		type: "input",
-		label: "Input",
-		palette: "Advanced",
+		label: "Text field",
+		description: "A single-line text box.",
+		palette: "Fields",
 		slots: [],
 		template: (ctx) => ({ type: "input", name: ctx.uniqueName("field") }),
 		fields: [
@@ -490,8 +429,9 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	},
 	textarea: {
 		type: "textarea",
-		label: "Text area",
-		palette: "Advanced",
+		label: "Long text",
+		description: "A multi-line text box.",
+		palette: "Fields",
 		slots: [],
 		template: (ctx) => ({ type: "textarea", name: ctx.uniqueName("textarea") }),
 		fields: [
@@ -506,10 +446,27 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		],
 		complexKeys: BASE_COMPLEX,
 	},
+	checkbox: {
+		type: "checkbox",
+		label: "Checkbox",
+		description: "A box that is checked or not.",
+		palette: "Fields",
+		slots: [],
+		template: (ctx) => ({ type: "checkbox", name: ctx.uniqueName("checkbox") }),
+		fields: [
+			NAME_FIELD,
+			bool("default", "Checked by default", { default: false }),
+			LIVE_FIELD,
+			ATTACH_LABEL_FIELD,
+			CLASS_FIELD,
+		],
+		complexKeys: BASE_COMPLEX,
+	},
 	select: {
 		type: "select",
-		label: "Select",
-		palette: "Advanced",
+		label: "Dropdown",
+		description: "A list of choices.",
+		palette: "Fields",
 		slots: [],
 		template: (ctx) => ({
 			type: "select",
@@ -526,21 +483,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			CLASS_FIELD,
 		],
 		complexKeys: [...BASE_COMPLEX, "values"],
-	},
-	checkbox: {
-		type: "checkbox",
-		label: "Checkbox",
-		palette: "Advanced",
-		slots: [],
-		template: (ctx) => ({ type: "checkbox", name: ctx.uniqueName("checkbox") }),
-		fields: [
-			NAME_FIELD,
-			bool("default", "Checked by default", { default: false }),
-			LIVE_FIELD,
-			ATTACH_LABEL_FIELD,
-			CLASS_FIELD,
-		],
-		complexKeys: BASE_COMPLEX,
 	},
 	label: {
 		type: "label",
@@ -757,7 +699,7 @@ export const PALETTE: readonly PaletteEntry[] = ELEMENT_TYPES.flatMap((type) => 
 	return presets.map((preset) => ({
 		...preset,
 		type,
-		group: preset.group ?? group,
+		group,
 	}));
 });
 

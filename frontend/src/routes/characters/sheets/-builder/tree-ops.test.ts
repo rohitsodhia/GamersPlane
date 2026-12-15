@@ -184,7 +184,7 @@ describe("insert", () => {
 		const layout = {
 			schema_version: 1,
 			elements: [
-				{ type: "repeater", name: "r", content: [{ type: "group", content: [] }] },
+				{ type: "repeater", name: "r", content: [{ type: "section", content: [] }] },
 				{ type: "section", content: [] },
 			],
 		};

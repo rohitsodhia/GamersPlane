@@ -125,28 +125,27 @@ describe("add popover", () => {
 		for (const name of ["Section", "Row", "Column", "Collapsible"]) {
 			expect(dialog.getByRole("button", { name })).toBeEnabled();
 		}
-		for (const name of ["Text field", "Header", "Repeating rows"]) {
-			expect(dialog.getByRole("button", { name })).toBeDisabled();
-		}
+		expect(
+			dialog.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+		).toEqual(["Layout"]);
 	});
 
-	it("lists the visible groups in order with Advanced collapsed", async () => {
+	it("lists the groups in order, with no Advanced group", async () => {
 		const user = userEvent.setup();
-		render(<Harness initial={{}} />);
+		const { container } = render(
+			<Harness initial={layout({ type: "section", content: [] })} />,
+		);
 
+		await user.click(node(container, "elements.0"));
 		await user.click(toolbarAdd());
 		const dialog = within(picker() as HTMLElement);
 
 		expect(
 			dialog.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
 		).toEqual(["Layout", "Fields", "Text", "Tables and lists"]);
-		const advanced = dialog
-			.getByText("Advanced")
-			.closest("details") as HTMLDetailsElement;
-		expect(advanced.open).toBe(false);
 	});
 
-	it("adds a Dropdown preset as a labelled group", async () => {
+	it("adds a Dropdown as a bare select", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
 		const { container } = render(
@@ -161,9 +160,78 @@ describe("add popover", () => {
 		await pick(user, "Dropdown");
 
 		expect(lastChange(onChange).elements[0]).toMatchObject({
-			content: [{ type: "group", content: [{ type: "label" }, { type: "select" }] }],
+			content: [{ type: "select", name: "select" }],
 		});
-		expect(inPane().getByRole("heading", { name: "Group" })).toBeInTheDocument();
+		expect(inPane().getByRole("heading", { name: /^Dropdown/ })).toBeInTheDocument();
+	});
+
+	it("shows only the groups a group's slot accepts", async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<Harness
+				initial={layout({
+					type: "section",
+					content: [{ type: "group", content: [{ type: "label", text: "Label" }] }],
+				})}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0.content.0"));
+		await user.click(toolbarAdd());
+		const dialog = within(picker() as HTMLElement);
+
+		expect(
+			dialog.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+		).toEqual(["Fields", "Text"]);
+	});
+
+	it("offers + Add field in a label-only group, and a field added there is one undo step named for the label", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<Harness
+				initial={layout({
+					type: "section",
+					content: [
+						{ type: "group", content: [{ type: "label", text: "Strength" }] },
+						{
+							type: "group",
+							content: [
+								{ type: "label", text: "Dex" },
+								{ type: "input", name: "dex" },
+							],
+						},
+					],
+				})}
+				onChange={onChange}
+			/>,
+		);
+
+		expect(screen.getAllByRole("button", { name: "+ Add field" })).toHaveLength(1);
+		await user.click(screen.getByRole("button", { name: "+ Add field" }));
+		await pick(user, "Checkbox");
+
+		const group = (
+			lastChange(onChange).elements[0] as unknown as {
+				content: { content: unknown[] }[];
+			}
+		).content[0];
+		expect(group?.content).toEqual([
+			{ type: "label", text: "Strength" },
+			{ type: "checkbox", name: "strength" },
+		]);
+		expect(
+			screen.queryByRole("button", { name: "+ Add field" }),
+		).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Undo" }));
+		expect(
+			(
+				lastChange(onChange).elements[0] as unknown as {
+					content: { content: unknown[] }[];
+				}
+			).content[0]?.content,
+		).toEqual([{ type: "label", text: "Strength" }]);
 	});
 
 	it("adds inside a selected container", async () => {
@@ -209,7 +277,7 @@ describe("add popover", () => {
 		expect(typesOf(section.content)).toEqual(["input", "header", "label"]);
 	});
 
-	it("disables a type the target slot doesn't accept", async () => {
+	it("leaves out a type the target slot doesn't accept", async () => {
 		const user = userEvent.setup();
 		const { container } = render(
 			<Harness
@@ -221,10 +289,10 @@ describe("add popover", () => {
 			/>,
 		);
 		const header = () =>
-			within(picker() as HTMLElement).getByRole("button", { name: "Header" });
+			within(picker() as HTMLElement).queryByRole("button", { name: "Header" });
 
 		await user.click(toolbarAdd());
-		expect(header()).toBeDisabled();
+		expect(header()).not.toBeInTheDocument();
 
 		await user.click(node(container, "elements.0"));
 		await user.click(toolbarAdd());
@@ -439,12 +507,12 @@ describe("edit pane", () => {
 		await user.click(node(container, "elements.0.content.0"));
 		await user.click(inPane().getByRole("button", { name: "Insert after" }));
 		await pick(user, "Text field");
-		expect(types()).toEqual(["label", "group", "label"]);
+		expect(types()).toEqual(["label", "input", "label"]);
 
 		await user.click(node(container, "elements.0"));
 		await user.click(inPane().getByRole("button", { name: "Add inside" }));
 		await pick(user, "Header");
-		expect(types()).toEqual(["label", "group", "label", "header"]);
+		expect(types()).toEqual(["label", "input", "label", "header"]);
 	});
 });
 
@@ -614,7 +682,7 @@ describe("delete notice", () => {
 		await user.click(node(container, "elements.0"));
 		await user.keyboard("{Delete}");
 
-		expect(screen.getByRole("status")).toHaveTextContent('Deleted Input "str".');
+		expect(screen.getByRole("status")).toHaveTextContent('Deleted Text field "str".');
 		expect(lastChange(onChange).elements).toHaveLength(1);
 
 		await user.click(
@@ -822,7 +890,7 @@ describe("required fields", () => {
 				/>,
 			);
 
-			expect(screen.getByRole("note")).toHaveTextContent('Select "name"');
+			expect(screen.getByRole("note")).toHaveTextContent('Dropdown "name"');
 			expect(
 				screen.queryByRole("button", { name: "Add them" }),
 			).not.toBeInTheDocument();

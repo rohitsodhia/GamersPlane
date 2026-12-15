@@ -235,6 +235,44 @@ describe("design-mode rendering", () => {
 		expect(screen.queryByText("Empty row")).toBeNull();
 	});
 
+	it("prompts for a field only in a design-mode group with no bound control", () => {
+		const elements = [
+			{ type: "group", content: [{ type: "label", text: "Bare" }] },
+			{
+				type: "group",
+				content: [
+					{ type: "label", text: "Bound" },
+					{ type: "input", name: "bound" },
+				],
+			},
+		];
+		const renderEmptySlot = vi.fn(({ kind }: { kind?: string }) => (
+			<button type="button">{kind}</button>
+		));
+		const view = (design: boolean) => (
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer
+					schema={schemaOf(elements)}
+					design={design}
+					renderEmptySlot={renderEmptySlot}
+				/>
+			</SheetValuesProvider>
+		);
+
+		const { unmount } = render(view(true));
+		expect(screen.getAllByRole("button", { name: "field" })).toHaveLength(1);
+		expect(renderEmptySlot).toHaveBeenCalledWith({
+			path: ["elements", 0],
+			label: "field",
+			kind: "field",
+		});
+		unmount();
+
+		renderEmptySlot.mockClear();
+		render(view(false));
+		expect(renderEmptySlot).not.toHaveBeenCalled();
+	});
+
 	it("forces a collapsed collapsible open only in design mode", () => {
 		const elements = [
 			{
