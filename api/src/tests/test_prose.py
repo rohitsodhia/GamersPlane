@@ -188,6 +188,32 @@ class TestRosterBlocks:
         assert raw_content_npc_ids(body) == ["1", True, 4, None]
 
 
+def zoommap(pins, src="https://example.com/map.png"):
+    return {"type": "zoommap", "attrs": {"src": src, "zoom": None, "pins": pins}}
+
+
+class TestZoommapBlocks:
+    def test_text_is_the_pin_labels_and_nothing_else(self):
+        pins = [
+            {"x": 1, "y": 2, "label": "Tavern", "color": "red"},
+            {"x": 3, "y": 4, "label": "Docks", "color": "default"},
+        ]
+
+        assert (
+            prose_to_text(doc(para("Intro"), zoommap(pins), para("Outro")))
+            == "Intro Tavern Docks Outro"
+        )
+
+    def test_malformed_attrs_contribute_nothing_and_do_not_raise(self):
+        malformed = [
+            {"type": "zoommap"},
+            {"type": "zoommap", "attrs": {"pins": "nope"}},
+            zoommap([None, "x", {"label": 5}, {"x": 1}]),
+        ]
+
+        assert prose_to_text(doc(para("a"), *malformed, para("b"))) == "a b"
+
+
 class TestContentNpcIds:
     def test_ids_are_collected_recursively_in_order_without_repeats(self):
         nested = {

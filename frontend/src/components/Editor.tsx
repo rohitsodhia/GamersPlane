@@ -59,6 +59,7 @@ import { Quote } from "#/components/tiptap/tiptap-node/quote-node/quote-node-ext
 import { Spoiler } from "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node-extension";
 import { TABLE_EXTENSIONS } from "#/components/tiptap/tiptap-node/table-node/table-node-extension";
 import { Youtube } from "#/components/tiptap/tiptap-node/youtube-node/youtube-node-extension";
+import { Zoommap } from "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node-extension";
 import type { SearchUser } from "#/queries/users";
 import "#/components/tiptap/tiptap-extension/font-faces";
 import "#/components/tiptap/tiptap-extension/text-format.scss";
@@ -80,6 +81,7 @@ import "#/components/tiptap/tiptap-node/quote-node/quote-node.scss";
 import "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node.scss";
 import "#/components/tiptap/tiptap-node/table-node/table-node.scss";
 import "#/components/tiptap/tiptap-node/youtube-node/youtube-node.scss";
+import "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node.scss";
 
 import { NpcChooser } from "#/components/NpcChooser";
 // --- Icons ---
@@ -152,7 +154,7 @@ export const emptyContent: JSONContent = { type: "doc", content: [] };
 
 // Nodes that hold no text but are content in their own right, so a post made of
 // just one of them isn't empty.
-const CONTENT_ATOMS = new Set(["image", "npcRoster", "youtube"]);
+const CONTENT_ATOMS = new Set(["image", "npcRoster", "youtube", "zoommap"]);
 
 export function isContentEmpty(content: JSONContent | null | undefined): boolean {
 	if (!content) return true;
@@ -567,6 +569,7 @@ const Editor = ({
 			Quote,
 			Spoiler,
 			Youtube,
+			Zoommap,
 			Poll,
 			Box,
 			Columns,

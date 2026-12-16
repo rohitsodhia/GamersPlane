@@ -1,0 +1,19 @@
+.zoommap {
+  margin: 1rem 0;
+
+  ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.25rem;
+  }
+}
+
+// The fallback link and list stay in the DOM (the hydrator reads the pins from
+// them) but give way to the viewer once it takes over the block.
+.zoommap[data-hydrated] > :is(a, ul) {
+  display: none;
+}
+
+.ProseMirror-selectednode.zoommap {
+  outline: 2px solid var(--tt-brand-color-500);
+  outline-offset: 2px;
+}

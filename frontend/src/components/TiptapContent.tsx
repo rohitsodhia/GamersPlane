@@ -53,6 +53,12 @@ import { Quote } from "#/components/tiptap/tiptap-node/quote-node/quote-node-ext
 import { Spoiler } from "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node-extension";
 import { TABLE_EXTENSIONS } from "#/components/tiptap/tiptap-node/table-node/table-node-extension";
 import { Youtube } from "#/components/tiptap/tiptap-node/youtube-node/youtube-node-extension";
+import { LazyZoommap } from "#/components/tiptap/tiptap-node/zoommap-node/LazyZoommap";
+import {
+	readZoommapElement,
+	type ZoommapData,
+} from "#/components/tiptap/tiptap-node/zoommap-node/zoommap";
+import { Zoommap } from "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node-extension";
 import type { ContentNpc } from "#/queries/quick-npcs";
 import "#/components/tiptap/tiptap-extension/font-faces";
 import "#/components/tiptap/tiptap-extension/text-format.scss";
@@ -74,6 +80,7 @@ import "#/components/tiptap/tiptap-node/quote-node/quote-node.scss";
 import "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node.scss";
 import "#/components/tiptap/tiptap-node/table-node/table-node.scss";
 import "#/components/tiptap/tiptap-node/youtube-node/youtube-node.scss";
+import "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node.scss";
 
 // Mirrors the extensions registered in #/components/Editor.tsx so read-only
 // content renders as authored without mounting a ProseMirror view per message.
@@ -104,6 +111,7 @@ export const extensionsFor = (
 	Quote,
 	Spoiler,
 	Youtube,
+	Zoommap,
 	Poll,
 	Box,
 	Columns,
@@ -161,6 +169,9 @@ export function TiptapContent({
 			),
 		[content, npcs, mentions, noteRecipients, author],
 	);
+	// A fresh `{ __html }` object each render makes React reset the innerHTML, which
+	// would detach the portalled poll and map slots.
+	const innerHtml = useMemo(() => ({ __html: html }), [html]);
 
 	// The poll marker is an empty slot in the static HTML; the poll is portalled into
 	// it. The slot is found after each render of the HTML (a new string replaces the
@@ -176,6 +187,23 @@ export function TiptapContent({
 				: null,
 		);
 	}, [html, wantsPoll]);
+
+	// Every zoommap block is hydrated the same way: its static fallback carries the
+	// data, and a lazy viewer is portalled in beside it.
+	const [maps, setMaps] = useState<{ slot: Element; data: ZoommapData }[]>([]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: html is the trigger, the slots are looked up in the DOM it produced
+	useLayoutEffect(() => {
+		const found: { slot: Element; data: ZoommapData }[] = [];
+		for (const slot of containerRef.current?.querySelectorAll(
+			'[data-type="zoommap"]',
+		) ?? []) {
+			const data = readZoommapElement(slot);
+			if (!data) continue;
+			slot.setAttribute("data-hydrated", "");
+			found.push({ slot, data });
+		}
+		setMaps(found);
+	}, [html]);
 
 	const navigate = useNavigate();
 
@@ -212,9 +240,12 @@ export function TiptapContent({
 				className={clsx("tiptap-content ProseMirror", className)}
 				onClick={followMention}
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: html is run through DOMPurify in sanitizeHtml
-				dangerouslySetInnerHTML={{ __html: html }}
+				dangerouslySetInnerHTML={innerHtml}
 			/>
 			{pollSlot && createPortal(poll, pollSlot)}
+			{maps.map(({ slot, data }, index) =>
+				createPortal(<LazyZoommap {...data} />, slot, `zoommap-${index}`),
+			)}
 		</>
 	);
 }
