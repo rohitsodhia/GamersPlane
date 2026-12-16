@@ -147,6 +147,11 @@ export function move(layout: Layout, path: NodePath, delta: -1 | 1): OpResult {
 	if (target < 0 || target >= list.length) {
 		return { schema: layout as SheetSchema, selection: path };
 	}
+	const node = list[ref.index];
+	const others = list.filter((_, i) => i !== ref.index);
+	if (gridRowIndex(others, node, target) !== target) {
+		return { schema: layout as SheetSchema, selection: path };
+	}
 	const next = list.slice();
 	[next[ref.index], next[target]] = [next[target], next[ref.index]];
 	return {
@@ -176,6 +181,9 @@ export function stripIds(node: SheetElement): void {
  */
 export function duplicate(layout: Layout, path: NodePath): OpResult {
 	const { ref, listPath, list } = siblingsOf(layout, path);
+	if (list[ref.index].type === "grid_header") {
+		throw new TreeOpError("A table has only one header");
+	}
 	const copy = structuredClone(list[ref.index]);
 	stripIds(copy);
 	renameCollisions([copy], namesInScope(layout, ref.parentPath, ref.slot));

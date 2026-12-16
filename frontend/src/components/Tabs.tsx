@@ -18,12 +18,15 @@ export function Tabs({
 	onChange,
 	ariaLabel,
 	className,
+	tabBarEnd,
 }: {
 	tabs: TabItem[];
 	selectedId: string;
 	onChange: (id: string) => void;
 	ariaLabel: string;
 	className?: string;
+	/** Pinned after the last tab, visible whichever tab is selected. */
+	tabBarEnd?: ReactNode;
 }) {
 	return (
 		<RACTabs
@@ -31,13 +34,16 @@ export function Tabs({
 			selectedKey={selectedId}
 			onSelectionChange={(key) => onChange(String(key))}
 		>
-			<TabList className={styles["tab-list"]} aria-label={ariaLabel}>
-				{tabs.map((tab) => (
-					<Tab key={tab.id} id={tab.id} className={styles["tab"]}>
-						{tab.label}
-					</Tab>
-				))}
-			</TabList>
+			<div className={styles["tab-bar"]}>
+				<TabList className={styles["tab-list"]} aria-label={ariaLabel}>
+					{tabs.map((tab) => (
+						<Tab key={tab.id} id={tab.id} className={styles["tab"]}>
+							{tab.label}
+						</Tab>
+					))}
+				</TabList>
+				{tabBarEnd}
+			</div>
 			{tabs.map((tab) => (
 				<TabPanel key={tab.id} id={tab.id} className={styles["tab-panel"]}>
 					{tab.content}

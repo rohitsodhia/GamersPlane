@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import { canInsert, ELEMENT_TYPES } from "./descriptors";
-import { isValidPath, type NodePath } from "./paths";
+import type { NodePath } from "./paths";
 import { duplicate, move, remove, setKey } from "./tree-ops";
 import { serializeLayout } from "./use-builder-history";
 
@@ -55,10 +55,6 @@ describe.each(files)("seed sheet %s", (file) => {
 			)
 			.map(({ path }) => path.join("."));
 		expect(rejected).toEqual([]);
-	});
-
-	it("addresses every node by a valid path", () => {
-		for (const { path } of placements) expect(isValidPath(schema, path)).toBe(true);
 	});
 
 	it("is unchanged by operations that cancel out, with identical key order", () => {

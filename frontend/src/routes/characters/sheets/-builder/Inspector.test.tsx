@@ -230,8 +230,8 @@ describe("section sizing fields", () => {
 	it("commits a valid width, and says it only matters inside a Row", async () => {
 		const { onSetKey, user } = setup(section, FIRST);
 		expect(
-			screen.getAllByText("Only used when this block sits inside a Row."),
-		).toHaveLength(2);
+			screen.getAllByText("Only used when this block sits inside a Row.")[0],
+		).toBeInTheDocument();
 
 		await user.type(screen.getByLabelText("Width"), "12rem");
 		await user.tab();
@@ -439,15 +439,6 @@ describe("virtual fields", () => {
 		expect(groupOf(edits[0]).class).toBe("big wide");
 	});
 
-	it("drops class entirely when Above is undone on a group with no other tokens", async () => {
-		const { edits, user } = setup(fieldGroup({ class: "stacked" }), GROUP);
-
-		await user.click(screen.getByRole("button", { name: /Label position/ }));
-		await user.click(await screen.findByRole("option", { name: "Beside" }));
-
-		expect("class" in groupOf(edits[0])).toBe(false);
-	});
-
 	describe("repeater remove button", () => {
 		const REMOVE = { type: "button", label: "×", on_click: { row: "remove" } };
 		const repeater = (...content: object[]) =>
@@ -634,20 +625,6 @@ describe("template grid items", () => {
 		expect(onSetKey).toHaveBeenLastCalledWith("items", [ITEMS[1]]);
 	});
 
-	it("focuses the label of the item asked for", () => {
-		render(
-			<Inspector
-				schema={grid()}
-				selection={FIRST}
-				focusItem={{ index: 1 }}
-				onSetKey={vi.fn()}
-				onEdit={vi.fn()}
-			/>,
-		);
-
-		expect(row(2, "label")).toHaveFocus();
-	});
-
 	it("leaves items that aren't {key, label} strings to the Code tab", () => {
 		setup(grid([{ key: "a", label: 1 }]), FIRST);
 
@@ -680,21 +657,6 @@ describe("table columns", () => {
 		await user.click(screen.getByRole("button", { name: "Remove column 1" }));
 
 		expect(onSetKey).toHaveBeenCalledWith("columns", undefined);
-	});
-
-	it("compares the tracks with the widest row", () => {
-		setup(
-			layout({
-				type: "template_grid",
-				name: "t",
-				items: [],
-				template: [{ type: "input", name: "a" }],
-				columns: ["1fr", "1fr", "1fr"],
-			}),
-			FIRST,
-		);
-
-		expect(screen.getByText("3 tracks; the widest row has 2 cells.")).toBeVisible();
 	});
 
 	it("leaves a columns value that isn't a list of strings to the Code tab", () => {

@@ -70,27 +70,17 @@ class TestMintIds:
         assert second != "deadbeef"
         assert _ID_RE.match(second)
 
-    def test_mints_ids_for_repeater_row_template_fields(self):
-        layout = mint_ids(
-            _layout(
-                {
-                    "type": "repeater",
-                    "name": "skills",
-                    "content": [{"type": "input", "name": "skill"}],
-                    "header": [{"type": "input", "name": "unused_but_fine"}],
-                }
-            )
-        )
-
-        repeater = layout["elements"][0]
-        assert _ID_RE.match(repeater["id"])
-        assert _ID_RE.match(repeater["content"][0]["id"])
-        assert _ID_RE.match(repeater["header"][0]["id"])
-
     @pytest.mark.parametrize(
         ("container", "template_key"),
         [
-            ({"type": "repeater", "name": "rows"}, "content"),
+            (
+                {
+                    "type": "repeater",
+                    "name": "rows",
+                    "header": [{"type": "input", "name": "h", "id": "cafebabe"}],
+                },
+                "content",
+            ),
             (
                 {
                     "type": "template_grid",
@@ -120,6 +110,10 @@ class TestMintIds:
         assert original[template_key][0]["id"] == "deadbeef"
         assert _ID_RE.match(pasted[template_key][0]["id"])
         assert pasted[template_key][0]["id"] != "deadbeef"
+        if "header" in container:
+            assert original["header"][0]["id"] == "cafebabe"
+            assert _ID_RE.match(pasted["header"][0]["id"])
+            assert pasted["header"][0]["id"] != "cafebabe"
 
     def test_mints_ids_for_template_grid_items_and_template(self):
         layout = mint_ids(
@@ -163,7 +157,8 @@ class TestMintIds:
             )
         )
 
-        grid_row = layout["elements"][0]["content"][1]
+        grid_header, grid_row = layout["elements"][0]["content"]
+        assert "id" not in grid_header
         assert _ID_RE.match(grid_row["id"])
 
     def test_is_idempotent(self):
@@ -193,6 +188,18 @@ class TestCollectIds:
 
         found = collect_ids(layout)
         assert found["aaaaaaaa"] == [("elements[0].items[0]", "grid_row")]
+
+    def test_collects_grid_content_rows_as_grid_row_type(self):
+        layout = _layout(
+            {
+                "type": "grid",
+                "name": "saves",
+                "content": [{"type": "grid_row", "key": "fort", "id": "bbbbbbbb"}],
+            }
+        )
+
+        found = collect_ids(layout)
+        assert found["bbbbbbbb"] == [("elements[0].content[0]", "grid_row")]
 
 
 class TestFieldLabels:

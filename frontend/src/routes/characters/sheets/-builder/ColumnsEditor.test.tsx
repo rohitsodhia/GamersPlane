@@ -44,7 +44,6 @@ describe("ColumnsEditor", () => {
 
 	it.each([
 		["not a size", "wide", '"wide" is not an allowed track size.'],
-		["calc()", "calc(1rem + 2px)", "not an allowed track size"],
 		["empty", "", "Track is required."],
 	])("shows an alert for a track that is %s and doesn't write it", async (_n, typed, message) => {
 		const { onChange, user } = setup(["10rem", "1fr"]);

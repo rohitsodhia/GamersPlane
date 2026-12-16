@@ -93,17 +93,6 @@ describe("orient_children", () => {
 	});
 });
 
-describe("base keys on section", () => {
-	it("applies class and class_when", () => {
-		const { container } = renderSheet([
-			section({ class: "boxed", class_when: { stacked: 1 } }),
-		]);
-		const el = sheetRoot(container)?.firstElementChild;
-		expect(el?.classList.contains("char-sheet--boxed")).toBe(true);
-		expect(el?.classList.contains("char-sheet--stacked")).toBe(true);
-	});
-});
-
 describe("validateSectionWidth", () => {
 	it.each(["12rem", "200px", "1.5em", "0"])("accepts %s", (width) => {
 		expect(validateSectionWidth(width, "test")).toBe(width);

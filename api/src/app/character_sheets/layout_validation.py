@@ -164,6 +164,30 @@ def _validate_grid_keys(node_type: str, node: dict, *, path: str) -> None:
             raise ValidationError(
                 f"'{key}' at {path}.{key} isn't allowed on a '{node_type}'; {hint}"
             )
+    if node_type == "grid":
+        _validate_grid_row_keys(node, path=path)
+
+
+def _validate_grid_row_keys(node: dict, *, path: str) -> None:
+    content = node.get("content")
+    if not isinstance(content, list):
+        return
+    seen: dict[str, int] = {}
+    for index, child in enumerate(content):
+        if not isinstance(child, dict) or child.get("type") != "grid_row":
+            continue
+        row_path = f"{path}.content[{index}]"
+        key = child.get("key")
+        if not isinstance(key, str) or not key.strip():
+            raise ValidationError(
+                f"Sheet grid_row at {row_path} needs a 'key' (a non-empty string)"
+            )
+        if key in seen:
+            raise ValidationError(
+                f"Sheet grid_row at {row_path}: key '{key}' is already used by "
+                f"another row of this grid at {path}.content[{seen[key]}]"
+            )
+        seen[key] = index
 
 
 _ORIENT_TYPES = frozenset({"section"})

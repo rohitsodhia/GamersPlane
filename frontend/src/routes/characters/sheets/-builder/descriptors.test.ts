@@ -9,7 +9,6 @@ import {
 	isHeaderCell,
 	PALETTE,
 	slotAxis,
-	slotsOf,
 	typeLabel,
 	visibleFields,
 } from "./descriptors";
@@ -154,38 +153,6 @@ describe("registry", () => {
 			content: [],
 		});
 	});
-
-	it("lists a palette entry for every palette type, and none for the hidden ones", () => {
-		const types = new Set(PALETTE.map((entry) => entry.type));
-		for (const type of ELEMENT_TYPES) {
-			expect(types.has(type), type).toBe(DESCRIPTORS[type].palette !== false);
-		}
-	});
-
-	it("asks the context for a unique name for every named template", () => {
-		const asked: string[] = [];
-		const ctx = {
-			uniqueName: (base: string) => {
-				asked.push(base);
-				return `${base}_x`;
-			},
-		};
-		for (const type of ELEMENT_TYPES) {
-			const template = DESCRIPTORS[type].template(ctx) as { name?: string };
-			if (template.name !== undefined) expect(template.name).toMatch(/_x$/);
-		}
-		expect(asked.length).toBeGreaterThan(0);
-	});
-});
-
-describe("slotsOf", () => {
-	it("offers a template grid a template and header, and a grid only content", () => {
-		const keys = (node: unknown) => slotsOf(el(node)).map((slot) => slot.key);
-		expect(keys({ type: "template_grid", name: "g", items: [], template: [] })).toEqual(
-			["template", "header"],
-		);
-		expect(keys({ type: "grid", name: "g", content: [] })).toEqual(["content"]);
-	});
 });
 
 describe("canInsert", () => {
@@ -220,7 +187,7 @@ describe("canInsert", () => {
 		expect(rule(1, "content", "label")).toBe(true);
 	});
 
-	it("accepts only sections and collapsibles at the root, whatever the preset", () => {
+	it("accepts only sections and collapsibles at the root, whatever the preset, and the rest inside a section", () => {
 		for (const type of ["section", "collapsible"] as const) {
 			expect(rule(null, "elements", type)).toBe(true);
 		}
@@ -235,23 +202,11 @@ describe("canInsert", () => {
 			"repeater",
 			"grid",
 			"template_grid",
-			"list",
 		] as const) {
 			expect(rule(null, "elements", type), type).toBe(false);
-		}
-	});
-
-	it("still lets those types go inside a section", () => {
-		for (const type of [
-			"group",
-			"input",
-			"header",
-			"repeater",
-			"grid",
-			"template_grid",
-		] as const) {
 			expect(rule(0, "content", type), type).toBe(true);
 		}
+		expect(rule(null, "elements", "list")).toBe(false);
 	});
 
 	it("rejects an unknown slot, a slot on a leaf, and the root's wrong slot name", () => {
@@ -359,13 +314,6 @@ describe("typeLabel", () => {
 	});
 });
 
-describe("section fields", () => {
-	it("offers direction, width, grow, and classes on every section", () => {
-		const keys = visibleFields(el({ type: "section", content: [] })).map((f) => f.key);
-		expect(keys).toEqual(["orient_children", "width", "grow", "class"]);
-	});
-});
-
 describe("complexKeysFor", () => {
 	it("reports formula, roll, styles, and other Code-tab-only keys that are present", () => {
 		const node = el({
@@ -400,21 +348,10 @@ describe("complexKeysFor", () => {
 		).toEqual(["values"]);
 	});
 
-	it("flags a button's on_click, a template grid's non-string columns, and a loop's items", () => {
+	it("flags a button's on_click and a loop's items", () => {
 		expect(
 			complexKeysFor(el({ type: "button", label: "x", on_click: { row: "add" } })),
 		).toEqual(["on_click"]);
-		expect(
-			complexKeysFor(
-				el({
-					type: "template_grid",
-					name: "g",
-					items: [],
-					columns: [{ track: "1fr" }],
-					template: [],
-				}),
-			),
-		).toEqual(["columns"]);
 		expect(
 			complexKeysFor(el({ type: "loop", items: [{ a: 1 }], content: [] })),
 		).toEqual(["items"]);

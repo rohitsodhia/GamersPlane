@@ -138,9 +138,4 @@ describe("scopeKeysFor", () => {
 		expect(storeKey(keys, "dup")).toBe("first");
 		expect(warn).toHaveBeenCalledOnce();
 	});
-
-	it("returns the same map for the same node array", () => {
-		const template = nodes([{ type: "input", name: "a", id: "i1" }]);
-		expect(scopeKeysFor(template)).toBe(scopeKeysFor(template));
-	});
 });

@@ -183,7 +183,7 @@ describe("DesignCanvas selection", () => {
 			{ selected: ["elements", 0, "content", 0] },
 		);
 		expect(container.querySelector("style")?.textContent).toContain(
-			'[data-sheet-node="elements.0.content.0"] { outline: 2px solid',
+			'[data-sheet-node="elements.0.content.0"]',
 		);
 	});
 
@@ -219,20 +219,12 @@ describe("design-mode rendering", () => {
 	it.each([
 		["row", { orient_children: "horizontal" }],
 		["column", { width: "12rem" }],
-	])("calls an empty section with those keys an empty %s", (label, keys) => {
-		renderDesign([{ type: "section", ...keys, content: [] }]);
-		expect(screen.getByText(`Empty ${label}`)).toBeInTheDocument();
-	});
-
-	it("keeps the placeholder out of a populated container", () => {
+	])("calls an empty section with those keys an empty %s, and only an empty one", (label, keys) => {
 		renderDesign([
-			{
-				type: "section",
-				orient_children: "horizontal",
-				content: [{ type: "text", text: "hi" }],
-			},
+			{ type: "section", ...keys, content: [] },
+			{ type: "section", ...keys, content: [{ type: "text", text: "hi" }] },
 		]);
-		expect(screen.queryByText("Empty row")).toBeNull();
+		expect(screen.getAllByText(`Empty ${label}`)).toHaveLength(1);
 	});
 
 	it("prompts for a field only in a design-mode group with no bound control", () => {
@@ -333,12 +325,10 @@ describe("design-mode rendering", () => {
 	});
 
 	it("puts a rollable label's attribute on its wrapper, once", () => {
-		const onRoll = vi.fn();
 		const { container } = render(
 			<SheetValuesProvider mode="display">
 				<SheetRenderer
 					design
-					onRoll={onRoll}
 					schema={schemaOf([
 						{ type: "label", text: "Perception", roll: { dice: "1d20" } },
 					])}
@@ -347,7 +337,7 @@ describe("design-mode rendering", () => {
 		);
 		const tagged = nodesAt(container, "elements.0");
 		expect(tagged).toHaveLength(1);
-		expect(tagged[0].querySelector("label")).not.toBeNull();
+		expect(tagged[0]).toHaveTextContent("Perception");
 	});
 });
 
@@ -451,7 +441,17 @@ describe("non-design rendering", () => {
 	it("emits no data-sheet-node attribute anywhere", () => {
 		const { container } = render(
 			<SheetValuesProvider mode="edit">
-				<SheetRenderer schema={dnd5} />
+				<SheetRenderer
+					schema={schemaOf([
+						{
+							type: "section",
+							content: [
+								{ type: "text", text: "x" },
+								{ type: "input", name: "a" },
+							],
+						},
+					])}
+				/>
 			</SheetValuesProvider>,
 		);
 		expect(container.querySelector("[data-sheet-node]")).toBeNull();

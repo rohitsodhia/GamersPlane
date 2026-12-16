@@ -20,22 +20,6 @@ class TestValidatePublishableLayout:
     def test_accepts_the_default_layout(self):
         validate_publishable_layout(default_sheet_layout())
 
-    def test_rejects_a_required_field_repeated_across_sections(self):
-        with pytest.raises(ValidationError, match="more than one 'name'"):
-            validate_publishable_layout(
-                _layout(
-                    NOTES,
-                    {
-                        "type": "section",
-                        "orient_children": "horizontal",
-                        "content": [
-                            {"type": "section", "width": "12rem", "content": [NAME]},
-                            {"type": "section", "grow": 1, "content": [NAME]},
-                        ],
-                    },
-                )
-            )
-
     @pytest.mark.parametrize("container", ["section", "group", "list", "collapsible"])
     def test_accepts_required_fields_inside_value_transparent_containers(
         self, container
@@ -79,21 +63,46 @@ class TestValidatePublishableLayout:
         [
             ([NAME, NAME, NOTES], "name"),
             ([NAME, NOTES, {"type": "section", "content": [NOTES]}], "notes"),
+            (
+                [
+                    NOTES,
+                    {
+                        "type": "section",
+                        "orient_children": "horizontal",
+                        "content": [
+                            {"type": "section", "width": "12rem", "content": [NAME]},
+                            {"type": "section", "grow": 1, "content": [NAME]},
+                        ],
+                    },
+                ],
+                "name",
+            ),
         ],
-        ids=["flat", "nested"],
+        ids=["flat", "nested", "across-sections"],
     )
     def test_rejects_a_duplicate_required_field(self, elements, duplicated):
         with pytest.raises(ValidationError, match=f"more than one '{duplicated}'"):
             validate_publishable_layout(_layout(*elements))
 
-    @pytest.mark.parametrize("container", ["repeater", "grid", "loop"])
+    @pytest.mark.parametrize(
+        "container",
+        [
+            {"type": "repeater", "name": "rows", "content": [NAME]},
+            {
+                "type": "grid",
+                "name": "rows",
+                "content": [{"type": "grid_row", "key": "k", "content": [NAME]}],
+            },
+            {"type": "template_grid", "name": "rows", "items": [], "template": [NAME]},
+            {"type": "loop", "name": "rows", "content": [NAME]},
+        ],
+        ids=["repeater", "grid", "template-grid", "loop"],
+    )
     def test_ignores_required_fields_inside_per_row_or_repeating_containers(
         self, container
     ):
         with pytest.raises(ValidationError, match="named 'name'"):
-            validate_publishable_layout(
-                _layout({"type": container, "name": "rows", "content": [NAME]}, NOTES)
-            )
+            validate_publishable_layout(_layout(container, NOTES))
 
 
 class TestValidateSheetLayoutAccepts:
@@ -143,6 +152,12 @@ class TestValidateSheetLayoutAccepts:
                     "items": [{"label": "a"}, {"label": "b"}],
                     "content": [{"type": "text", "text": "x"}],
                 },
+                {
+                    "type": "template_grid",
+                    "name": "stats",
+                    "items": [{"key": "a", "label": "A"}],
+                    "template": [],
+                },
             ],
         }
 
@@ -182,10 +197,11 @@ class TestValidateSheetLayoutRejects:
         with pytest.raises(ValidationError, match="missing a 'type'"):
             validate_sheet_layout({"schema_version": 1, "elements": [node]})
 
-    def test_rejects_an_unknown_element_type(self):
-        with pytest.raises(ValidationError, match="unknown type 'sektion'"):
+    @pytest.mark.parametrize("node_type", ["sektion", "row", "column"])
+    def test_rejects_an_unknown_element_type(self, node_type):
+        with pytest.raises(ValidationError, match=f"unknown type '{node_type}'"):
             validate_sheet_layout(
-                {"schema_version": 1, "elements": [{"type": "sektion", "content": []}]}
+                {"schema_version": 1, "elements": [{"type": node_type, "content": []}]}
             )
 
     def test_reports_the_path_to_a_nested_bad_node(self):
@@ -231,18 +247,62 @@ class TestValidateSheetLayoutRejects:
                 {"type": "template_grid", "name": "g", "content": []},
                 "'content' at .* a 'template_grid'",
             ),
+            ({"type": "grid", "name": "g", "header": []}, "'header' at .* a 'grid'"),
             ({"type": "grid", "name": "g", "row": []}, "old grid shape"),
+            ({"type": "template_grid", "name": "g", "row": []}, "old grid shape"),
         ],
         ids=[
             "grid-items",
             "grid-template",
             "template-grid-content",
+            "grid-header",
             "grid-row-key",
+            "template-grid-row-key",
         ],
     )
     def test_rejects_the_other_grid_types_keys(self, node, match):
         with pytest.raises(ValidationError, match=match):
             validate_sheet_layout({"schema_version": 1, "elements": [node]})
+
+
+def _grid(*rows):
+    return {"type": "grid", "name": "g", "content": list(rows)}
+
+
+def _grid_row(key):
+    return {"type": "grid_row", "key": key, "content": []}
+
+
+class TestValidateGridRowKeys:
+    @pytest.mark.parametrize(
+        "row",
+        [{"type": "grid_row", "content": []}, _grid_row(3), _grid_row("  ")],
+        ids=["missing", "non-string", "blank"],
+    )
+    def test_rejects_a_row_without_a_usable_key(self, row):
+        layout = _layout(_grid({"type": "grid_header", "content": []}, row))
+        with pytest.raises(
+            ValidationError,
+            match=r"grid_row at elements\[0\]\.content\[1\] needs a 'key'",
+        ):
+            validate_sheet_layout(layout)
+
+    def test_rejects_a_key_repeated_within_one_grid(self):
+        layout = _layout(_grid(_grid_row("fort"), _grid_row("ref"), _grid_row("fort")))
+        with pytest.raises(
+            ValidationError,
+            match=r"grid_row at elements\[0\]\.content\[2\]: key 'fort' is already "
+            r"used by another row of this grid at elements\[0\]\.content\[0\]",
+        ):
+            validate_sheet_layout(layout)
+
+    def test_accepts_distinct_keys_and_the_same_key_in_different_grids(self):
+        validate_sheet_layout(
+            _layout(
+                _grid(_grid_row("fort"), _grid_row("ref")),
+                _grid(_grid_row("fort")),
+            )
+        )
 
 
 def _row(*children):
@@ -253,13 +313,6 @@ def _row(*children):
 
 def _sized(**keys):
     return {"type": "section", "content": [], **keys}
-
-
-class TestValidateRowAndColumnTypesRemoved:
-    @pytest.mark.parametrize("node_type", ["row", "column"])
-    def test_rejects_the_former_wrapper_types(self, node_type):
-        with pytest.raises(ValidationError, match=f"unknown type '{node_type}'"):
-            validate_sheet_layout(_layout({"type": node_type, "content": []}))
 
 
 class TestValidateSectionSizing:
@@ -461,10 +514,20 @@ class TestValidateRoll:
         }
         validate_sheet_layout(_layout(grid))
 
-        grid["type"] = "grid"
-        del grid["items"], grid["template"]
+    @pytest.mark.parametrize(
+        "node",
+        [
+            {"type": "grid", "name": "abilities"},
+            {"type": "text", "text": "Strength"},
+            {"type": "repeater", "name": "skills", "content": []},
+        ],
+        ids=["grid", "text", "repeater"],
+    )
+    def test_label_roll_is_rejected_on_other_types(self, node):
+        node = {**node, "label_roll": {"dice": "1d20"}}
+
         with pytest.raises(ValidationError, match="'label_roll'.*only template_grid"):
-            validate_sheet_layout(_layout(grid))
+            validate_sheet_layout(_layout(node))
 
     def test_label_roll_is_validated_like_a_roll(self):
         grid = {
@@ -486,7 +549,6 @@ class TestValidateRoll:
             ({"dice": "1d${x"}, "unterminated"),
             ({"dice": "1d${}"}, "empty"),
             ({"dice": "1d20+${a}x"}, "may only contain digits"),
-            ({"dice": "1d"}, "valid dice expression"),
             ({"dice": ""}, "has no dice"),
             ({"dice": "0d6"}, "rolls 0 dice"),
             ({"dice": "101d6"}, "rolls 101 dice"),

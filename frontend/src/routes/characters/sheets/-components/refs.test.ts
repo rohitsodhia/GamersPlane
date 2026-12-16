@@ -52,11 +52,8 @@ const IN_REPEATER_ROW: Scope = {
 };
 
 describe("resolveRefPath", () => {
-	it("resolves a single segment to a root-level field", () => {
+	it("resolves a single segment to a root-level field, even from inside a row", () => {
 		expect(resolveRefPath("hp", ROOT)).toEqual(["f1"]);
-	});
-
-	it("treats a single segment as root-level even from inside a row", () => {
 		expect(resolveRefPath("hp", IN_REPEATER_ROW)).toEqual(["f1"]);
 		expect(resolveRefPath("level", IN_REPEATER_ROW)).toBeUndefined();
 	});

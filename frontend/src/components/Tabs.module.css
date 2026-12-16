@@ -5,10 +5,17 @@
 	height: 100%;
 }
 
-.tab-list {
+.tab-bar {
 	display: flex;
 	flex: none;
+	align-items: center;
 	border-bottom: 1px solid var(--border-subtle);
+}
+
+.tab-list {
+	display: flex;
+	flex: 1;
+	min-width: 0;
 }
 
 .tab {

@@ -89,6 +89,17 @@ export function EditPane({
 	const isContainer = slotsOf(node).length > 0;
 	const sideBySide = ref && slotAxis(schema, ref.parentPath, ref.slot) === "horizontal";
 
+	const closeButton = (
+		<button
+			type="button"
+			className={styles["pane-close"]}
+			aria-label="Close"
+			onClick={actions.onClose}
+		>
+			×
+		</button>
+	);
+
 	const blockArea = (
 		<header className={styles["pane-header"]}>
 			<div className={styles["pane-title"]}>
@@ -96,14 +107,7 @@ export function EditPane({
 					<h2 className={styles["pane-heading"]}>{nodeLabel(node)}</h2>
 					{required ? <span className={styles["required-badge"]}>Required</span> : null}
 				</div>
-				<button
-					type="button"
-					className={styles["pane-close"]}
-					aria-label="Close"
-					onClick={actions.onClose}
-				>
-					×
-				</button>
+				{narrow ? null : closeButton}
 			</div>
 			{required ? <p className={styles["field-note"]}>{REQUIRED_EXPLANATION}</p> : null}
 			<nav className={styles["crumbs"]} aria-label="Selected element">
@@ -142,19 +146,30 @@ export function EditPane({
 					)}
 				<button
 					type="button"
-					disabled={(ref?.index ?? 0) === 0}
+					disabled={
+						(ref?.index ?? 0) === 0 ||
+						(node.type === "grid_row" &&
+							Array.isArray(siblings) &&
+							siblings[(ref?.index ?? 0) - 1]?.type === "grid_header")
+					}
 					onClick={() => actions.onMove(-1)}
 				>
 					Move up
 				</button>
 				<button
 					type="button"
-					disabled={(ref?.index ?? 0) >= siblingCount - 1}
+					disabled={
+						(ref?.index ?? 0) >= siblingCount - 1 || node.type === "grid_header"
+					}
 					onClick={() => actions.onMove(1)}
 				>
 					Move down
 				</button>
-				<button type="button" onClick={actions.onDuplicate}>
+				<button
+					type="button"
+					disabled={node.type === "grid_header"}
+					onClick={actions.onDuplicate}
+				>
 					Duplicate
 				</button>
 				<button
@@ -223,6 +238,7 @@ export function EditPane({
 					ariaLabel="Block sections"
 					selectedId={tab}
 					onChange={(id) => setTab(id as PaneTab)}
+					tabBarEnd={closeButton}
 					tabs={[
 						{ id: "block", label: "Block", content: blockArea },
 						{ id: "settings", label: "Settings", content: fieldsArea },

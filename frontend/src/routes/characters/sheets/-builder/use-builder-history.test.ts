@@ -29,17 +29,13 @@ function setup(initial: SheetSchema, limit?: number, seen: SheetSchema[] = []) {
 }
 
 describe("useBuilderHistory", () => {
-	it("starts with nothing to undo or redo", () => {
-		const { result } = setup(layout("a"));
-		expect(result.current.canUndo).toBe(false);
-		expect(result.current.canRedo).toBe(false);
-	});
-
-	it("undoes and redoes through several commits", () => {
+	it("undoes and redoes through several commits, restoring each layout through onChange", () => {
+		const seen: SheetSchema[] = [];
 		const a = layout("a");
 		const b = layout("a", "b");
 		const c = layout("a", "b", "c");
-		const hook = setup(a);
+		const hook = setup(a, undefined, seen);
+		expect(result(hook).canUndo).toBe(false);
 		act(() => result(hook).commit(b));
 		act(() => result(hook).commit(c));
 		expect(result(hook).canUndo).toBe(true);
@@ -51,17 +47,7 @@ describe("useBuilderHistory", () => {
 		act(() => result(hook).redo());
 		expect(hook.result.current.canRedo).toBe(false);
 		expect(hook.result.current.canUndo).toBe(true);
-	});
-
-	it("restores the earlier layouts through onChange", () => {
-		const seen: SheetSchema[] = [];
-		const a = layout("a");
-		const b = layout("b");
-		const hook = setup(a, undefined, seen);
-		act(() => result(hook).commit(b));
-		act(() => result(hook).undo());
-		act(() => result(hook).redo());
-		expect(seen).toEqual([b, a, b]);
+		expect(seen).toEqual([b, c, b, a, b, c]);
 	});
 
 	it("clears the redo stack when a new edit follows an undo", () => {
@@ -81,7 +67,10 @@ describe("useBuilderHistory", () => {
 	it("resets when the layout changes from outside the builder", () => {
 		const hook = setup(layout("a"));
 		act(() => result(hook).commit(layout("b")));
+		act(() => result(hook).commit(layout("c")));
+		act(() => result(hook).undo());
 		expect(hook.result.current.canUndo).toBe(true);
+		expect(hook.result.current.canRedo).toBe(true);
 
 		hook.rerender({ schema: layout("b", "hand-edited") });
 		expect(hook.result.current.canUndo).toBe(false);
@@ -89,15 +78,6 @@ describe("useBuilderHistory", () => {
 
 		act(() => result(hook).undo());
 		expect(hook.result.current.canUndo).toBe(false);
-	});
-
-	it("drops the redo stack after an external edit", () => {
-		const hook = setup(layout("a"));
-		act(() => result(hook).commit(layout("b")));
-		act(() => result(hook).undo());
-		expect(hook.result.current.canRedo).toBe(true);
-		hook.rerender({ schema: layout("a", "x") });
-		expect(hook.result.current.canRedo).toBe(false);
 	});
 
 	it("starts a fresh history from the edited document after an external change", () => {

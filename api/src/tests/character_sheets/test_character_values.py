@@ -220,6 +220,7 @@ class TestSetLiveValue:
             (["hp1", "extra"], "continues past a value field"),
             ([0], "Unknown field '0'"),
             (["itm1", 1, "qty1"], "repeater row doesn't exist"),
+            (["ac1"], "Field 'ac1' isn't live"),
         ],
     )
     def test_rejects_a_path_that_doesnt_name_a_field(self, path, message):

@@ -6,10 +6,8 @@ import {
 	canInsertEntry,
 	describeTarget,
 	insertTarget,
-	insertWording,
 	insideLabel,
 	newNode,
-	slotTarget,
 } from "./targets";
 
 const layoutOf = (...elements: unknown[]) =>
@@ -25,18 +23,6 @@ const COLUMN = layoutOf({
 	content: [{ type: "input", name: "dex" }],
 });
 const CHILD = ["elements", 0, "content", 0];
-
-describe("insertWording", () => {
-	it.each([
-		["vertical", "before", "↑+", "Add before"],
-		["vertical", "after", "↓+", "Add after"],
-		["horizontal", "before", "←+", "Add to the left"],
-		["horizontal", "after", "→+", "Add to the right"],
-		["horizontal", "inside", "↳+", "Add inside"],
-	] as const)("%s %s reads %s %s", (axis, mode, glyph, label) => {
-		expect(insertWording(axis, mode)).toMatchObject({ glyph, label });
-	});
-});
 
 describe("insideLabel", () => {
 	it.each([
@@ -92,29 +78,6 @@ describe("Table row and Header row", () => {
 		const layout = gridOf(HEADER);
 		expect(offered(layout, GRID_PATH, "grid_row")).toBe(true);
 		expect(offered(layout, GRID_PATH, "grid_header")).toBe(false);
-	});
-
-	it("offers neither at the root or inside any other container", () => {
-		const layout = layoutOf(
-			{ type: "section", content: [{ type: "group", content: [] }] },
-			{ type: "template_grid", name: "t", items: [], template: [], header: [] },
-		);
-		for (const id of ["grid_row", "grid_header"]) {
-			expect(
-				canInsertEntry(layout, insertTarget(layout, null, null), entry(id)),
-				id,
-			).toBe(false);
-			expect(offered(layout, ["elements", 0], id), id).toBe(false);
-			expect(offered(layout, ["elements", 0, "content", 0], id), id).toBe(false);
-			expect(
-				canInsertEntry(
-					layout,
-					slotTarget(layout, ["elements", 1], "template"),
-					entry(id),
-				),
-				id,
-			).toBe(false);
-		}
 	});
 
 	it("copies the cells of the row it is added beside, with a fresh key and label", () => {

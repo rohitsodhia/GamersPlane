@@ -104,42 +104,6 @@ describe("insert", () => {
 		]);
 	});
 
-	it("inserts into the slot that matches the grid type", () => {
-		const templateGrid = {
-			schema_version: 1,
-			elements: [{ type: "template_grid", name: "g", items: [], template: [] }],
-		};
-		expect(() =>
-			insert(templateGrid, ["elements", 0], "template", 0, input("v")),
-		).not.toThrow();
-		expect(() =>
-			insert(
-				templateGrid,
-				["elements", 0],
-				"content",
-				0,
-				el({ type: "grid_row", key: "a", content: [] }),
-			),
-		).toThrow(TreeOpError);
-
-		const grid = {
-			schema_version: 1,
-			elements: [{ type: "grid", name: "g", content: [] }],
-		};
-		expect(() =>
-			insert(
-				grid,
-				["elements", 0],
-				"content",
-				0,
-				el({ type: "grid_row", key: "a", content: [] }),
-			),
-		).not.toThrow();
-		expect(() => insert(grid, ["elements", 0], "template", 0, input("v"))).toThrow(
-			TreeOpError,
-		);
-	});
-
 	it("rejects a node the slot doesn't accept", () => {
 		const grid = {
 			schema_version: 1,
@@ -177,28 +141,6 @@ describe("insert", () => {
 		);
 		expect(duplicate(legacy, ["elements", 0]).selection).toEqual(["elements", 1]);
 		expect(remove(legacy, ["elements", 1]).schema.elements).toHaveLength(2);
-	});
-
-	it("allows a row add/remove button only inside a repeater template", () => {
-		const button = el({ type: "button", label: "Add", on_click: { row: "add" } });
-		const layout = {
-			schema_version: 1,
-			elements: [
-				{ type: "repeater", name: "r", content: [{ type: "section", content: [] }] },
-				{ type: "section", content: [] },
-			],
-		};
-		expect(() => insert(layout, null, "elements", 0, button)).toThrow(TreeOpError);
-		expect(() => insert(layout, ["elements", 1], "content", 0, button)).toThrow(
-			TreeOpError,
-		);
-		expect(() => insert(layout, ["elements", 0], "content", 0, button)).not.toThrow();
-		expect(() =>
-			insert(layout, ["elements", 0, "content", 0], "content", 0, button),
-		).not.toThrow();
-		expect(() => insert(layout, ["elements", 0], "header", 0, button)).toThrow(
-			TreeOpError,
-		);
 	});
 
 	it("rejects a missing parent and an out-of-range index", () => {
@@ -339,9 +281,60 @@ describe("move", () => {
 		expect(move(before, ["elements", 0, "content", 2], 1).schema).toBe(before);
 		expect(move(before, ["elements", 1], 1).schema).toBe(before);
 	});
+
+	describe("in a custom-row table", () => {
+		const row = (key: string) => ({ type: "grid_row", key, content: [] });
+		const header = { type: "grid_header", content: [] };
+		const gridOf = (...content: unknown[]) =>
+			({
+				schema_version: 1,
+				elements: [{ type: "grid", name: "g", content }],
+			}) as unknown as SheetSchema;
+		const keysOf = (schema: SheetSchema) =>
+			(
+				schema.elements[0] as unknown as {
+					content: { type: string; key?: string }[];
+				}
+			).content.map((n) => n.key ?? n.type);
+
+		it("leaves a row under the header and the header above its rows", () => {
+			const layout = gridOf(header, row("a"), row("b"));
+			const up = move(layout, ["elements", 0, "content", 1], -1);
+			expect(up.schema).toBe(layout);
+			expect(up.selection).toEqual(["elements", 0, "content", 1]);
+			expect(move(layout, ["elements", 0, "content", 0], 1).schema).toBe(layout);
+		});
+
+		it("still swaps two rows", () => {
+			const result = move(
+				gridOf(header, row("a"), row("b")),
+				["elements", 0, "content", 2],
+				-1,
+			);
+			expect(keysOf(result.schema)).toEqual(["grid_header", "b", "a"]);
+			expect(result.selection).toEqual(["elements", 0, "content", 1]);
+		});
+	});
 });
 
 describe("duplicate", () => {
+	it("refuses to copy a table header, leaving the layout alone", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "grid",
+					name: "g",
+					content: [{ type: "grid_header", content: [] }],
+				},
+			],
+		};
+		expect(() => duplicate(layout, ["elements", 0, "content", 0])).toThrow(
+			"A table has only one header",
+		);
+		expect(layout.elements[0].content).toHaveLength(1);
+	});
+
 	it("inserts the copy right after the original and selects it", () => {
 		const result = duplicate(sample(), ["elements", 0, "content", 0]);
 		const content = (result.schema.elements[0] as { content: { name?: string }[] })

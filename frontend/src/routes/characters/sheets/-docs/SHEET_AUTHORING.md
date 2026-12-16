@@ -706,7 +706,9 @@ Keys common to both:
 header is a `grid_header` node inside `content`.
 
 - `grid_row` — `{ "key", "content": [ ...cells ] }`. The row label is just an
-  ordinary first cell you write (`label` or `text`). Accepts `class`.
+  ordinary first cell you write (`label` or `text`). Accepts `class`. The `key`
+  is required: a non-empty string, unique among the rows of its grid. Publishing
+  rejects a row with a missing, non-string, blank, or repeated `key`.
 - `grid_header` — `{ "content": [ ...cells ] }`. Rendered once on the tracks.
   Each child may carry `col`.
 
