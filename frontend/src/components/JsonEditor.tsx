@@ -49,6 +49,32 @@ const theme = EditorView.theme({
 		color: "var(--text)",
 		border: "1px solid var(--border-strong)",
 	},
+	".cm-panels": {
+		backgroundColor: "light-dark(#f3f3f3, #2a2a2a)",
+		color: "var(--text)",
+	},
+	".cm-panels-bottom": {
+		borderTop: "1px solid var(--border-strong)",
+	},
+	".cm-panel.cm-search input, .cm-panel.cm-search button": {
+		backgroundColor: "var(--bg)",
+		color: "var(--text)",
+		border: "1px solid var(--border-strong)",
+	},
+	".cm-panel.cm-search button": {
+		backgroundImage: "none",
+	},
+	".cm-panel.cm-search [name=close]": {
+		backgroundColor: "transparent",
+		border: "none",
+		color: "var(--text)",
+	},
+	".cm-searchMatch": {
+		backgroundColor: "light-dark(#ffd54f66, #ffd54f44)",
+	},
+	".cm-searchMatch-selected": {
+		backgroundColor: "light-dark(#ff980088, #ff980077)",
+	},
 	".cm-activeLine": {
 		backgroundColor: "light-dark(#0000000a, #ffffff0d)",
 	},
