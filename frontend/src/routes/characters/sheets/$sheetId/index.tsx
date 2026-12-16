@@ -35,6 +35,10 @@ import {
 	updateCharacterSheetStatus,
 } from "#/queries/characterSheet";
 import { meQueryOptions } from "#/queries/me";
+import { ModeToggle } from "../-builder/ModeToggle";
+import type { SheetMode } from "../-builder/modes";
+import { SheetBuilder } from "../-builder/SheetBuilder";
+import { serializeLayout, useBuilderHistory } from "../-builder/use-builder-history";
 import { SheetRenderer } from "../-components/SheetRenderer";
 import { SheetValuesProvider, useSheetStore } from "../-components/sheet-values";
 import type { SheetSchema } from "../-components/types";
@@ -161,6 +165,7 @@ function SheetEditor({
 }) {
 	const queryClient = useQueryClient();
 	const [view, setView] = useState<SheetView>("visual");
+	const [visualMode, setVisualMode] = useState<SheetMode>("build");
 	// Where to put the cursor when the Code tab opens from a JSON error link.
 	const [codeCursor, setCodeCursor] = useState<number | undefined>(undefined);
 	const [draft, setDraft] = useState(() => JSON.stringify(layout ?? {}, null, 4));
@@ -194,8 +199,20 @@ function SheetEditor({
 		parseError = err instanceof Error ? err.message : String(err);
 	}
 	const errorLocation = parseError ? jsonErrorLocation(parseError, draft) : null;
+	// Held here, not in SheetBuilder, so Preview doesn't drop the undo stack.
+	const builderHistory = useBuilderHistory((schema ?? {}) as SheetSchema, (next) =>
+		setDraft(serializeLayout(next)),
+	);
 
 	const hasLayout = Array.isArray(schema?.elements) && schema.elements.length > 0;
+	// Valid JSON that isn't an object (`null`, `5`, `[]`) has nothing to edit.
+	const isLayoutObject =
+		typeof schema === "object" && schema !== null && !Array.isArray(schema);
+
+	const openCode = () => {
+		setCodeCursor(undefined);
+		setView("code");
+	};
 
 	// Only a draft has a changelog to edit, and v1 has nothing to log changes
 	// against.
@@ -489,10 +506,7 @@ function SheetEditor({
 					<button
 						type="button"
 						className={view === "code" ? "current" : undefined}
-						onClick={() => {
-							setCodeCursor(undefined);
-							setView("code");
-						}}
+						onClick={openCode}
 					>
 						Code
 					</button>
@@ -542,6 +556,28 @@ function SheetEditor({
 								parseError
 							)}
 						</p>
+					) : isOwner && !isLayoutObject ? (
+						<p className="error">
+							The layout isn't a JSON object. Fix it in the Code tab.
+						</p>
+					) : isOwner ? (
+						<>
+							<ModeToggle mode={visualMode} onChange={setVisualMode} />
+							{visualMode === "build" ? (
+								<SheetBuilder
+									schema={schema ?? {}}
+									onChange={(next) => setDraft(serializeLayout(next))}
+									onOpenCode={openCode}
+									history={builderHistory}
+								/>
+							) : hasLayout ? (
+								<SheetValuesProvider mode="edit">
+									<SheetFillForm schema={schema as SheetSchema} />
+								</SheetValuesProvider>
+							) : (
+								<p>This sheet doesn't have a layout yet.</p>
+							)}
+						</>
 					) : hasLayout ? (
 						<SheetValuesProvider mode="edit">
 							<SheetFillForm schema={schema as SheetSchema} />

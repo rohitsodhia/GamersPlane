@@ -1,0 +1,815 @@
+import { describe, expect, it } from "vitest";
+import type { SheetElement, SheetSchema } from "../-components/types";
+import { getNode, type NodePath } from "./paths";
+import * as ops from "./tree-ops";
+import { TreeOpError } from "./tree-ops";
+
+// Fixtures are written as plain literals, so the layout argument is loosened here.
+type Tail<F> = F extends (first: never, ...rest: infer R) => unknown ? R : never;
+const insert = (layout: unknown, ...rest: Tail<typeof ops.insert>) =>
+	ops.insert(layout as SheetSchema, ...rest);
+const remove = (layout: unknown, ...rest: Tail<typeof ops.remove>) =>
+	ops.remove(layout as SheetSchema, ...rest);
+const move = (layout: unknown, ...rest: Tail<typeof ops.move>) =>
+	ops.move(layout as SheetSchema, ...rest);
+const duplicate = (layout: unknown, ...rest: Tail<typeof ops.duplicate>) =>
+	ops.duplicate(layout as SheetSchema, ...rest);
+const setKey = (layout: unknown, ...rest: Tail<typeof ops.setKey>) =>
+	ops.setKey(layout as SheetSchema, ...rest);
+
+function deepFreeze<T>(value: T): T {
+	if (value && typeof value === "object") {
+		for (const child of Object.values(value)) deepFreeze(child);
+		Object.freeze(value);
+	}
+	return value;
+}
+
+const el = (node: unknown) => node as SheetElement;
+const input = (name: string, extra: object = {}) =>
+	el({ type: "input", name, ...extra });
+
+// Frozen, so any in-place mutation by an op throws.
+function sample(): SheetSchema {
+	return deepFreeze({
+		schema_version: 1,
+		elements: [
+			{
+				type: "section",
+				content: [
+					{ type: "input", name: "str", id: "id-str", maxlength: 3, size: "sm" },
+					{ type: "input", name: "dex", id: "id-dex" },
+					{ type: "label", text: "tail" },
+				],
+			},
+			{ type: "header", text: "H" },
+		],
+	}) as SheetSchema;
+}
+
+describe("insert", () => {
+	it.each([
+		["an empty object", {}],
+		["a layout with an empty elements list", { schema_version: 1, elements: [] }],
+	])("bootstraps a sheet from %s", (_name, layout) => {
+		const result = insert(
+			layout,
+			null,
+			"elements",
+			0,
+			el({ type: "section", content: [] }),
+		);
+		expect(result.schema).toEqual({
+			schema_version: 1,
+			elements: [{ type: "section", content: [] }],
+		});
+		expect(Object.keys(result.schema)).toEqual(["schema_version", "elements"]);
+		expect(result.selection).toEqual(["elements", 0]);
+	});
+
+	it("inserts at an index, shifts later siblings, and selects the new node", () => {
+		const before = sample();
+		const result = insert(before, ["elements", 0], "content", 1, input("con"));
+		const names = (
+			result.schema.elements[0] as { content: { name?: string }[] }
+		).content.map((c) => c.name ?? "-");
+		expect(names).toEqual(["str", "con", "dex", "-"]);
+		expect(result.selection).toEqual(["elements", 0, "content", 1]);
+	});
+
+	it("does not mutate its input and shares untouched subtrees", () => {
+		const before = sample();
+		const result = insert(before, ["elements", 0], "content", 0, input("con"));
+		expect(before.elements[0]).not.toBe(result.schema.elements[0]);
+		expect(before.elements[1]).toBe(result.schema.elements[1]);
+	});
+
+	it("creates a missing slot array after the node's existing keys", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [{ type: "repeater", name: "r", content: [] }],
+		};
+		const result = insert(
+			layout,
+			["elements", 0],
+			"header",
+			0,
+			el({ type: "text", text: "h" }),
+		);
+		expect(Object.keys(result.schema.elements[0])).toEqual([
+			"type",
+			"name",
+			"content",
+			"header",
+		]);
+	});
+
+	it("rejects a node the slot doesn't accept", () => {
+		const grid = {
+			schema_version: 1,
+			elements: [{ type: "grid", name: "g", content: [] }],
+		};
+		expect(() => insert(grid, ["elements", 0], "content", 0, input("v"))).toThrow(
+			TreeOpError,
+		);
+		expect(() =>
+			insert(
+				sample(),
+				["elements", 0],
+				"content",
+				0,
+				el({ type: "grid_row", key: "a", content: [] }),
+			),
+		).toThrow(TreeOpError);
+		expect(() =>
+			insert(sample(), null, "elements", 0, el({ type: "grid_header", content: [] })),
+		).toThrow(TreeOpError);
+	});
+
+	it("refuses a field at the root but leaves a legacy root's other operations alone", () => {
+		const legacy = {
+			schema_version: 1,
+			elements: [input("a"), input("b"), { type: "section", content: [] }],
+		};
+		expect(() => insert(legacy, null, "elements", 0, input("c"))).toThrow(TreeOpError);
+		expect(() =>
+			insert(legacy, null, "elements", 0, el({ type: "section", content: [] })),
+		).not.toThrow();
+
+		expect(move(legacy, ["elements", 0], 1).schema.elements.map((e) => e.type)).toEqual(
+			["input", "input", "section"],
+		);
+		expect(duplicate(legacy, ["elements", 0]).selection).toEqual(["elements", 1]);
+		expect(remove(legacy, ["elements", 1]).schema.elements).toHaveLength(2);
+	});
+
+	it("rejects a missing parent and an out-of-range index", () => {
+		expect(() => insert(sample(), ["elements", 9], "content", 0, input("v"))).toThrow(
+			TreeOpError,
+		);
+		expect(() => insert(sample(), ["elements", 0], "content", 4, input("v"))).toThrow(
+			TreeOpError,
+		);
+		expect(() => insert(sample(), ["elements", 0], "content", -1, input("v"))).toThrow(
+			TreeOpError,
+		);
+	});
+});
+
+describe("insert into a custom-row table", () => {
+	const row = (key: string) => ({ type: "grid_row", key, content: [] });
+	const header = { type: "grid_header", content: [] };
+	const typesAfter = (result: ops.OpResult) =>
+		(
+			result.schema.elements[0] as unknown as { content: { type: string }[] }
+		).content.map((child) => child.type);
+	const gridOf = (...content: unknown[]) => ({
+		schema_version: 1,
+		elements: [{ type: "grid", name: "g", content }],
+	});
+
+	it("puts a header first whatever index it was given", () => {
+		const result = insert(
+			gridOf(row("a"), row("b")),
+			["elements", 0],
+			"content",
+			2,
+			el(header),
+		);
+		expect(typesAfter(result)).toEqual(["grid_header", "grid_row", "grid_row"]);
+		expect(result.selection).toEqual(["elements", 0, "content", 0]);
+	});
+
+	it("keeps a row behind the header even when asked to go before it", () => {
+		const result = insert(
+			gridOf(header, row("a")),
+			["elements", 0],
+			"content",
+			0,
+			el(row("b")),
+		);
+		expect(typesAfter(result)).toEqual(["grid_header", "grid_row", "grid_row"]);
+		expect(result.selection).toEqual(["elements", 0, "content", 1]);
+	});
+
+	it("lets a row go first when there is no header", () => {
+		const result = insert(
+			gridOf(row("a")),
+			["elements", 0],
+			"content",
+			0,
+			el(row("b")),
+		);
+		expect(
+			(result.schema.elements[0] as unknown as { content: { key: string }[] })
+				.content[0].key,
+		).toBe("b");
+	});
+});
+
+describe("remove", () => {
+	const content = (schema: SheetSchema) =>
+		(schema.elements[0] as { content: SheetElement[] }).content;
+
+	it("selects the sibling that takes the removed node's place", () => {
+		const result = remove(sample(), ["elements", 0, "content", 0]);
+		expect(content(result.schema).map((n) => n.type)).toEqual(["input", "label"]);
+		expect(result.selection).toEqual(["elements", 0, "content", 0]);
+	});
+
+	it("selects the previous sibling when the last one is removed", () => {
+		expect(remove(sample(), ["elements", 0, "content", 2]).selection).toEqual([
+			"elements",
+			0,
+			"content",
+			1,
+		]);
+	});
+
+	it("selects the parent when the only child is removed", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{ type: "section", orient_children: "horizontal", content: [input("a")] },
+			],
+		};
+		const result = remove(layout, ["elements", 0, "content", 0]);
+		expect(result.selection).toEqual(["elements", 0]);
+		expect(result.schema.elements[0]).toEqual({
+			type: "section",
+			orient_children: "horizontal",
+			content: [],
+		});
+	});
+
+	it("selects nothing when the last root element is removed", () => {
+		const result = remove({ schema_version: 1, elements: [input("a")] }, [
+			"elements",
+			0,
+		]);
+		expect(result.schema.elements).toEqual([]);
+		expect(result.selection).toBeNull();
+	});
+
+	it("does not mutate its input and rejects a missing path", () => {
+		const before = sample();
+		expect(() => remove(before, ["elements", 0, "content", 0])).not.toThrow();
+		expect(() => remove(before, ["elements", 7])).toThrow(TreeOpError);
+	});
+});
+
+describe("move", () => {
+	const types = (schema: SheetSchema) =>
+		(schema.elements[0] as { content: SheetElement[] }).content.map(
+			(n) => (n as { name?: string }).name ?? n.type,
+		);
+
+	it("swaps with the neighbour and selects the node at its new index", () => {
+		const down = move(sample(), ["elements", 0, "content", 0], 1);
+		expect(types(down.schema)).toEqual(["dex", "str", "label"]);
+		expect(down.selection).toEqual(["elements", 0, "content", 1]);
+		const up = move(sample(), ["elements", 0, "content", 2], -1);
+		expect(types(up.schema)).toEqual(["str", "label", "dex"]);
+		expect(up.selection).toEqual(["elements", 0, "content", 1]);
+	});
+
+	it("stays inside its own slot: the first node can't move up and the last can't move down", () => {
+		const before = sample();
+		const first = move(before, ["elements", 0, "content", 0], -1);
+		expect(first.schema).toBe(before);
+		expect(first.selection).toEqual(["elements", 0, "content", 0]);
+		expect(move(before, ["elements", 0, "content", 2], 1).schema).toBe(before);
+		expect(move(before, ["elements", 1], 1).schema).toBe(before);
+	});
+
+	describe("in a custom-row table", () => {
+		const row = (key: string) => ({ type: "grid_row", key, content: [] });
+		const header = { type: "grid_header", content: [] };
+		const gridOf = (...content: unknown[]) =>
+			({
+				schema_version: 1,
+				elements: [{ type: "grid", name: "g", content }],
+			}) as unknown as SheetSchema;
+		const keysOf = (schema: SheetSchema) =>
+			(
+				schema.elements[0] as unknown as {
+					content: { type: string; key?: string }[];
+				}
+			).content.map((n) => n.key ?? n.type);
+
+		it("leaves a row under the header and the header above its rows", () => {
+			const layout = gridOf(header, row("a"), row("b"));
+			const up = move(layout, ["elements", 0, "content", 1], -1);
+			expect(up.schema).toBe(layout);
+			expect(up.selection).toEqual(["elements", 0, "content", 1]);
+			expect(move(layout, ["elements", 0, "content", 0], 1).schema).toBe(layout);
+		});
+
+		it("still swaps two rows", () => {
+			const result = move(
+				gridOf(header, row("a"), row("b")),
+				["elements", 0, "content", 2],
+				-1,
+			);
+			expect(keysOf(result.schema)).toEqual(["grid_header", "b", "a"]);
+			expect(result.selection).toEqual(["elements", 0, "content", 1]);
+		});
+	});
+});
+
+describe("duplicate", () => {
+	it("refuses to copy a table header, leaving the layout alone", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "grid",
+					name: "g",
+					content: [{ type: "grid_header", content: [] }],
+				},
+			],
+		};
+		expect(() => duplicate(layout, ["elements", 0, "content", 0])).toThrow(
+			"A table has only one header",
+		);
+		expect(layout.elements[0].content).toHaveLength(1);
+	});
+
+	it("inserts the copy right after the original and selects it", () => {
+		const result = duplicate(sample(), ["elements", 0, "content", 0]);
+		const content = (result.schema.elements[0] as { content: { name?: string }[] })
+			.content;
+		expect(content.map((n) => n.name)).toEqual(["str", "str_2", "dex", undefined]);
+		expect(result.selection).toEqual(["elements", 0, "content", 1]);
+	});
+
+	it("drops copied ids at every depth, including template grid items, but keeps the original's", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					id: "s1",
+					content: [
+						{
+							type: "template_grid",
+							name: "stats",
+							id: "g1",
+							items: [{ id: "i1", key: "a", label: "A" }],
+							template: [{ type: "input", name: "score", id: "f1" }],
+						},
+					],
+				},
+			],
+		};
+		const result = duplicate(layout, ["elements", 0]);
+		const [original, copy] = result.schema
+			.elements as unknown as typeof layout.elements;
+		expect(JSON.stringify(original)).toContain('"id"');
+		expect(JSON.stringify(copy)).not.toContain('"id"');
+		expect(copy.content[0]).toMatchObject({
+			name: "stats_2",
+			items: [{ key: "a", label: "A" }],
+		});
+	});
+
+	it("gives a duplicated custom row a key its grid does not use, and keeps its cells", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "grid",
+					name: "saves",
+					content: [
+						{ type: "grid_row", key: "fort", id: "r1", content: [input("fort")] },
+						{ type: "grid_row", key: "fort_2", content: [] },
+					],
+				},
+			],
+		};
+		const result = duplicate(layout, ["elements", 0, "content", 0]);
+		const content = (result.schema.elements[0] as unknown as { content: unknown[] })
+			.content;
+		expect(content.map((row) => (row as { key: string }).key)).toEqual([
+			"fort",
+			"fort_3",
+			"fort_2",
+		]);
+		expect(content[1]).toEqual({
+			type: "grid_row",
+			key: "fort_3",
+			content: [input("fort")],
+		});
+	});
+
+	it("leaves a loop's data items alone even when an entry has an id key", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [{ type: "loop", items: [{ id: "keep", label: "x" }], content: [] }],
+		};
+		const copy = duplicate(layout, ["elements", 0]).schema.elements[1];
+		expect(copy).toMatchObject({ items: [{ id: "keep", label: "x" }] });
+	});
+
+	it("renames a colliding name past existing numbered copies", () => {
+		const layout = { schema_version: 1, elements: [input("str"), input("str_2")] };
+		const result = duplicate(layout, ["elements", 0]);
+		expect(result.schema.elements.map((n) => (n as { name: string }).name)).toEqual([
+			"str",
+			"str_3",
+			"str_2",
+		]);
+	});
+
+	it("renames colliding names nested in the copied subtree, but not names in a copied repeater's rows", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					content: [input("a"), { type: "repeater", name: "r", content: [input("a")] }],
+				},
+			],
+		};
+		const copy = duplicate(layout, ["elements", 0]).schema.elements[1] as unknown as {
+			content: { name: string; content?: { name: string }[] }[];
+		};
+		expect(copy.content[0].name).toBe("a_2");
+		expect(copy.content[1].name).toBe("r_2");
+		expect(copy.content[1].content?.[0].name).toBe("a");
+	});
+
+	it("only renames against the original's own scope", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				input("qty"),
+				{ type: "repeater", name: "r", content: [input("qty")] },
+			],
+		};
+		const result = duplicate(layout, ["elements", 1, "content", 0]);
+		const rows = (
+			result.schema.elements[1] as unknown as { content: { name: string }[] }
+		).content;
+		expect(rows.map((n) => n.name)).toEqual(["qty", "qty_2"]);
+	});
+});
+
+describe("setKey", () => {
+	const node = (schema: SheetSchema) =>
+		(schema.elements[0] as { content: SheetElement[] }).content[0];
+	const path = ["elements", 0, "content", 0];
+
+	it("replaces a value in place, keeping the key order", () => {
+		const result = setKey(sample(), path, "maxlength", 9);
+		expect(Object.keys(node(result.schema))).toEqual([
+			"type",
+			"name",
+			"id",
+			"maxlength",
+			"size",
+		]);
+		expect(node(result.schema)).toMatchObject({ maxlength: 9 });
+		expect(result.selection).toEqual(path);
+	});
+
+	it("appends a new key last", () => {
+		const result = setKey(sample(), path, "live", true);
+		expect(Object.keys(node(result.schema)).at(-1)).toBe("live");
+	});
+
+	it("removes a key when the value is undefined, keeping the rest in order", () => {
+		const result = setKey(sample(), path, "id", undefined);
+		expect(Object.keys(node(result.schema))).toEqual([
+			"type",
+			"name",
+			"maxlength",
+			"size",
+		]);
+	});
+
+	it("returns the same layout for a change that changes nothing", () => {
+		const before = sample();
+		expect(setKey(before, path, "maxlength", 3).schema).toBe(before);
+		expect(setKey(before, path, "live", undefined).schema).toBe(before);
+	});
+
+	it("refuses to change the type and rejects a missing path", () => {
+		expect(() => setKey(sample(), path, "type", "textarea")).toThrow(TreeOpError);
+		expect(() => setKey(sample(), ["elements", 9], "name", "x")).toThrow(TreeOpError);
+	});
+});
+
+describe("renameField", () => {
+	const GROUP: NodePath = ["elements", 0, "content", 0];
+	const field = (label: string, control: object) => ({
+		type: "group",
+		content: [{ type: "label", text: label }, control],
+	});
+	const sheet = (first: object, ...others: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "section", content: [first, ...others] }],
+		}) as SheetSchema;
+	const rename = (layout: unknown, label: string, path: NodePath = GROUP) =>
+		ops.renameField(layout as SheetSchema, path, label);
+	const groupAt = (result: ops.OpResult, path: NodePath = GROUP) =>
+		getNode(result.schema, path) as unknown as {
+			content: { text?: string; name?: string }[];
+		};
+
+	it("renames a placeholder name along with the label, as one result", () => {
+		const result = rename(
+			sheet(field("Label", { type: "input", name: "field" })),
+			"Strength",
+		);
+
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: "Strength" },
+			{ type: "input", name: "strength" },
+		]);
+		expect(result.selection).toEqual(GROUP);
+	});
+
+	it.each([
+		["textarea", { type: "textarea", name: "textarea_2" }],
+		["checkbox", { type: "checkbox", name: "checkbox" }],
+		["select", { type: "select", name: "select", values: ["a"] }],
+	])("treats the %s preset's placeholder as generated", (_type, control) => {
+		const result = rename(sheet(field("Label", control)), "Notes");
+		expect(groupAt(result).content[1].name).toBe("notes");
+	});
+
+	it("keeps following while the name is the slug of the previous label", () => {
+		const result = rename(
+			sheet(field("Strength", { type: "input", name: "strength" })),
+			"Brawn",
+		);
+		expect(groupAt(result).content[1].name).toBe("brawn");
+	});
+
+	it("follows a name that only differs by the unique suffix its old label needed", () => {
+		const result = rename(
+			sheet(
+				field("Strength", { type: "input", name: "strength_2" }),
+				input("strength"),
+			),
+			"Brawn",
+		);
+		expect(groupAt(result).content[1].name).toBe("brawn");
+	});
+
+	it("stops following once the name was edited by hand", () => {
+		const result = rename(
+			sheet(field("Strength", { type: "input", name: "str" })),
+			"Brawn",
+		);
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: "Brawn" },
+			{ type: "input", name: "str" },
+		]);
+	});
+
+	it("adds a suffix when the slug is taken in scope", () => {
+		const result = rename(
+			sheet(field("Label", { type: "input", name: "field" }), input("brawn")),
+			"Brawn",
+		);
+		expect(groupAt(result).content[1].name).toBe("brawn_2");
+	});
+
+	it("doesn't count the control's own name as a collision", () => {
+		const before = sheet(field("Strength", { type: "input", name: "strength" }));
+		const result = rename(before, "STRENGTH");
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: "STRENGTH" },
+			{ type: "input", name: "strength" },
+		]);
+	});
+
+	it("returns the same layout when the label doesn't change", () => {
+		const before = sheet(field("Label", { type: "input", name: "field" }));
+		expect(rename(before, "Label").schema).toBe(before);
+	});
+
+	it.each([
+		["a label starting with a digit", "3 Strikes"],
+		["an empty label", ""],
+	])("changes the label but leaves the name for %s", (_case, label) => {
+		const result = rename(
+			sheet(field("Label", { type: "input", name: "field" })),
+			label,
+		);
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: label },
+			{ type: "input", name: "field" },
+		]);
+	});
+
+	it("renames the control flagged attach_label among several", () => {
+		const result = rename(
+			sheet({
+				type: "group",
+				content: [
+					{ type: "label", text: "Label" },
+					{ type: "input", name: "field" },
+					{ type: "input", name: "field_2", attach_label: true },
+				],
+			}),
+			"Brawn",
+		);
+		expect(groupAt(result).content.map((c) => c.name)).toEqual([
+			undefined,
+			"field",
+			"brawn",
+		]);
+	});
+
+	it("leaves every name alone when the group's control is ambiguous", () => {
+		const result = rename(
+			sheet({
+				type: "group",
+				content: [
+					{ type: "label", text: "Label" },
+					{ type: "input", name: "field" },
+					{ type: "input", name: "field_2" },
+				],
+			}),
+			"Brawn",
+		);
+		expect(groupAt(result).content.map((c) => c.name)).toEqual([
+			undefined,
+			"field",
+			"field_2",
+		]);
+	});
+
+	it("uses the scope of a repeater's row template, not the sheet's", () => {
+		const layout = deepFreeze({
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					content: [
+						input("brawn"),
+						{
+							type: "repeater",
+							name: "r",
+							content: [field("Label", { type: "input", name: "field" })],
+						},
+					],
+				},
+			],
+		}) as SheetSchema;
+		const path: NodePath = ["elements", 0, "content", 1, "content", 0];
+
+		expect(groupAt(rename(layout, "Brawn", path), path).content[1].name).toBe("brawn");
+	});
+
+	it("refuses an element that isn't a group, and a group with no label", () => {
+		expect(() => rename(sheet(input("a")), "x")).toThrow(TreeOpError);
+		expect(() => rename(sheet({ type: "group", content: [input("a")] }), "x")).toThrow(
+			TreeOpError,
+		);
+	});
+});
+
+describe("setLabelText", () => {
+	const labelAt = (index: number): NodePath => ["elements", 0, "content", index];
+	const sheet = deepFreeze({
+		schema_version: 1,
+		elements: [
+			{
+				type: "section",
+				content: [
+					{
+						type: "group",
+						content: [
+							{ type: "label", text: "Label" },
+							{ type: "label", text: "Second" },
+							{ type: "input", name: "field" },
+						],
+					},
+					{ type: "label", text: "Loose" },
+				],
+			},
+		],
+	}) as SheetSchema;
+	const inGroup = (index: number): NodePath => [
+		"elements",
+		0,
+		"content",
+		0,
+		"content",
+		index,
+	];
+
+	it("sends a group's first label through renameField and keeps the label selected", () => {
+		const result = ops.setLabelText(sheet, inGroup(0), "Brawn");
+		const content = (
+			getNode(result.schema, ["elements", 0, "content", 0]) as unknown as {
+				content: { name?: string }[];
+			}
+		).content;
+
+		expect(content[2].name).toBe("brawn");
+		expect(result.selection).toEqual(inGroup(0));
+	});
+
+	it("only sets the text of a later label or one outside a group", () => {
+		const second = ops.setLabelText(sheet, inGroup(1), "Other");
+		expect(getNode(second.schema, inGroup(2))).toEqual({
+			type: "input",
+			name: "field",
+		});
+		expect(getNode(second.schema, inGroup(1))).toMatchObject({ text: "Other" });
+
+		const loose = ops.setLabelText(sheet, labelAt(1), "Free");
+		expect(getNode(loose.schema, labelAt(1))).toMatchObject({ text: "Free" });
+	});
+});
+
+describe("setGroupControlName", () => {
+	const sheet = (...content: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "section", content: [{ type: "group", content }] }],
+		}) as SheetSchema;
+	const GROUP: NodePath = ["elements", 0, "content", 0];
+
+	it("sets the bound control's name and keeps the group selected", () => {
+		const result = ops.setGroupControlName(
+			sheet({ type: "label", text: "L" }, { type: "input", name: "a" }),
+			GROUP,
+			"b",
+		);
+		expect(getNode(result.schema, [...GROUP, "content", 1])).toEqual({
+			type: "input",
+			name: "b",
+		});
+		expect(result.selection).toEqual(GROUP);
+	});
+
+	it("refuses when no single control can be told", () => {
+		expect(() =>
+			ops.setGroupControlName(sheet({ type: "label", text: "L" }), GROUP, "b"),
+		).toThrow(TreeOpError);
+	});
+});
+
+describe("setRowRemoveButton", () => {
+	const REMOVE = { type: "button", label: "×", on_click: { row: "remove" } };
+	const repeater = (...content: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					content: [{ type: "repeater", name: "r", content }],
+				},
+			],
+		}) as SheetSchema;
+	const REPEATER: NodePath = ["elements", 0, "content", 0];
+	const templateOf = (result: ops.OpResult) =>
+		(getNode(result.schema, REPEATER) as unknown as { content: object[] }).content;
+
+	it("appends the button last, keeping the repeater selected", () => {
+		const result = ops.setRowRemoveButton(
+			repeater(input("a"), input("b")),
+			REPEATER,
+			true,
+		);
+		expect(templateOf(result)).toEqual([input("a"), input("b"), REMOVE]);
+		expect(result.selection).toEqual(REPEATER);
+	});
+
+	it("adds nothing when a remove button is already there", () => {
+		const before = repeater(input("a"), REMOVE);
+		expect(ops.setRowRemoveButton(before, REPEATER, true).schema).toBe(before);
+	});
+
+	it("removes every remove button, nested ones too, and keeps add buttons", () => {
+		const add = { type: "button", label: "Add", on_click: { row: "add" } };
+		const result = ops.setRowRemoveButton(
+			repeater(
+				input("a"),
+				REMOVE,
+				{ type: "section", content: [add, REMOVE, input("c")] },
+				REMOVE,
+			),
+			REPEATER,
+			false,
+		);
+		expect(templateOf(result)).toEqual([
+			input("a"),
+			{ type: "section", content: [add, input("c")] },
+		]);
+		expect(result.selection).toEqual(REPEATER);
+	});
+
+	it("ignores a nested repeater's own remove button", () => {
+		const nested = { type: "repeater", name: "inner", content: [REMOVE] };
+		const before = repeater(input("a"), nested);
+		expect(ops.setRowRemoveButton(before, REPEATER, false).schema).toBe(before);
+	});
+});

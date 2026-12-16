@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { type Expr, evaluate, FormulaError, type RefResolver } from "./formula";
 import { useRefResolver } from "./loop-context";
 import { resolveRefPath } from "./refs";
@@ -32,7 +33,7 @@ export function resolveClickValue(
 	}
 }
 
-interface ButtonProps {
+interface ButtonProps extends DesignNodeProps {
 	label: string;
 	on_click: ClickAction;
 	className?: string;
@@ -49,7 +50,13 @@ interface ButtonProps {
  *
  * In display mode the button renders but does nothing.
  */
-export function Button({ label, on_click, className, style }: ButtonProps) {
+export function Button({
+	label,
+	on_click,
+	className,
+	style,
+	"data-sheet-node": sheetNode,
+}: ButtonProps) {
 	// The backend doesn't require `on_click`, so guard against a missing or
 	// non-object value rather than crash the render.
 	if (typeof on_click !== "object" || on_click === null || Array.isArray(on_click)) {
@@ -66,6 +73,7 @@ export function Button({ label, on_click, className, style }: ButtonProps) {
 			action={on_click}
 			className={className}
 			style={style}
+			data-sheet-node={sheetNode}
 		/>
 	) : (
 		<SetValueButton
@@ -73,11 +81,12 @@ export function Button({ label, on_click, className, style }: ButtonProps) {
 			action={on_click}
 			className={className}
 			style={style}
+			data-sheet-node={sheetNode}
 		/>
 	);
 }
 
-interface VariantProps<A> {
+interface VariantProps<A> extends DesignNodeProps {
 	label: string;
 	action: A;
 	className?: string;
@@ -89,6 +98,7 @@ function SetValueButton({
 	action,
 	className,
 	style,
+	"data-sheet-node": sheetNode,
 }: VariantProps<SetValueAction>) {
 	const store = useSheetStore();
 	const scope = useScope();
@@ -116,6 +126,7 @@ function SetValueButton({
 			type="button"
 			className={clsx(styles["button"], className)}
 			style={style}
+			data-sheet-node={sheetNode}
 			onClick={handleClick}
 			disabled={mode !== "edit"}
 		>
@@ -129,6 +140,7 @@ function RowActionButton({
 	action,
 	className,
 	style,
+	"data-sheet-node": sheetNode,
 }: VariantProps<RepeaterRowAction>) {
 	const mode = useSheetMode();
 	const actions = useRepeaterRowActions();
@@ -159,6 +171,7 @@ function RowActionButton({
 				className,
 			)}
 			style={style}
+			data-sheet-node={sheetNode}
 			onClick={handleClick}
 			disabled={mode !== "edit"}
 			aria-label={isRemove ? "Remove row" : undefined}

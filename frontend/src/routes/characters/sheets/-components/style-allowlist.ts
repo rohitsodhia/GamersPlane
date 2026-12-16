@@ -13,7 +13,7 @@ const LENGTH_RE = new RegExp(`^(${NUMBER}(px|rem|em|%|ch|vh|vw|ex)|0)$`);
 const LENGTH_OR_AUTO_RE = new RegExp(`^(${NUMBER}(px|rem|em|%|ch|vh|vw|ex)|0|auto)$`);
 const NONNEG_LENGTH_RE = /^(\d+(\.\d+)?(px|rem|em)|0)$/;
 const isLength = (v: string) => LENGTH_RE.test(v);
-const isNonNegativeLength = (v: string) => NONNEG_LENGTH_RE.test(v);
+export const isNonNegativeLength = (v: string) => NONNEG_LENGTH_RE.test(v);
 const isLengthOrAuto = (v: string) => LENGTH_OR_AUTO_RE.test(v);
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
@@ -301,10 +301,10 @@ export function sizeClass(size: unknown, context: string): string | undefined {
 }
 
 /**
- * A `column`'s `width`: one non-negative px / rem / em length (or `0`).
- * `undefined` for an absent or invalid value, so the column takes its default.
+ * A `section`'s `width`: one non-negative px / rem / em length (or `0`).
+ * `undefined` for an absent or invalid value, so the section takes its default.
  */
-export function validateColumnWidth(
+export function validateSectionWidth(
 	width: unknown,
 	context: string,
 ): string | undefined {
@@ -313,19 +313,22 @@ export function validateColumnWidth(
 	if (isNonNegativeLength(tok)) return tok;
 	if (import.meta.env.DEV) {
 		console.warn(
-			`[sheet] ${context}: column width "${String(width)}" is not a non-negative px, rem, or em length`,
+			`[sheet] ${context}: width "${String(width)}" is not a non-negative px, rem, or em length`,
 		);
 	}
 	return undefined;
 }
 
-/** A `column`'s `grow`: a non-negative finite number, else `undefined`. */
-export function validateColumnGrow(grow: unknown, context: string): number | undefined {
+/** A `section`'s `grow`: a non-negative finite number, else `undefined`. */
+export function validateSectionGrow(
+	grow: unknown,
+	context: string,
+): number | undefined {
 	if (grow == null) return undefined;
 	if (typeof grow === "number" && Number.isFinite(grow) && grow >= 0) return grow;
 	if (import.meta.env.DEV) {
 		console.warn(
-			`[sheet] ${context}: column grow "${String(grow)}" is not a non-negative number`,
+			`[sheet] ${context}: grow "${String(grow)}" is not a non-negative number`,
 		);
 	}
 	return undefined;
@@ -348,6 +351,9 @@ export function resolveOrient(
 	}
 	return fallback;
 }
+
+/** Whether one `columns` entry is an allowed track; the same test `validateColumns` applies, without the DEV warning. */
+export const isValidColumnTrack = (entry: string): boolean => isTrackToken(entry);
 
 /**
  * Returns `undefined` for an empty or all-invalid list so the element falls back

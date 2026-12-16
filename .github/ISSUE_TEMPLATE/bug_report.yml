@@ -1,0 +1,39 @@
+name: Report a bug
+description: Something isn't working the way you'd expect
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gamers' Plane is in early testing, so bugs are expected. Thank you for reporting them!
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What went wrong?
+      description: Tell us what you were trying to do and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it happen?
+      description: If you know the steps, list them. If you're not sure, just say so.
+  - type: input
+    id: where
+    attributes:
+      label: Where were you?
+      description: A link to the page, or a short description such as "the forum reply box".
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or videos
+      description: |
+        A screenshot of the problem helps a lot. For things that move, flicker, or only happen sometimes, a short screen recording is even better.
+        Drag and drop files into this box, or paste them in.
+
+        Please crop or blur private messages, private game posts, and personal details first.
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: For example, "iPhone, Safari" or "Windows, Chrome". If you're not sure, skip this.

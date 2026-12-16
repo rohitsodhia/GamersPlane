@@ -2,12 +2,13 @@ import clsx from "clsx";
 import type { CSSProperties } from "react";
 import { Select as RACSelect } from "#/components/Select";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 import { sizeClass } from "./style-allowlist";
 import type { SelectOption, SheetSize } from "./types";
 
-interface SelectProps {
+interface SelectProps extends DesignNodeProps {
 	name: string;
 	values: SelectOption[];
 	default?: string;
@@ -46,6 +47,7 @@ export function Select({
 	size,
 	className: authorClassName,
 	style,
+	"data-sheet-node": sheetNode,
 }: SelectProps) {
 	const className = clsx(sizeClass(size, `select "${name}"`), authorClassName);
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
@@ -69,7 +71,12 @@ export function Select({
 	if (mode === "display" && !live.editable) {
 		const label = options.find((o) => o.value === value)?.label ?? "";
 		return (
-			<span id={domId} className={clsx(styles["value"], className)} style={style}>
+			<span
+				id={domId}
+				className={clsx(styles["value"], className)}
+				style={style}
+				data-sheet-node={sheetNode}
+			>
 				{label}
 			</span>
 		);
@@ -91,6 +98,7 @@ export function Select({
 					className,
 				)}
 				style={style}
+				dataAttributes={{ "data-sheet-node": sheetNode }}
 				items={items}
 				getId={(o) => o.value}
 				getLabel={(o) => o.label}

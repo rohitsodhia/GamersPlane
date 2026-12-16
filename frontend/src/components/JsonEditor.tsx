@@ -29,6 +29,10 @@ const theme = EditorView.theme({
 	".cm-content": {
 		caretColor: "var(--text)",
 	},
+	// The drawn cursor ignores `caretColor` and defaults to a dark border.
+	".cm-cursor, .cm-dropCursor": {
+		borderLeftColor: "var(--text)",
+	},
 	".cm-gutters": {
 		backgroundColor: "light-dark(#f3f3f3, #2a2a2a)",
 		color: "light-dark(#888, #999)",

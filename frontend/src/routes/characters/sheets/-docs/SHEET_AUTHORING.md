@@ -1,12 +1,92 @@
 # Character Sheet Authoring Guide
 
 How to build a GamersPlane character sheet definition as the renderer works
-**today**. A sheet is a single JSON document. There is no visual builder yet —
-you write the JSON by hand — so this guide is the reference for every element
-type, its keys, and the rules the renderer enforces.
+**today**. A sheet is a single JSON document. This guide is the reference for
+every element type, its keys, and the rules the renderer enforces.
 
 Everything here reflects the code in
 `frontend/src/routes/characters/sheets/-components/`.
+
+### Visual builder
+
+On a sheet you own, the **Visual** tab shows the real sheet in one of two
+modes. In **Edit layout** you arrange and edit blocks; in **Preview** you fill in
+the sheet as a player would, and nothing is saved. Every builder action edits
+the same JSON you would write by hand, so the **Code** tab is always available
+and either side can be used at any time; edits made in the Code tab show up in
+the builder.
+
+- In Edit layout mode, click a block to select it. An edit pane docks along the
+  bottom of the window, so the sheet keeps its full width and scrolls to keep the
+  selected block visible above it. It shows the block's simple keys, its path in
+  the sheet, and actions (insert before or after, add inside, move, duplicate,
+  delete, select parent), with lists such as a Templated Table's items and
+  columns in their own area. On a narrow screen the areas become Block,
+  Settings, and Lists tabs. Close it with the close button, `Esc`, or a click on
+  blank canvas. The pane's add-inside button is named for what it adds: **Add
+  column** on a Templated Table, **Add row** on a Table, **Add cell** on a Table
+  row or Header row, **Add field** on a Group, and **Add inside** elsewhere.
+- **Add element** in the toolbar opens a popover grouped as Layout, Fields,
+  Text, and Tables and lists; entries the target can't hold are disabled, and
+  a group with nothing the target can hold is left out. Fields adds just the
+  control: **Text field** (`input`), **Long text** (`textarea`),
+  **Checkbox**, or **Dropdown** (`select`). Layout also holds **Group**, which
+  inserts a `group` with only a `label`; the canvas shows a **+ Add field**
+  button in it that adds any input, text area, dropdown, or checkbox. The
+  builder calls the `grid` element **Table**, `template_grid` **Templated
+  Table**, `repeater` **Repeating rows**, and
+  `list` **Bulleted list**. **Loop** and the add/remove
+  row button are no longer in the menu; existing ones still render and edit,
+  and the Code tab can add them. In the edit pane, `name` (shown as **Saved
+  as**), CSS classes, and a few other rarely used keys sit under a collapsed
+  **Advanced** section. The block goes inside the selected container, otherwise after the
+  selected block, otherwise at the end of the sheet. An empty section, group, or
+  collapsible shows its own add button, and the selected block has small add
+  buttons for before, after, and inside; when the block sits side by side with
+  its siblings (in a Row, a group, or table cells), they read left and right
+  instead of before and after. You can only add sections and
+  collapsibles at the sheet root; a sheet that already has other types there
+  still loads and edits normally.
+- The Layout group lists **Section**, **Row**, and **Column**, but they are all
+  the same element. Adding a Row creates a `section` set to
+  `orient_children: "horizontal"`, and adding a Column creates a `section` with
+  `grow` and `width`. The builder labels a section "Row" when it is horizontal
+  and "Column" when it has `width` or `grow`; the JSON never says `row` or
+  `column`.
+- On a field's `group`, the pane's **Label** edits its first `label`, and
+  the field's saved `name` follows the label until you edit the name by hand
+  (a name still generated from the old label, or a preset placeholder such as
+  `field_2`, is renamed). **Label position** sets or clears the `stacked` token
+  in the group's `class`.
+- **Repeating rows** has a "Show a remove button on each row" toggle. Turning
+  it on adds a `button` with `on_click: { "row": "remove" }` to the end of the
+  row template, and turning it off removes every such button.
+- Inside a **Table**, the menu offers **Table row** (a `grid_row`)
+  and **Header row** (a `grid_header`, only while the table has none, and always
+  placed first). A new row copies the cells of the row it is added beside, with
+  the next free `key` (`row_2`, `row_3`, and so on) and its first literal text
+  cell reset to "Row N". An empty row or header shows an add button on the
+  canvas.
+- A sheet needs a `name` input and a `notes` textarea to be published. New
+  sheets start with both, as two boxed sections. If either is missing, a notice
+  offers **Add them**, which appends the missing sections at the end in one step.
+  The builder marks them Required, shows their **Saved as** read-only, and
+  refuses to delete them (or a block holding them) or rename them away. Editing
+  their label doesn't change the name.
+- Shortcuts (outside text fields): `Delete` removes the selected block,
+  `Ctrl`/`Cmd`+`Z` undoes, `Ctrl`/`Cmd`+`Shift`+`Z` redoes, `Ctrl`/`Cmd`+`D`
+  duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects.
+- The builder covers adding, deleting, moving, and duplicating elements, plus
+  basic keys such as `name`, text, and sizes. Keys that need more than a plain
+  value (`formula`, `roll`, `styles`, `class_when`, `style_when`, `on_click`,
+  and select options given as `{value, label}` pairs) are listed in the edit
+  pane and edited in the Code tab. So are a `columns` that isn't a list of
+  strings and a loop's `items`; a table's `columns` list and a template grid's
+  `{key, label}` rows have their own editors in the pane.
+- The first builder edit normalises the JSON's formatting (four-space
+  indentation), so the Code tab may show whitespace changes beyond the edit.
+- Renaming a field does not yet rewrite references to it (formulas, `target`,
+  and so on). Fix those in the Code tab after a rename.
 
 ---
 
@@ -22,7 +102,7 @@ Everything here reflects the code in
   },
   "elements": [               // required — the sheet, top to bottom
     { "type": "section", "content": [ /* ... */ ] },
-    { "type": "grid", "name": "stats", /* ... */ }
+    { "type": "template_grid", "name": "stats", /* ... */ }
   ]
 }
 ```
@@ -64,11 +144,12 @@ nesting, not its visual nesting:
 
 - A scalar control (`input`, `select`, `textarea`, `checkbox`, computed `text`)
   contributes **one key** to its current scope: `name → value`.
-- `section`, `row`, `column`, `group`, `list`, `loop` are **transparent** — their
+- `section`, `group`, `list`, `loop` are **transparent** — their
   children write into the parent scope. They add no nesting.
 - A `repeater` contributes one key holding an **array**, one entry per row:
   `name → [ { ...row }, { ...row } ]`.
-- A `grid` contributes one key holding an **object**, one entry per fixed row,
+- A `template_grid` or `grid` contributes one key holding an **object**, one
+  entry per fixed row,
   keyed by the row's `key`: `name → { str: { ...row }, dex: { ...row } }`.
 
 So a sheet with a top-level `name` input, a `classes` repeater, and a `stats`
@@ -101,7 +182,7 @@ Regardless of `type`, any node may include:
 
 | Key | Type | Purpose |
 |---|---|---|
-| `id` | string | Stable identifier, used as the React key. Optional in hand-written JSON (the renderer falls back to the tree path). On a value-bearing node — `input`/`textarea`/`select`/`checkbox`, a computed `text`, a `repeater`/`grid`, or a grid row (an `items[]` entry or a `grid_row`) — leave it blank and the API mints one on save; don't type your own. Publish tracks that field by this id, not by `name`, so renaming `name` later doesn't lose it — but changing what kind of field an id is attached to (e.g. `input` → `select`) is rejected; give it a new (blank) id instead. |
+| `id` | string | Stable identifier, used as the React key. Optional in hand-written JSON (the renderer falls back to the tree path). On a value-bearing node — `input`/`textarea`/`select`/`checkbox`, a computed `text`, a `repeater`/`grid`/`template_grid`, or a grid row (an `items[]` entry or a `grid_row`) — leave it blank and the API mints one on save; don't type your own. Publish tracks that field by this id, not by `name`, so renaming `name` later doesn't lose it — but changing what kind of field an id is attached to (e.g. `input` → `select`) is rejected; give it a new (blank) id instead. |
 | `class` | string | Space-separated class tokens. Each token is the name of a `classes` bundle (§8.3) or a short utility name such as `stacked` (§8.1), which the renderer prefixes with `char-sheet--` automatically. Authored as `class`, not `className`. |
 | `styles` | object | Inline style overrides, restricted to an allowlist of properties and value formats (§8.2). Authored kebab-case like CSS. |
 | `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.4) |
@@ -115,11 +196,11 @@ Regardless of `type`, any node may include:
 ### 2.1 `section`
 
 The organization element: a titled-by-convention block (usually a `header`
-followed by content) with a styling hook. It is borderless by default; add
-`boxed` to draw a border, padding, and rounded corners around it. A `section` stacks its children vertically by default. To place
-things side by side, use a `row` with `column`s (§2.4), or set
-`orient_children: "horizontal"` on the section itself (see below). Transparent
-for values.
+followed by content) with a styling hook, and the sheet's only layout wrapper.
+It is borderless by default; add `boxed` to draw a border, padding, and rounded
+corners around it. A `section` stacks its children vertically by default. To
+place things side by side, set `orient_children: "horizontal"` on it and give
+the pieces `width` and `grow` (§2.4). Transparent for values.
 
 ```jsonc
 { "type": "section", "content": [
@@ -139,11 +220,13 @@ Children stack, one per line (flex column). A boxed section:
 
 | Key | Type | Notes |
 |---|---|---|
-| `orient_children` | `"horizontal"` \| `"vertical"` | Optional. How the immediate children flow (§2.6). Default `"vertical"`. |
+| `orient_children` | `"horizontal"` \| `"vertical"` | Optional. How the immediate children flow (§2.4). Default `"vertical"`. |
+| `width` | string | Optional. Preferred width as a flex item of a horizontal parent (§2.4). |
+| `grow` | number | Optional. Share of leftover space as a flex item of a horizontal parent (§2.4). |
 | `content` | array | Child elements. |
 
 A section with `"orient_children": "horizontal"` lays its children side by side
-and wraps them onto the next line when there isn't room, exactly like a `row`.
+and wraps them onto the next line when there isn't room.
 
 ### 2.2 `group`
 
@@ -202,36 +285,67 @@ An `<ol>` or `<ul>` wrapper. Transparent for values. Typical use is a single
 ] }
 ```
 
-### 2.4 `row`
+### 2.4 Side by side: `orient_children`, `width`, and `grow`
 
-Layout only: a horizontal band with no border and no title. Its children sit
-side by side and **wrap onto the next line when there isn't room**. There is no
-breakpoint and nothing lines up across lines: each item simply takes its place
-after the previous one, and the ones that don't fit drop underneath.
-Transparent for values, like `section`.
+`section` is the only layout wrapper; there is no separate row or column
+element. A "row" is a section set to `orient_children: "horizontal"`, and a
+"column" is a section with `width` and `grow`. The two are the same element with
+different keys, and they combine freely.
 
-The primary tool is a row of `column`s (§2.5), each with a preferred `width`
-and a `grow` share of any leftover space:
+`orient_children` sets how a section's **immediate children** flow:
+
+- `"vertical"` (the default): one per line, stacked, each stretched to the
+  container's width.
+- `"horizontal"`: side by side, **wrapping onto the next line when there isn't
+  room**. There is no breakpoint and nothing lines up across lines: each item
+  simply takes its place after the previous one, and the ones that don't fit
+  drop underneath.
+
+Both orientations use the same `0.75rem` gap. The key is not valid on any other
+type (the API rejects it on save), and any other value is rejected on save. The
+renderer ignores an unknown value and uses the default. A `group` is unaffected
+by this key: its own orientation (label beside the control, or `stacked` for
+label above) is separate.
+
+In a horizontal section, a child is content-sized (it takes only the room it
+needs) unless it is a `section` with `width` or `grow`. Those two keys turn a
+section into a flex item, and they only matter when its **parent is
+horizontal**; elsewhere they are ignored and the section just stacks its
+children.
+
+| Key | Type | Notes |
+|---|---|---|
+| `width` | string | Optional. The preferred width: **one** non-negative length in `px`, `rem`, or `em` (or `0`). Not `fr`, `%`, `auto`, `minmax()`, `calc()`, or `var()`. The section never grows wider than its container. Default `15rem` once the section is sized. |
+| `grow` | number | Optional. How leftover space on the line is shared: a section with `grow: 2` takes twice the extra room of one with `grow: 1`; `0` keeps the section at its `width`. Non-negative. Default `1` once the section is sized. |
+
+Setting either key makes the section sized; the other one then takes its
+default. A section with neither key renders exactly as before. A sized section
+shrinks below its `width` when the container is narrower than it, and wraps to
+its own line when the line is full. With the defaults, sized sections of equal
+standing share each line equally and wrap beneath each other as the sheet
+narrows.
+
+The primary tool is a horizontal section of sized sections, each with a
+preferred `width` and a `grow` share of any leftover space:
 
 ```jsonc
-{ "type": "row", "content": [
-  { "type": "column", "width": "20rem", "grow": 2, "content": [ /* ... */ ] },
-  { "type": "column", "width": "12rem", "content": [ /* ... */ ] }
+{ "type": "section", "orient_children": "horizontal", "content": [
+  { "type": "section", "width": "20rem", "grow": 2, "content": [ /* ... */ ] },
+  { "type": "section", "width": "12rem", "content": [ /* ... */ ] }
 ] }
 ```
 
-On a wide sheet the two columns share the line. When the sheet is too narrow
-for both, the second wraps underneath and the columns stretch to fill their
+On a wide sheet the two inner sections share the line. When the sheet is too
+narrow for both, the second wraps underneath and they stretch to fill their
 lines.
 
-A row accepts **any** children, mixed freely: groups, sections, nested rows,
-columns, fields. A child that is not a `column` is content-sized (it takes only
-the room it needs) and is rendered directly, not wrapped. This is the quick way
-to put a few small items on one line, for example a row of three stacked groups
-for label-above fields side by side:
+A horizontal section accepts **any** children, mixed freely: groups, sections,
+nested horizontal sections, fields. Unsized children are rendered directly, not
+wrapped. This is the quick way to put a few small items on one line, for example
+three stacked groups for label-above fields side by side:
 
 ```jsonc
-{ "type": "row", "content": [
+{ "type": "section", "orient_children": "horizontal", "content": [
   { "type": "group", "class": "stacked", "content": [
     { "type": "label", "text": "HP" }, { "type": "input", "name": "hp", "size": "sm" }
   ] },
@@ -246,50 +360,8 @@ for label-above fields side by side:
 
 Wrapping is driven by the width available to the sheet itself (its container),
 not the browser window, so the same sheet lays out correctly in a narrow panel
-beside a forum post. Rows nest: a nested `row` is one item of its parent row,
-and its own children wrap inside it.
-
-| Key | Type | Notes |
-|---|---|---|
-| `orient_children` | `"horizontal"` \| `"vertical"` | Optional. Default `"horizontal"`. See §2.6. |
-| `content` | array | Child elements. |
-
-### 2.5 `column`
-
-Layout only: a vertical stack of its content. Transparent for values. Its
-`width` and `grow` matter when it sits in a horizontal parent (a `row`, or a
-`section` or `column` set to `orient_children: "horizontal"`). A column
-elsewhere is allowed and just stacks its children; `width` and `grow` are then
-ignored.
-
-| Key | Type | Notes |
-|---|---|---|
-| `width` | string | Optional. The preferred width: **one** non-negative length in `px`, `rem`, or `em` (or `0`). Not `fr`, `%`, `auto`, `minmax()`, `calc()`, or `var()`. The column never grows wider than its container. Default `15rem`. |
-| `grow` | number | Optional. How leftover space on the line is shared: a column with `grow: 2` takes twice the extra room of one with `grow: 1`; `0` keeps the column at its `width`. Non-negative. Default `1`. |
-| `orient_children` | `"horizontal"` \| `"vertical"` | Optional. Default `"vertical"`. See §2.6. |
-| `content` | array | Child elements: sections, rows, groups, or anything else. |
-
-A column shrinks below its `width` when the container is narrower than it, and
-wraps to its own line when the line is full. With the defaults, columns of equal
-standing simply share each line equally and wrap beneath each other as the sheet
-narrows.
-
-### 2.6 `orient_children`
-
-`row`, `column`, and `section` accept `orient_children`, which sets how their
-**immediate children** flow:
-
-- `"vertical"`: one per line, stacked, each stretched to the container's width.
-  The default for `column` and `section`.
-- `"horizontal"`: side by side, wrapping onto the next line when there isn't
-  room. Children are content-sized except `column`s, which size from their
-  `width` and `grow`. The default for `row`.
-
-Both orientations use the same `0.75rem` gap. The key is not valid on any other
-type (the API rejects it on save), and any other value is rejected on save. The
-renderer ignores an unknown value and uses the default. A `group` is unaffected
-by this key: its own orientation (label beside the control, or
-`stacked` for label above) is separate.
+beside a forum post. Horizontal sections nest: a nested one is a single item of
+its parent, and its own children wrap inside it.
 
 ```jsonc
 { "type": "section", "orient_children": "horizontal", "content": [
@@ -397,9 +469,9 @@ alike, so a sheet looks the same in both modes.
 | `full` | all the available space | a field that should fill its line or cell |
 
 Widths never exceed the container. Defaults without a `size`: an `input` is
-`full` (in a `group` that is the space beside the label column; in a `column`,
-the column); a `select` and a computed `text` keep their natural content width.
-Inside a `grid` or a grid-mode `repeater` the track decides the width and `size`
+`full` (in a `group` that is the space beside the label column; in a `section`,
+the section); a `select` and a computed `text` keep their natural content width.
+Inside a `template_grid`, `grid`, or a grid-mode `repeater` the track decides the width and `size`
 has no effect.
 
 ### 4.2 `textarea`
@@ -572,14 +644,21 @@ a no-op (DEV-warned).
 { "type": "button", "label": "×", "on_click": { "row": "remove" } }
 ```
 
-### 5.3 `grid` — fixed table
+### 5.3 `template_grid` and `grid` — fixed tables
 
 A fixed-layout table on CSS-grid tracks, with each row a subgrid so cells line
-up. A grid **never changes its row count** — "repeat" here is author-time
+up. A table **never changes its row count** — "repeat" here is author-time
 template expansion, not a runtime control. Value doc:
 `name → { <key>: { <field>: value } }`.
 
-Common keys:
+There are two element types. Use a `template_grid` when every row has the same
+cells and only the label and key differ; use a `grid` when each row is written
+out by hand (different cells per row, or a label you want to style). A layout
+that puts one type's keys on the other, or uses the old `row` key, is rejected
+at save. The builder calls them **Templated Table** (`template_grid`) and
+**Table** (`grid`).
+
+Keys common to both:
 
 | Key | Type | Notes |
 |---|---|---|
@@ -587,19 +666,21 @@ Common keys:
 | `columns` | string[] | Optional. Grid track list (§8.4), one entry per column. Falls back to a label column + one flexible column. |
 | `row_class` | string | Optional. Extra class on every row wrapper. |
 
-There are **two authoring forms**, and setting both is an error:
-
-**Compact form** — `items` + `row`:
+#### `template_grid` — `items` + `template`
 
 | Key | Type | Notes |
 |---|---|---|
-| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `row`, scoped under `name[key]`. |
-| `row` | array | The row template. Child `name`s are row-relative. |
+| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `template`, scoped under `name[key]`. |
+| `template` | array | The shared row template. Child `name`s are row-relative. |
 | `header` | array | Optional. Rendered once on the tracks. A child may carry `col` to pin it over a column. |
+| `label_roll` | object | Optional. A `roll` (§9.3) applied to every generated row label. `${$row.*}` resolves per row, and the reason defaults to the row's label. |
+
+`content` is not allowed on a `template_grid`. `label_roll` is allowed only on a
+`template_grid`.
 
 ```jsonc
 {
-  "type": "grid",
+  "type": "template_grid",
   "name": "stats",
   "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ],
   "items": [
@@ -608,7 +689,7 @@ There are **two authoring forms**, and setting both is an error:
     { "key": "con", "label": "Constitution" }
   ],
   "header": [ { "type": "text", "text": "Save Prof?", "col": 4 } ],
-  "row": [
+  "template": [
     { "type": "input", "name": "score", "maxlength": 2, "default": 10 },
     { "type": "text", "name": "mod", "format": "signed", "formula": {
       "op": "floor", "args": [ { "op": "/", "args": [
@@ -618,11 +699,16 @@ There are **two authoring forms**, and setting both is an error:
 }
 ```
 
-**Explicit form** — `content`: an optional leading `grid_header`, then one
-`grid_row` per row.
+#### `grid` — `content`
+
+`content` is an optional leading `grid_header`, then one `grid_row` per row.
+`items`, `template`, and a top-level `header` are not allowed on a `grid`; the
+header is a `grid_header` node inside `content`.
 
 - `grid_row` — `{ "key", "content": [ ...cells ] }`. The row label is just an
-  ordinary first cell you write (`label` or `text`). Accepts `class`.
+  ordinary first cell you write (`label` or `text`). Accepts `class`. The `key`
+  is required: a non-empty string, unique among the rows of its grid. Publishing
+  rejects a row with a missing, non-string, blank, or repeated `key`.
 - `grid_header` — `{ "content": [ ...cells ] }`. Rendered once on the tracks.
   Each child may carry `col`.
 
@@ -648,12 +734,13 @@ There are **two authoring forms**, and setting both is an error:
 }
 ```
 
-### 5.4 `grid` vs. `repeater` vs. `loop`
+### 5.4 `template_grid` / `grid` vs. `repeater` vs. `loop`
 
 | | Row count | Per-row value scope |
 |---|---|---|
 | `repeater` | Runtime (user add/remove) | Yes — array entries |
-| `grid` | Fixed by author | Yes — object keyed by `key` |
+| `template_grid` | Fixed by author (`items`) | Yes — object keyed by `key` |
+| `grid` | Fixed by author (`grid_row`s) | Yes — object keyed by `key` |
 | `loop` | Fixed by author (or a formula) | **No** — see §6 |
 
 ---
@@ -662,7 +749,7 @@ There are **two authoring forms**, and setting both is an error:
 
 Repeats its `content` template. **Presentational only:** a `loop` adds no value
 scope, so a bound or computed field inside a loop writes **one shared key** every
-iteration. Use `grid` when each iteration needs its own values; use `loop` for
+iteration. Use a `template_grid` or `grid` when each iteration needs its own values; use `loop` for
 segmented visuals (clocks, tracks, wound rows) and click-to-set patterns.
 
 Two forms, discriminated by `items`:
@@ -853,7 +940,7 @@ lowercase letters, digits, `-`, and `_` is dropped with a dev warning. Because
 of the prefix, a token can never reach a global or app class, and the internal
 styling the components apply to themselves isn't authorable (§13). The same rule applies to
 `class_when` keys (§7.5) and to `row_class` / `add_class` on `repeater` /
-`grid`.
+`template_grid` / `grid`.
 
 ### 8.2 Inline `styles` allowlist
 
@@ -880,13 +967,13 @@ dropped (dev-warned), never sent to the DOM.
 Notes:
 
 - `--char-sheet-label-col` is the one custom property a sheet may set. It
-  inherits, so put it on the `column` or `section` whose groups and grids
+  inherits, so put it on the `section` whose groups and grids
   should share a different label width; the nearest ancestor's value wins, and
   `grid` `columns` that reference `var(--char-sheet-label-col)` follow it. It
   also beats the narrow-container `7rem` default for that subtree.
 
   ```jsonc
-  { "type": "column", "styles": { "--char-sheet-label-col": "6rem" }, "content": [
+  { "type": "section", "styles": { "--char-sheet-label-col": "6rem" }, "content": [
     { "type": "group", "content": [
       { "type": "label", "text": "Level" },
       { "type": "input", "name": "level", "size": "xs" }
@@ -927,7 +1014,7 @@ pseudo-classes, or media queries.
 
 ### 8.4 Grid track lists (`columns`)
 
-On `grid` and `repeater`, `columns` is an **array where each entry is one whole
+On `template_grid`, `grid`, and `repeater`, `columns` is an **array where each entry is one whole
 track token** (not a space-separated string). Each entry is validated against a
 closed vocabulary; a bad entry is dropped (dev-warned).
 
@@ -953,12 +1040,12 @@ Allowed per entry:
 The sheet adapts to the width of **its own box**, not the browser window, so it
 behaves the same on a full page, in the narrow game-bar panel, and on a phone.
 
-- A `row` has no breakpoint: its items wrap onto the next line whenever the
-  available width runs out (§2.4).
+- A horizontal `section` has no breakpoint: its items wrap onto the next line
+  whenever the available width runs out (§2.4).
 - At 37.5rem (600px) or narrower, `--char-sheet-label-col` shrinks to `7rem`
   (unless an element sets its own, §8.2),
   groups (other than `stacked` ones) wrap their label above the control, and
-  `grid` / `repeater` tables scroll inside their own box instead of widening the
+  `template_grid` / `grid` / `repeater` tables scroll inside their own box instead of widening the
   page.
 
 ---
@@ -1058,7 +1145,7 @@ the region is closed.
 | `label` | string | Required. Button text. |
 
 The two are matched within the **nearest disclosure scope**: one is minted at
-the sheet root, and one per `repeater` / `grid` row. So a `collapsible` named
+the sheet root, and one per `repeater` / `template_grid` / `grid` row. So a `collapsible` named
 `note` and its toggle can appear in every repeater row and each pair toggles
 independently.
 
@@ -1084,7 +1171,8 @@ page with no post composer to receive it (such as the character's own page): the
 icon only appears where a roll can be taken, or where the page can say why it
 can't (a thread with rolls turned off). A `group` with a `roll` makes the whole
 row clickable; clicks on its inputs, buttons and links do their own thing
-instead.
+instead. A `template_grid` can carry a `label_roll` (same keys as below), which
+makes every generated row label rollable.
 
 | Key | Type | Notes |
 |---|---|---|
@@ -1154,6 +1242,18 @@ icon shows an error.
       { "type": "input", "name": "bonus", "maxlength": 3 }
     ] }
 ] }
+
+// A template grid: every row label rolls, with the row's label as the reason
+// ("Strength", "Dexterity", ...). `mod` is a computed field in the template.
+{ "type": "template_grid", "name": "abilities",
+  "items": [ { "key": "str", "label": "Strength" }, { "key": "dex", "label": "Dexterity" } ],
+  "label_roll": { "dice": "1d20+${$row.mod}" },
+  "template": [
+    { "type": "input", "name": "score", "default": 10 },
+    { "type": "text", "name": "mod", "format": "signed", "formula": {
+      "op": "floor", "args": [ { "op": "/", "args": [
+        { "op": "-", "args": [ { "ref": "$row.score" }, 10 ] }, 2 ] } ] } }
+  ] }
 ```
 
 Refs in `dice` and `reason` are checked at publish like any other ref (`$row.*`,
@@ -1184,9 +1284,7 @@ way (it needs `$index` / `$item`).
 
 | `type` | Value? | Container? | Key required keys |
 |---|---|---|---|
-| `section` | — | yes (transparent) | `content`; optional `orient_children` |
-| `row` | — | yes (transparent) | `content` (any children); optional `orient_children` |
-| `column` | — | yes (transparent) | `content`; optional `width`, `grow`, `orient_children` |
+| `section` | — | yes (transparent) | `content`; optional `orient_children`, `width`, `grow` |
 | `group` | — | yes (transparent) | `content` |
 | `label` | — | — | `text` |
 | `header` | — | — | `text` |
@@ -1197,7 +1295,8 @@ way (it needs `$index` / `$item`).
 | `select` | `name → string` | — | `name`, `values`; optional `size` |
 | `checkbox` | `name → boolean` | — | `name` |
 | `repeater` | `name → array` | yes | `name`, `content` |
-| `grid` | `name → object` | yes | `name` + (`items`+`row`) or `content` |
+| `template_grid` | `name → object` | yes | `name`, `items`, `template`; optional `header`, `label_roll` |
+| `grid` | `name → object` | yes | `name`, `content` (`grid_header`, `grid_row`s) |
 | `grid_row` | — | yes | `key`, `content` (grid-only) |
 | `grid_header` | — | yes | `content` (grid-only) |
 | `list` | — | yes (transparent) | `variant`, `content` |
@@ -1247,7 +1346,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
       "content": [
         { "type": "header", "text": "Abilities" },
         {
-          "type": "grid",
+          "type": "template_grid",
           "name": "abilities",
           "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ],
           "items": [
@@ -1263,7 +1362,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
             { "type": "text", "text": "Mod", "col": 3 },
             { "type": "text", "text": "Save?", "col": 4 }
           ],
-          "row": [
+          "template": [
             { "type": "input", "name": "score", "maxlength": 2, "default": 10,
               "style_when": [
                 { "when": { "op": ">=", "args": [ { "ref": "$row.score" }, 16 ] },

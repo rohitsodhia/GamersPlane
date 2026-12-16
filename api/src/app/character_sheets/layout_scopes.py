@@ -2,7 +2,7 @@
 
 A scope is the sheet root, one repeater row template, or one grid row. Its
 fields are the value-bearing nodes reachable without crossing into a nested
-repeater's or grid's rows: a `repeater` / `grid` is itself a field of the
+repeater's or grid's rows: a `repeater` / `grid` / `template_grid` is itself a field of the
 enclosing scope (it owns one array / object there), but its row fields belong
 to the row's own scope.
 
@@ -88,7 +88,7 @@ def _field_for(node: dict, name: str) -> Field | None:
         return Field(
             "repeater", node_id, node_type, row_scope=scope_for(node.get("content"))
         )
-    if node_type == "grid":
+    if node_type in ("grid", "template_grid"):
         return Field("grid", node_id, node_type, rows=_grid_rows(node))
     return None
 
@@ -105,13 +105,12 @@ def _select_options(node: dict) -> tuple[str, ...]:
 
 
 def _grid_rows(node: dict) -> dict[str, GridRow]:
-    """A grid's rows, keyed by their author-facing `key`, in either authoring
-    form. A repeated key: the last one wins, like the renderer."""
+    """A grid's or template grid's rows, keyed by their author-facing `key`. A
+    repeated key: the last one wins, like the renderer."""
     rows: dict[str, GridRow] = {}
-    items = node.get("items")
-    if items is not None:
-        row_scope = scope_for(node.get("row"))
-        for item in dicts(items):
+    if node.get("type") == "template_grid":
+        row_scope = scope_for(node.get("template"))
+        for item in dicts(node.get("items")):
             if isinstance(item.get("key"), str):
                 rows[item["key"]] = GridRow(_id_or(item, item["key"]), row_scope)
         return rows
@@ -134,13 +133,14 @@ def _same_scope_children(node: dict) -> list[object]:
     node_type = node.get("type")
     if node_type == "repeater":
         return [node.get("header")]
+    if node_type == "template_grid":
+        return [node.get("header")]
     if node_type == "grid":
-        headers = [
+        return [
             child.get("content")
             for child in dicts(node.get("content"))
             if child.get("type") == "grid_header"
         ]
-        return [node.get("header"), *headers]
     return [node.get("content")]
 
 

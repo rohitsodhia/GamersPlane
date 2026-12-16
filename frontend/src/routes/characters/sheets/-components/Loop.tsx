@@ -7,6 +7,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { type Expr, evaluate, FormulaError, type RefResolver } from "./formula";
 import { LoopIterationProvider, useListMode, useRefResolver } from "./loop-context";
 import { useSheetSubscribe } from "./sheet-values";
@@ -83,7 +84,7 @@ export function computeLoopIterations(
 	return Array.from({ length: n }, (_, index) => ({ index, item: null }));
 }
 
-interface LoopProps {
+interface LoopProps extends DesignNodeProps {
 	items?: Record<string, string | number | boolean | null>[];
 	count?: number | Expr;
 	template: SheetElement[];
@@ -94,6 +95,8 @@ interface LoopProps {
 	styleWhen?: StyleWhen[];
 	/** Node path, for DEV warnings. */
 	context: string;
+	/** Design mode: renders one iteration when there would be none, so the template stays selectable. */
+	design?: boolean;
 	renderBody: (cell: SheetElement, index: number, cellIndex: number) => ReactNode;
 }
 
@@ -115,7 +118,9 @@ export function Loop({
 	classWhen,
 	styleWhen,
 	context,
+	design,
 	renderBody,
+	"data-sheet-node": sheetNode,
 }: LoopProps) {
 	const resolve = useRefResolver();
 	const inList = useListMode();
@@ -144,6 +149,8 @@ export function Loop({
 			),
 		[items, count, isDynamicCount, dynamicCount, resolve, context],
 	);
+	const shown: LoopIteration[] =
+		design && iterations.length === 0 ? [{ index: 0, item: null }] : iterations;
 
 	const ItemTag = inList ? "li" : "div";
 	const baseClassName =
@@ -152,7 +159,7 @@ export function Loop({
 
 	return (
 		<>
-			{iterations.map(({ index, item }) => (
+			{shown.map(({ index, item }) => (
 				<LoopIterationProvider key={index} index={index} item={item}>
 					{hasWhen ? (
 						<WhenStyled
@@ -162,13 +169,17 @@ export function Loop({
 							context={`${context}[${index}]`}
 						>
 							{(merged) => (
-								<ItemTag {...merged}>
+								<ItemTag {...merged} data-sheet-node={sheetNode}>
 									{template.map((cell, ci) => renderBody(cell, index, ci))}
 								</ItemTag>
 							)}
 						</WhenStyled>
 					) : (
-						<ItemTag className={baseClassName} style={itemStyle}>
+						<ItemTag
+							className={baseClassName}
+							style={itemStyle}
+							data-sheet-node={sheetNode}
+						>
 							{template.map((cell, ci) => renderBody(cell, index, ci))}
 						</ItemTag>
 					)}

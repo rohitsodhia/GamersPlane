@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from "react-aria-components";
 import styles from "./ActionsMenu.module.css";
 import GearIcon from "./GearIcon";
@@ -14,10 +14,13 @@ export type MenuAction = {
 export function ActionsMenu({
 	label,
 	actions,
+	icon,
 }: {
 	/** Accessible name for the gear button, e.g. "Actions for ratcatcher". */
 	label: string;
 	actions: MenuAction[];
+	/** Replaces the gear. */
+	icon?: ReactNode;
 }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const popoverRef = useRef<HTMLElement>(null);
@@ -41,7 +44,7 @@ export function ActionsMenu({
 	return (
 		<MenuTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
 			<Button className={styles["trigger"]} aria-label={label}>
-				<GearIcon />
+				{icon ?? <GearIcon />}
 			</Button>
 			<Popover ref={popoverRef} placement="bottom end" isNonModal>
 				<Menu

@@ -27,11 +27,11 @@ SHEET_LAYOUT = {
         {"type": "header", "text": "Combat"},
         {"type": "input", "name": "str", "id": "str1"},
         {
-            "type": "grid",
+            "type": "template_grid",
             "name": "skills",
             "id": "skl1",
             "items": [{"key": "stealth", "label": "Stealth", "id": "stl1"}],
-            "row": [{"type": "input", "name": "rank", "id": "rnk1"}],
+            "template": [{"type": "input", "name": "rank", "id": "rnk1"}],
         },
     ],
 }
@@ -71,11 +71,11 @@ LIVE_SHEET_LAYOUT = {
         {"type": "input", "name": "ac", "id": "ac1"},
         {"type": "checkbox", "name": "inspired", "id": "ins1", "live": True},
         {
-            "type": "grid",
+            "type": "template_grid",
             "name": "skills",
             "id": "skl1",
             "items": [{"key": "stealth", "label": "Stealth", "id": "stl1"}],
-            "row": [{"type": "input", "name": "rank", "id": "rnk1", "live": True}],
+            "template": [{"type": "input", "name": "rank", "id": "rnk1", "live": True}],
         },
         {
             "type": "repeater",

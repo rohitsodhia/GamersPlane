@@ -38,8 +38,6 @@ SCHEMA_VERSION = 1
 KNOWN_ELEMENT_TYPES = frozenset(
     {
         "section",
-        "row",
-        "column",
         "group",
         "label",
         "header",
@@ -50,6 +48,7 @@ KNOWN_ELEMENT_TYPES = frozenset(
         "checkbox",
         "repeater",
         "grid",
+        "template_grid",
         "grid_row",
         "grid_header",
         "list",
@@ -61,9 +60,14 @@ KNOWN_ELEMENT_TYPES = frozenset(
 )
 
 # Node keys that hold an ordered array of child element nodes. Other array-valued
-# keys (``items`` on grid/loop, ``values`` on select, ``columns``, ``style_when``)
-# are not element arrays and are left to the renderer.
-_CHILD_ELEMENT_KEYS = ("content", "header", "row")
+# keys (``items`` on template_grid/loop, ``values`` on select, ``columns``,
+# ``style_when``) are not element arrays and are left to the renderer.
+_CHILD_ELEMENT_KEYS = ("content", "header", "template")
+
+# Keys that belong to only one grid type; the other type rejects them so an
+# old-shape or mixed-up layout fails loudly instead of rendering empty.
+_GRID_ONLY_KEYS = ("items", "template", "header")
+_TEMPLATE_GRID_ONLY_KEYS = ("content",)
 
 # Guards against a pathological deeply-nested payload blowing the recursion
 # limit. Real sheets nest a handful of levels; 64 is far past anything sane.
@@ -104,8 +108,11 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
     if node_type not in KNOWN_ELEMENT_TYPES:
         raise ValidationError(f"Sheet element at {path} has unknown type '{node_type}'")
 
-    if node_type == "column":
-        _validate_column(node, path=path)
+    if node_type in ("grid", "template_grid"):
+        _validate_grid_keys(node_type, node, path=path)
+
+    if node_type == "section":
+        _validate_section_sizing(node, path=path)
 
     if "orient_children" in node:
         _validate_orient(node_type, node, path=f"{path}.orient_children")
@@ -115,6 +122,14 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
 
     if "roll" in node:
         _validate_roll(node_type, node["roll"], path=f"{path}.roll")
+
+    if "label_roll" in node:
+        if node_type != "template_grid":
+            raise ValidationError(
+                f"'label_roll' at {path}.label_roll isn't allowed on a "
+                f"'{node_type}' (only template_grid)"
+            )
+        _validate_roll("text", node["label_roll"], path=f"{path}.label_roll")
 
     if "live" in node:
         _validate_live(node_type, node, path=f"{path}.live")
@@ -133,7 +148,49 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
             )
 
 
-_ORIENT_TYPES = frozenset({"row", "column", "section"})
+def _validate_grid_keys(node_type: str, node: dict, *, path: str) -> None:
+    if "row" in node:
+        raise ValidationError(
+            f"'row' at {path} is the old grid shape; a table of generated rows is "
+            "a 'template_grid' with 'items' and a 'template', and a grid takes "
+            "'content' ('grid_row's)"
+        )
+    if node_type == "grid":
+        wrong, hint = _GRID_ONLY_KEYS, "use a 'template_grid' for 'items'"
+    else:
+        wrong, hint = _TEMPLATE_GRID_ONLY_KEYS, "use a 'grid' for 'content'"
+    for key in wrong:
+        if key in node:
+            raise ValidationError(
+                f"'{key}' at {path}.{key} isn't allowed on a '{node_type}'; {hint}"
+            )
+    if node_type == "grid":
+        _validate_grid_row_keys(node, path=path)
+
+
+def _validate_grid_row_keys(node: dict, *, path: str) -> None:
+    content = node.get("content")
+    if not isinstance(content, list):
+        return
+    seen: dict[str, int] = {}
+    for index, child in enumerate(content):
+        if not isinstance(child, dict) or child.get("type") != "grid_row":
+            continue
+        row_path = f"{path}.content[{index}]"
+        key = child.get("key")
+        if not isinstance(key, str) or not key.strip():
+            raise ValidationError(
+                f"Sheet grid_row at {row_path} needs a 'key' (a non-empty string)"
+            )
+        if key in seen:
+            raise ValidationError(
+                f"Sheet grid_row at {row_path}: key '{key}' is already used by "
+                f"another row of this grid at {path}.content[{seen[key]}]"
+            )
+        seen[key] = index
+
+
+_ORIENT_TYPES = frozenset({"section"})
 _ORIENTS = ("horizontal", "vertical")
 
 
@@ -141,7 +198,7 @@ def _validate_orient(node_type: str, node: dict, *, path: str) -> None:
     if node_type not in _ORIENT_TYPES:
         raise ValidationError(
             f"'orient_children' at {path} isn't allowed on a '{node_type}' "
-            "(only row, column, and section)"
+            "(only section)"
         )
     if node["orient_children"] not in _ORIENTS:
         raise ValidationError(
@@ -150,13 +207,13 @@ def _validate_orient(node_type: str, node: dict, *, path: str) -> None:
 
 
 # A single non-negative px, rem, or em length; `0` needs no unit.
-_COLUMN_WIDTH_RE = re.compile(r"(\d+(\.\d+)?(px|rem|em)|0)")
+_SECTION_WIDTH_RE = re.compile(r"(\d+(\.\d+)?(px|rem|em)|0)")
 
 
-def _validate_column(node: dict, *, path: str) -> None:
+def _validate_section_sizing(node: dict, *, path: str) -> None:
     if "width" in node:
         width = node["width"]
-        if not isinstance(width, str) or not _COLUMN_WIDTH_RE.fullmatch(width.strip()):
+        if not isinstance(width, str) or not _SECTION_WIDTH_RE.fullmatch(width.strip()):
             raise ValidationError(
                 f"Sheet 'width' at {path}.width must be a non-negative "
                 "px, rem, or em length"
@@ -338,9 +395,7 @@ REQUIRED_FIELDS = {"name": "input", "notes": "textarea"}
 # Containers whose children write into the parent value scope, so a field
 # inside one is still a single root-level value. ``loop`` is transparent too but
 # can render its content many times, so a required field can't live in one.
-_ROOT_SCOPE_CONTAINERS = frozenset(
-    {"section", "row", "column", "group", "list", "collapsible"}
-)
+_ROOT_SCOPE_CONTAINERS = frozenset({"section", "group", "list", "collapsible"})
 
 
 def validate_publishable_layout(layout: object) -> None:

@@ -1,0 +1,521 @@
+.builder {
+	--dock-height: min(40vh, 22rem);
+	--handle-size: 1.6rem;
+
+	display: grid;
+	gap: 0.5rem;
+	min-width: 0;
+}
+
+.mode-toggle {
+	margin-bottom: 0.75rem;
+}
+
+.mode-buttons {
+	display: flex;
+	gap: 0.5rem;
+
+	button {
+		padding: 0.25rem 0.9rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+		background: var(--field-bg);
+		font: inherit;
+		cursor: pointer;
+
+		&[aria-pressed="true"] {
+			border-color: var(--gp-light-blue);
+			font-weight: bold;
+		}
+	}
+}
+
+.mode-note {
+	margin-block: 0.4rem 0;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
+.toolbar {
+	position: sticky;
+	top: var(--header-height);
+	z-index: 30;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	padding: 0.4rem 0.75rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
+	background: var(--bg);
+}
+
+.toolbar-history {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.notice {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.4rem 0.75rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+}
+
+.notice-text {
+	flex: 1;
+}
+
+.add-button {
+	padding: 0.25rem 0.9rem;
+	border: 1px solid var(--gp-light-blue);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+	font: inherit;
+	font-weight: bold;
+	cursor: pointer;
+}
+
+.canvas-wrap {
+	position: relative;
+	min-width: 0;
+}
+
+.canvas {
+	min-height: 20rem;
+	padding: 1rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
+	cursor: default;
+}
+
+.canvas-empty {
+	display: grid;
+	justify-items: center;
+	gap: 0.5rem;
+	color: var(--text-muted);
+	text-align: center;
+
+	p {
+		margin: 0;
+	}
+}
+
+.empty-add {
+	width: 100%;
+	min-height: 2.5rem;
+	padding: 0.25rem 0.5rem;
+	border: none;
+	background: none;
+	color: var(--text-muted);
+	font: inherit;
+	font-size: var(--font-size-sm);
+	cursor: pointer;
+
+	&:hover {
+		color: var(--gp-light-blue);
+	}
+}
+
+.field-add {
+	width: auto;
+	min-height: 0;
+	flex: none;
+}
+
+.handles {
+	position: absolute;
+	z-index: 10;
+	display: flex;
+	justify-content: space-between;
+	gap: 0.25rem;
+	min-width: max-content;
+	translate: 0.5rem 2px;
+}
+
+.handles-group {
+	display: flex;
+	gap: 0.25rem;
+}
+
+/* Cancels the container's translate so the button lines up with the right outline. */
+.handles-end {
+	display: flex;
+	margin-inline-end: 0.5rem;
+}
+
+.handle {
+	min-width: var(--handle-size);
+	height: var(--handle-size);
+	padding: 0 0.35rem;
+	border: 1px solid var(--gp-light-blue);
+	border-radius: var(--radius);
+	background: var(--bg);
+	color: var(--gp-light-blue);
+	font: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: bold;
+	line-height: 1;
+	cursor: pointer;
+
+	&[data-hovered],
+	&[data-focus-visible] {
+		background: var(--gp-light-blue);
+		color: var(--bg);
+	}
+}
+
+.docked {
+	padding-bottom: var(--dock-height);
+}
+
+.canvas [data-sheet-node] {
+	scroll-margin-bottom: calc(var(--dock-height) + 1rem);
+}
+
+.pane {
+	position: fixed;
+	/* Above the site header (100), so its shadow doesn't fall on the pane, and the
+	   tiptap toolbar (50). Modals are 100 but portal later, so they still win. */
+	z-index: 101;
+	inset: auto 0 0 0;
+	height: var(--dock-height);
+	border-top: 1px solid var(--border-subtle);
+	background: var(--bg);
+	box-shadow: 0 -2px 8px rgb(0 0 0 / 0.2);
+}
+
+.pane-wide {
+	display: grid;
+	grid-template-columns: 20rem minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr);
+
+	&[data-has-lists] {
+		grid-template-columns: 20rem minmax(0, 1fr) minmax(16rem, 22rem);
+	}
+
+	> * {
+		min-width: 0;
+		min-height: 0;
+		overflow-y: auto;
+	}
+}
+
+.pane-header {
+	display: grid;
+	align-content: start;
+	gap: 0.5rem;
+	padding: 0.75rem;
+}
+
+.pane-wide > .pane-header {
+	border-inline-end: 1px solid var(--border-subtle);
+}
+
+.pane-fields,
+.pane-lists {
+	padding: 0.75rem;
+}
+
+.pane-wide > .pane-fields {
+	border-inline-end: 1px solid var(--border-subtle);
+}
+
+.pane-wide > .pane-fields:last-child {
+	border-inline-end: none;
+}
+
+.inspector-lists {
+	display: grid;
+	align-content: start;
+	gap: 0.75rem;
+}
+
+@media only screen and (max-width: 899px) {
+	.builder {
+		--dock-height: min(45vh, 22rem);
+	}
+}
+
+.pane-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.pane-heading-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem 0.5rem;
+	min-width: 0;
+}
+
+.required-badge {
+	padding: 0.05rem 0.5rem;
+	border: 1px solid var(--gp-light-blue);
+	border-radius: var(--radius);
+	font-size: var(--font-size-sm);
+	font-weight: bold;
+}
+
+.pane-heading {
+	margin: 0;
+	font-size: 1.1rem;
+	overflow-wrap: anywhere;
+}
+
+.pane-close {
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+	border: none;
+	background: none;
+	font-size: 1.5rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	min-width: 0;
+	font-size: var(--font-size-sm);
+}
+
+.crumb-current {
+	font-weight: bold;
+}
+
+.add-popover {
+	max-height: min(32rem, 70dvh);
+	overflow-y: auto;
+}
+
+.add-dialog {
+	padding: 0.75rem;
+	outline: none;
+}
+
+.add-target {
+	margin-block: 0 0.5rem;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
+.add-group {
+	margin: 0.75rem 0 0.25rem;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+	text-transform: uppercase;
+}
+
+.add-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	/* Lets the button stretch to the row's height, so a row reads as equal boxes. */
+	& > li {
+		display: grid;
+	}
+}
+
+.add-item {
+	display: grid;
+	align-content: start;
+	width: 100%;
+	padding: 0.3rem 0.5rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+
+	&[data-hovered],
+	&[data-focus-visible] {
+		border-color: var(--gp-light-blue);
+	}
+
+	&[data-disabled] {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+}
+
+.add-item-description {
+	display: block;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
+.pane-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+
+	button {
+		padding: 0.15rem 0.5rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+		background: var(--field-bg);
+		font: inherit;
+		font-size: var(--font-size-sm);
+		cursor: pointer;
+
+		&:disabled,
+		&[data-disabled] {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+	}
+}
+
+.inspector-help {
+	margin-block: 0 0.75rem;
+	font-size: var(--font-size-sm);
+}
+
+.inspector-form {
+	display: grid;
+	gap: 0.75rem;
+
+	.pane-fields & {
+		display: block;
+		columns: 16rem;
+		column-gap: 1.5rem;
+
+		> * {
+			break-inside: avoid;
+			margin-bottom: 0.75rem;
+		}
+	}
+
+	input:not([type="checkbox"]),
+	textarea {
+		width: 100%;
+		box-sizing: border-box;
+	}
+}
+
+.field {
+	display: grid;
+	gap: 0.2rem;
+
+	label {
+		font-size: var(--font-size-sm);
+		font-weight: bold;
+	}
+}
+
+.advanced {
+	summary {
+		cursor: pointer;
+		color: var(--text-muted);
+		font-size: var(--font-size-sm);
+	}
+}
+
+.advanced > .field {
+	margin-top: 0.75rem;
+}
+
+.check-row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+
+	label {
+		font-size: inherit;
+		font-weight: normal;
+	}
+}
+
+.items-editor {
+	display: grid;
+	gap: 0.5rem;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.items-heading {
+	padding: 0;
+	font-size: var(--font-size-sm);
+	font-weight: bold;
+}
+
+.items-list {
+	display: grid;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.item-row {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 0.25rem 0.4rem;
+	padding: 0.25rem;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
+
+	&:focus-within {
+		border-color: var(--gp-light-blue);
+	}
+
+	.error {
+		grid-column: 1 / -1;
+	}
+}
+
+.item-fields {
+	display: grid;
+	gap: 0.25rem;
+}
+
+.item-key {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted);
+}
+
+.item-actions,
+.item-add {
+	display: flex;
+	gap: 0.25rem;
+
+	button {
+		padding: 0.15rem 0.5rem;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+		background: var(--field-bg);
+		font: inherit;
+		font-size: var(--font-size-sm);
+		cursor: pointer;
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+	}
+}
+
+.field-note,
+.complex-note {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}

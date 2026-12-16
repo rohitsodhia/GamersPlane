@@ -20,6 +20,7 @@ import {
 import DieOutlineIcon from "#/components/DieOutlineIcon";
 import { usePopoverToggle } from "#/lib/use-popover-toggle";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { useRefResolver } from "./loop-context";
 import {
 	type AdvantageChoice,
@@ -300,8 +301,15 @@ interface RollableProps {
 	style?: CSSProperties;
 	/** The wrapped element is a `label`; it keeps its fixed label column in an inline group. */
 	isLabel?: boolean;
-	children: (props: { className?: string; style?: CSSProperties }) => ReactNode;
+	/** Goes on the wrapper when there is one, else on the element via `children`. */
+	"data-sheet-node"?: string;
+	children: (props: RollableChildProps) => ReactNode;
 }
+
+export type RollableChildProps = {
+	className?: string;
+	style?: CSSProperties;
+} & DesignNodeProps;
 
 /**
  * Wraps a leaf element (`text`, `label`) so it can be rolled. In edit mode it
@@ -316,10 +324,13 @@ export function Rollable({
 	className,
 	style,
 	isLabel,
+	"data-sheet-node": sheetNode,
 	children,
 }: RollableProps) {
 	const rollable = useRollable(roll, fallbackReason);
-	if (rollable == null) return <>{children({ className, style })}</>;
+	if (rollable == null) {
+		return <>{children({ className, style, "data-sheet-node": sheetNode })}</>;
+	}
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the click is a pointer convenience over the icon button, which is the keyboard / assistive-tech route
 		// biome-ignore lint/a11y/useKeyWithClickEvents: see above
@@ -331,6 +342,7 @@ export function Rollable({
 			)}
 			style={{ ...style, ...rollable.style }}
 			onClick={rollable.onClick}
+			data-sheet-node={sheetNode}
 		>
 			{children({})}
 			{rollable.icon}

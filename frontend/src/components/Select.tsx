@@ -22,6 +22,7 @@ export function Select<T>({
 	style,
 	ariaLabel,
 	ariaLabelledBy,
+	dataAttributes,
 }: {
 	id: string;
 	/** Name of the hidden native `<select>` React Aria renders for form submission. */
@@ -37,9 +38,11 @@ export function Select<T>({
 	/** Extra classes on the RAC Select wrapper (the RAC default class is kept). */
 	className?: string;
 	style?: CSSProperties;
+	dataAttributes?: Record<`data-${string}`, string | undefined>;
 }) {
 	return (
 		<RACSelect
+			{...dataAttributes}
 			className={clsx("react-aria-Select", className)}
 			style={style}
 			name={name}

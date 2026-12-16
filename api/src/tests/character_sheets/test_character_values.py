@@ -23,14 +23,14 @@ LAYOUT = {
             "content": [{"type": "input", "name": "level", "id": "lvl1"}],
         },
         {
-            "type": "grid",
+            "type": "template_grid",
             "name": "stats",
             "id": "sts1",
             "items": [
                 {"key": "str", "label": "STR", "id": "str1"},
                 {"key": "dex", "label": "DEX", "id": "dex1"},
             ],
-            "row": [{"type": "input", "name": "score", "id": "scr1"}],
+            "template": [{"type": "input", "name": "score", "id": "scr1"}],
         },
         {
             "type": "grid",
@@ -184,11 +184,13 @@ class TestSetLiveValue:
                 ],
             },
             {
-                "type": "grid",
+                "type": "template_grid",
                 "name": "stats",
                 "id": "sts1",
                 "items": [{"key": "str", "label": "STR", "id": "str1"}],
-                "row": [{"type": "input", "name": "score", "id": "scr1", "live": True}],
+                "template": [
+                    {"type": "input", "name": "score", "id": "scr1", "live": True}
+                ],
             },
         ]
     }
@@ -218,6 +220,7 @@ class TestSetLiveValue:
             (["hp1", "extra"], "continues past a value field"),
             ([0], "Unknown field '0'"),
             (["itm1", 1, "qty1"], "repeater row doesn't exist"),
+            (["ac1"], "Field 'ac1' isn't live"),
         ],
     )
     def test_rejects_a_path_that_doesnt_name_a_field(self, path, message):

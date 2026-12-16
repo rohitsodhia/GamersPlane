@@ -4,10 +4,11 @@ import type { CSSProperties } from "react";
 import Editor, { emptyContent } from "#/components/Editor";
 import { TiptapContent } from "#/components/TiptapContent";
 import styles from "./char-sheet.module.css";
+import type { DesignNodeProps } from "./design-node";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 
-interface TextareaProps {
+interface TextareaProps extends DesignNodeProps {
 	name: string;
 	rows?: number;
 	maxlength?: number;
@@ -44,6 +45,7 @@ function PlainTextarea({
 	live: liveField,
 	className,
 	style,
+	"data-sheet-node": sheetNode,
 }: TextareaProps) {
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
 		string | undefined
@@ -56,6 +58,7 @@ function PlainTextarea({
 				id={domId}
 				className={clsx(styles["value"], styles["value--multiline"], className)}
 				style={style}
+				data-sheet-node={sheetNode}
 			>
 				{value ?? ""}
 			</span>
@@ -73,6 +76,7 @@ function PlainTextarea({
 					className,
 				)}
 				style={style}
+				data-sheet-node={sheetNode}
 				rows={rows}
 				maxLength={maxlength}
 				value={value ?? ""}
@@ -90,7 +94,12 @@ function PlainTextarea({
 	);
 }
 
-function RichTextarea({ name, className, style }: TextareaProps) {
+function RichTextarea({
+	name,
+	className,
+	style,
+	"data-sheet-node": sheetNode,
+}: TextareaProps) {
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
 		JSONContent | undefined
 	>(name);
@@ -100,11 +109,16 @@ function RichTextarea({ name, className, style }: TextareaProps) {
 			id={domId}
 			className={clsx(styles["value"], styles["value--richtext"], className)}
 			style={style}
+			data-sheet-node={sheetNode}
 		>
 			<TiptapContent content={value ?? emptyContent} />
 		</div>
 	) : (
-		<div className={clsx(styles["textarea--richtext"], className)} style={style}>
+		<div
+			className={clsx(styles["textarea--richtext"], className)}
+			style={style}
+			data-sheet-node={sheetNode}
+		>
 			<Editor
 				id={domId}
 				value={value}

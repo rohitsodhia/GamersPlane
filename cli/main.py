@@ -180,7 +180,7 @@ def values_by_id(nodes: list, data: dict) -> dict:
         for node in children:
             if "name" in node and "id" in node:
                 fields.setdefault(node["name"], node)
-            if node.get("type") not in ("repeater", "grid"):
+            if node.get("type") not in ("repeater", "grid", "template_grid"):
                 collect(node.get("content", []))
             collect(node.get("header", []))
 
@@ -191,11 +191,12 @@ def values_by_id(nodes: list, data: dict) -> dict:
         node = fields[name]
         if node["type"] == "repeater":
             result[node["id"]] = [values_by_id(node["content"], row) for row in value]
-        elif node["type"] == "grid":
+        elif node["type"] in ("grid", "template_grid"):
             rows = {}
-            for row in node.get("items") or node["content"]:
+            template_grid = node["type"] == "template_grid"
+            for row in node["items"] if template_grid else node["content"]:
                 if row.get("key") in value:
-                    template = node["row"] if "items" in node else row["content"]
+                    template = node["template"] if template_grid else row["content"]
                     rows[row["id"]] = values_by_id(template, value[row["key"]])
             result[node["id"]] = rows
         else:

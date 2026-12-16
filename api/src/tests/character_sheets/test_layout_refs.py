@@ -18,10 +18,10 @@ def _computed(ref):
 _ROOT_FIELDS = [
     {"type": "input", "name": "hp"},
     {
-        "type": "grid",
+        "type": "template_grid",
         "name": "stats",
         "items": [{"key": "str", "label": "STR"}, {"key": "dex", "label": "DEX"}],
-        "row": [{"type": "input", "name": "score"}],
+        "template": [{"type": "input", "name": "score"}],
     },
     {
         "type": "grid",
@@ -55,10 +55,10 @@ def _in_repeater_row(*elements):
             "content": [
                 {"type": "input", "name": "level"},
                 {
-                    "type": "grid",
+                    "type": "template_grid",
                     "name": "sub",
                     "items": [{"key": "a", "label": "A"}],
-                    "row": [{"type": "input", "name": "x"}],
+                    "template": [{"type": "input", "name": "x"}],
                 },
                 *elements,
             ],
@@ -135,14 +135,14 @@ class TestValidateLayoutRefs:
             _in_repeater_row(_computed("$row.level"), _computed("$row.sub.a.x"))
         )
 
-    def test_accepts_row_refs_in_both_grid_forms(self):
+    def test_accepts_row_refs_in_both_grid_types(self):
         validate_layout_refs(
             _layout(
                 {
-                    "type": "grid",
+                    "type": "template_grid",
                     "name": "stats",
                     "items": [{"key": "str", "label": "STR"}],
-                    "row": [
+                    "template": [
                         {"type": "input", "name": "score"},
                         _computed("$row.score"),
                     ],
@@ -186,11 +186,11 @@ class TestValidateLayoutRefs:
         [
             _layout(
                 {
-                    "type": "grid",
+                    "type": "template_grid",
                     "name": "stats",
                     "items": [{"key": "str", "label": "STR"}],
                     "header": [_computed("$row.score")],
-                    "row": [{"type": "input", "name": "score"}],
+                    "template": [{"type": "input", "name": "score"}],
                 }
             ),
             _layout(
@@ -208,7 +208,7 @@ class TestValidateLayoutRefs:
                 }
             ),
         ],
-        ids=["compact", "explicit"],
+        ids=["template-grid", "grid"],
     )
     def test_grid_header_is_outside_the_row(self, layout):
         with pytest.raises(ValidationError, match="only available inside a repeater"):
@@ -509,6 +509,29 @@ class TestRollRefs:
     def test_rejects_an_unresolved_ref(self, roll, where):
         with pytest.raises(ValidationError, match=f"Ref 'nope' at .*{where}"):
             validate_layout_refs(_root_with(self._roll(roll)))
+
+    @staticmethod
+    def _label_roll_grid(label_roll):
+        return {
+            "type": "template_grid",
+            "name": "stats",
+            "items": [{"key": "str", "label": "STR"}],
+            "template": [{"type": "input", "name": "score"}],
+            "label_roll": label_roll,
+        }
+
+    def test_template_grid_label_roll_resolves_row_refs(self):
+        grid = self._label_roll_grid(
+            {"dice": "1d20+${$row.score}", "reason": "${$row.score}"}
+        )
+
+        validate_layout_refs(_root_with(grid))
+
+    def test_template_grid_label_roll_rejects_an_unresolved_ref(self):
+        grid = self._label_roll_grid({"dice": "1d20+${nope}"})
+
+        with pytest.raises(ValidationError, match=r"Ref 'nope' .*label_roll\.dice"):
+            validate_layout_refs(_root_with(grid))
 
     def test_roll_is_walked_with_the_repeater_row_context(self):
         validate_layout_refs(

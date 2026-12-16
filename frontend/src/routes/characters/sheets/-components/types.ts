@@ -88,8 +88,8 @@ export interface BaseElement {
 	 */
 	styles?: StyleBundle;
 	/**
-	 * 1-based grid column. Only meaningful for an element sitting in a `grid`'s
-	 * header (the compact form's `header` array, or a `grid_header`'s `content`):
+	 * 1-based grid column. Only meaningful for an element sitting in a table's
+	 * header (a `template_grid`'s `header` array, or a `grid_header`'s `content`):
 	 * it pins that header cell over the given column (e.g. "Save Prof?" over the
 	 * checkbox column). Read generically off any header child; ignored elsewhere.
 	 */
@@ -166,36 +166,14 @@ export interface SectionElement extends BaseElement {
 	type: "section";
 	/** Default `"vertical"`. */
 	orient_children?: OrientChildren;
-	content: SheetElement[];
-}
-
-/**
- * Layout only: a horizontal band whose children sit side by side and wrap
- * onto the next line when there isn't room. Transparent for values, like
- * `section`.
- */
-export interface RowElement extends BaseElement {
-	type: "row";
-	/** Default `"horizontal"`. */
-	orient_children?: OrientChildren;
-	content: SheetElement[];
-}
-
-/**
- * Layout only: a vertical stack. Inside a horizontal parent it is a flex item
- * sized by `width` and `grow`.
- */
-export interface ColumnElement extends BaseElement {
-	type: "column";
 	/**
-	 * Preferred width: one non-negative px, rem, or em length (or `0`). Never
-	 * exceeds the container. Default `15rem`.
+	 * Inside a horizontal parent, setting `width` or `grow` makes the section a
+	 * flex item. Preferred width: one non-negative px, rem, or em length (or
+	 * `0`). Never exceeds the container. Default `15rem`.
 	 */
 	width?: string;
-	/** Share of leftover space the column takes; a non-negative number. Default `1`. */
+	/** Share of leftover space the section takes; a non-negative number. Default `1`. */
 	grow?: number;
-	/** Default `"vertical"`. */
-	orient_children?: OrientChildren;
 	content: SheetElement[];
 }
 
@@ -388,9 +366,9 @@ export interface ListElement extends BaseElement {
 
 /**
  * Repeats its `content` template. Presentational only — unlike `repeater`
- * (runtime add / remove) and `grid` (per-row value scope), a `loop` adds NO
- * value scope: body fields share the enclosing scope, so a bound / computed
- * field inside a loop writes one shared key every iteration (use `grid` when
+ * (runtime add / remove) and `grid` / `template_grid` (per-row value scope), a
+ * `loop` adds NO value scope: body fields share the enclosing scope, so a bound /
+ * computed field inside a loop writes one shared key every iteration (use a grid when
  * each iteration needs its own values).
  *
  * Two forms, discriminated by `items`:
@@ -541,37 +519,33 @@ export interface GridItem {
 
 /**
  * A fixed-layout table: CSS-grid column tracks with each row a subgrid so cells
- * line up. Unlike a `repeater`, a grid NEVER changes its row count — "repeat"
- * here is author-time expansion of a template, not a runtime control.
+ * line up. Unlike a `repeater`, a table NEVER changes its row count — "repeat"
+ * here is author-time expansion of a template, not a runtime control. The value
+ * doc is `name: { <key>: { <field>: value, … }, … }`.
  *
- * Two authoring forms, discriminated by `items`:
- *  - **compact** — `items` + `row` (a single template; child `name`s are
- *    row-relative). Each item becomes a row whose first cell is a literal `text`
- *    of `item.label` and whose remaining cells are `row`, scoped under
- *    `name[item.key]`. `header` is rendered once on the tracks.
- *  - **explicit** — `content`: an optional leading `grid_header` then one
- *    `grid_row` per row (each carrying its own `key`). The row label is just an
- *    ordinary first cell the author writes.
- *
- * Setting both `items` and `content` is a validation error. The value doc is
- * `name: { <key>: { <field>: value, … }, … }`.
+ * A `template_grid` shares one `template` across `items` (child `name`s are
+ * row-relative). Each item becomes a row whose first cell is a literal `text`
+ * of `item.label` and whose remaining cells are `template`, scoped under
+ * `name[item.key]`. `header` is rendered once on the tracks.
  */
-export interface GridElement extends BaseElement {
-	type: "grid";
-	/** Form-field name; the key this grid's value object lives under. */
+export interface TemplateGridElement extends BaseElement {
+	type: "template_grid";
+	/** Form-field name; the key this table's value object lives under. */
 	name: string;
-	/** Compact form: the fixed rows, in render order. Excludes `content`. */
+	/** The fixed rows, in render order. */
 	items?: GridItem[];
-	/** Compact form: the row template, rendered once per item. Excludes `content`. */
-	row?: SheetElement[];
+	/** The row template, rendered once per item. */
+	template?: SheetElement[];
 	/**
-	 * Compact form: rendered once above the rows, on the same tracks. A child may
-	 * carry `col` to pin it over a specific column. (Explicit form uses a
-	 * `grid_header` inside `content` instead.)
+	 * Rendered once above the rows, on the same tracks. A child may carry `col`
+	 * to pin it over a specific column.
 	 */
 	header?: SheetElement[];
-	/** Explicit form: an optional `grid_header` then the `grid_row`s. Excludes `items`/`row`. */
-	content?: (GridHeaderElement | GridRowElement)[];
+	/**
+	 * Makes every generated row label rollable; `${$row.*}` resolves per row and
+	 * the reason defaults to the label.
+	 */
+	label_roll?: RollSpec;
 	/**
 	 * Track sizes, one whole token per entry, e.g.
 	 * `["var(--char-sheet-label-col)", "3rem", "max-content"]`. Validated against
@@ -585,7 +559,25 @@ export interface GridElement extends BaseElement {
 }
 
 /**
- * One row of a `grid`'s explicit `content`. `key` is the sub-scope coordinate
+ * A fixed-layout table whose rows are each written out: `content` is an
+ * optional leading `grid_header` then one `grid_row` per row (each carrying its
+ * own `key`). The row label is just an ordinary first cell the author writes.
+ * Same value doc as `template_grid`.
+ */
+export interface GridElement extends BaseElement {
+	type: "grid";
+	/** Form-field name; the key this grid's value object lives under. */
+	name: string;
+	/** An optional `grid_header` then the `grid_row`s. */
+	content?: (GridHeaderElement | GridRowElement)[];
+	/** Track sizes; see `TemplateGridElement.columns`. */
+	columns?: string[];
+	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
+	row_class?: string;
+}
+
+/**
+ * One row of a `grid`'s `content`. `key` is the sub-scope coordinate
  * (`stats.str.*`); `content` is the row's cells in column order — the first is
  * usually a `label` / `text` acting as the row header.
  */
@@ -597,7 +589,7 @@ export interface GridRowElement extends BaseElement {
 }
 
 /**
- * The optional header row of a `grid`'s explicit `content`, rendered once on the
+ * The optional header row of a `grid`'s `content`, rendered once on the
  * grid's tracks. Each child cell may carry `col` to pin it over a specific
  * column.
  */
@@ -608,8 +600,6 @@ export interface GridHeaderElement extends BaseElement {
 
 export type SheetElement =
 	| SectionElement
-	| RowElement
-	| ColumnElement
 	| GroupElement
 	| LabelElement
 	| InputElement
@@ -624,6 +614,7 @@ export type SheetElement =
 	| SelectElement
 	| CollapsibleElement
 	| CollapsibleToggleElement
+	| TemplateGridElement
 	| GridElement
 	| GridRowElement
 	| GridHeaderElement;

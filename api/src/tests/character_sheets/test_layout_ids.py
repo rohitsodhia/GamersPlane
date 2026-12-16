@@ -44,6 +44,7 @@ class TestMintIds:
                 {"type": "text", "name": "e", "formula": {"lit": 1}},
                 {"type": "repeater", "name": "f", "content": []},
                 {"type": "grid", "name": "g", "content": []},
+                {"type": "template_grid", "name": "t", "items": [], "template": []},
             )
         )
 
@@ -69,34 +70,24 @@ class TestMintIds:
         assert second != "deadbeef"
         assert _ID_RE.match(second)
 
-    def test_mints_ids_for_repeater_row_template_fields(self):
-        layout = mint_ids(
-            _layout(
-                {
-                    "type": "repeater",
-                    "name": "skills",
-                    "content": [{"type": "input", "name": "skill"}],
-                    "header": [{"type": "input", "name": "unused_but_fine"}],
-                }
-            )
-        )
-
-        repeater = layout["elements"][0]
-        assert _ID_RE.match(repeater["id"])
-        assert _ID_RE.match(repeater["content"][0]["id"])
-        assert _ID_RE.match(repeater["header"][0]["id"])
-
     @pytest.mark.parametrize(
         ("container", "template_key"),
         [
-            ({"type": "repeater", "name": "rows"}, "content"),
             (
                 {
-                    "type": "grid",
+                    "type": "repeater",
+                    "name": "rows",
+                    "header": [{"type": "input", "name": "h", "id": "cafebabe"}],
+                },
+                "content",
+            ),
+            (
+                {
+                    "type": "template_grid",
                     "name": "stats",
                     "items": [{"key": "str", "id": "bbbbbbbb"}],
                 },
-                "row",
+                "template",
             ),
         ],
     )
@@ -119,18 +110,22 @@ class TestMintIds:
         assert original[template_key][0]["id"] == "deadbeef"
         assert _ID_RE.match(pasted[template_key][0]["id"])
         assert pasted[template_key][0]["id"] != "deadbeef"
+        if "header" in container:
+            assert original["header"][0]["id"] == "cafebabe"
+            assert _ID_RE.match(pasted["header"][0]["id"])
+            assert pasted["header"][0]["id"] != "cafebabe"
 
-    def test_mints_ids_for_compact_grid_items_and_row_template(self):
+    def test_mints_ids_for_template_grid_items_and_template(self):
         layout = mint_ids(
             _layout(
                 {
-                    "type": "grid",
+                    "type": "template_grid",
                     "name": "stats",
                     "items": [
                         {"key": "str", "label": "STR"},
                         {"key": "dex", "label": "DEX"},
                     ],
-                    "row": [{"type": "input", "name": "score"}],
+                    "template": [{"type": "input", "name": "score"}],
                 }
             )
         )
@@ -139,9 +134,9 @@ class TestMintIds:
         item_ids = [item["id"] for item in grid["items"]]
         assert all(_ID_RE.match(i) for i in item_ids)
         assert len(set(item_ids)) == 2
-        assert _ID_RE.match(grid["row"][0]["id"])
+        assert _ID_RE.match(grid["template"][0]["id"])
 
-    def test_mints_ids_for_explicit_grid_rows(self):
+    def test_mints_ids_for_grid_rows(self):
         layout = mint_ids(
             _layout(
                 {
@@ -162,7 +157,8 @@ class TestMintIds:
             )
         )
 
-        grid_row = layout["elements"][0]["content"][1]
+        grid_header, grid_row = layout["elements"][0]["content"]
+        assert "id" not in grid_header
         assert _ID_RE.match(grid_row["id"])
 
     def test_is_idempotent(self):
@@ -180,18 +176,30 @@ def _first_types(occurrences):
 
 
 class TestCollectIds:
-    def test_collects_grid_items_as_grid_row_type(self):
+    def test_collects_template_grid_items_as_grid_row_type(self):
         layout = _layout(
             {
-                "type": "grid",
+                "type": "template_grid",
                 "name": "stats",
                 "items": [{"id": "aaaaaaaa", "key": "str", "label": "STR"}],
-                "row": [],
+                "template": [],
             }
         )
 
         found = collect_ids(layout)
         assert found["aaaaaaaa"] == [("elements[0].items[0]", "grid_row")]
+
+    def test_collects_grid_content_rows_as_grid_row_type(self):
+        layout = _layout(
+            {
+                "type": "grid",
+                "name": "saves",
+                "content": [{"type": "grid_row", "key": "fort", "id": "bbbbbbbb"}],
+            }
+        )
+
+        found = collect_ids(layout)
+        assert found["bbbbbbbb"] == [("elements[0].content[0]", "grid_row")]
 
 
 class TestFieldLabels:
@@ -220,14 +228,14 @@ class TestFieldLabels:
             "bbbbbbbb": "skills.bonus",
         }
 
-    def test_labels_compact_grid_items_by_key_and_the_row_template_by_name(self):
+    def test_labels_template_grid_items_by_key_and_the_template_by_name(self):
         layout = _layout(
             {
-                "type": "grid",
+                "type": "template_grid",
                 "name": "stats",
                 "id": "aaaaaaaa",
                 "items": [{"id": "bbbbbbbb", "key": "str", "label": "STR"}],
-                "row": [{"type": "input", "name": "score", "id": "cccccccc"}],
+                "template": [{"type": "input", "name": "score", "id": "cccccccc"}],
             }
         )
 
@@ -237,7 +245,7 @@ class TestFieldLabels:
             "cccccccc": "stats.score",
         }
 
-    def test_labels_cells_of_an_explicit_grid_row_under_its_key(self):
+    def test_labels_cells_of_a_grid_row_under_its_key(self):
         layout = _layout(
             {
                 "type": "grid",
@@ -281,6 +289,33 @@ class TestValidatePublishIds:
             ValidationError, match="changed from a 'input' to a 'select'"
         ):
             validate_publish_ids(previous, new)
+
+    def test_treats_switching_between_grid_and_template_grid_as_the_same_kind(self):
+        previous = mint_ids(
+            _layout(
+                {
+                    "type": "template_grid",
+                    "name": "stats",
+                    "items": [{"key": "str", "label": "STR"}],
+                    "template": [],
+                }
+            )
+        )
+        grid_id = previous["elements"][0]["id"]
+        row_id = previous["elements"][0]["items"][0]["id"]
+        new = _layout(
+            {
+                "type": "grid",
+                "name": "stats",
+                "id": grid_id,
+                "content": [{"type": "grid_row", "key": "str", "id": row_id}],
+            }
+        )
+
+        diff = validate_publish_ids(previous, new)
+
+        assert diff.added == []
+        assert diff.removed == []
 
     def test_rejects_a_hand_authored_id_on_a_new_field(self):
         new = _layout({"type": "input", "name": "a", "id": "not-server-minted"})

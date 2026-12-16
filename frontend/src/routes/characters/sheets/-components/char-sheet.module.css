@@ -27,7 +27,7 @@
 	z-index: 1;
 }
 
-/* --- Orientation of a `row` / `column` / `section`'s children ---------------- */
+/* --- Orientation of a `section`'s children ----------------------------------- */
 
 .orient-vertical,
 .orient-horizontal {
@@ -43,12 +43,13 @@
 	flex-flow: row wrap;
 }
 
-/* Width and grow come from `--char-sheet-column-*`, set inline from the
-   column's keys. `min()` keeps a wide column from overflowing a narrow
-   container; the zero minimum lets it shrink below its content. */
-.orient-horizontal > .column {
-	flex: var(--char-sheet-column-grow, 1) 1
-		min(var(--char-sheet-column-width, 15rem), 100%);
+/* `.sized` marks a section with `width` or `grow`; the value comes from
+   `--char-sheet-section-*`, set inline, and a missing one takes the default.
+   `min()` keeps a wide section from overflowing a narrow container; the zero
+   minimum lets it shrink below its content. */
+.orient-horizontal > .sized {
+	flex: var(--char-sheet-section-grow, 1) 1
+		min(var(--char-sheet-section-width, 15rem), 100%);
 	min-width: 0;
 }
 
@@ -71,6 +72,27 @@
    up with a sibling `grid`'s first track). */
 .group:not(:global(.char-sheet--stacked)) > .label {
 	flex: 0 0 var(--char-sheet-label-col);
+}
+
+/* Design mode only: stands in for an empty container so it has a box to select.
+   Not a sheet node; it takes whatever room its parent's flex layout gives it. */
+.design-empty {
+	flex: 1 1 auto;
+	min-height: 2.5rem;
+	min-width: 6rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius);
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
+/* A row and a header are subgrids, so the placeholder spans every track. */
+.grid-row > .design-empty,
+.grid-header > .design-empty {
+	grid-column: 1 / -1;
 }
 
 /* --- Size tokens (`size` on input, select, computed text) ------------------- */
