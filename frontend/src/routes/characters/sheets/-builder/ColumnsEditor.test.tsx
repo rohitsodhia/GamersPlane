@@ -45,17 +45,20 @@ describe("ColumnsEditor", () => {
 	it.each([
 		["not a size", "wide", '"wide" is not an allowed track size.'],
 		["empty", "", "Track is required."],
-	])("shows an alert for a track that is %s and doesn't write it", async (_n, typed, message) => {
-		const { onChange, user } = setup(["10rem", "1fr"]);
+	])(
+		"shows an alert for a track that is %s and doesn't write it",
+		async (_n, typed, message) => {
+			const { onChange, user } = setup(["10rem", "1fr"]);
 
-		await user.clear(track(2));
-		if (typed) await user.type(track(2), typed);
-		await user.tab();
+			await user.clear(track(2));
+			if (typed) await user.type(track(2), typed);
+			await user.tab();
 
-		expect(screen.getByRole("alert")).toHaveTextContent(message);
-		expect(track(2)).toHaveAttribute("aria-invalid", "true");
-		expect(onChange).not.toHaveBeenCalled();
-	});
+			expect(screen.getByRole("alert")).toHaveTextContent(message);
+			expect(track(2)).toHaveAttribute("aria-invalid", "true");
+			expect(onChange).not.toHaveBeenCalled();
+		},
+	);
 
 	it("clears the alert once the track is fixed", async () => {
 		const { onChange, user } = setup(["10rem"]);

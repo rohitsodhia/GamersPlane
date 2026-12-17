@@ -159,7 +159,7 @@ export function canColorHighlight(
 	editor: Editor | null,
 	mode: HighlightMode = "mark",
 ): boolean {
-	if (!editor || !editor.isEditable) return false;
+	if (!editor?.isEditable) return false;
 
 	if (mode === "mark") {
 		if (!isMarkInSchema("highlight", editor) || isNodeTypeSelected(editor, ["image"]))
@@ -185,7 +185,7 @@ export function isColorHighlightActive(
 	highlightColor?: string,
 	mode: HighlightMode = "mark",
 ): boolean {
-	if (!editor || !editor.isEditable) return false;
+	if (!editor?.isEditable) return false;
 
 	if (mode === "mark") {
 		return highlightColor
@@ -219,7 +219,7 @@ export function removeHighlight(
 	editor: Editor | null,
 	mode: HighlightMode = "mark",
 ): boolean {
-	if (!editor || !editor.isEditable) return false;
+	if (!editor?.isEditable) return false;
 	if (!canColorHighlight(editor, mode)) return false;
 
 	if (mode === "mark") {

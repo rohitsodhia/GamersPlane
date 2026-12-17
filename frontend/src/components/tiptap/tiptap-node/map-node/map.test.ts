@@ -21,11 +21,10 @@ const mapDoc = (attrs: Record<string, unknown>): JSONContent => ({
 });
 
 describe("isMapSrc", () => {
-	it.each([
-		"https://a.test/m.png",
-		"http://a.test/m.png",
-		" https://a.test/m.png ",
-	])("accepts %j", (value) => expect(isMapSrc(value)).toBe(true));
+	it.each(["https://a.test/m.png", "http://a.test/m.png", " https://a.test/m.png "])(
+		"accepts %j",
+		(value) => expect(isMapSrc(value)).toBe(true),
+	);
 
 	it.each([
 		"javascript:alert(1)",
@@ -47,16 +46,10 @@ describe("normalizeZoom", () => {
 		["3", 3],
 	])("keeps %j", (value, expected) => expect(normalizeZoom(value)).toBe(expected));
 
-	it.each([
-		-6,
-		6,
-		1.5,
-		"",
-		"abc",
-		null,
-		undefined,
-		Number.NaN,
-	])("turns %j into null", (value) => expect(normalizeZoom(value)).toBeNull());
+	it.each([-6, 6, 1.5, "", "abc", null, undefined, Number.NaN])(
+		"turns %j into null",
+		(value) => expect(normalizeZoom(value)).toBeNull(),
+	);
 });
 
 describe("normalizePins", () => {

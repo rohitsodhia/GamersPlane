@@ -60,15 +60,15 @@ describe("youtube node", () => {
 		});
 	});
 
-	it.each([
-		{ videoId: `${ID}"><script>alert(1)</script>` },
-		{ videoId: { raw: 1 } },
-	])("renders no iframe for a stored invalid id (%j)", (attrs) => {
-		const html = generateHTML(doc(attrs), extensions);
-		expect(html).not.toContain("iframe");
-		expect(html).not.toContain("script");
-		expect(html).not.toContain("src=");
-	});
+	it.each([{ videoId: `${ID}"><script>alert(1)</script>` }, { videoId: { raw: 1 } }])(
+		"renders no iframe for a stored invalid id (%j)",
+		(attrs) => {
+			const html = generateHTML(doc(attrs), extensions);
+			expect(html).not.toContain("iframe");
+			expect(html).not.toContain("script");
+			expect(html).not.toContain("src=");
+		},
+	);
 
 	it("does not create the node from pasted HTML with a bad or missing data-video-id", () => {
 		for (const html of [

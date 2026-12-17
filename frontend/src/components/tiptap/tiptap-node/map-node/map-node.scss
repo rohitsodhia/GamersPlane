@@ -1,32 +1,32 @@
 .map-embed {
-  margin: 1rem 0;
+	margin: 1rem 0;
 
-  ul {
-    margin: 0.25rem 0 0;
-    padding-left: 1.25rem;
-  }
+	ul {
+		margin: 0.25rem 0 0;
+		padding-left: 1.25rem;
+	}
 }
 
 // The fallback link and list stay in the DOM (the hydrator reads the pins from
 // them) but give way to the viewer once it takes over the block.
 .map-embed[data-hydrated] > :is(a, ul) {
-  display: none;
+	display: none;
 }
 
 .ProseMirror-selectednode.map-embed {
-  outline: 2px solid var(--tt-brand-color-500);
-  outline-offset: 2px;
+	outline: 2px solid var(--tt-brand-color-500);
+	outline-offset: 2px;
 }
 
 .map-embed-frame {
-  position: relative;
+	position: relative;
 }
 
 // Top right, clear of Leaflet's zoom buttons at the top left; the extra 1rem is the
 // viewer's own top margin.
 .map-embed-edit {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  z-index: 1;
+	position: absolute;
+	top: 1rem;
+	right: 1rem;
+	z-index: 1;
 }

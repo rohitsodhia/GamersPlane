@@ -1,35 +1,35 @@
 /* Shared by the editor and the read-only content, so scoped to .ProseMirror. */
 .ProseMirror {
-  .youtube-embed {
-    position: relative;
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 40rem;
-    aspect-ratio: 16 / 9;
-    margin: 1rem 0;
-    border-radius: 0.5rem;
-    overflow: hidden;
-    // Shows until the video loads (or if it never does), so it follows the theme
-    // instead of being a black slab on a light page.
-    background-color: light-dark(var(--tt-gray-light-200), var(--tt-gray-dark-100));
+	.youtube-embed {
+		position: relative;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 40rem;
+		aspect-ratio: 16 / 9;
+		margin: 1rem 0;
+		border-radius: 0.5rem;
+		overflow: hidden;
+		// Shows until the video loads (or if it never does), so it follows the theme
+		// instead of being a black slab on a light page.
+		background-color: light-dark(var(--tt-gray-light-200), var(--tt-gray-dark-100));
 
-    iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-  }
+		iframe {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			border: 0;
+		}
+	}
 
-  // While editing, clicks should select the embed (to move or delete it) instead of
-  // landing inside the video.
-  &[contenteditable="true"] .youtube-embed iframe {
-    pointer-events: none;
-  }
+	// While editing, clicks should select the embed (to move or delete it) instead of
+	// landing inside the video.
+	&[contenteditable="true"] .youtube-embed iframe {
+		pointer-events: none;
+	}
 
-  .youtube-embed.ProseMirror-selectednode {
-    outline: 2px solid var(--tt-brand-color-500);
-    outline-offset: 2px;
-  }
+	.youtube-embed.ProseMirror-selectednode {
+		outline: 2px solid var(--tt-brand-color-500);
+		outline-offset: 2px;
+	}
 }

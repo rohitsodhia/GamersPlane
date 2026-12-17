@@ -47,8 +47,13 @@ import { type ScopeKeys, scopeKeysFor, storeKey } from "./scope-keys";
 import type { SheetElement } from "./types";
 
 export type Scalar = string | number | boolean | null;
-/** A single scope object. Array values belong to repeater keys only. */
-export type ScopeValues = { [name: string]: Scalar | ScopeValues[] | undefined };
+/**
+ * A single scope object. Array values belong to repeater keys; nested objects
+ * are `grid` rows keyed by row id.
+ */
+export type ScopeValues = {
+	[name: string]: Scalar | ScopeValues | ScopeValues[] | undefined;
+};
 export type Path = (string | number)[];
 
 export type SheetMode = "edit" | "display";

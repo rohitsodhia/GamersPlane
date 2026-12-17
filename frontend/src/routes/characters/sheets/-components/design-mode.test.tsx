@@ -198,34 +198,36 @@ describe("DesignCanvas selection", () => {
 });
 
 describe("design-mode rendering", () => {
-	it.each([
-		"section",
-		"group",
-		"collapsible",
-	])("renders a selectable placeholder for an empty %s", async (type) => {
-		const user = userEvent.setup();
-		const { container, onSelect } = renderDesign([
-			{ type, name: "c", content: [] },
-			{ type, name: "d" },
-		]);
+	it.each(["section", "group", "collapsible"])(
+		"renders a selectable placeholder for an empty %s",
+		async (type) => {
+			const user = userEvent.setup();
+			const { container, onSelect } = renderDesign([
+				{ type, name: "c", content: [] },
+				{ type, name: "d" },
+			]);
 
-		expect(screen.getAllByText(`Empty ${type}`)).toHaveLength(2);
-		expect(container.querySelectorAll("[data-sheet-node]")).toHaveLength(2);
+			expect(screen.getAllByText(`Empty ${type}`)).toHaveLength(2);
+			expect(container.querySelectorAll("[data-sheet-node]")).toHaveLength(2);
 
-		await user.click(screen.getAllByText(`Empty ${type}`)[0]);
-		expect(onSelect).toHaveBeenCalledWith(["elements", 0]);
-	});
+			await user.click(screen.getAllByText(`Empty ${type}`)[0]);
+			expect(onSelect).toHaveBeenCalledWith(["elements", 0]);
+		},
+	);
 
 	it.each([
 		["row", { orient_children: "horizontal" }],
 		["column", { width: "12rem" }],
-	])("calls an empty section with those keys an empty %s, and only an empty one", (label, keys) => {
-		renderDesign([
-			{ type: "section", ...keys, content: [] },
-			{ type: "section", ...keys, content: [{ type: "text", text: "hi" }] },
-		]);
-		expect(screen.getAllByText(`Empty ${label}`)).toHaveLength(1);
-	});
+	])(
+		"calls an empty section with those keys an empty %s, and only an empty one",
+		(label, keys) => {
+			renderDesign([
+				{ type: "section", ...keys, content: [] },
+				{ type: "section", ...keys, content: [{ type: "text", text: "hi" }] },
+			]);
+			expect(screen.getAllByText(`Empty ${label}`)).toHaveLength(1);
+		},
+	);
 
 	it("prompts for a field only in a design-mode group with no bound control", () => {
 		const elements = [

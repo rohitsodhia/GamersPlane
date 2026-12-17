@@ -53,7 +53,7 @@ function Footer() {
 					<h3>Referral Links</h3>
 					{data.referralLinks.map((link) => (
 						<li key={link.key}>
-							<a href={link.link} target="_blank">
+							<a href={link.link} target="_blank" rel="noopener">
 								{link.title}
 							</a>
 						</li>

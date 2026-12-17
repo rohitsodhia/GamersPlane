@@ -330,12 +330,12 @@ export function useSearchAndReplace(config?: UseSearchAndReplaceConfig) {
 	}, [editor]);
 
 	const replaceCurrent = useCallback(() => {
-		if (!editor || !editor.isEditable) return false;
+		if (!editor?.isEditable) return false;
 		return editor.commands.replace();
 	}, [editor]);
 
 	const replaceAll = useCallback(() => {
-		if (!editor || !editor.isEditable) return false;
+		if (!editor?.isEditable) return false;
 		return editor.commands.replaceAll();
 	}, [editor]);
 

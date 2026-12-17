@@ -43,19 +43,19 @@ describe("spoiler node", () => {
 		expect(html).toContain(`<summary>${expected}</summary>`);
 	});
 
-	it.each([
-		"blockquote",
-		"div",
-	])("reads v1's spoiler markup in a %s: title from the tag, content from the hidden div", (tag) => {
-		const doc = parse(
-			`<${tag} class="spoiler closed"><div class="tag">[ <span class="open">+</span>` +
-				`<span class="close">-</span> ] Big reveal</div><div class="hidden"><p>secret</p></div></${tag}>`,
-		);
-		expect(doc.content).toHaveLength(1);
-		expect(first(doc)?.type).toBe("spoiler");
-		expect(first(doc)?.attrs).toEqual({ title: "Big reveal" });
-		expect(first(doc)?.content?.[0]?.content?.[0]?.text).toBe("secret");
-	});
+	it.each(["blockquote", "div"])(
+		"reads v1's spoiler markup in a %s: title from the tag, content from the hidden div",
+		(tag) => {
+			const doc = parse(
+				`<${tag} class="spoiler closed"><div class="tag">[ <span class="open">+</span>` +
+					`<span class="close">-</span> ] Big reveal</div><div class="hidden"><p>secret</p></div></${tag}>`,
+			);
+			expect(doc.content).toHaveLength(1);
+			expect(first(doc)?.type).toBe("spoiler");
+			expect(first(doc)?.attrs).toEqual({ title: "Big reveal" });
+			expect(first(doc)?.content?.[0]?.content?.[0]?.text).toBe("secret");
+		},
+	);
 
 	it("does not read v1's character sheet spoilers as spoilers", () => {
 		const doc = parse(

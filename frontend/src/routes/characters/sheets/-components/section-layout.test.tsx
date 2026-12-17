@@ -98,17 +98,12 @@ describe("validateSectionWidth", () => {
 		expect(validateSectionWidth(width, "test")).toBe(width);
 	});
 
-	it.each([
-		"1fr",
-		"minmax(0, 1fr)",
-		"50%",
-		"auto",
-		"-2rem",
-		"calc(1rem + 2px)",
-		3,
-	])("rejects %s", (width) => {
-		expect(validateSectionWidth(width, "test")).toBeUndefined();
-	});
+	it.each(["1fr", "minmax(0, 1fr)", "50%", "auto", "-2rem", "calc(1rem + 2px)", 3])(
+		"rejects %s",
+		(width) => {
+			expect(validateSectionWidth(width, "test")).toBeUndefined();
+		},
+	);
 
 	it("treats an absent width as the default without warning", () => {
 		expect(validateSectionWidth(undefined, "test")).toBeUndefined();

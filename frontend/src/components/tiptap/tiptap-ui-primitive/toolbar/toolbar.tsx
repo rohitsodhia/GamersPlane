@@ -135,9 +135,7 @@ const useToolbarNavigation = (toolbarRef: React.RefObject<HTMLDivElement | null>
 		const activeIndex =
 			currentIndex >= 0 && items[currentIndex]
 				? currentIndex
-				: existingTabStop >= 0
-					? existingTabStop
-					: 0;
+				: Math.max(existingTabStop, 0);
 
 		items.forEach((item, index) => {
 			item.tabIndex = index === activeIndex ? 0 : -1;

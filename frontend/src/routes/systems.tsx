@@ -107,7 +107,11 @@ function RouteComponent() {
 											((system.publisher.website && (
 												<p className="publisher">
 													Publisher:{" "}
-													<a href={system.publisher.website} target="_blank">
+													<a
+														href={system.publisher.website}
+														target="_blank"
+														rel="noopener"
+													>
 														{system.publisher.name}
 													</a>
 												</p>
@@ -127,7 +131,7 @@ function RouteComponent() {
 												<h3>Buy the Basics!</h3>
 												{system.basics.map((basic) => (
 													<p key={basic.url}>
-														<a href={basic.url} target="_blank">
+														<a href={basic.url} target="_blank" rel="noopener">
 															{basic.label}
 														</a>
 													</p>

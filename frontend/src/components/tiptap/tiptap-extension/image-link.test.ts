@@ -95,19 +95,18 @@ describe("linked image rendering and parsing", () => {
 		expect(imageAttrs(doc)?.["href"]).toBe("https://example.com/x");
 	});
 
-	it.each([
-		"javascript:alert(1)",
-		"data:text/html,x",
-		"//evil.example/x",
-	])("never renders or parses a hostile address (%s)", (href) => {
-		const rendered = generateHTML(imageDoc({ href }), extensions);
-		expect(rendered).not.toContain("<a");
-		expect(rendered).not.toContain("data-href");
-		const parsed = parse(
-			`<a href="${href}"><img src="https://img.test/a.png" data-href="${href}"></a>`,
-		);
-		expect(imageAttrs(parsed)?.["href"]).toBeNull();
-	});
+	it.each(["javascript:alert(1)", "data:text/html,x", "//evil.example/x"])(
+		"never renders or parses a hostile address (%s)",
+		(href) => {
+			const rendered = generateHTML(imageDoc({ href }), extensions);
+			expect(rendered).not.toContain("<a");
+			expect(rendered).not.toContain("data-href");
+			const parsed = parse(
+				`<a href="${href}"><img src="https://img.test/a.png" data-href="${href}"></a>`,
+			);
+			expect(imageAttrs(parsed)?.["href"]).toBeNull();
+		},
+	);
 });
 
 describe("image link commands", () => {

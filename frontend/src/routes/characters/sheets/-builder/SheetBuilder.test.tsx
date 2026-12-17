@@ -631,23 +631,26 @@ describe("edit pane", () => {
 		it.each([
 			["a Templated Table", TABLE],
 			["Repeating rows", REPEATER],
-		])("adds a header cell to %s and never offers a label there", async (_name, block) => {
-			const user = userEvent.setup();
-			const onChange = vi.fn();
-			const { container } = render(<Harness initial={block} onChange={onChange} />);
+		])(
+			"adds a header cell to %s and never offers a label there",
+			async (_name, block) => {
+				const user = userEvent.setup();
+				const onChange = vi.fn();
+				const { container } = render(<Harness initial={block} onChange={onChange} />);
 
-			await user.click(node(container, "elements.0"));
-			await user.click(inPane().getByRole("button", { name: "Add header cell" }));
-			expect(
-				within(picker() as HTMLElement).queryByRole("button", { name: "Label" }),
-			).not.toBeInTheDocument();
-			await pick(user, "Text");
+				await user.click(node(container, "elements.0"));
+				await user.click(inPane().getByRole("button", { name: "Add header cell" }));
+				expect(
+					within(picker() as HTMLElement).queryByRole("button", { name: "Label" }),
+				).not.toBeInTheDocument();
+				await pick(user, "Text");
 
-			const added = lastChange(onChange).elements[0] as unknown as {
-				header: { type: string }[];
-			};
-			expect(typesOf(added.header)).toEqual(["text"]);
-		});
+				const added = lastChange(onChange).elements[0] as unknown as {
+					header: { type: string }[];
+				};
+				expect(typesOf(added.header)).toEqual(["text"]);
+			},
+		);
 
 		it("has no extra slot button on a Section", async () => {
 			const user = userEvent.setup();
@@ -938,26 +941,26 @@ describe("delete notice", () => {
 	});
 });
 
-describe("history across remounts", () => {
-	function RemountHarness() {
-		const [schema, setSchema] = useState<SheetSchema>(
-			layout({ type: "label", text: "a" }, { type: "label", text: "b" }),
-		);
-		const [shown, setShown] = useState(true);
-		const history = useBuilderHistory(schema, setSchema);
-		return (
-			<>
-				<button type="button" onClick={() => setShown((s) => !s)}>
-					toggle
-				</button>
-				{shown ? (
-					<SheetBuilder schema={schema} onChange={setSchema} history={history} />
-				) : null}
-				<span data-testid="count">{(schema.elements as unknown[]).length}</span>
-			</>
-		);
-	}
+function RemountHarness() {
+	const [schema, setSchema] = useState<SheetSchema>(
+		layout({ type: "label", text: "a" }, { type: "label", text: "b" }),
+	);
+	const [shown, setShown] = useState(true);
+	const history = useBuilderHistory(schema, setSchema);
+	return (
+		<>
+			<button type="button" onClick={() => setShown((s) => !s)}>
+				toggle
+			</button>
+			{shown ? (
+				<SheetBuilder schema={schema} onChange={setSchema} history={history} />
+			) : null}
+			<span data-testid="count">{(schema.elements as unknown[]).length}</span>
+		</>
+	);
+}
 
+describe("history across remounts", () => {
 	it("keeps the undo stack when the builder is unmounted and mounted again", async () => {
 		const user = userEvent.setup();
 		const { container } = render(<RemountHarness />);
