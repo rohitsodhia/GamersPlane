@@ -75,7 +75,7 @@
         "@types/leaflet": "^1.9.23",
         "clsx": "^2.1.1",
         "codemirror": "^6.0.2",
-        "dompurify": "^3.4.18",
+        "dompurify": "^3.5.0",
         "github-slugger": "^2.0.0",
         "highlight.js": "^11.12.0",
         "leaflet": "^1.9.4",
