@@ -321,6 +321,20 @@ def _redact_node(node: object, viewer_id: int | None, sees_all: bool):
     return {**node, "content": redacted}
 
 
+def summarize(text: str, limit: int = 160) -> str:
+    """``text`` with whitespace collapsed, cut to at most ``limit`` characters at a
+    word boundary and ended with an ellipsis when it was cut."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 1]
+    if text[limit - 1].isspace():
+        cut = head
+    else:
+        cut = head.rsplit(" ", 1)[0] if " " in head else head
+    return cut.rstrip() + "…"
+
+
 def prose_snippet(
     body: dict,
     limit: int,

@@ -10,7 +10,7 @@ import {
 } from "#/components/Turnstile";
 import { ApiError } from "#/lib/api";
 import { NO_PASSWORD_MANAGER_ATTRS } from "#/lib/constants";
-import { pageTitle } from "#/lib/page-title";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { sendContact } from "#/queries/contact";
 import { meFullQueryOptions } from "#/queries/me";
@@ -18,7 +18,11 @@ import { useAuthStore } from "#/stores/auth";
 import styles from "./contact.module.css";
 
 export const Route = createFileRoute("/contact")({
-	head: () => pageTitle("Contact Us"),
+	head: () =>
+		pageHead(
+			"Contact Us",
+			"Get in touch with the Gamers' Plane team with questions, feedback, or problems.",
+		),
 	component: RouteComponent,
 });
 

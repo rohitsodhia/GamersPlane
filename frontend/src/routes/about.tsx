@@ -1,11 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
-import { pageTitle } from "#/lib/page-title";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import styles from "./about.module.css";
 
 export const Route = createFileRoute("/about")({
-	head: () => pageTitle("About"),
+	head: () =>
+		pageHead(
+			"About",
+			"How and why Gamers' Plane started: a play-by-post RPG site built by a gamer for gamers.",
+		),
 	component: RouteComponent,
 });
 

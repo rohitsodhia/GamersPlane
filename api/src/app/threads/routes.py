@@ -8,6 +8,7 @@ from app.forum_subscriptions.functions import Trigger, queue_subscription_emails
 from app.forums.functions import get_readable_forum
 from app.forums.permissions import Verbs
 from app.helpers.decorators import public
+from app.helpers.prose import mentioned_user_ids, prose_to_text, summarize
 from app.middleware import Principal
 from app.models import Post
 from app.posts.attachments import plan_attachments, save_attachments
@@ -31,6 +32,7 @@ from app.repositories import (
     QuickNPCRepository,
     ReadTrackingRepository,
     ThreadRepository,
+    UserRepository,
 )
 from app.threads import schemas
 from app.threads.discord import queue_post_webhook
@@ -192,10 +194,21 @@ async def get_thread(
         PollRepository(db_session, principal=principal), thread, permissions, principal
     )
 
+    mention_names = await UserRepository(db_session).get_usernames(
+        mentioned_user_ids(thread.first_post.body)
+    )
     return schemas.GetThreadResponse(
         id=thread.id,
         forum_id=thread.forum_id,
         title=thread.first_post.title,
+        summary=summarize(
+            prose_to_text(
+                thread.first_post.body,
+                user_names=mention_names,
+                spoiler_placeholder="[spoiler]",
+            )
+        )
+        or f"A thread in {thread.forum.title} on Gamers' Plane.",
         options=schemas.ThreadOptionsData.model_validate(thread.options),
         first_post_id=thread.first_post.id,
         first_unread_post_id=first_unread_post.id if first_unread_post else None,

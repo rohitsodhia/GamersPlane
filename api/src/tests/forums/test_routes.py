@@ -62,6 +62,42 @@ class TestGetForum:
         assert body["permissions"] == ["forum_read"]
         assert [c["title"] for c in body["children"]] == ["Child"]
 
+    async def test_get_forum_summary_replaces_line_breaks_and_strips_tags(
+        self, client, create, open_forums
+    ):
+        forum = await create(
+            ForumFactory,
+            description="First line<br />Second <b>line</b><br>Third",
+            heritage=[],
+        )
+        await open_forums(forum.id)
+
+        response = await client.get(f"/forums/{forum.id}")
+
+        assert response.json()["summary"] == "First line Second line Third"
+
+    async def test_get_forum_summary_of_the_site_root_is_the_static_copy(
+        self, client, create, open_forums
+    ):
+        root = await create(ForumFactory, id=0, description="Ignored", heritage=[])
+        await open_forums(root.id)
+
+        response = await client.get("/forums/0")
+
+        assert response.json()["summary"].startswith("Gamers' Plane community forums")
+
+    async def test_get_forum_summary_falls_back_to_the_title(
+        self, client, create, open_forums
+    ):
+        forum = await create(
+            ForumFactory, title="Off Topic", description=None, heritage=[]
+        )
+        await open_forums(forum.id)
+
+        response = await client.get(f"/forums/{forum.id}")
+
+        assert response.json()["summary"] == "Off Topic: a forum on Gamers' Plane."
+
     async def test_get_forum_heritage_flags_moderated_ancestors(
         self, authed_client, db_session, create, open_forums
     ):

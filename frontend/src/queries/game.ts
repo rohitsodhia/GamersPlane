@@ -69,6 +69,7 @@ export type GameDetails = {
 	num_players: number;
 	chars_per_player: number;
 	description: JSONContent | null;
+	summary: string;
 	char_gen_info: JSONContent | null;
 	root_forum_id: number;
 	status: "open" | "closed";

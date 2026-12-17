@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
-import { pageTitle } from "#/lib/page-title";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 
 export const Route = createFileRoute("/privacy-policy")({
-	head: () => pageTitle("Privacy Policy"),
+	head: () =>
+		pageHead(
+			"Privacy Policy",
+			"What data Gamers' Plane collects, how it's used, and your choices about it.",
+		),
 	component: RouteComponent,
 });
 

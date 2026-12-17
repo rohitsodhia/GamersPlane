@@ -150,6 +150,7 @@ export type ThreadDetails = {
 	id: number;
 	forum_id: number;
 	title: string;
+	summary: string;
 	options: ThreadOptions;
 	first_post_id: number;
 	// The user's permissions on the thread's forum.

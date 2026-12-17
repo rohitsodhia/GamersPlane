@@ -41,6 +41,7 @@ from app.games.functions import (
 from app.helpers.avatars import read_avatar_upload
 from app.helpers.decorators import public
 from app.helpers.images import process_image_upload, read_image_upload, save_image
+from app.helpers.prose import prose_to_text, summarize
 from app.helpers.remote_image import fetch_remote_image
 from app.middleware import Principal
 from app.models import Character, Deck, Game, Player
@@ -370,6 +371,8 @@ async def get_game(game_id: int, db_session: DBSessionDependency, principal: Pri
         num_players=game.num_players,
         chars_per_player=game.chars_per_player,
         description=game.description,
+        summary=summarize(prose_to_text(game.description) if game.description else "")
+        or f"A {game.system.name} play-by-post game run by {game.gm.username} on Gamers' Plane.",
         char_gen_info=game.char_gen_info,
         root_forum_id=game.root_forum_id,
         status=game.status.name.lower(),

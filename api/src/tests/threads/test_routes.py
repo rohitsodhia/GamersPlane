@@ -142,6 +142,73 @@ class TestGetThread:
             "allow_draws": False,
         }
 
+    async def test_get_thread_summary_is_the_first_post_text_without_spoilers(
+        self, client, create, db_session
+    ):
+        forum = await create(ForumFactory, heritage=[SITE_ROOT_FORUM_ID])
+        thread, first_post = await create_thread(create, db_session, forum=forum)
+        first_post.body = {
+            "type": "doc",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "content": [{"type": "text", "text": "Welcome   aboard"}],
+                },
+                {
+                    "type": "spoiler",
+                    "content": [
+                        {
+                            "type": "paragraph",
+                            "content": [{"type": "text", "text": "the butler did it"}],
+                        }
+                    ],
+                },
+            ],
+        }
+        await db_session.flush()
+
+        response = await client.get(f"/threads/{thread.id}")
+
+        assert response.json()["summary"] == "Welcome aboard [spoiler]"
+
+    async def test_get_thread_summary_spells_mentions_with_current_usernames(
+        self, client, create, db_session
+    ):
+        forum = await create(ForumFactory, heritage=[SITE_ROOT_FORUM_ID])
+        mentioned = await create(UserFactory, username="Bob")
+        thread, first_post = await create_thread(create, db_session, forum=forum)
+        first_post.body = {
+            "type": "doc",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "content": [
+                        {"type": "text", "text": "Welcome "},
+                        {"type": "mention", "attrs": {"userId": mentioned.id}},
+                    ],
+                }
+            ],
+        }
+        await db_session.flush()
+
+        response = await client.get(f"/threads/{thread.id}")
+
+        assert response.json()["summary"] == "Welcome @Bob"
+
+    async def test_get_thread_summary_falls_back_to_the_forum_title(
+        self, client, create, db_session
+    ):
+        forum = await create(
+            ForumFactory, title="Tavern", heritage=[SITE_ROOT_FORUM_ID]
+        )
+        thread, first_post = await create_thread(create, db_session, forum=forum)
+        first_post.body = {"type": "doc", "content": [{"type": "paragraph"}]}
+        await db_session.flush()
+
+        response = await client.get(f"/threads/{thread.id}")
+
+        assert response.json()["summary"] == "A thread in Tavern on Gamers' Plane."
+
     async def test_get_thread_returns_principals_forum_permissions(
         self, authed_client, create, db_session
     ):

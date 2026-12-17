@@ -5,13 +5,17 @@ import {
 	ListFilters,
 	listFiltersSearchSchema,
 } from "#/components/ListFilters";
-import { pageTitle } from "#/lib/page-title";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { systemsQueryOptions } from "#/queries/systems";
 import styles from "./list.module.css";
 
 export const Route = createFileRoute("/games/list")({
-	head: () => pageTitle("Browse Games"),
+	head: () =>
+		pageHead(
+			"Browse Games",
+			"Browse play-by-post tabletop RPG games on Gamers' Plane and find one that's recruiting players.",
+		),
 	validateSearch: listFiltersSearchSchema.extend(gameFiltersSearchSchema.shape).extend({
 		page: z.number().optional(),
 	}),

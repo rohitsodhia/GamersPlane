@@ -72,6 +72,7 @@ export type Forum = {
 	id: number;
 	title: string;
 	description: string | null;
+	summary: string;
 	forum_type: ForumType;
 	parent_id: number | null;
 	heritage: HeritageForum[];

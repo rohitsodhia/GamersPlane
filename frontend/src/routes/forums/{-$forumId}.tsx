@@ -8,7 +8,7 @@ import ForumSearchForm from "#/components/ForumSearchForm";
 import Paginate from "#/components/Paginate";
 import RAIcon from "#/components/RAIcon";
 import { SubscribeToggle } from "#/components/SubscribeToggle";
-import { pageTitle } from "#/lib/page-title";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useResizeObserver } from "#/lib/use-resize-observer";
 import {
@@ -48,9 +48,12 @@ export const Route = createFileRoute("/forums/{-$forumId}")({
 				threadsQueryOptions(params.forumId, deps.page),
 			);
 		}
-		return { title: forum.id === 0 ? "Forums" : forum.title };
+		return {
+			title: forum.id === 0 ? "Forums" : forum.title,
+			description: forum.summary,
+		};
 	},
-	head: ({ loaderData }) => pageTitle(loaderData?.title),
+	head: ({ loaderData }) => pageHead(loaderData?.title, loaderData?.description),
 	component: RouteComponent,
 });
 

@@ -8,12 +8,16 @@ import {
 	type DeckType,
 	shuffle,
 } from "#/lib/local-deck";
-import { pageTitle } from "#/lib/page-title";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import styles from "./cards.module.css";
 
 export const Route = createFileRoute("/tools/cards")({
-	head: () => pageTitle("Card Dealer"),
+	head: () =>
+		pageHead(
+			"Card Dealer",
+			"A free online card dealer for tabletop RPGs: draw from standard and game-specific decks.",
+		),
 	component: RouteComponent,
 });
 
