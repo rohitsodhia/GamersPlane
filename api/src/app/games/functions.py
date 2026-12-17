@@ -10,6 +10,7 @@ from app.configs import configs
 from app.exceptions import ForbiddenException, NotFoundException, ValidationError
 from app.forums.functions import filter_readable_forum_ids
 from app.games import schemas
+from app.helpers.prose import prose_to_text, summarize
 from app.middleware import Principal
 from app.models import Deck, Game, Player, UserMeta
 from app.helpers.email import get_template, send_email
@@ -314,6 +315,13 @@ def get_background(options: dict | None) -> schemas.BackgroundOptions | None:
         return schemas.BackgroundOptions.model_validate(options["background"])
     except PydanticValidationError:
         return None
+
+
+def game_summary(game: Game) -> str:
+    return (
+        summarize(prose_to_text(game.description) if game.description else "")
+        or f"A {game.system.name} play-by-post game run by {game.gm.username} on Gamers' Plane."
+    )
 
 
 def build_background_data(

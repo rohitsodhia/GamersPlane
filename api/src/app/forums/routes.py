@@ -1,4 +1,3 @@
-import re
 from typing import Annotated
 
 from fastapi import APIRouter, status
@@ -14,13 +13,13 @@ from app.forums.functions import (
     get_heritage,
     get_readable_forum,
     filter_readable_forum_ids,
+    forum_summary,
     is_game_root_forum,
     prune_unreadable,
     split_snippet,
 )
 from app.forums.permissions import ForumPermissions, Verbs, moderated_roots
 from app.helpers.decorators import public
-from app.helpers.prose import summarize
 from app.middleware import Principal
 from app.models import Forum, Player
 from app.posts.functions import avatar_url, can_post_as
@@ -324,21 +323,6 @@ async def get_forum_characters(
     )
 
 
-SITE_ROOT_SUMMARY = (
-    "Gamers' Plane community forums: general RPG discussion, site news, and "
-    "public play-by-post games."
-)
-LINE_BREAK_PATTERN = re.compile(r"<br\s*/?>", re.IGNORECASE)
-TAG_PATTERN = re.compile(r"<[^>]*>")
-
-
-def _forum_summary(forum: Forum) -> str:
-    if forum.id == SITE_ROOT_FORUM_ID:
-        return SITE_ROOT_SUMMARY
-    text = TAG_PATTERN.sub("", LINE_BREAK_PATTERN.sub(" ", forum.description or ""))
-    return summarize(text) or f"{forum.title}: a forum on Gamers' Plane."
-
-
 @forums.get("/{forum_id}")
 @public
 async def get_forum(
@@ -401,7 +385,7 @@ async def get_forum(
         id=forum.id,
         title=forum.title,
         description=forum.description,
-        summary=_forum_summary(forum),
+        summary=forum_summary(forum),
         forum_type=forum.forum_type,
         parent_id=forum.parent_id,
         heritage=build_heritage_data(heritage_forums, permissions),

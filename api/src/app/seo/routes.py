@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from app.configs import configs
 from app.database import DBSessionDependency
 from app.exceptions import NotFoundException
-from app.forums.functions import guest_readable_forum_ids
+from app.forums.functions import SITE_ROOT_SUMMARY, guest_readable_forum_ids
 from app.helpers.decorators import public
 from app.models import Game, Thread
 from app.repositories.forum_repository import SITE_ROOT_FORUM_ID
@@ -18,22 +18,63 @@ seo = APIRouter()
 SITEMAP_PAGE_SIZE = 50_000
 SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
-STATIC_PATHS = [
-    "/",
-    "/about",
-    "/faqs",
-    "/systems",
-    "/community-guidelines",
-    "/privacy-policy",
-    "/contact",
-    "/forums",
-    "/games/list",
-    "/characters/library",
-    "/characters/sheets/library",
-    "/characters/sheets/docs",
-    "/tools/dice",
-    "/tools/cards",
-]
+# Path -> (title, description). Keep in step with the `pageHead(...)` calls under
+# frontend/src/routes/; the title and description are duplicated there.
+STATIC_PAGES: dict[str, tuple[str | None, str]] = {
+    "/": (
+        None,
+        "Your place to play tabletop RPGs by post. Join a game or run your own on Gamers' Plane, with all the tools you need to play built in, except you!",
+    ),
+    "/about": (
+        "About",
+        "How and why Gamers' Plane started: a play-by-post RPG site built by a gamer for gamers.",
+    ),
+    "/faqs": (
+        "FAQs",
+        "Answers to common questions about playing, running games, characters, and posting on Gamers' Plane.",
+    ),
+    "/systems": (
+        "Systems",
+        "The tabletop RPG systems you can play on Gamers' Plane, from D&D to indie games. More are added all the time.",
+    ),
+    "/community-guidelines": (
+        "Community Guidelines",
+        "The rules that keep Gamers' Plane welcoming: how to treat other players, what not to post, and how moderation works.",
+    ),
+    "/privacy-policy": (
+        "Privacy Policy",
+        "What data Gamers' Plane collects, how it's used, and your choices about it.",
+    ),
+    "/contact": (
+        "Contact Us",
+        "Get in touch with the Gamers' Plane team with questions, feedback, or problems.",
+    ),
+    "/forums": ("Forums", SITE_ROOT_SUMMARY),
+    "/games/list": (
+        "Browse Games",
+        "Browse play-by-post tabletop RPG games on Gamers' Plane and find one that's recruiting players.",
+    ),
+    "/characters/library": (
+        "Character Library",
+        "Browse characters players have shared on Gamers' Plane.",
+    ),
+    "/characters/sheets/library": (
+        "Character Sheet Library",
+        "Character sheets for many RPG systems, shared by the Gamers' Plane community and ready to use in your games.",
+    ),
+    "/characters/sheets/docs": (
+        "Character Sheet Authoring Guide",
+        "For those who want more fine control, the docs on how to build a character sheet for Gamers' Plane manually: the JSON layout, fields, formulas, and styling options.",
+    ),
+    "/tools/dice": (
+        "Dice Roller",
+        "A free online dice roller for tabletop RPGs: roll any dice, keep highest or lowest, and more.",
+    ),
+    "/tools/cards": (
+        "Card Dealer",
+        "A free online card dealer for tabletop RPGs: draw from standard and game-specific decks.",
+    ),
+}
 
 PRIVATE_PATHS = [
     "/acp",
@@ -131,7 +172,7 @@ async def sitemap_index(db_session: DBSessionDependency):
 @public
 async def sitemap_static():
     require_prod()
-    return url_set([(path, None) for path in STATIC_PATHS])
+    return url_set([(path, None) for path in STATIC_PAGES])
 
 
 @seo.get("/sitemap-forums.xml", include_in_schema=False)

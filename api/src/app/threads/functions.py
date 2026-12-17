@@ -6,6 +6,7 @@ from app.configs import configs
 from app.exceptions import ForbiddenException, NotFoundException
 from app.forums.functions import filter_readable_forum_ids
 from app.forums.permissions import ForumPermissions, Verbs
+from app.helpers.prose import mentioned_user_ids, prose_to_text, summarize
 from app.middleware import Principal
 from app.models import Forum, Post, Thread
 from app.repositories import (
@@ -13,6 +14,7 @@ from app.repositories import (
     GameRepository,
     ReadTrackingRepository,
     ThreadRepository,
+    UserRepository,
 )
 from app.repositories.forum_repository import SITE_ROOT_FORUM_ID
 from app.threads import schemas
@@ -145,6 +147,23 @@ async def get_readable_thread(
         db_session, principal, thread.forum, "Thread not found"
     )
     return thread, permissions
+
+
+async def thread_summary(db_session: AsyncSession, thread: Thread) -> str:
+    assert thread.first_post is not None
+    mention_names = await UserRepository(db_session).get_usernames(
+        mentioned_user_ids(thread.first_post.body)
+    )
+    return (
+        summarize(
+            prose_to_text(
+                thread.first_post.body,
+                user_names=mention_names,
+                spoiler_placeholder="[spoiler]",
+            )
+        )
+        or f"A thread in {thread.forum.title} on Gamers' Plane."
+    )
 
 
 def build_post_data(post: Post) -> schemas.PostData:

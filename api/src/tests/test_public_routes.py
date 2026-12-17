@@ -21,6 +21,7 @@ EXPECTED_PUBLIC_ROUTES = {
     ("GET", "/games/"),
     ("GET", "/games/latest"),
     ("GET", "/games/{game_id}"),
+    ("GET", "/link-preview/{path:path}"),
     ("GET", "/posts"),
     ("GET", "/referral_links/"),
     ("GET", "/robots.txt"),
