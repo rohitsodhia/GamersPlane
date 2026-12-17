@@ -279,7 +279,7 @@ class TestGetGame:
         assert body["viewer_state"] is None
         assert body["favorited"] is False
 
-    async def test_get_game_summary_is_the_description_text(
+    async def test_get_game_summary_is_the_description_text_without_spoilers(
         self, client, db_session, game
     ):
         game.description = {
@@ -287,13 +287,22 @@ class TestGetGame:
             "content": [
                 {"type": "paragraph", "content": [{"type": "text", "text": "A grim"}]},
                 {"type": "paragraph", "content": [{"type": "text", "text": "tale"}]},
+                {
+                    "type": "spoiler",
+                    "content": [
+                        {
+                            "type": "paragraph",
+                            "content": [{"type": "text", "text": "the butler did it"}],
+                        }
+                    ],
+                },
             ],
         }
         await db_session.flush()
 
         response = await client.get(f"/games/{game.id}")
 
-        assert response.json()["summary"] == "A grim tale"
+        assert response.json()["summary"] == "A grim tale [spoiler]"
 
     async def test_get_game_summary_falls_back_to_system_and_gm(
         self, client, game, system, gm
