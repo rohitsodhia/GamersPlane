@@ -282,7 +282,7 @@ function PostItem({
 					<Link
 						to="/user/$userId"
 						params={{ userId: post.author.id }}
-						className="username"
+						className={clsx("username", styles["avatar-link"])}
 					>
 						<img
 							src={post.author.avatar}

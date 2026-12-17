@@ -1,0 +1,67 @@
+.viewer {
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	height: 31.25rem;
+	margin: 1rem 0;
+	border: 1px solid var(--border-subtle);
+	background: var(--field-bg);
+	color: var(--text);
+	overflow: hidden;
+}
+
+@media (max-width: 600px) {
+	.viewer {
+		height: 18.75rem;
+	}
+}
+
+.map {
+	width: 100%;
+	height: 100%;
+	background: transparent;
+	font: inherit;
+}
+
+.hidden {
+	display: none;
+}
+
+.status {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	text-align: center;
+}
+
+.pin {
+	--pin-color: var(--gp-light-blue);
+
+	background: none;
+	border: 0;
+}
+
+.pin svg {
+	display: block;
+	width: 1.5rem;
+	height: 2rem;
+	fill: var(--pin-color);
+	stroke: var(--bg-inverse);
+	stroke-width: 1px;
+	filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+}
+
+.pin-red {
+	--pin-color: var(--gp-light-red);
+}
+
+.pin-amber {
+	--pin-color: var(--gp-warning-accent);
+}
+
+.pin-green {
+	--pin-color: var(--gp-success-accent);
+}
