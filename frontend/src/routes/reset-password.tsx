@@ -4,11 +4,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 import { ApiError } from "#/lib/api";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { checkResetToken, resetPassword } from "#/queries/password-reset";
 import styles from "./reset-password.module.css";
 
 export const Route = createFileRoute("/reset-password")({
+	head: () => pageTitle("Reset Password"),
 	validateSearch: z.object({ token: z.string().optional() }),
 	loaderDeps: ({ search }) => ({ token: search.token }),
 	loader: async ({ deps }) => ({

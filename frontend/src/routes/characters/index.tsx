@@ -23,6 +23,7 @@ import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
 import { removeFromCachedLists } from "#/lib/cached-lists";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	type CharacterType,
@@ -42,6 +43,7 @@ import { systemsQueryOptions } from "#/queries/systems";
 import styles from "./list-page.module.css";
 
 export const Route = createFileRoute("/characters/")({
+	head: () => pageTitle("My Characters"),
 	beforeLoad: requireAuth,
 	validateSearch: singleSystemFilterSearchSchema
 		.extend(typeFilterSearchSchema.shape)

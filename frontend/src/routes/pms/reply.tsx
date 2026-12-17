@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { meQueryOptions } from "#/queries/me";
 import { pmQueryOptions } from "#/queries/pms";
 import { PmHistory } from "#/routes/pms/-history-pm";
@@ -15,16 +16,18 @@ export const Route = createFileRoute("/pms/reply")({
 	loaderDeps: ({ search }) => ({ pmId: search.pmId }),
 	loader: async ({ context, deps }) => {
 		try {
-			await Promise.all([
+			const [pm] = await Promise.all([
 				context.queryClient.ensureQueryData(
 					pmQueryOptions(deps.pmId, { includeSelfHistory: true }),
 				),
 				context.queryClient.ensureQueryData(meQueryOptions),
 			]);
+			return { title: `Reply: ${pm.title}` };
 		} catch {
 			throw redirect({ to: "/pms" });
 		}
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

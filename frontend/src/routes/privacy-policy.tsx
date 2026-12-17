@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 
 export const Route = createFileRoute("/privacy-policy")({
+	head: () => pageTitle("Privacy Policy"),
 	component: RouteComponent,
 });
 

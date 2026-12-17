@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { requireAcpPermission } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { genresQueryOptions } from "#/queries/genres";
 import { publishersQueryOptions } from "#/queries/publishers";
@@ -9,14 +10,17 @@ import { acpSystemsQueryOptions } from "#/queries/systems";
 import { SystemForm } from "./-system-form";
 
 export const Route = createFileRoute("/acp/systems/$systemId")({
-	loader: async ({ context }) => {
+	loader: async ({ context, params }) => {
 		await requireAcpPermission("manage_systems")({ context });
-		await Promise.all([
+		const [systems] = await Promise.all([
 			context.queryClient.ensureQueryData(acpSystemsQueryOptions),
 			context.queryClient.ensureQueryData(publishersQueryOptions),
 			context.queryClient.ensureQueryData(genresQueryOptions),
 		]);
+		const system = systems.find((s) => s.id === params.systemId);
+		return { title: system ? `ACP: Edit System: ${system.name}` : "ACP: Systems" };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

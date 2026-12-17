@@ -3,6 +3,8 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Select } from "#/components/Select";
+import { notFoundOnMissing } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import {
 	type ChildForum,
 	createSubforum,
@@ -17,6 +19,13 @@ import styles from "../acp.module.css";
 import { ErrorBanner, errorList } from "./-acp-shared";
 
 export const Route = createFileRoute("/acp/forums/$forumId/subforums")({
+	loader: async ({ context, params }) => {
+		const forum = await notFoundOnMissing(
+			context.queryClient.ensureQueryData(forumQueryOptions(params.forumId)),
+		);
+		return { title: `ACP: ${forum.title} Subforums` };
+	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { FadeOut } from "#/components/FadeOut";
 import { ApiError } from "#/lib/api";
 import { notFoundOnMissing } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import {
 	forumQueryOptions,
@@ -22,7 +23,9 @@ export const Route = createFileRoute("/acp/forums/$forumId/details")({
 		if (!hasEditableDetails(forum)) {
 			throw redirect({ to: "/acp/forums/$forumId/subforums", params });
 		}
+		return { title: `ACP: ${forum.title} Details` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

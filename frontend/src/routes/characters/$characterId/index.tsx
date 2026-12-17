@@ -10,6 +10,7 @@ import {
 	notFoundOnMissing,
 	requirePositiveId,
 } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useLiveSave } from "#/lib/use-live-save";
 import {
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/characters/$characterId/")({
 	loader: async ({ context, params, location }) => {
 		// Who may view is the API's call: the owner, anyone for a library
 		// character, and the GMs of the game it's submitted to.
-		await forbiddenOnDenied(
+		const character = await forbiddenOnDenied(
 			notFoundOnMissing(
 				redirectToLoginOnAuthFailure(
 					context.queryClient.ensureQueryData(
@@ -41,7 +42,9 @@ export const Route = createFileRoute("/characters/$characterId/")({
 			),
 		);
 		await context.queryClient.ensureQueryData(meQueryOptions);
+		return { title: character.name ?? character.label };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

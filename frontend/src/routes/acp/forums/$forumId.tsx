@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { type CSSProperties, Fragment } from "react";
 import { requireForumModerator } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	forumQueryOptions,
@@ -34,7 +35,9 @@ export const Route = createFileRoute("/acp/forums/$forumId")({
 		if (!forum.permissions.includes("forum_moderate")) {
 			throw redirect({ to: "/acp/forums" });
 		}
+		return { title: `ACP: ${forum.id ? forum.title : "Forums"}` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

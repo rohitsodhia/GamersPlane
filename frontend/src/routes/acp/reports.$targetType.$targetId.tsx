@@ -11,6 +11,7 @@ import { ConfirmDialog } from "#/components/ConfirmDialog";
 import { DateTime } from "#/components/DateTime";
 import { requireAcpPermission } from "#/lib/auth-route";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { describeReportTarget, reportTargetLink } from "#/lib/report-targets";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -54,6 +55,8 @@ export const Route = createFileRoute("/acp/reports/$targetType/$targetId")({
 			),
 		);
 	},
+	head: ({ params }) =>
+		pageTitle(`ACP: ${REPORT_TARGET_LABELS[params.targetType]} Reports`),
 	component: RouteComponent,
 });
 

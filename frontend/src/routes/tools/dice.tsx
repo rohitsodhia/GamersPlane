@@ -5,6 +5,7 @@ import { type CSSProperties, useState } from "react";
 import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
 import { ApiError } from "#/lib/api";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { uuid } from "#/lib/uuid";
 import {
@@ -52,6 +53,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export const Route = createFileRoute("/tools/dice")({
+	head: () => pageTitle("Dice Roller"),
 	component: RouteComponent,
 });
 

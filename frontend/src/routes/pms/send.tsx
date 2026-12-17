@@ -2,11 +2,13 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { searchUserByIdQueryOptions } from "#/queries/users";
 import { PmForm } from "#/routes/pms/-pm-form";
 
 export const Route = createFileRoute("/pms/send")({
 	beforeLoad: requireAuth,
+	head: () => pageTitle("New Private Message"),
 	validateSearch: z.object({
 		userId: z.number().optional(),
 	}),

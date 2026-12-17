@@ -5,6 +5,7 @@ import { ConfirmDialog } from "#/components/ConfirmDialog";
 import Paginate from "#/components/Paginate";
 import { requireAcpPermission } from "#/lib/auth-route";
 import { DEBOUNCE_MS } from "#/lib/constants";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	createPublisher,
@@ -17,6 +18,7 @@ import {
 import styles from "./publishers.module.css";
 
 export const Route = createFileRoute("/acp/publishers")({
+	head: () => pageTitle("ACP: Publishers"),
 	loader: async ({ context }) => {
 		await requireAcpPermission("manage_systems")({ context });
 		await context.queryClient.ensureQueryData(publishersQueryOptions);

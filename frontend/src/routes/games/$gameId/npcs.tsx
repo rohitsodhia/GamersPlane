@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { z } from "zod";
 import type { TagFilter } from "#/lib/npc-groups";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { gameDetailsQueryOptions } from "#/queries/game";
 import { meQueryOptions } from "#/queries/me";
@@ -19,11 +20,15 @@ export const Route = createFileRoute("/games/$gameId/npcs")({
 	},
 	loader: async ({ context, params }) => {
 		try {
-			await context.queryClient.ensureQueryData(gameDetailsQueryOptions(params.gameId));
+			const game = await context.queryClient.ensureQueryData(
+				gameDetailsQueryOptions(params.gameId),
+			);
+			return { title: `NPC Roster: ${game.title}` };
 		} catch {
 			throw notFound();
 		}
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	validateSearch: z.object({
 		tag: z.coerce.string().optional().catch(undefined),
 		untagged: z.literal(true).optional().catch(undefined),

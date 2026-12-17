@@ -7,6 +7,7 @@ import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
 import { formatDate } from "#/lib/format-date";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	characterQueryOptions,
@@ -58,7 +59,9 @@ export const Route = createFileRoute("/characters/$characterId/sheet-preview")({
 				characterSheetVersionsQueryOptions(deps.sheet),
 			),
 		]);
+		return { title: `Sheet Preview: ${character.name ?? character.label}` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

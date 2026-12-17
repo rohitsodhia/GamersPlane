@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 
 export const Route = createFileRoute("/register/success")({
+	head: () => pageTitle("Account Created"),
 	component: RouteComponent,
 });
 

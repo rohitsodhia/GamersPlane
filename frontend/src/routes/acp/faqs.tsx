@@ -7,6 +7,7 @@ import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { Select } from "#/components/Select";
 import { TiptapContent } from "#/components/TiptapContent";
 import { requireAcpPermission } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
@@ -23,6 +24,7 @@ import {
 import styles from "./faqs.module.css";
 
 export const Route = createFileRoute("/acp/faqs")({
+	head: () => pageTitle("ACP: FAQs"),
 	loader: async ({ context }) => {
 		await requireAcpPermission("manage_faqs")({ context });
 		await context.queryClient.ensureQueryData(faqsQueryOptions);

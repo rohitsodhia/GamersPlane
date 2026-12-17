@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { activate } from "#/queries/activate";
 
 export const Route = createFileRoute("/activate")({
+	head: () => pageTitle("Activate Account"),
 	component: RouteComponent,
 	validateSearch: z.object({
 		token: z.string(),

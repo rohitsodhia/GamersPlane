@@ -5,6 +5,7 @@ import { ListFilters, listFiltersSearchSchema } from "#/components/ListFilters";
 import LoadingSpinner from "#/components/LoadingSpinner";
 import Paginate from "#/components/Paginate";
 import { requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	characterSheetLibraryQueryOptions,
@@ -15,6 +16,7 @@ import { systemsQueryOptions } from "#/queries/systems";
 import styles from "../library.module.css";
 
 export const Route = createFileRoute("/characters/sheets/library")({
+	head: () => pageTitle("Character Sheet Library"),
 	beforeLoad: requireAuth,
 	validateSearch: listFiltersSearchSchema.extend({
 		page: z.number().optional(),

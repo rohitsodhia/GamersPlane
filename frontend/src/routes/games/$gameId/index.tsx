@@ -18,6 +18,7 @@ import { TiptapContent } from "#/components/TiptapContent";
 import { UserAutocomplete } from "#/components/UserAutocomplete";
 import { ApiError } from "#/lib/api";
 import { formatDate } from "#/lib/format-date";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { myCharactersQueryOptions } from "#/queries/character";
 import { deckTypesQueryOptions } from "#/queries/deckTypes";
@@ -66,14 +67,16 @@ export const Route = createFileRoute("/games/$gameId/")({
 	},
 	loader: async ({ context, params }) => {
 		try {
-			await Promise.all([
+			const [game] = await Promise.all([
 				context.queryClient.ensureQueryData(gameDetailsQueryOptions(params.gameId)),
 				context.queryClient.ensureQueryData(systemsQueryOptions({ basic: true })),
 			]);
+			return { title: game.title };
 		} catch {
 			throw notFound();
 		}
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

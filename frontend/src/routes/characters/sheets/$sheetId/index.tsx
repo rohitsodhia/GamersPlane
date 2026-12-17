@@ -4,7 +4,7 @@ import {
 	useQueryClient,
 	useSuspenseQuery,
 } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
 import clsx from "clsx";
 import { lazy, type ReactNode, Suspense, useState } from "react";
@@ -19,6 +19,7 @@ import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
 import { systemLogoUrl } from "#/lib/logos";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { createCharacter } from "#/queries/character";
@@ -58,13 +59,16 @@ export const Route = createFileRoute("/characters/sheets/$sheetId/")({
 		from: z.enum(["library"]).optional(),
 	}),
 	beforeLoad: ({ params }) => requirePositiveId(params.sheetId),
-	loader: ({ context, params, location }) =>
-		notFoundOnMissing(
+	loader: async ({ context, params, location }) => {
+		const sheet = await notFoundOnMissing(
 			redirectToLoginOnAuthFailure(
 				context.queryClient.ensureQueryData(characterSheetQueryOptions(params.sheetId)),
 				location,
 			),
-		),
+		);
+		return { title: sheet.name };
+	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 
@@ -164,6 +168,7 @@ function SheetEditor({
 	from: "library" | undefined;
 }) {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const [view, setView] = useState<SheetView>("visual");
 	const [visualMode, setVisualMode] = useState<SheetMode>("build");
 	// Where to put the cursor when the Code tab opens from a JSON error link.
@@ -247,6 +252,7 @@ function SheetEditor({
 				!showChangelog || isContentEmpty(changelogInput) ? null : changelogInput,
 		});
 		queryClient.setQueryData(characterSheetQueryOptions(sheetId).queryKey, updated);
+		router.invalidate();
 		// Pick up the ids the server minted (new fields, duplicates), so the
 		// next save sends them back instead of minting fresh ones each time.
 		setDraft(JSON.stringify(updated.layout, null, 4));

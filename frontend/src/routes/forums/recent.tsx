@@ -5,6 +5,7 @@ import { z } from "zod";
 import LoadingSpinner from "#/components/LoadingSpinner";
 import Paginate from "#/components/Paginate";
 import { requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	RECENT_SCOPE_LABELS,
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/forums/recent")({
 	beforeLoad: ({ search, location }) => {
 		if (search.scope === "unread") requireAuth({ location });
 	},
+	head: ({ match }) => pageTitle(RECENT_SCOPE_LABELS[match.search.scope ?? "latest"]),
 	component: RouteComponent,
 });
 

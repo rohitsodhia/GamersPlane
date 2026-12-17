@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { FadeOut } from "#/components/FadeOut";
 import { notFoundOnMissing } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import {
 	createGameRole,
@@ -28,7 +29,9 @@ export const Route = createFileRoute("/acp/forums/$forumId/roles")({
 			throw redirect({ to: "/acp/forums/$forumId", params });
 		}
 		await context.queryClient.ensureQueryData(gameRolesQueryOptions(params.forumId));
+		return { title: `ACP: ${forum.title} Roles` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

@@ -5,6 +5,7 @@ import { TiptapContent } from "#/components/TiptapContent";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
 import { formatDate } from "#/lib/format-date";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	characterSheetQueryOptions,
@@ -17,8 +18,8 @@ export const Route = createFileRoute("/characters/sheets/$sheetId/changelog")({
 		parse: (params) => ({ sheetId: Number(params.sheetId) }),
 	},
 	beforeLoad: ({ params }) => requirePositiveId(params.sheetId),
-	loader: ({ context, params, location }) =>
-		notFoundOnMissing(
+	loader: async ({ context, params, location }) => {
+		const [sheet] = await notFoundOnMissing(
 			redirectToLoginOnAuthFailure(
 				Promise.all([
 					context.queryClient.ensureQueryData(
@@ -30,7 +31,10 @@ export const Route = createFileRoute("/characters/sheets/$sheetId/changelog")({
 				]),
 				location,
 			),
-		),
+		);
+		return { title: `Change Log: ${sheet.name}` };
+	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

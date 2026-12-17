@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import styles from "./about.module.css";
 
 export const Route = createFileRoute("/about")({
+	head: () => pageTitle("About"),
 	component: RouteComponent,
 });
 

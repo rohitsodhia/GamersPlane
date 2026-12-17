@@ -14,6 +14,7 @@ import { useState } from "react";
 import { addMentions } from "#/components/tiptap/tiptap-node/mention-node/mention";
 import { ApiError } from "#/lib/api";
 import { requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { forumCharactersQueryOptions, forumQueryOptions } from "#/queries/forums";
 import { meQueryOptions } from "#/queries/me";
 import { editPost, postQueryOptions } from "#/queries/posts";
@@ -53,7 +54,9 @@ export const Route = createFileRoute("/forums/edit-post/$postId")({
 				hash: `post-${post.id}`,
 			});
 		}
+		return { title: `Edit Post: ${thread.title}` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 
@@ -82,8 +85,10 @@ function RouteComponent() {
 			queryClient.invalidateQueries({ queryKey: ["forums", post.forum_id, "decks"] });
 			// Thread options changed: the details and the forum's thread lists. The
 			// post's own details carry the webhook.
-			queryClient.invalidateQueries({ queryKey: ["threads"] });
 			queryClient.invalidateQueries({ queryKey: ["posts", postId, "details"] });
+			// Awaited so the thread route's loader, which sets the tab title, sees the
+			// renamed thread.
+			return queryClient.invalidateQueries({ queryKey: ["threads"] });
 		},
 	});
 

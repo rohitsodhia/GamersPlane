@@ -7,6 +7,7 @@ import { Select } from "#/components/Select";
 import { requireAcpPermission } from "#/lib/auth-route";
 import { NO_PASSWORD_MANAGER_ATTRS } from "#/lib/constants";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	addModAction,
@@ -31,10 +32,12 @@ export const Route = createFileRoute("/acp/users_/$userId")({
 	},
 	loader: async ({ context, params }) => {
 		await requireAcpPermission("manage_users")({ context });
-		await notFoundOnMissing(
+		const { user } = await notFoundOnMissing(
 			context.queryClient.ensureQueryData(userModerationQueryOptions(params.userId)),
 		);
+		return { title: `ACP: Moderation: ${user.username}` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

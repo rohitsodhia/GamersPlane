@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Select } from "#/components/Select";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	type CharacterSheetMoves,
@@ -34,7 +35,9 @@ export const Route = createFileRoute("/characters/$characterId/change-sheet")({
 		await context.queryClient.ensureQueryData(
 			characterSheetMovesQueryOptions(params.characterId),
 		);
+		return { title: `Change Sheet: ${character.name ?? character.label}` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

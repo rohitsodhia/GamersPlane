@@ -4,11 +4,13 @@ import { type CSSProperties, useEffect, useState } from "react";
 import Paginate from "#/components/Paginate";
 import { DEBOUNCE_MS } from "#/lib/constants";
 import { systemLogoUrl } from "#/lib/logos";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { systemsQueryOptions } from "#/queries/systems";
 import styles from "./systems.module.css";
 
 export const Route = createFileRoute("/systems")({
+	head: () => pageTitle("Systems"),
 	component: RouteComponent,
 });
 
