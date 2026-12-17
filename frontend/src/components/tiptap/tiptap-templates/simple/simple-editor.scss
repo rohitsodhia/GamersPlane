@@ -4,6 +4,7 @@
 
 .simple-editor-wrapper {
   position: relative;
+  isolation: isolate;
   width: 100%;
 }
 
