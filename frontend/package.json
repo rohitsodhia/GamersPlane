@@ -52,7 +52,7 @@
         "@tanstack/react-store": "latest",
         "@tanstack/router-plugin": "^1.132.0",
         "@tanstack/store": "latest",
-        "@tiptap/core": "^3.29.2",
+        "@tiptap/core": "^3.30.5",
         "@tiptap/extension-color": "^3.29.2",
         "@tiptap/extension-find-and-replace": "^3.29.2",
         "@tiptap/extension-heading": "^3.29.2",
