@@ -6,6 +6,7 @@ import { z } from "zod";
 import { DateTime } from "#/components/DateTime";
 import Paginate from "#/components/Paginate";
 import { requireAcpPermission } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { describeReportTarget } from "#/lib/report-targets";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -20,6 +21,7 @@ import {
 import styles from "./reports.module.css";
 
 export const Route = createFileRoute("/acp/reports/")({
+	head: () => pageTitle("ACP: Reports"),
 	loader: requireAcpPermission("manage_reports"),
 	component: RouteComponent,
 	validateSearch: z.object({

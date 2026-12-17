@@ -41,6 +41,7 @@ import { contentHasPoll } from "#/components/tiptap/tiptap-node/poll-node/poll-n
 import { ApiError } from "#/lib/api";
 import { PAGINATE_PER_PAGE } from "#/lib/config";
 import { formatDateTime } from "#/lib/format-date";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { usePrependScrollAnchor } from "#/lib/use-prepend-scroll-anchor";
 import { useScrollToHash } from "#/lib/use-scroll-to-hash";
@@ -177,7 +178,9 @@ export const Route = createFileRoute("/forums/thread/$threadId")({
 			),
 			context.queryClient.ensureQueryData(postsQueryOptions(params.threadId, page)),
 		]);
+		return { title: thread.title, description: thread.summary };
 	},
+	head: ({ loaderData }) => pageHead(loaderData?.title, loaderData?.description),
 	component: RouteComponent,
 });
 

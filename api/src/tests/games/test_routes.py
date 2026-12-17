@@ -279,6 +279,31 @@ class TestGetGame:
         assert body["viewer_state"] is None
         assert body["favorited"] is False
 
+    async def test_get_game_summary_is_the_description_text(
+        self, client, db_session, game
+    ):
+        game.description = {
+            "type": "doc",
+            "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": "A grim"}]},
+                {"type": "paragraph", "content": [{"type": "text", "text": "tale"}]},
+            ],
+        }
+        await db_session.flush()
+
+        response = await client.get(f"/games/{game.id}")
+
+        assert response.json()["summary"] == "A grim tale"
+
+    async def test_get_game_summary_falls_back_to_system_and_gm(
+        self, client, game, system, gm
+    ):
+        response = await client.get(f"/games/{game.id}")
+
+        assert response.json()["summary"] == (
+            f"A {system.name} play-by-post game run by {gm.username} on Gamers' Plane."
+        )
+
     async def test_get_game_allowed_char_sheets_returns_ids(
         self, client, db_session, gm, system, create
     ):

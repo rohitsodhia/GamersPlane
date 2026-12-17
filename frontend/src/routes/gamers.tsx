@@ -10,6 +10,7 @@ import RAIcon from "#/components/RAIcon";
 import { Select } from "#/components/Select";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
 import { DEBOUNCE_MS } from "#/lib/constants";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { DEFAULT_AVATAR_FILE } from "#/lib/users";
 import {
@@ -44,6 +45,7 @@ const queryParams = (search: GamersSearch) => ({
 });
 
 export const Route = createFileRoute("/gamers")({
+	head: () => pageTitle("Gamers"),
 	beforeLoad: requireAuth,
 	validateSearch: searchSchema,
 	// No loaderDeps: filters re-fetch through the component's own useQuery so a

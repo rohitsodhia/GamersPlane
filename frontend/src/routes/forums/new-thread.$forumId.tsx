@@ -3,6 +3,7 @@ import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiError } from "#/lib/api";
 import { requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { type ForumPermission, forumQueryOptions } from "#/queries/forums";
 import { createThread } from "#/queries/threads";
 import { useGameBarGame } from "#/stores/game-bar";
@@ -21,11 +22,15 @@ export const Route = createFileRoute("/forums/new-thread/$forumId")({
 	},
 	loader: async ({ context, params }) => {
 		try {
-			await context.queryClient.ensureQueryData(forumQueryOptions(params.forumId));
+			const forum = await context.queryClient.ensureQueryData(
+				forumQueryOptions(params.forumId),
+			);
+			return { title: `New Thread: ${forum.title}` };
 		} catch {
 			throw notFound();
 		}
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

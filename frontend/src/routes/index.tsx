@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { isTokenValid } from "#/lib/jwt";
+import { pageHead } from "#/lib/page-title";
 import { latestGamesQueryOptions, myGamesQueryOptions } from "#/queries/game";
 import { systemsQueryOptions } from "#/queries/systems";
 import { announcementQueryOptions, recentThreadsQueryOptions } from "#/queries/threads";
@@ -13,6 +14,11 @@ import Landing from "./-landing";
 const showsHome = (token: string | null) => !!token && isTokenValid(token);
 
 export const Route = createFileRoute("/")({
+	head: () =>
+		pageHead(
+			undefined,
+			"Your place to play tabletop RPGs by post. Join a game or run your own on Gamers' Plane, with all the tools you need to play built in, except you!",
+		),
 	// The root route's beforeLoad has already settled the token by the time this
 	// runs, so the store holds the final value.
 	loader: async ({ context }) => {

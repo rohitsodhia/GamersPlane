@@ -2,12 +2,18 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { TiptapContent } from "#/components/TiptapContent";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useScrollToHash } from "#/lib/use-scroll-to-hash";
 import { faqsQueryOptions } from "#/queries/faqs";
 import styles from "./faqs.module.css";
 
 export const Route = createFileRoute("/faqs")({
+	head: () =>
+		pageHead(
+			"FAQs",
+			"Answers to common questions about playing, running games, characters, and posting on Gamers' Plane.",
+		),
 	loader: ({ context }) => context.queryClient.ensureQueryData(faqsQueryOptions),
 	component: RouteComponent,
 });

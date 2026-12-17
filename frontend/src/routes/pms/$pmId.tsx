@@ -10,8 +10,9 @@ import { TiptapContent } from "#/components/TiptapContent";
 import { requireAuth } from "#/lib/auth-route";
 import { formatDateTime } from "#/lib/format-date";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
-import { deletePM, pmQueryOptions } from "#/queries/pms";
+import { deletePM, type PMDetail, pmQueryOptions } from "#/queries/pms";
 import { PmHistory } from "#/routes/pms/-history-pm";
 import styles from "./$pmId.module.css";
 
@@ -21,10 +22,11 @@ export const Route = createFileRoute("/pms/$pmId")({
 		return requireAuth(ctx);
 	},
 	loader: async ({ context, params }) => {
+		let pm: PMDetail;
 		try {
 			// A missing PM is a 404; anything else (e.g. someone else's PM) goes
 			// back to the inbox.
-			await notFoundOnMissing(
+			pm = await notFoundOnMissing(
 				context.queryClient.ensureQueryData(pmQueryOptions(Number(params.pmId))),
 			);
 		} catch (error) {
@@ -34,7 +36,9 @@ export const Route = createFileRoute("/pms/$pmId")({
 		// The GET above is what marks the PM read server-side.
 		context.queryClient.invalidateQueries({ queryKey: ["pms", "list"] });
 		context.queryClient.invalidateQueries({ queryKey: ["me", "header"] });
+		return { title: pm.title };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

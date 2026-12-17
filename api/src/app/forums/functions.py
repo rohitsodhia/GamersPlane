@@ -1,11 +1,13 @@
 import re
 from collections.abc import Collection
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions import NotFoundException
 from app.forums import schemas
 from app.forums.permissions import ForumPermissions, Verbs
+from app.helpers.prose import summarize
 from app.models import Forum, Post, User
 from app.repositories import ForumRepository
 from app.repositories.forum_repository import SITE_ROOT_FORUM_ID
@@ -63,6 +65,29 @@ async def filter_readable_forum_ids(
     return {
         forum.id for forum in candidates if permissions.has(forum, Verbs.FORUM_READ)
     }
+
+
+async def guest_readable_forum_ids(db_session: AsyncSession) -> set[int]:
+    """Every forum the guest role can read, checked across all forums at once.
+    Meant for rare callers such as the sitemap, not per-request paths."""
+    forums = list(await db_session.scalars(select(Forum)))
+    permissions = await ForumPermissions.load(db_session, None, forums)
+    return {forum.id for forum in forums if permissions.has(forum, Verbs.FORUM_READ)}
+
+
+SITE_ROOT_SUMMARY = (
+    "Gamers' Plane community forums: general RPG discussion, site news, and "
+    "public play-by-post games."
+)
+LINE_BREAK_PATTERN = re.compile(r"<br\s*/?>", re.IGNORECASE)
+TAG_PATTERN = re.compile(r"<[^>]*>")
+
+
+def forum_summary(forum: Forum) -> str:
+    if forum.id == SITE_ROOT_FORUM_ID:
+        return SITE_ROOT_SUMMARY
+    text = TAG_PATTERN.sub("", LINE_BREAK_PATTERN.sub(" ", forum.description or ""))
+    return summarize(text) or f"{forum.title}: a forum on Gamers' Plane."
 
 
 def split_snippet(snippet: str) -> list[schemas.SnippetPart]:

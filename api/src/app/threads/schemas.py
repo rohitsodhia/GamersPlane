@@ -121,6 +121,8 @@ class GetThreadResponse(SchemaBase):
     id: int
     forum_id: int
     title: str
+    # Plain text of the first post for a meta description; spoilers are hidden.
+    summary: str
     options: ThreadOptionsData
     first_post_id: int
     # The earliest post the principal hasn't read and the page it's on; both

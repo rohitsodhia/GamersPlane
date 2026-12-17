@@ -117,6 +117,9 @@ export function GameForm({
 						advanced_options: null,
 					},
 				});
+				// Awaited so the game route's loader, which sets the tab title, sees the
+				// renamed game.
+				await queryClient.invalidateQueries({ queryKey: ["game"] });
 				allowLeave();
 				if (result.backgroundError) {
 					navigate({

@@ -10,6 +10,23 @@
 		file_server
 	}
 
+	handle /robots.txt {
+		reverse_proxy api:8000
+	}
+
+	handle /sitemap*.xml {
+		reverse_proxy api:8000
+	}
+
+	# Preview bots don't run JS, so they get the API's Open Graph page instead of the
+	# shell. Search crawlers are left out on purpose: they render the SPA, and serving
+	# them different HTML risks being treated as cloaking.
+	@preview_bot header_regexp User-Agent (?i)(discordbot|slackbot|slack-imgproxy|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|redditbot|skypeuripreview|applebot|mastodon|bluesky|cardyb|embedly|pinterestbot)
+	handle @preview_bot {
+		rewrite * /link-preview{path}
+		reverse_proxy api:8000
+	}
+
 	handle {
 		header Cache-Control no-cache
 		try_files {path} /_shell.html

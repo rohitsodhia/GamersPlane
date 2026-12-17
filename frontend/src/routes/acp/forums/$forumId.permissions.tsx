@@ -5,6 +5,7 @@ import { Autocomplete } from "#/components/Autocomplete";
 import { FadeOut } from "#/components/FadeOut";
 import { DEBOUNCE_MS } from "#/lib/constants";
 import { notFoundOnMissing } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
@@ -21,13 +22,15 @@ import { ErrorBanner, errorList } from "./-acp-shared";
 
 export const Route = createFileRoute("/acp/forums/$forumId/permissions")({
 	loader: async ({ context, params }) => {
-		await Promise.all([
+		const [forum] = await Promise.all([
 			notFoundOnMissing(
 				context.queryClient.ensureQueryData(forumQueryOptions(params.forumId)),
 			),
 			context.queryClient.ensureQueryData(forumPermissionsQueryOptions(params.forumId)),
 		]);
+		return { title: `ACP: ${forum.title} Permissions` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

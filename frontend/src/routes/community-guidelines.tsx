@@ -1,9 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { moderatorsQueryOptions } from "#/queries/users";
 
 export const Route = createFileRoute("/community-guidelines")({
+	head: () =>
+		pageHead(
+			"Community Guidelines",
+			"The rules that keep Gamers' Plane welcoming: how to treat other players, what not to post, and how moderation works.",
+		),
 	component: RouteComponent,
 });
 

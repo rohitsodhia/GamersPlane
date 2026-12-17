@@ -12,6 +12,7 @@ import RAIcon from "#/components/RAIcon";
 import { ReportLink } from "#/components/ReportLink";
 import { formatDate } from "#/lib/format-date";
 import { systemLogoUrl } from "#/lib/logos";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { hasCustomAvatar, lastActivityText } from "#/lib/users";
 import { hasPermission, meQueryOptions } from "#/queries/me";
@@ -28,11 +29,15 @@ export const Route = createFileRoute("/user/$userId")({
 	},
 	loader: async ({ context, params }) => {
 		try {
-			await context.queryClient.ensureQueryData(userQueryOptions(params.userId));
+			const user = await context.queryClient.ensureQueryData(
+				userQueryOptions(params.userId),
+			);
+			return { title: `${user.username}'s Profile` };
 		} catch {
 			throw notFound();
 		}
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

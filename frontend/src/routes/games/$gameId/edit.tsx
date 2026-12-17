@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { z } from "zod";
+import { pageTitle } from "#/lib/page-title";
 import { gameDetailsQueryOptions } from "#/queries/game";
 import { systemsQueryOptions } from "#/queries/systems";
 import { useGameBarGame } from "#/stores/game-bar";
@@ -16,14 +17,16 @@ export const Route = createFileRoute("/games/$gameId/edit")({
 	},
 	loader: async ({ context, params }) => {
 		try {
-			await Promise.all([
+			const [game] = await Promise.all([
 				context.queryClient.ensureQueryData(gameDetailsQueryOptions(params.gameId)),
 				context.queryClient.ensureQueryData(systemsQueryOptions({ basic: true })),
 			]);
+			return { title: `Edit Game: ${game.title}` };
 		} catch {
 			throw notFound();
 		}
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

@@ -5,6 +5,7 @@ from app.helpers.prose import (
     prose_to_text,
     raw_content_npc_ids,
     raw_mention_user_ids,
+    summarize,
     content_npc_ids,
 )
 from tests.factories import prose_doc
@@ -19,6 +20,28 @@ def para(*texts):
 
 def doc(*blocks):
     return {"type": "doc", "content": list(blocks)}
+
+
+class TestSummarize:
+    def test_text_within_the_limit_is_only_whitespace_collapsed(self):
+        assert summarize("a  short\n text", 160) == "a short text"
+
+    def test_text_exactly_at_the_limit_is_not_cut(self):
+        assert summarize("alpha beta", 10) == "alpha beta"
+
+    def test_long_text_is_cut_at_a_word_boundary_with_an_ellipsis(self):
+        result = summarize("alpha beta gamma delta", 14)
+
+        assert result == "alpha beta…"
+        assert len(result) <= 14
+
+    def test_cut_falling_on_a_space_keeps_the_whole_word_before_it(self):
+        assert summarize("alpha beta gamma", 11) == "alpha beta…"
+
+    def test_text_without_spaces_is_hard_cut(self):
+        result = summarize("x" * 50, 10)
+
+        assert result == "x" * 9 + "…"
 
 
 class TestProseToText:

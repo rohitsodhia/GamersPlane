@@ -2,6 +2,7 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { favoriteGame, type MyGameListItem, myGamesQueryOptions } from "#/queries/game";
 import { GameRow } from "./-game-row";
@@ -9,6 +10,7 @@ import gameRowStyles from "./-game-row.module.css";
 import styles from "./index.module.css";
 
 export const Route = createFileRoute("/games/")({
+	head: () => pageTitle("My Games"),
 	beforeLoad: requireAuth,
 	loader: ({ context, location }) =>
 		redirectToLoginOnAuthFailure(

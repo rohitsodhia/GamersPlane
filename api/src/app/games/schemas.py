@@ -126,6 +126,8 @@ class GetGameResponse(SchemaBase):
     num_players: int
     chars_per_player: int
     description: dict | None
+    # Plain text of the description for a meta description.
+    summary: str
     char_gen_info: dict | None
     root_forum_id: int
     status: Literal["open", "closed"]

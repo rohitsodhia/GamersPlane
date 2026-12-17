@@ -9,11 +9,15 @@ import {
 	type TurnstileHandle,
 } from "#/components/Turnstile";
 import { ApiError } from "#/lib/api";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { register } from "#/queries/register";
 import styles from "./index.module.css";
 
-export const Route = createFileRoute("/register/")({ component: Register });
+export const Route = createFileRoute("/register/")({
+	head: () => pageTitle("Create an Account"),
+	component: Register,
+});
 
 const USERNAME_MIN = 4;
 const USERNAME_MAX = 24;

@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { FadeOut } from "#/components/FadeOut";
 import { Select } from "#/components/Select";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -21,6 +22,7 @@ import { threadQueryOptions } from "#/queries/threads";
 import styles from "./subscriptions.module.css";
 
 export const Route = createFileRoute("/forums/subscriptions")({
+	head: () => pageTitle("Subscriptions"),
 	beforeLoad: requireAuth,
 	loader: ({ context, location }) =>
 		redirectToLoginOnAuthFailure(

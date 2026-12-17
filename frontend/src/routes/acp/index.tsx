@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 
 export const Route = createFileRoute("/acp/")({
+	head: () => pageTitle("Admin Control Panel"),
 	component: RouteComponent,
 });
 

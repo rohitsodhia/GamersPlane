@@ -10,13 +10,21 @@ import {
 } from "#/components/Turnstile";
 import { ApiError } from "#/lib/api";
 import { NO_PASSWORD_MANAGER_ATTRS } from "#/lib/constants";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { sendContact } from "#/queries/contact";
 import { meFullQueryOptions } from "#/queries/me";
 import { useAuthStore } from "#/stores/auth";
 import styles from "./contact.module.css";
 
-export const Route = createFileRoute("/contact")({ component: RouteComponent });
+export const Route = createFileRoute("/contact")({
+	head: () =>
+		pageHead(
+			"Contact Us",
+			"Get in touch with the Gamers' Plane team with questions, feedback, or problems.",
+		),
+	component: RouteComponent,
+});
 
 // Mirrors the API's limits (api/src/app/contact/schemas.py)
 const NAME_MAX = 50;

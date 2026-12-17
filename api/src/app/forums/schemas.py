@@ -110,6 +110,8 @@ class GetForum(SchemaBase):
     id: int
     title: str
     description: str | None
+    # Plain text of the description for a meta description.
+    summary: str
     forum_type: Forum.ForumTypes
     parent_id: int | None
     heritage: list[HeritageForumData]

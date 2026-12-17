@@ -5,6 +5,7 @@ import Paginate from "#/components/Paginate";
 import { requireAcpPermission } from "#/lib/auth-route";
 import { DEBOUNCE_MS } from "#/lib/constants";
 import { systemLogoUrl } from "#/lib/logos";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	type AcpSystem,
@@ -15,6 +16,7 @@ import {
 import styles from "./systems.module.css";
 
 export const Route = createFileRoute("/acp/systems/")({
+	head: () => pageTitle("ACP: Systems"),
 	loader: async ({ context }) => {
 		await requireAcpPermission("manage_systems")({ context });
 		await context.queryClient.ensureQueryData(acpSystemsQueryOptions);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import Paginate from "#/components/Paginate";
 import { requireAcpPermission } from "#/lib/auth-route";
 import { NO_PASSWORD_MANAGER_ATTRS } from "#/lib/constants";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	sendActivationLink,
@@ -15,6 +16,7 @@ import {
 import styles from "./users.module.css";
 
 export const Route = createFileRoute("/acp/users")({
+	head: () => pageTitle("ACP: Users"),
 	loader: requireAcpPermission("manage_users"),
 	component: RouteComponent,
 	validateSearch: z.object({

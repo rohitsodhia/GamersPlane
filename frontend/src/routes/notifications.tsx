@@ -8,6 +8,7 @@ import { Button } from "react-aria-components";
 import { NotificationEntry } from "#/components/NotificationEntry";
 import { flattenPages } from "#/components/notificationText";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	markAllNotificationsRead,
@@ -16,6 +17,7 @@ import {
 import styles from "./notifications.module.css";
 
 export const Route = createFileRoute("/notifications")({
+	head: () => pageTitle("Notifications"),
 	beforeLoad: requireAuth,
 	loader: ({ context, location }) =>
 		redirectToLoginOnAuthFailure(

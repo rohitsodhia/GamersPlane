@@ -3,11 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import clsx from "clsx";
 import type { CSSProperties } from "react";
 import { requireForumModerator } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { type ModeratedForum, moderatedForumsQueryOptions } from "#/queries/forums";
 import styles from "../acp.module.css";
 
 export const Route = createFileRoute("/acp/forums/")({
+	head: () => pageTitle("ACP: Forums"),
 	loader: async ({ context }) => {
 		await requireForumModerator({ context });
 		await context.queryClient.ensureQueryData(moderatedForumsQueryOptions);

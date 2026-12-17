@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiError } from "#/lib/api";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { requestPasswordReset } from "#/queries/password-reset";
 import styles from "./forgot-password.module.css";
@@ -11,6 +12,7 @@ const GENERIC_ERROR_MESSAGE =
 	"Something went wrong while sending your reset link. Please try again.";
 
 export const Route = createFileRoute("/forgot-password")({
+	head: () => pageTitle("Forgot Password"),
 	component: RouteComponent,
 });
 

@@ -10,6 +10,7 @@ import {
 import LoadingSpinner from "#/components/LoadingSpinner";
 import Paginate from "#/components/Paginate";
 import { requireAuth } from "#/lib/auth-route";
+import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	type GetLibraryResponse,
@@ -20,6 +21,11 @@ import { systemsQueryOptions } from "#/queries/systems";
 import styles from "./library.module.css";
 
 export const Route = createFileRoute("/characters/library")({
+	head: () =>
+		pageHead(
+			"Character Library",
+			"Browse characters players have shared on Gamers' Plane.",
+		),
 	beforeLoad: requireAuth,
 	validateSearch: listFiltersSearchSchema.extend(typeFilterSearchSchema.shape).extend({
 		page: z.number().optional(),

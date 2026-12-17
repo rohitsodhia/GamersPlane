@@ -8,6 +8,7 @@ import { UserAutocomplete, type UserRef } from "#/components/UserAutocomplete";
 import { ApiError } from "#/lib/api";
 import { requireRoleAdmin } from "#/lib/auth-route";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -35,13 +36,15 @@ export const Route = createFileRoute("/acp/role/$roleId")({
 	loader: async (opts) => {
 		await requireRoleAdmin(opts);
 		const { context, params } = opts;
-		await Promise.all([
+		const [role] = await Promise.all([
 			notFoundOnMissing(
 				context.queryClient.ensureQueryData(roleQueryOptions(params.roleId)),
 			),
 			context.queryClient.ensureQueryData(permissionsQueryOptions),
 		]);
+		return { title: `ACP: Role: ${role.name}` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 

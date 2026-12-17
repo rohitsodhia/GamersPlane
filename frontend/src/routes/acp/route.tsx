@@ -3,11 +3,13 @@ import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router"
 import clsx from "clsx";
 import { type CSSProperties, useState } from "react";
 import { requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { hasPermission, meQueryOptions } from "#/queries/me";
 import styles from "./acp.module.css";
 
 export const Route = createFileRoute("/acp")({
+	head: () => pageTitle("Admin Control Panel"),
 	beforeLoad: requireAuth,
 	loader: async ({ context }) => {
 		const me = await context.queryClient

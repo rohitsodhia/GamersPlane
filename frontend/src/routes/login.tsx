@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { type CSSProperties, useState } from "react";
 import { z } from "zod";
 import { ApiError } from "#/lib/api";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { login } from "#/queries/login";
 import { resendActivation } from "#/queries/register";
@@ -47,6 +48,7 @@ function safeRedirect(redirect: string | undefined): string {
 }
 
 export const Route = createFileRoute("/login")({
+	head: () => pageTitle("Login"),
 	validateSearch: z.object({
 		redirect: z.string().optional(),
 		reset: z.boolean().optional(),

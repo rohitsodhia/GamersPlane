@@ -4,7 +4,13 @@ import {
 	useQueryClient,
 	useSuspenseQuery,
 } from "@tanstack/react-query";
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link,
+	redirect,
+	useNavigate,
+	useRouter,
+} from "@tanstack/react-router";
 import clsx from "clsx";
 import { useState } from "react";
 import { DismissibleBanner } from "#/components/DismissibleBanner";
@@ -14,6 +20,7 @@ import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure } from "#/lib/auth-route";
 import { systemLogoUrl } from "#/lib/logos";
 import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -56,7 +63,9 @@ export const Route = createFileRoute("/characters/$characterId/edit")({
 		context.queryClient.prefetchQuery(
 			characterSheetMovesQueryOptions(params.characterId),
 		);
+		return { title: `Edit: ${character.name ?? character.label}` };
 	},
+	head: ({ loaderData }) => pageTitle(loaderData?.title),
 	component: RouteComponent,
 });
 
@@ -401,6 +410,7 @@ function CharacterSheetForm({
 }) {
 	const store = useSheetStore();
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	const [apiErrors, setApiErrors] = useState<string[]>([]);
 	const [saved, flashSaved] = useFlash();
 
@@ -409,6 +419,7 @@ function CharacterSheetForm({
 			updateCharacter(characterId, { label, type, values }),
 		onSuccess: (character) => {
 			queryClient.setQueryData(characterQueryOptions(characterId).queryKey, character);
+			router.invalidate();
 			flashSaved();
 		},
 	});

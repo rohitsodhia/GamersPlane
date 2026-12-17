@@ -6,12 +6,14 @@ import { z } from "zod";
 import { UserAutocomplete, type UserRef } from "#/components/UserAutocomplete";
 import { ApiError } from "#/lib/api";
 import { requireRoleAdmin } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { hasPermission, meQueryOptions } from "#/queries/me";
 import { createRole, rolesQueryOptions } from "#/queries/rbac";
 import styles from "./acp.module.css";
 
 export const Route = createFileRoute("/acp/rbac")({
+	head: () => pageTitle("ACP: Roles"),
 	loader: requireRoleAdmin,
 	component: RouteComponent,
 	validateSearch: z.object({

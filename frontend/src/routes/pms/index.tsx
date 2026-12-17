@@ -5,12 +5,17 @@ import { z } from "zod";
 import Paginate from "#/components/Paginate";
 import { requireAuth } from "#/lib/auth-route";
 import { formatDateTime } from "#/lib/format-date";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { deletePM, type PM, type PMBox, pmsQueryOptions } from "#/queries/pms";
 import styles from "./index.module.css";
 
 export const Route = createFileRoute("/pms/")({
 	beforeLoad: requireAuth,
+	head: ({ match }) =>
+		pageTitle(
+			`Private Messages: ${match.search.box === "outbox" ? "Outbox" : "Inbox"}`,
+		),
 	component: RouteComponent,
 	validateSearch: z.object({
 		box: z.enum(["inbox", "outbox"]).optional().catch(undefined),

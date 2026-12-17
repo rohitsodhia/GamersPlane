@@ -18,6 +18,7 @@ import { SheetStatusBadge } from "#/components/SheetStatusBadge";
 import { ApiError } from "#/lib/api";
 import { requireAuth } from "#/lib/auth-route";
 import { removeFromCachedLists } from "#/lib/cached-lists";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	createCharacterSheet,
@@ -30,6 +31,7 @@ import { type BasicSystem, systemsQueryOptions } from "#/queries/systems";
 import styles from "../list-page.module.css";
 
 export const Route = createFileRoute("/characters/sheets/")({
+	head: () => pageTitle("My Character Sheets"),
 	beforeLoad: requireAuth,
 	validateSearch: singleSystemFilterSearchSchema.extend({
 		page: z.number().optional(),

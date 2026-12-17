@@ -60,6 +60,7 @@ class GameRepository:
             .where(Game.id == game_id)
             .options(
                 selectinload(Game.gm),
+                selectinload(Game.system),
                 selectinload(Game.allowed_char_sheets),
             )
         )

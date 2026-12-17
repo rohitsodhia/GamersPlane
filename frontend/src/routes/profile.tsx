@@ -6,6 +6,7 @@ import { FilterableListBox } from "#/components/FilterableListBox";
 import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
+import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -26,6 +27,7 @@ import { type BasicSystem, systemsQueryOptions } from "#/queries/systems";
 import styles from "./profile.module.css";
 
 export const Route = createFileRoute("/profile")({
+	head: () => pageTitle("Profile"),
 	beforeLoad: requireAuth,
 	loader: ({ context, location }) =>
 		redirectToLoginOnAuthFailure(

@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ApiError } from "#/lib/api";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { resendActivation } from "#/queries/register";
 import styles from "./resend.module.css";
@@ -11,6 +12,7 @@ const GENERIC_ERROR_MESSAGE =
 	"We couldn't send the activation email. Please try again.";
 
 export const Route = createFileRoute("/register/resend")({
+	head: () => pageTitle("Resend Activation Email"),
 	component: RouteComponent,
 });
 

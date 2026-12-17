@@ -40,6 +40,7 @@ from app.threads.functions import (
     get_readable_thread,
     list_recent_threads,
     merge_thread_options,
+    thread_summary,
 )
 from app.threads.poll_functions import (
     build_poll_data,
@@ -196,6 +197,7 @@ async def get_thread(
         id=thread.id,
         forum_id=thread.forum_id,
         title=thread.first_post.title,
+        summary=await thread_summary(db_session, thread),
         options=schemas.ThreadOptionsData.model_validate(thread.options),
         first_post_id=thread.first_post.id,
         first_unread_post_id=first_unread_post.id if first_unread_post else None,

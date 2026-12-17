@@ -6,6 +6,7 @@ import ForumSearchForm from "#/components/ForumSearchForm";
 import LoadingSpinner from "#/components/LoadingSpinner";
 import Paginate from "#/components/Paginate";
 import { ApiError } from "#/lib/api";
+import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	resultCountLabel,
@@ -16,6 +17,7 @@ import {
 import styles from "./search.module.css";
 
 export const Route = createFileRoute("/forums/search")({
+	head: () => pageTitle("Search Posts"),
 	validateSearch: z.object({
 		// Coerced: the router parses `?q=123` into a number.
 		q: z.coerce.string().optional(),

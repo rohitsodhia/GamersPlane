@@ -16,6 +16,7 @@ import NotFound from "#/components/NotFound";
 import TanStackQueryDevtools from "#/integrations/tanstack-query/devtools";
 import { backgroundStyle } from "#/lib/game-background";
 import { isTokenExpiringSoon, isTokenValid } from "#/lib/jwt";
+import { formatPageTitle } from "#/lib/page-title";
 import { gameDetailsQueryOptions } from "#/queries/game";
 import { meHeaderQueryOptions, meQueryOptions } from "#/queries/me";
 import { referralLinksQueryOptions } from "#/queries/referralLinks";
@@ -33,7 +34,9 @@ interface MyRouterContext {
 }
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
-	head: () => ({
+	// A notFound() from any route (or an unmatched URL) is handled at the root, and
+	// the failing child's own head never runs, so the title is set here.
+	head: ({ match }) => ({
 		meta: [
 			{
 				charSet: "utf-8",
@@ -43,7 +46,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				content: "width=device-width, initial-scale=1",
 			},
 			{
-				title: "Gamers' Plane",
+				title: formatPageTitle(match._notFound ? "Not Found" : undefined),
 			},
 		],
 		links: [
