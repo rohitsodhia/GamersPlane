@@ -101,6 +101,7 @@ Checklist:
 - [x] Confirm on first deploy that Caddy obtains certificates for all three hostnames with only 443 published (TLS-ALPN challenge); check `docker logs gamersplane-proxy`.
 - [ ] Create `./images` (bind-mounted into the API and proxy) as the project owner, not root: `mkdir -p images/uploads`. Set `APP_UID`/`APP_GID` in `.env` to that user's `id -u`/`id -g` (default 1000) before the first build, so the API container writes uploads as them. They are build args, so changing them later needs a rebuild. If `./images` already exists root-owned, `sudo chown -R` it first.
 - [ ] Check `https://<images host>/uploads/quarantine/anything` returns 404 (reported and removed images live there; the Caddy images block denies it). Staff view a report's quarantined copy through `GET /reports/{id}/snapshot-file` (needs `manage_reports`) instead.
+- [ ] Check `https://<staging-host>/robots.txt` shows `User-agent: *` / `Disallow: /`, and `https://<staging-host>/sitemap.xml` is a 404. The site's Caddy block (`docker/caddy/sites/site.caddy`) proxies `/robots.txt` and `/sitemap*.xml` to `api:8000`; the API builds both from `ENVIRONMENT`: only `ENVIRONMENT=prod` serves the real `robots.txt` and the sitemap (index, static, forums, games, threads), every other environment blocks all crawlers and 404s the sitemap. Prod therefore needs `ENVIRONMENT=prod` and `HOST_NAME` set to the public site URL (sitemap and `Sitemap:` URLs are built from it). `frontend/public/robots.txt` was deleted so the static file can't shadow the API.
 - [x] Start the stack:
 
   ```bash

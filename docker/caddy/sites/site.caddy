@@ -10,6 +10,14 @@
 		file_server
 	}
 
+	handle /robots.txt {
+		reverse_proxy api:8000
+	}
+
+	handle /sitemap*.xml {
+		reverse_proxy api:8000
+	}
+
 	handle {
 		header Cache-Control no-cache
 		try_files {path} /_shell.html

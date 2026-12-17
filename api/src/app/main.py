@@ -41,6 +41,7 @@ from app.rbac.routes import rbac
 from app.referral_links.routes import referral_links
 from app.reports.routes import reports
 from app.schemas import ErrorItem
+from app.seo.routes import seo
 from app.systems.acp_routes import systems_acp
 from app.systems.routes import systems
 from app.threads.routes import threads
@@ -199,5 +200,6 @@ def create_app(init_db=True) -> FastAPI:
     app.include_router(faqs)
     app.include_router(publishers)
     app.include_router(reports)
+    app.include_router(seo)
 
     return app

@@ -1,6 +1,7 @@
 import re
 from collections.abc import Collection
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.exceptions import NotFoundException
@@ -63,6 +64,14 @@ async def filter_readable_forum_ids(
     return {
         forum.id for forum in candidates if permissions.has(forum, Verbs.FORUM_READ)
     }
+
+
+async def guest_readable_forum_ids(db_session: AsyncSession) -> set[int]:
+    """Every forum the guest role can read, checked across all forums at once.
+    Meant for rare callers such as the sitemap, not per-request paths."""
+    forums = list(await db_session.scalars(select(Forum)))
+    permissions = await ForumPermissions.load(db_session, None, forums)
+    return {forum.id for forum in forums if permissions.has(forum, Verbs.FORUM_READ)}
 
 
 def split_snippet(snippet: str) -> list[schemas.SnippetPart]:
