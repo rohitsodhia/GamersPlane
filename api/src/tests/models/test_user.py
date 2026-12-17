@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
+import bcrypt
 import pytest
 
 from app.models import Role, RolePermission, User, UserMeta
@@ -9,12 +10,29 @@ from tests.factories import UserFactory
 class TestValidatePassword:
     @pytest.mark.parametrize(
         ("password", "expected_codes"),
-        [("short1", ["pass_too_short"]), ("LongEnough1", [])],
+        [
+            pytest.param("short1", ["pass_too_short"], id="too_short"),
+            pytest.param("LongEnough1", [], id="ok"),
+            pytest.param("a" * 72, [], id="72_bytes"),
+            pytest.param("a" * 73, ["pass_too_long"], id="73_bytes"),
+            pytest.param("é" * 37, ["pass_too_long"], id="74_bytes_in_37_characters"),
+        ],
     )
     def test_validates_length(self, password, expected_codes):
         errors = User.validate_password(password)
 
         assert [e.code for e in errors] == expected_codes
+
+
+class TestCheckPass:
+    def test_verifies_hash_made_from_the_first_72_bytes_of_a_long_password(self):
+        long_password = "a" * 100
+        user = User(username="test", email="test@example.com")
+        user.password = bcrypt.hashpw(
+            long_password.encode("utf-8")[:72], bcrypt.gensalt()
+        ).decode("utf-8")
+
+        assert user.check_pass(long_password)
 
 
 class TestSetPassword:
