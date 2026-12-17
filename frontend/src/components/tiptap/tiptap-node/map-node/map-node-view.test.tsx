@@ -76,7 +76,7 @@ describe("map node view", () => {
 		render(<EditorContent editor={editor} />);
 
 		expect(await screen.findByTestId("viewer")).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: "Edit map" }));
+		await user.click(screen.getByRole("button", { name: "Edit" }));
 		expect(screen.getByRole("status")).toHaveTextContent(`"src":"${SRC}"`);
 		await user.click(screen.getByRole("button", { name: "stub save" }));
 
@@ -100,7 +100,7 @@ describe("map node view", () => {
 		editor.setEditable(false);
 		render(<EditorContent editor={editor} />);
 		expect(await screen.findByTestId("viewer")).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Edit map" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 	});
 });
 

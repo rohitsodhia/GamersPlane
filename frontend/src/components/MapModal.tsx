@@ -115,6 +115,7 @@ export function MapModal({
 			className={styles["overlay"]}
 			isOpen={isOpen}
 			onOpenChange={onOpenChange}
+			isDismissable
 		>
 			<Modal className={styles["modal"]}>
 				<Dialog aria-label="Map" className={styles["dialog"]}>

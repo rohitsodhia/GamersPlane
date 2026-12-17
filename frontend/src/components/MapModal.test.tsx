@@ -228,6 +228,16 @@ describe("MapModal", () => {
 		expect(screen.getAllByRole("textbox", { name: /^Pin \d+ x$/ })).toHaveLength(3);
 	});
 
+	it("closes without saving when the area outside the dialog is clicked", async () => {
+		const { user, onSave, onOpenChange } = setup({
+			...withSrc,
+			pins: [{ x: 10, y: 20, label: "Tavern", color: "red" }],
+		});
+		await user.click(document.body);
+		expect(onOpenChange).toHaveBeenCalledWith(false);
+		expect(onSave).not.toHaveBeenCalled();
+	});
+
 	it("saves the rows as attrs", async () => {
 		const { user, onSave } = setup({
 			src: ` ${SRC} `,

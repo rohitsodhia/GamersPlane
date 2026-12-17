@@ -17,7 +17,7 @@ export function MapView({ node, updateAttributes, editor }: NodeViewProps) {
 
 	return (
 		<NodeViewWrapper className="map-embed" data-type={MAP_NODE_NAME}>
-			<div contentEditable={false}>
+			<div className="map-embed-frame" contentEditable={false}>
 				<MapViewer src={src} zoom={zoom} pins={pins} />
 				{editor.isEditable && (
 					<>
@@ -25,7 +25,7 @@ export function MapView({ node, updateAttributes, editor }: NodeViewProps) {
 							className="skew-btn map-embed-edit"
 							onPress={() => setIsEditing(true)}
 						>
-							Edit map
+							Edit
 						</Button>
 						<MapModal
 							isOpen={isEditing}

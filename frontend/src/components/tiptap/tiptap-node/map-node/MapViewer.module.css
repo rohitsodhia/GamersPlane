@@ -1,5 +1,6 @@
 .viewer {
 	position: relative;
+	isolation: isolate;
 	width: 100%;
 	height: 31.25rem;
 	margin: 1rem 0;

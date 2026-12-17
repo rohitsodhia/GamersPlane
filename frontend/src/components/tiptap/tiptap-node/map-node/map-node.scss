@@ -18,6 +18,15 @@
   outline-offset: 2px;
 }
 
+.map-embed-frame {
+  position: relative;
+}
+
+// Top right, clear of Leaflet's zoom buttons at the top left; the extra 1rem is the
+// viewer's own top margin.
 .map-embed-edit {
-  margin-top: 0.5rem;
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
 }
