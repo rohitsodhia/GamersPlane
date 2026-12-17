@@ -1,4 +1,4 @@
-.zoommap {
+.map-embed {
   margin: 1rem 0;
 
   ul {
@@ -9,11 +9,15 @@
 
 // The fallback link and list stay in the DOM (the hydrator reads the pins from
 // them) but give way to the viewer once it takes over the block.
-.zoommap[data-hydrated] > :is(a, ul) {
+.map-embed[data-hydrated] > :is(a, ul) {
   display: none;
 }
 
-.ProseMirror-selectednode.zoommap {
+.ProseMirror-selectednode.map-embed {
   outline: 2px solid var(--tt-brand-color-500);
   outline-offset: 2px;
+}
+
+.map-embed-edit {
+  margin-top: 0.5rem;
 }

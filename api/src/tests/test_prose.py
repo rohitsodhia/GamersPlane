@@ -188,11 +188,11 @@ class TestRosterBlocks:
         assert raw_content_npc_ids(body) == ["1", True, 4, None]
 
 
-def zoommap(pins, src="https://example.com/map.png"):
-    return {"type": "zoommap", "attrs": {"src": src, "zoom": None, "pins": pins}}
+def map_block(pins, src="https://example.com/map.png"):
+    return {"type": "map", "attrs": {"src": src, "zoom": None, "pins": pins}}
 
 
-class TestZoommapBlocks:
+class TestMapBlocks:
     def test_text_is_the_pin_labels_and_nothing_else(self):
         pins = [
             {"x": 1, "y": 2, "label": "Tavern", "color": "red"},
@@ -200,15 +200,15 @@ class TestZoommapBlocks:
         ]
 
         assert (
-            prose_to_text(doc(para("Intro"), zoommap(pins), para("Outro")))
+            prose_to_text(doc(para("Intro"), map_block(pins), para("Outro")))
             == "Intro Tavern Docks Outro"
         )
 
     def test_malformed_attrs_contribute_nothing_and_do_not_raise(self):
         malformed = [
-            {"type": "zoommap"},
-            {"type": "zoommap", "attrs": {"pins": "nope"}},
-            zoommap([None, "x", {"label": 5}, {"x": 1}]),
+            {"type": "map"},
+            {"type": "map", "attrs": {"pins": "nope"}},
+            map_block([None, "x", {"label": 5}, {"x": 1}]),
         ]
 
         assert prose_to_text(doc(para("a"), *malformed, para("b"))) == "a b"

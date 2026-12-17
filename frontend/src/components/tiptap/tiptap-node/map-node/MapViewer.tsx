@@ -1,33 +1,39 @@
 import type * as Leaflet from "leaflet";
 import { useEffect, useRef, useState } from "react";
-import styles from "./ZoommapViewer.module.css";
-import { isZoommapSrc, type ZoommapPin } from "./zoommap";
+import styles from "./MapViewer.module.css";
+import { isMapSrc, type MapPin } from "./map";
 
 const PIN_SVG =
 	'<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z"/><circle cx="12" cy="12" r="4" fill="#fff" stroke="none"/></svg>';
 
 type Status = "loading" | "ready" | "error";
 
-export type ZoommapViewerProps = {
+export type MapViewerProps = {
 	src: string;
 	zoom: number | null;
-	pins: readonly ZoommapPin[];
+	pins: readonly MapPin[];
 	/** Editing: a click on the image reports the spot in image pixels from the top-left. */
 	onPick?: (x: number, y: number) => void;
 	/** Editing: makes pins draggable and reports where one was dropped. */
 	onPinMove?: (index: number, x: number, y: number) => void;
+	/** The image's natural size, once it has loaded. */
+	onImageLoad?: (size: { width: number; height: number }) => void;
+	/** The image could not be loaded (or `src` isn't an http(s) URL). */
+	onImageError?: () => void;
 };
 
 const toPixel = (value: number, max: number) =>
 	Math.round(Math.min(Math.max(value, 0), max));
 
-export function ZoommapViewer({
+export function MapViewer({
 	src,
 	zoom,
 	pins,
 	onPick,
 	onPinMove,
-}: ZoommapViewerProps) {
+	onImageLoad,
+	onImageError,
+}: MapViewerProps) {
 	const mapElement = useRef<HTMLDivElement>(null);
 	const [status, setStatus] = useState<Status>("loading");
 	const [loaded, setLoaded] = useState<{
@@ -38,17 +44,21 @@ export function ZoommapViewer({
 	} | null>(null);
 	// Latest values for callbacks and the one-time start view, so a new pins array or
 	// handler doesn't rebuild the map.
-	const latest = useRef({ pins, onPick, onPinMove });
+	const latest = useRef({ pins, onPick, onPinMove, onImageLoad, onImageError });
 	useEffect(() => {
-		latest.current = { pins, onPick, onPinMove };
+		latest.current = { pins, onPick, onPinMove, onImageLoad, onImageError };
 	});
 
-	const validSrc = isZoommapSrc(src);
+	const validSrc = isMapSrc(src);
 
 	useEffect(() => {
 		const element = mapElement.current;
-		if (!element || !isZoommapSrc(src)) {
+		const fail = () => {
 			setStatus("error");
+			latest.current.onImageError?.();
+		};
+		if (!element || !isMapSrc(src)) {
+			fail();
 			return;
 		}
 		setStatus("loading");
@@ -58,14 +68,15 @@ export function ZoommapViewer({
 
 		const image = new Image();
 		image.onerror = () => {
-			if (!cancelled) setStatus("error");
+			if (!cancelled) fail();
 		};
 		image.onload = async () => {
 			const { naturalWidth: width, naturalHeight: height } = image;
 			if (!width || !height) {
-				setStatus("error");
+				fail();
 				return;
 			}
+			latest.current.onImageLoad?.({ width, height });
 			let L: typeof Leaflet;
 			try {
 				[L] = await Promise.all([
@@ -73,7 +84,7 @@ export function ZoommapViewer({
 					import("leaflet/dist/leaflet.css"),
 				]);
 			} catch {
-				if (!cancelled) setStatus("error");
+				if (!cancelled) fail();
 				return;
 			}
 			if (cancelled) return;

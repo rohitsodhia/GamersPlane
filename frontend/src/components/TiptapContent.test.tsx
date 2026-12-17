@@ -7,13 +7,13 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 
 const SRC = "https://example.com/map.png";
 const map = (attrs: Record<string, unknown>): JSONContent => ({
-	type: "zoommap",
+	type: "map",
 	attrs,
 });
 const doc = (...content: JSONContent[]): JSONContent => ({ type: "doc", content });
 
 describe("TiptapContent slots", () => {
-	it("mounts a viewer into every zoommap block and hides its fallback", () => {
+	it("mounts a viewer into every map block and hides its fallback", () => {
 		const { container } = render(
 			<TiptapContent
 				content={doc(
@@ -23,7 +23,7 @@ describe("TiptapContent slots", () => {
 				)}
 			/>,
 		);
-		const slots = container.querySelectorAll('[data-type="zoommap"]');
+		const slots = container.querySelectorAll('[data-type="map"]');
 		expect(slots).toHaveLength(2);
 		for (const slot of slots) {
 			expect(slot).toHaveAttribute("data-hydrated");

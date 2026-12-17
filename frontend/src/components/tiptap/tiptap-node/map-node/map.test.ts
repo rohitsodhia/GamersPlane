@@ -3,29 +3,29 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
 import { sanitizeHtml } from "#/components/tiptap/sanitize-html";
 import {
-	isZoommapSrc,
+	isMapSrc,
 	MAX_LABEL_LENGTH,
 	MAX_PINS,
 	normalizePins,
 	normalizeZoom,
-	readZoommapElement,
-} from "./zoommap";
-import { Zoommap } from "./zoommap-node-extension";
+	readMapElement,
+} from "./map";
+import { MapNode } from "./map-node-extension";
 
-const extensions = [StarterKit, Zoommap];
+const extensions = [StarterKit, MapNode];
 const SRC = "https://example.com/map.png";
 
 const mapDoc = (attrs: Record<string, unknown>): JSONContent => ({
 	type: "doc",
-	content: [{ type: "zoommap", attrs }],
+	content: [{ type: "map", attrs }],
 });
 
-describe("isZoommapSrc", () => {
+describe("isMapSrc", () => {
 	it.each([
 		"https://a.test/m.png",
 		"http://a.test/m.png",
 		" https://a.test/m.png ",
-	])("accepts %j", (value) => expect(isZoommapSrc(value)).toBe(true));
+	])("accepts %j", (value) => expect(isMapSrc(value)).toBe(true));
 
 	it.each([
 		"javascript:alert(1)",
@@ -36,7 +36,7 @@ describe("isZoommapSrc", () => {
 		"",
 		null,
 		42,
-	])("rejects %j", (value) => expect(isZoommapSrc(value)).toBe(false));
+	])("rejects %j", (value) => expect(isMapSrc(value)).toBe(false));
 });
 
 describe("normalizeZoom", () => {
@@ -111,7 +111,7 @@ describe("normalizePins", () => {
 	});
 });
 
-describe("zoommap node", () => {
+describe("map node", () => {
 	const attrs = {
 		src: SRC,
 		zoom: -2,
@@ -126,7 +126,7 @@ describe("zoommap node", () => {
 		expect(html).toContain(`<a href="${SRC}"`);
 		expect(html).toContain('data-zoom="-2"');
 		expect(generateJSON(html, extensions).content?.[0]).toEqual({
-			type: "zoommap",
+			type: "map",
 			attrs,
 		});
 	});
@@ -161,15 +161,13 @@ describe("zoommap node", () => {
 			'data-src="data:text/html,x"',
 			"",
 		]) {
-			const parsed = generateJSON(`<div data-type="zoommap" ${src}></div>`, extensions);
-			expect(parsed.content?.some((n: JSONContent) => n.type === "zoommap")).toBe(
-				false,
-			);
+			const parsed = generateJSON(`<div data-type="map" ${src}></div>`, extensions);
+			expect(parsed.content?.some((n: JSONContent) => n.type === "map")).toBe(false);
 		}
 	});
 
 	it("normalizes out-of-range values it reads from HTML", () => {
-		const html = `<div data-type="zoommap" data-src="${SRC}" data-zoom="9"><ul>
+		const html = `<div data-type="map" data-src="${SRC}" data-zoom="9"><ul>
 			<li data-x="5" data-y="6" data-color="blue">Keep</li>
 			<li data-x="-5" data-y="6" data-color="red">Drop</li>
 			<li data-x="" data-y="6">Empty</li></ul></div>`;
@@ -183,38 +181,38 @@ describe("zoommap node", () => {
 	it("survives sanitizeHtml with its data attributes and link", () => {
 		const root = document.createElement("div");
 		root.innerHTML = sanitizeHtml(generateHTML(mapDoc(attrs), extensions));
-		const slot = root.querySelector('[data-type="zoommap"]');
+		const slot = root.querySelector('[data-type="map"]');
 		expect(slot?.getAttribute("data-src")).toBe(SRC);
 		expect(slot?.querySelector("a")?.getAttribute("href")).toBe(SRC);
-		expect(readZoommapElement(slot as Element)).toEqual(attrs);
+		expect(readMapElement(slot as Element)).toEqual(attrs);
 	});
 
 	it("is not hydrated from a sanitized element with a javascript: src", () => {
 		const root = document.createElement("div");
 		root.innerHTML = sanitizeHtml(
-			'<div data-type="zoommap" data-src="javascript:alert(1)"><a href="javascript:alert(1)">x</a></div>',
+			'<div data-type="map" data-src="javascript:alert(1)"><a href="javascript:alert(1)">x</a></div>',
 		);
 		expect(
-			readZoommapElement(root.querySelector('[data-type="zoommap"]') as Element),
+			readMapElement(root.querySelector('[data-type="map"]') as Element),
 		).toBeNull();
 	});
 });
 
-describe("insertZoommap", () => {
+describe("insertMap", () => {
 	it("inserts a normalized map and refuses a bad src", () => {
 		const editor = new Editor({ extensions, content: "<p>hi</p>" });
 		expect(
-			editor.commands.insertZoommap({
+			editor.commands.insertMap({
 				src: ` ${SRC} `,
 				zoom: 9,
 				pins: [{ x: 1, y: 1, label: "a", color: "blue" }],
 			}),
 		).toBe(true);
-		expect(editor.commands.insertZoommap({ src: "javascript:alert(1)" })).toBe(false);
-		const maps = editor.getJSON().content?.filter((n) => n.type === "zoommap");
+		expect(editor.commands.insertMap({ src: "javascript:alert(1)" })).toBe(false);
+		const maps = editor.getJSON().content?.filter((n) => n.type === "map");
 		expect(maps).toEqual([
 			{
-				type: "zoommap",
+				type: "map",
 				attrs: {
 					src: SRC,
 					zoom: null,

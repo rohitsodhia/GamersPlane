@@ -32,6 +32,7 @@ import {
 	Columns,
 } from "#/components/tiptap/tiptap-node/columns-node/columns-node-extension";
 import { HorizontalRule } from "#/components/tiptap/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension";
+import { MapNodeEditable } from "#/components/tiptap/tiptap-node/map-node/map-node-view";
 import {
 	addMentions,
 	type ContentMention,
@@ -59,7 +60,6 @@ import { Quote } from "#/components/tiptap/tiptap-node/quote-node/quote-node-ext
 import { Spoiler } from "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node-extension";
 import { TABLE_EXTENSIONS } from "#/components/tiptap/tiptap-node/table-node/table-node-extension";
 import { Youtube } from "#/components/tiptap/tiptap-node/youtube-node/youtube-node-extension";
-import { Zoommap } from "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node-extension";
 import type { SearchUser } from "#/queries/users";
 import "#/components/tiptap/tiptap-extension/font-faces";
 import "#/components/tiptap/tiptap-extension/text-format.scss";
@@ -81,8 +81,9 @@ import "#/components/tiptap/tiptap-node/quote-node/quote-node.scss";
 import "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node.scss";
 import "#/components/tiptap/tiptap-node/table-node/table-node.scss";
 import "#/components/tiptap/tiptap-node/youtube-node/youtube-node.scss";
-import "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node.scss";
+import "#/components/tiptap/tiptap-node/map-node/map-node.scss";
 
+import { MapModal } from "#/components/MapModal";
 import { NpcChooser } from "#/components/NpcChooser";
 // --- Icons ---
 import { ArrowLeftIcon } from "#/components/tiptap/tiptap-icons/arrow-left-icon";
@@ -154,7 +155,7 @@ export const emptyContent: JSONContent = { type: "doc", content: [] };
 
 // Nodes that hold no text but are content in their own right, so a post made of
 // just one of them isn't empty.
-const CONTENT_ATOMS = new Set(["image", "npcRoster", "youtube", "zoommap"]);
+const CONTENT_ATOMS = new Set(["image", "npcRoster", "youtube", "map"]);
 
 export function isContentEmpty(content: JSONContent | null | undefined): boolean {
 	if (!content) return true;
@@ -298,6 +299,34 @@ function PollButton({ editor }: { editor: TiptapEditor | null }) {
 	);
 }
 
+// Opens the map dialog; saving inserts the map at the cursor.
+export function MapButton({ editor }: { editor: TiptapEditor | null }) {
+	const [isOpen, setIsOpen] = useState(false);
+
+	if (!editor) return null;
+
+	return (
+		<>
+			<Button
+				type="button"
+				variant="ghost"
+				tooltip="Map"
+				aria-label="Map"
+				aria-haspopup="dialog"
+				onClick={() => setIsOpen(true)}
+			>
+				Map
+			</Button>
+			<MapModal
+				isOpen={isOpen}
+				onOpenChange={setIsOpen}
+				initial={{ src: "", zoom: null, pins: [] }}
+				onSave={(attrs) => editor.chain().focus().insertMap(attrs).run()}
+			/>
+		</>
+	);
+}
+
 // Opens the speaker chooser; picking (or making) a quick NPC wraps the selection in
 // one of its speech blocks. Only shown where the editor was given an NPC library.
 function NpcSpeakerButton({
@@ -405,6 +434,7 @@ const MainToolbarContent = ({
 					{!isMobile ? <LinkPopover /> : <LinkButton onClick={onLinkClick} />}
 					<ImageUrlPopover editor={editor} />
 					<YoutubePopover editor={editor} />
+					<MapButton editor={editor} />
 				</ToolbarGroup>
 
 				<ToolbarGroup>
@@ -569,7 +599,7 @@ const Editor = ({
 			Quote,
 			Spoiler,
 			Youtube,
-			Zoommap,
+			MapNodeEditable,
 			Poll,
 			Box,
 			Columns,

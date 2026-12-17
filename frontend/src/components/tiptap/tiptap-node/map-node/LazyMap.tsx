@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ZoommapViewer, type ZoommapViewerProps } from "./ZoommapViewer";
+import { MapViewer, type MapViewerProps } from "./MapViewer";
 
 // About one screen above and below the viewport.
 const LOAD_MARGIN = "100% 0px";
 
 /** Mounts the viewer once the block is near the viewport, then keeps it mounted. */
-export function LazyZoommap(props: ZoommapViewerProps) {
+export function LazyMap(props: MapViewerProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
 
@@ -22,5 +22,5 @@ export function LazyZoommap(props: ZoommapViewerProps) {
 		return () => observer.disconnect();
 	}, [near]);
 
-	return <div ref={ref}>{near ? <ZoommapViewer {...props} /> : null}</div>;
+	return <div ref={ref}>{near ? <MapViewer {...props} /> : null}</div>;
 }

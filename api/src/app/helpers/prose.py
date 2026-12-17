@@ -41,10 +41,10 @@ def _roster_text(attrs: dict, npc_names: dict[int, str]) -> str:
     return title or listed
 
 
-ZOOMMAP_NODE_TYPE = "zoommap"
+MAP_NODE_TYPE = "map"
 
 
-def _zoommap_text(attrs: object) -> str:
+def _map_text(attrs: object) -> str:
     """The pin labels of a map, space-separated; its URL and coordinates aren't
     text anyone reads."""
     pins = attrs.get("pins") if isinstance(attrs, dict) else None
@@ -97,8 +97,8 @@ def _collect(
             parts.append(f" {name}: ")
     if node_type == ROSTER_NODE_TYPE:
         parts.append(f" {_roster_text(node.get('attrs') or {}, npc_names)} ")
-    if node_type == ZOOMMAP_NODE_TYPE:
-        parts.append(f" {_zoommap_text(node.get('attrs'))} ")
+    if node_type == MAP_NODE_TYPE:
+        parts.append(f" {_map_text(node.get('attrs'))} ")
     for child in node.get("content") or []:
         _collect(
             child, parts, npc_names, image_placeholder, user_names, spoiler_placeholder

@@ -7,14 +7,14 @@ export const MAX_ZOOM = 5;
 export const PIN_COLORS = ["default", "red", "amber", "green"] as const;
 export type PinColor = (typeof PIN_COLORS)[number];
 
-export type ZoommapPin = {
+export type MapPin = {
 	x: number;
 	y: number;
 	label: string;
 	color: PinColor;
 };
 
-export function isZoommapSrc(value: unknown): value is string {
+export function isMapSrc(value: unknown): value is string {
 	if (typeof value !== "string") return false;
 	try {
 		const { protocol } = new URL(value.trim());
@@ -44,9 +44,9 @@ export function normalizeColor(value: unknown): PinColor {
  * in 0..100000 is dropped, labels are cut to 200 characters, and only the first 500
  * pins are kept: excess is trimmed, never an error.
  */
-export function normalizePins(value: unknown): ZoommapPin[] {
+export function normalizePins(value: unknown): MapPin[] {
 	if (!Array.isArray(value)) return [];
-	const pins: ZoommapPin[] = [];
+	const pins: MapPin[] = [];
 	for (const raw of value) {
 		if (pins.length >= MAX_PINS) break;
 		if (typeof raw !== "object" || raw === null) continue;
@@ -62,7 +62,7 @@ export function normalizePins(value: unknown): ZoommapPin[] {
 	return pins;
 }
 
-export type ZoommapData = { src: string; zoom: number | null; pins: ZoommapPin[] };
+export type MapData = { src: string; zoom: number | null; pins: MapPin[] };
 
 function numberAttr(element: Element, name: string): number {
 	const raw = element.getAttribute(name);
@@ -70,12 +70,12 @@ function numberAttr(element: Element, name: string): number {
 }
 
 /**
- * The map held by a `div[data-type="zoommap"]` (the node's static HTML), run through
+ * The map held by a `div[data-type="map"]` (the node's static HTML), run through
  * the same normalizers as the stored attrs. Null when its `src` isn't an http(s) URL.
  */
-export function readZoommapElement(element: Element): ZoommapData | null {
+export function readMapElement(element: Element): MapData | null {
 	const src = element.getAttribute("data-src");
-	if (!isZoommapSrc(src)) return null;
+	if (!isMapSrc(src)) return null;
 	return {
 		src: src.trim(),
 		zoom: normalizeZoom(element.getAttribute("data-zoom")),

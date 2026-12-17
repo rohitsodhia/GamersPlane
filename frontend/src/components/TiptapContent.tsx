@@ -35,6 +35,12 @@ import {
 	Columns,
 } from "#/components/tiptap/tiptap-node/columns-node/columns-node-extension";
 import { HorizontalRule } from "#/components/tiptap/tiptap-node/horizontal-rule-node/horizontal-rule-node-extension";
+import { LazyMap } from "#/components/tiptap/tiptap-node/map-node/LazyMap";
+import {
+	type MapData,
+	readMapElement,
+} from "#/components/tiptap/tiptap-node/map-node/map";
+import { MapNode } from "#/components/tiptap/tiptap-node/map-node/map-node-extension";
 import {
 	type ContentMention,
 	type MentionLookup,
@@ -53,12 +59,6 @@ import { Quote } from "#/components/tiptap/tiptap-node/quote-node/quote-node-ext
 import { Spoiler } from "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node-extension";
 import { TABLE_EXTENSIONS } from "#/components/tiptap/tiptap-node/table-node/table-node-extension";
 import { Youtube } from "#/components/tiptap/tiptap-node/youtube-node/youtube-node-extension";
-import { LazyZoommap } from "#/components/tiptap/tiptap-node/zoommap-node/LazyZoommap";
-import {
-	readZoommapElement,
-	type ZoommapData,
-} from "#/components/tiptap/tiptap-node/zoommap-node/zoommap";
-import { Zoommap } from "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node-extension";
 import type { ContentNpc } from "#/queries/quick-npcs";
 import "#/components/tiptap/tiptap-extension/font-faces";
 import "#/components/tiptap/tiptap-extension/text-format.scss";
@@ -80,7 +80,7 @@ import "#/components/tiptap/tiptap-node/quote-node/quote-node.scss";
 import "#/components/tiptap/tiptap-node/spoiler-node/spoiler-node.scss";
 import "#/components/tiptap/tiptap-node/table-node/table-node.scss";
 import "#/components/tiptap/tiptap-node/youtube-node/youtube-node.scss";
-import "#/components/tiptap/tiptap-node/zoommap-node/zoommap-node.scss";
+import "#/components/tiptap/tiptap-node/map-node/map-node.scss";
 
 // Mirrors the extensions registered in #/components/Editor.tsx so read-only
 // content renders as authored without mounting a ProseMirror view per message.
@@ -111,7 +111,7 @@ export const extensionsFor = (
 	Quote,
 	Spoiler,
 	Youtube,
-	Zoommap,
+	MapNode,
 	Poll,
 	Box,
 	Columns,
@@ -188,16 +188,15 @@ export function TiptapContent({
 		);
 	}, [html, wantsPoll]);
 
-	// Every zoommap block is hydrated the same way: its static fallback carries the
+	// Every map block is hydrated the same way: its static fallback carries the
 	// data, and a lazy viewer is portalled in beside it.
-	const [maps, setMaps] = useState<{ slot: Element; data: ZoommapData }[]>([]);
+	const [maps, setMaps] = useState<{ slot: Element; data: MapData }[]>([]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: html is the trigger, the slots are looked up in the DOM it produced
 	useLayoutEffect(() => {
-		const found: { slot: Element; data: ZoommapData }[] = [];
-		for (const slot of containerRef.current?.querySelectorAll(
-			'[data-type="zoommap"]',
-		) ?? []) {
-			const data = readZoommapElement(slot);
+		const found: { slot: Element; data: MapData }[] = [];
+		for (const slot of containerRef.current?.querySelectorAll('[data-type="map"]') ??
+			[]) {
+			const data = readMapElement(slot);
 			if (!data) continue;
 			slot.setAttribute("data-hydrated", "");
 			found.push({ slot, data });
@@ -244,7 +243,7 @@ export function TiptapContent({
 			/>
 			{pollSlot && createPortal(poll, pollSlot)}
 			{maps.map(({ slot, data }, index) =>
-				createPortal(<LazyZoommap {...data} />, slot, `zoommap-${index}`),
+				createPortal(<LazyMap {...data} />, slot, `map-${index}`),
 			)}
 		</>
 	);
