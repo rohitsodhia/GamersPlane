@@ -34,13 +34,23 @@ EXPECTED_PUBLIC_ROUTES = {
 }
 
 
+def iter_api_routes(routes):
+    # FastAPI >= 0.16x mounts each include_router() as an _IncludedRouter instead
+    # of copying its routes into app.routes, so descend into the original router.
+    for route in routes:
+        if isinstance(route, APIRoute):
+            yield route
+        elif hasattr(route, "original_router"):
+            yield from iter_api_routes(route.original_router.routes)
+
+
 def test_only_expected_routes_are_public():
     app = create_app(init_db=False)
 
     public_routes = {
         (method, route.path)
-        for route in app.routes
-        if isinstance(route, APIRoute) and getattr(route.endpoint, "is_public", False)
+        for route in iter_api_routes(app.routes)
+        if getattr(route.endpoint, "is_public", False)
         for method in route.methods
     }
 
