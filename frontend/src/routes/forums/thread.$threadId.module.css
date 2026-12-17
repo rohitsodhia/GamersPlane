@@ -97,9 +97,12 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 0.5em;
 		width: 160px;
 		flex-shrink: 0;
+
+		> .avatar-link {
+			margin-bottom: 0.3rem;
+		}
 
 		.user-avatar {
 			max-width: var(--author-avatar-size);
@@ -240,9 +243,13 @@
 			align-items: center;
 			justify-content: flex-start;
 			width: auto;
-			gap: 0.75em;
 			/* Room for the pointer sitting on top of the bubble. */
 			margin-bottom: 14px;
+
+			> .avatar-link {
+				margin-right: 0.7rem;
+				margin-bottom: 0;
+			}
 
 			.avatar-stack {
 				margin-bottom: 10px;
@@ -272,6 +279,11 @@
 		.post-left .post-author {
 			flex-direction: row-reverse;
 
+			> .avatar-link {
+				margin-right: 0;
+				margin-left: 0.7rem;
+			}
+
 			.avatar-stack {
 				margin-right: 0;
 				margin-left: 10px;
@@ -296,17 +308,14 @@
 		}
 
 		/* The point is the sideways one turned to sit on top of the bubble. */
-		.chat-point,
-		.post-left .chat-point {
+		.chat-point {
 			top: -14px;
-			left: 20px;
-			right: auto;
+			left: 30px;
 			transform: rotate(90deg);
 		}
 
 		.post-left .chat-point {
-			left: auto;
-			right: 20px;
+			right: 30px;
 			transform: scaleX(-1) rotate(90deg);
 		}
 
