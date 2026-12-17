@@ -168,8 +168,6 @@
 .react-aria-Menu {
 	margin-top: 0.3em;
 
-	/* biome-ignore lint/style/noDescendingSpecificity: compared against
-	   `.filterable-listbox .react-aria-ListBox[data-empty]`, a different element. */
 	&[data-empty] {
 		display: none;
 	}

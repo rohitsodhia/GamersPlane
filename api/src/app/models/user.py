@@ -78,7 +78,17 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
     # inside game forums. Defaults to full moderation for non-request code.
     moderator_mode: bool = field(default=True, init=False)
 
+    def __post_init__(self):
+        # SQLAlchemy 2.1 no longer fills ``default_factory`` collections at
+        # construction, so appending after a flush would lazy-load (and fail
+        # outside the async greenlet).
+        for key in ("roles", "meta"):
+            if key not in self.__dict__:
+                setattr(self, key, [])
+
     MIN_PASSWORD_LENGTH: int = 8
+    # bcrypt only reads the first 72 bytes of a password.
+    MAX_PASSWORD_BYTES: ClassVar[int] = 72
     # Registration only: legacy accounts may have shorter names, so never apply
     # this to existing users or lookups.
     MIN_USERNAME_LENGTH: ClassVar[int] = 4
@@ -106,8 +116,15 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
         return invalid
 
     @staticmethod
+    def _bcrypt_input(password: str) -> bytes:
+        # bcrypt 4 silently truncated to 72 bytes and bcrypt 5 raises instead.
+        # Existing and v1-imported hashes of longer passwords were made with the
+        # truncation, so keep truncating to verify them.
+        return password.encode("utf-8")[: User.MAX_PASSWORD_BYTES]
+
+    @staticmethod
     def hash_password(password: str) -> str:
-        hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
+        hashed = bcrypt.hashpw(User._bcrypt_input(password), bcrypt.gensalt())
         return hashed.decode("utf-8")
 
     def set_password(self, password: str) -> bool:
@@ -121,7 +138,9 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
         self.activated_on = datetime.datetime.now(datetime.timezone.utc)
 
     def check_pass(self, password: str) -> bool:
-        return bcrypt.checkpw(password.encode("utf-8"), self.password.encode("utf-8"))
+        return bcrypt.checkpw(
+            User._bcrypt_input(password), self.password.encode("utf-8")
+        )
 
     def login_block(self) -> str | None:
         """Why this user may not hold an authenticated session, or ``None``.

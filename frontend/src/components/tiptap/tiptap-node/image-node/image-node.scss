@@ -1,43 +1,43 @@
 .tiptap.ProseMirror {
-  img {
-    max-width: 100%;
-    height: auto;
-    display: block;
-  }
+	img {
+		max-width: 100%;
+		height: auto;
+		display: block;
+	}
 
-  p > img {
-    display: inline-block;
-  }
+	p > img {
+		display: inline-block;
+	}
 
-  // A linked image is `<a class="image-link"><img></a>`. The anchor stays inline
-  // and its image is block-level (above), so margins, max-width, and floats
-  // (box-node.scss, written against the img) apply to the image either way.
-  // A floated image (see box-node.scss) sets its own margin.
-  > img:not([data-type="emoji"] img, [data-float="left"], [data-float="right"]),
-  > a.image-link > img:not([data-float="left"], [data-float="right"]) {
-    margin: 2rem 0;
-  }
+	// A linked image is `<a class="image-link"><img></a>`. The anchor stays inline
+	// and its image is block-level (above), so margins, max-width, and floats
+	// (box-node.scss, written against the img) apply to the image either way.
+	// A floated image (see box-node.scss) sets its own margin.
+	> img:not([data-type="emoji"] img, [data-float="left"], [data-float="right"]),
+	> a.image-link > img:not([data-float="left"], [data-float="right"]) {
+		margin: 2rem 0;
+	}
 
-  > img:not([data-type="emoji"] img),
-  > a.image-link > img {
-    outline: 0.125rem solid transparent;
-  }
+	> img:not([data-type="emoji"] img),
+	> a.image-link > img {
+		outline: 0.125rem solid transparent;
+	}
 
-  img:not([data-type="emoji"] img).ProseMirror-selectednode,
-  a.image-link.ProseMirror-selectednode > img {
-    outline-color: var(--tt-brand-color-500);
-  }
+	img:not([data-type="emoji"] img).ProseMirror-selectednode,
+	a.image-link.ProseMirror-selectednode > img {
+		outline-color: var(--tt-brand-color-500);
+	}
 
-  // Thread image handling
-  .tiptap-thread:has(> img) {
-    margin: 2rem 0;
+	// Thread image handling
+	.tiptap-thread:has(> img) {
+		margin: 2rem 0;
 
-    img {
-      outline: 0.125rem solid transparent;
-    }
-  }
+		img {
+			outline: 0.125rem solid transparent;
+		}
+	}
 
-  .tiptap-thread img {
-    margin: 0;
-  }
+	.tiptap-thread img {
+		margin: 0;
+	}
 }

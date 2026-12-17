@@ -101,16 +101,12 @@ describe("--char-sheet-label-col", () => {
 		});
 	});
 
-	it.each([
-		"-1rem",
-		"50%",
-		"auto",
-		"var(--x)",
-		"10vw",
-		"calc(1rem + 2px)",
-	])("rejects %s", (value) => {
-		expect(resolveStyles({ "--char-sheet-label-col": value }, ctx)).toBeUndefined();
-	});
+	it.each(["-1rem", "50%", "auto", "var(--x)", "10vw", "calc(1rem + 2px)"])(
+		"rejects %s",
+		(value) => {
+			expect(resolveStyles({ "--char-sheet-label-col": value }, ctx)).toBeUndefined();
+		},
+	);
 });
 
 describe("sizeClass", () => {

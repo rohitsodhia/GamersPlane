@@ -88,7 +88,7 @@ export function hasSetTextAlign(
  * Checks if the text alignment is currently active
  */
 export function isTextAlignActive(editor: Editor | null, align: TextAlign): boolean {
-	if (!editor || !editor.isEditable) return false;
+	if (!editor?.isEditable) return false;
 	return editor.isActive({ textAlign: align });
 }
 

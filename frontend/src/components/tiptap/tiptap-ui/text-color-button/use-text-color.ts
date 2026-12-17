@@ -65,7 +65,7 @@ export interface UseTextColorConfig {
  * Checks if text color can be applied based on the current editor state
  */
 export function canSetTextColor(editor: Editor | null): boolean {
-	if (!editor || !editor.isEditable) return false;
+	if (!editor?.isEditable) return false;
 	if (!isMarkInSchema("textStyle", editor) || isNodeTypeSelected(editor, ["image"]))
 		return false;
 
@@ -76,7 +76,7 @@ export function canSetTextColor(editor: Editor | null): boolean {
  * Checks if a text color is currently active
  */
 export function isTextColorActive(editor: Editor | null, textColor?: string): boolean {
-	if (!editor || !editor.isEditable) return false;
+	if (!editor?.isEditable) return false;
 
 	return textColor
 		? editor.isActive("textStyle", { color: textColor })
@@ -87,7 +87,7 @@ export function isTextColorActive(editor: Editor | null, textColor?: string): bo
  * Removes the text color
  */
 export function removeTextColor(editor: Editor | null): boolean {
-	if (!editor || !editor.isEditable) return false;
+	if (!editor?.isEditable) return false;
 	if (!canSetTextColor(editor)) return false;
 
 	return editor.chain().focus().unsetColor().run();

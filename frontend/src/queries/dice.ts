@@ -83,10 +83,7 @@ export type RollDiceParams =
 	| { system: "starwarsffg"; roll: string };
 
 export type RollDiceResult =
-	| BasicRollResult
-	| FateRollResult
-	| FengShuiRollResult
-	| StarWarsFFGRollResult;
+	BasicRollResult | FateRollResult | FengShuiRollResult | StarWarsFFGRollResult;
 
 export async function rollDice(params: RollDiceParams): Promise<RollDiceResult> {
 	const search = new URLSearchParams({ system: params.system, roll: params.roll });

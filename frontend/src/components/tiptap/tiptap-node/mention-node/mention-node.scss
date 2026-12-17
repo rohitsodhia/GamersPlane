@@ -2,21 +2,21 @@
    and the read-only render, so it is scoped to .ProseMirror rather than the
    editor-only .tiptap. */
 .ProseMirror .mention {
-  padding: 0 0.25em;
-  border-radius: 0.25em;
-  // The dark one keeps the link red readable on it.
-  background-color: light-dark(#d0f5fe, #0b2f3b);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
+	padding: 0 0.25em;
+	border-radius: 0.25em;
+	// The dark one keeps the link red readable on it.
+	background-color: light-dark(#d0f5fe, #0b2f3b);
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
 
-  &.mention-deleted {
-    font-weight: 400;
-    font-style: italic;
-    opacity: 0.7;
-  }
+	&.mention-deleted {
+		font-weight: 400;
+		font-style: italic;
+		opacity: 0.7;
+	}
 
-  &.ProseMirror-selectednode {
-    outline: 2px solid var(--text);
-  }
+	&.ProseMirror-selectednode {
+		outline: 2px solid var(--text);
+	}
 }

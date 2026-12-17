@@ -2,6 +2,7 @@ from collections.abc import Collection
 from datetime import UTC, datetime
 
 from sqlalchemy import ScalarResult, false, func, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configs import configs
@@ -212,6 +213,6 @@ class ThreadRepository:
             .join(Post, Thread.last_post_id == Post.id)
             .where(Thread.forum_id.in_(forum_ids), Thread.last_post_id.isnot(None))
             .order_by(Thread.forum_id, Post.published_at.desc())
-            .distinct(Thread.forum_id)
+            .ext(distinct_on(Thread.forum_id))
         )
         return {thread.forum_id: thread.last_post for thread in threads}

@@ -104,17 +104,20 @@ describe("focus after a commit", () => {
 			2,
 			"2{Enter}",
 		],
-	])("keeps focus in a %s after Enter", async (_kind, schema, label, key, committed, keys) => {
-		const { user, rerenderWith } = setup(schema, FIRST);
-		const field = screen.getByLabelText(label);
+	])(
+		"keeps focus in a %s after Enter",
+		async (_kind, schema, label, key, committed, keys) => {
+			const { user, rerenderWith } = setup(schema, FIRST);
+			const field = screen.getByLabelText(label);
 
-		await user.clear(field);
-		await user.type(field, keys);
-		rerenderWith(key, committed);
+			await user.clear(field);
+			await user.type(field, keys);
+			rerenderWith(key, committed);
 
-		expect(document.activeElement).toBe(field);
-		expect(screen.getByLabelText(label)).toBe(field);
-	});
+			expect(document.activeElement).toBe(field);
+			expect(screen.getByLabelText(label)).toBe(field);
+		},
+	);
 
 	it("shows the document's normalized value in the focused field", async () => {
 		const { user, rerenderWith } = setup(layout({ type: "input", name: "str" }), FIRST);
@@ -242,15 +245,18 @@ describe("section sizing fields", () => {
 	it.each([
 		["Width", "50%", "Width must be a non-negative px, rem, or em length"],
 		["Grow", "-1", "Grow must be a non-negative number."],
-	])("rejects an invalid %s (%s) with a visible error", async (label, value, message) => {
-		const { onSetKey, user } = setup(section, FIRST);
+	])(
+		"rejects an invalid %s (%s) with a visible error",
+		async (label, value, message) => {
+			const { onSetKey, user } = setup(section, FIRST);
 
-		await user.type(screen.getByLabelText(label), value);
-		await user.tab();
+			await user.type(screen.getByLabelText(label), value);
+			await user.tab();
 
-		expect(screen.getByRole("alert")).toHaveTextContent(message);
-		expect(onSetKey).not.toHaveBeenCalled();
-	});
+			expect(screen.getByRole("alert")).toHaveTextContent(message);
+			expect(onSetKey).not.toHaveBeenCalled();
+		},
+	);
 });
 
 describe("name", () => {
@@ -638,18 +644,17 @@ describe("table columns", () => {
 		layout({ type, name: "t", content: [], ...extra });
 	const columns = () => screen.queryByRole("group", { name: "Columns" });
 
-	it.each([
-		"template_grid",
-		"grid",
-		"repeater",
-	])("is offered on a %s with none yet", async (type) => {
-		const { onSetKey, user } = setup(table(type), FIRST);
+	it.each(["template_grid", "grid", "repeater"])(
+		"is offered on a %s with none yet",
+		async (type) => {
+			const { onSetKey, user } = setup(table(type), FIRST);
 
-		expect(columns()).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: "Add column" }));
+			expect(columns()).toBeInTheDocument();
+			await user.click(screen.getByRole("button", { name: "Add column" }));
 
-		expect(onSetKey).toHaveBeenCalledWith("columns", ["1fr"]);
-	});
+			expect(onSetKey).toHaveBeenCalledWith("columns", ["1fr"]);
+		},
+	);
 
 	it("removes the key when the last track is removed", async () => {
 		const { onSetKey, user } = setup(table("grid", { columns: ["1fr"] }), FIRST);

@@ -363,7 +363,6 @@ export function SheetBuilder({
 				)}
 			/>
 			{activeNotice ? (
-				// biome-ignore lint/a11y/useSemanticElements: a plain div keeps the notice's layout under our control
 				<div role="status" className={styles["notice"]}>
 					<span className={styles["notice-text"]}>Deleted {activeNotice.label}.</span>
 					<button type="button" onClick={history.undo}>

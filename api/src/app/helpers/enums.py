@@ -20,15 +20,14 @@ class LabelEnumType(TypeDecorator):
     # Postgres CREATE TYPE which survives a table drop and breaks re-running
     # migrations. Alembic revisions write the raw `sa.*` type, not the enum class.
     cache_ok = True
+    # TypeDecorator requires a class-level impl; the real column type is set per
+    # instance so operators, affinity, and the cache key all come from it.
     impl = TypeEngine
 
     def __init__(self, enum_class, impl, **kwargs):
         super().__init__(**kwargs)
         self.enum_class = enum_class
-        self._underlying = impl() if isinstance(impl, type) else impl
-
-    def load_dialect_impl(self, dialect):
-        return dialect.type_descriptor(self._underlying)
+        self.impl = impl() if isinstance(impl, type) else impl
 
     def process_bind_param(self, value, dialect):
         if value is None:
@@ -46,10 +45,7 @@ class LabelEnumArrayType(TypeDecorator):
     def __init__(self, enum_class, impl, **kwargs):
         super().__init__(**kwargs)
         self.enum_class = enum_class
-        self._underlying = ARRAY(impl() if isinstance(impl, type) else impl)
-
-    def load_dialect_impl(self, dialect):
-        return dialect.type_descriptor(self._underlying)
+        self.impl = ARRAY(impl() if isinstance(impl, type) else impl)
 
     def process_bind_param(self, value, dialect):
         if value is None:

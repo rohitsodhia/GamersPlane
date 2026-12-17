@@ -49,13 +49,13 @@ describe("forbiddenOnDenied", () => {
 		});
 	});
 
-	it.each([
-		new ApiError(404, []),
-		new Error("boom"),
-	])("rethrows other errors unchanged (%s)", async (original) => {
-		const error = await caught(forbiddenOnDenied(Promise.reject(original)));
-		expect(error).toBe(original);
-	});
+	it.each([new ApiError(404, []), new Error("boom")])(
+		"rethrows other errors unchanged (%s)",
+		async (original) => {
+			const error = await caught(forbiddenOnDenied(Promise.reject(original)));
+			expect(error).toBe(original);
+		},
+	);
 });
 
 describe("requirePositiveId", () => {

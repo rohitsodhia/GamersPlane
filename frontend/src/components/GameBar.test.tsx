@@ -168,18 +168,21 @@ describe("GameBar", () => {
 		["/games/5", ["Forums"], ["Game Details"]],
 		["/forums/42", ["Game Details"], ["Forums"]],
 		["/forums", ["Game Details"], ["Forums"]],
-	])("shows the links except the one to where it's on (%s)", async (path, shown, hidden) => {
-		pathname = path;
-		respondWith(game({ public: false, viewer_state: "accepted" }));
-		renderBar();
+	])(
+		"shows the links except the one to where it's on (%s)",
+		async (path, shown, hidden) => {
+			pathname = path;
+			respondWith(game({ public: false, viewer_state: "accepted" }));
+			renderBar();
 
-		for (const label of shown) {
-			expect(await screen.findByText(label)).toBeInTheDocument();
-		}
-		for (const label of hidden) {
-			expect(screen.queryByText(label)).toBeNull();
-		}
-	});
+			for (const label of shown) {
+				expect(await screen.findByText(label)).toBeInTheDocument();
+			}
+			for (const label of hidden) {
+				expect(screen.queryByText(label)).toBeNull();
+			}
+		},
+	);
 
 	it("keeps Game Details on another game whose id starts the same", async () => {
 		pathname = "/games/50";

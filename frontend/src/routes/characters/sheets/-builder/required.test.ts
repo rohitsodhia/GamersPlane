@@ -17,19 +17,22 @@ const NAME = { type: "input", name: "name" };
 const NOTES = { type: "textarea", name: "notes" };
 
 describe("collectRequired", () => {
-	it.each([
-		"section",
-		"group",
-		"list",
-		"collapsible",
-	])("finds fields inside a %s, through nested groups", (container) => {
-		const found = collectRequired(
-			layout({ type: container, content: [NAME, { type: "group", content: [NOTES] }] }),
-		);
+	it.each(["section", "group", "list", "collapsible"])(
+		"finds fields inside a %s, through nested groups",
+		(container) => {
+			const found = collectRequired(
+				layout({
+					type: container,
+					content: [NAME, { type: "group", content: [NOTES] }],
+				}),
+			);
 
-		expect(found.name.matches).toEqual([["elements", 0, "content", 0]]);
-		expect(found.notes.matches).toEqual([["elements", 0, "content", 1, "content", 0]]);
-	});
+			expect(found.name.matches).toEqual([["elements", 0, "content", 0]]);
+			expect(found.notes.matches).toEqual([
+				["elements", 0, "content", 1, "content", 0],
+			]);
+		},
+	);
 
 	it.each(["repeater", "grid", "loop"])("ignores fields inside a %s", (container) => {
 		const found = collectRequired(

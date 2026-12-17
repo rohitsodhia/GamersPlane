@@ -1,20 +1,20 @@
 .tiptap.ProseMirror {
-  h3,
-  h4 {
-    position: relative;
-  }
+	h3,
+	h4 {
+		position: relative;
+	}
 
-  > h3:first-child,
-  > h4:first-child,
-  > .ProseMirror-widget + h3,
-  > .ProseMirror-widget + h4 {
-    margin-top: 0;
-  }
+	> h3:first-child,
+	> h4:first-child,
+	> .ProseMirror-widget + h3,
+	> .ProseMirror-widget + h4 {
+		margin-top: 0;
+	}
 
-  h3,
-  h4 {
-    margin-top: 2em;
-  }
+	h3,
+	h4 {
+		margin-top: 2em;
+	}
 }
 
 /* h1 and h2 are the site's `headerbar` banners (the heading extension adds the
@@ -22,27 +22,27 @@
    editor and read-only content alike (read-only content has no `.tiptap` class).
    If the site gets global h3/h4 styles, delete the h3/h4 rules here and use those. */
 :is(.tiptap.ProseMirror, .tiptap-content) {
-  /* Post-sized banners: smaller than the page-level `headerbar` sizes. The bar's
+	/* Post-sized banners: smaller than the page-level `headerbar` sizes. The bar's
      height and skew come from --line-height, so set that rather than line-height. */
-  h1 {
-    --line-height: 1.5em;
+	h1 {
+		--line-height: 1.5em;
 
-    font-size: 150%;
-  }
+		font-size: 150%;
+	}
 
-  h2 {
-    --line-height: 1.5em;
+	h2 {
+		--line-height: 1.5em;
 
-    font-size: 120%;
-  }
+		font-size: 120%;
+	}
 
-  h3 {
-    display: block;
-    padding-bottom: 0.2em;
-    border-bottom: 1px solid currentColor;
-    color: light-dark(#a71300, #ff8a75);
-    font-size: 1.1em;
-    line-height: 1.2em;
-    font-weight: bold;
-  }
+	h3 {
+		display: block;
+		padding-bottom: 0.2em;
+		border-bottom: 1px solid currentColor;
+		color: light-dark(#a71300, #ff8a75);
+		font-size: 1.1em;
+		line-height: 1.2em;
+		font-weight: bold;
+	}
 }

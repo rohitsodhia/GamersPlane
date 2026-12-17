@@ -13,12 +13,7 @@ export type ReportTargetType =
 	| "npc_image";
 
 export type ReportReason =
-	| "illegal_content"
-	| "copyright"
-	| "harassment"
-	| "spam"
-	| "guidelines"
-	| "other";
+	"illegal_content" | "copyright" | "harassment" | "spam" | "guidelines" | "other";
 
 export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
 	illegal_content: "Illegal content",

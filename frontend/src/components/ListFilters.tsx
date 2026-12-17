@@ -45,12 +45,7 @@ type FilterSearch = z.infer<typeof listFiltersSearchSchema> &
 	z.infer<typeof gameFiltersSearchSchema>;
 
 export type ListFilter =
-	| "search"
-	| "systems"
-	| "system"
-	| "type"
-	| "status"
-	| "postFrequency";
+	"search" | "systems" | "system" | "type" | "status" | "postFrequency";
 
 type FreqOp = NonNullable<FilterSearch["freq_op"]>;
 type FreqPeriod = "d" | "w";
@@ -287,7 +282,7 @@ function MoreFilters({
 										value={freqTimes}
 										onChange={(e) => setFreqTimes(e.target.value)}
 									/>
-									<span>post{parseInt(freqTimes) > 1 ? "s" : ""} per</span>
+									<span>post{parseInt(freqTimes, 10) > 1 ? "s" : ""} per</span>
 									<Select
 										id={`${idPrefix}-post-frequency-period`}
 										name="post_frequency_period"
