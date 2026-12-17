@@ -1,7 +1,6 @@
 from enum import Enum
 
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.sql.operators import OperatorClass
 from sqlalchemy.types import TypeDecorator, TypeEngine
 
 
@@ -22,16 +21,17 @@ class LabelEnumType(TypeDecorator):
     # migrations. Alembic revisions write the raw `sa.*` type, not the enum class.
     cache_ok = True
     impl = TypeEngine
-    # ``impl`` is the generic TypeEngine, which declares no operators, so list
-    # the ones enum columns are compared with.
-    operator_classes = (
-        OperatorClass.BASE | OperatorClass.COMPARISON | OperatorClass.CONTAINS
-    )
 
     def __init__(self, enum_class, impl, **kwargs):
         super().__init__(**kwargs)
         self.enum_class = enum_class
         self._underlying = impl() if isinstance(impl, type) else impl
+
+    # ``impl`` is the generic TypeEngine, which declares no operators, so
+    # SQLAlchemy 2.1 would warn on every comparison without this.
+    @property
+    def operator_classes(self):
+        return self._underlying.operator_classes
 
     def load_dialect_impl(self, dialect):
         return dialect.type_descriptor(self._underlying)

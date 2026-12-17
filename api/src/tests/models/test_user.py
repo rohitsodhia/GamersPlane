@@ -13,9 +13,6 @@ class TestValidatePassword:
         [
             pytest.param("short1", ["pass_too_short"], id="too_short"),
             pytest.param("LongEnough1", [], id="ok"),
-            pytest.param("a" * 72, [], id="72_bytes"),
-            pytest.param("a" * 73, ["pass_too_long"], id="73_bytes"),
-            pytest.param("é" * 37, ["pass_too_long"], id="74_bytes_in_37_characters"),
         ],
     )
     def test_validates_length(self, password, expected_codes):
@@ -33,6 +30,12 @@ class TestCheckPass:
         ).decode("utf-8")
 
         assert user.check_pass(long_password)
+
+    def test_long_password_round_trips_through_set_password(self):
+        user = User(username="test", email="test@example.com")
+
+        assert user.set_password("é" * 50)
+        assert user.check_pass("é" * 50)
 
 
 class TestSetPassword:

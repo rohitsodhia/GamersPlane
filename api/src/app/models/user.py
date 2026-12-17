@@ -113,13 +113,18 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
             invalid.append(
                 ErrorItem(code="pass_too_short", detail="Password too short")
             )
-        if len(password.encode("utf-8")) > User.MAX_PASSWORD_BYTES:
-            invalid.append(ErrorItem(code="pass_too_long", detail="Password too long"))
         return invalid
 
     @staticmethod
+    def _bcrypt_input(password: str) -> bytes:
+        # bcrypt 4 silently truncated to 72 bytes and bcrypt 5 raises instead.
+        # Existing and v1-imported hashes of longer passwords were made with the
+        # truncation, so keep truncating to verify them.
+        return password.encode("utf-8")[: User.MAX_PASSWORD_BYTES]
+
+    @staticmethod
     def hash_password(password: str) -> str:
-        hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
+        hashed = bcrypt.hashpw(User._bcrypt_input(password), bcrypt.gensalt())
         return hashed.decode("utf-8")
 
     def set_password(self, password: str) -> bool:
@@ -133,11 +138,9 @@ class User(MappedAsDataclass, AsyncAttrs, Base):
         self.activated_on = datetime.datetime.now(datetime.timezone.utc)
 
     def check_pass(self, password: str) -> bool:
-        # bcrypt 4 silently truncated to 72 bytes and bcrypt 5 raises instead;
-        # existing and v1-imported hashes of longer passwords were made with the
-        # truncation, so truncate to keep verifying them.
-        candidate = password.encode("utf-8")[: User.MAX_PASSWORD_BYTES]
-        return bcrypt.checkpw(candidate, self.password.encode("utf-8"))
+        return bcrypt.checkpw(
+            User._bcrypt_input(password), self.password.encode("utf-8")
+        )
 
     def login_block(self) -> str | None:
         """Why this user may not hold an authenticated session, or ``None``.
