@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import clsx from "clsx";
 import { type CSSProperties, useState } from "react";
+import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
 import { ApiError } from "#/lib/api";
@@ -117,7 +118,7 @@ function RouteComponent() {
 								</p>
 								<p>Separate rolls should be separated by commas or on new lines.</p>
 								<p>
-									<i>Example: 2d4, 3d6+4</i>
+									<i>Example: 2d4, 3d6+4, d20adv</i>
 								</p>
 								<form
 									className={styles["basic-form"]}
@@ -145,6 +146,7 @@ function RouteComponent() {
 											<button type="submit" className="skew-btn">
 												Roll
 											</button>
+											<DiceSyntaxHelp />
 										</div>
 									</div>
 									<div className={styles["indiv-dice"]}>

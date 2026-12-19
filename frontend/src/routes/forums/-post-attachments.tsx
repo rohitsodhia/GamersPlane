@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useRef } from "react";
 import { Checkbox } from "#/components/Checkbox";
+import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import { Select } from "#/components/Select";
 import type { DiceSystem, FengShuiRollType } from "#/queries/dice";
 import type { DrawableDeck } from "#/queries/forums";
@@ -20,7 +21,7 @@ import styles from "./-post-attachments.module.css";
 import type { RollHighlight } from "./-use-sheet-roll-target";
 
 const SYSTEMS: { value: DiceSystem; label: string; placeholder?: string }[] = [
-	{ value: "basic", label: "Basic Dice", placeholder: "2d6+1, 1d20" },
+	{ value: "basic", label: "Basic Dice", placeholder: "2d6+1, d20adv" },
 	{ value: "starwarsffg", label: "Star Wars FFG" },
 	{ value: "fate", label: "Fate Dice", placeholder: "Number of dice, e.g. 4" },
 	{ value: "fengshui", label: "Feng Shui Dice", placeholder: "Action value, e.g. 12" },
@@ -127,6 +128,7 @@ function RollEditor({
 						onChange={(e) => onChange({ roll: e.target.value })}
 					/>
 				)}
+				{row.system === "basic" && <DiceSyntaxHelp />}
 				<button type="button" onClick={onRemove}>
 					Remove
 				</button>

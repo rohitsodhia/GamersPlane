@@ -49,6 +49,20 @@
 	text-decoration: line-through;
 }
 
+.replaced {
+	text-decoration: line-through;
+	opacity: 0.6;
+}
+
+.hit {
+	font-weight: bold;
+	color: light-dark(#1b6e2a, #6fd883);
+}
+
+.term-label {
+	font-style: italic;
+}
+
 .roll-total {
 	font-weight: bold;
 }
