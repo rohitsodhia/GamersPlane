@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import clsx from "clsx";
 import { type CSSProperties, useState } from "react";
+import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
 import { ApiError } from "#/lib/api";
@@ -14,6 +15,7 @@ import {
 	type RollDiceParams,
 	type RollDiceResult,
 	rollDice,
+	STARWARS_DICE,
 	type StarWarsFFGDieType,
 } from "#/queries/dice";
 import styles from "./dice.module.css";
@@ -26,16 +28,6 @@ const SYSTEM_LABELS: Record<DiceSystem, string> = {
 };
 
 const BASIC_QUICK_DICE = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
-
-const STARWARS_DICE: { type: StarWarsFFGDieType; label: string }[] = [
-	{ type: "ability", label: "Ability" },
-	{ type: "difficulty", label: "Difficulty" },
-	{ type: "proficiency", label: "Proficiency" },
-	{ type: "challenge", label: "Challenge" },
-	{ type: "boost", label: "Boost" },
-	{ type: "setback", label: "Setback" },
-	{ type: "force", label: "Force" },
-];
 
 type RollEntry = {
 	id: string;
@@ -66,7 +58,6 @@ function RouteComponent() {
 	const [rolls, setRolls] = useState<RollEntry[]>([]);
 
 	const [basicDice, setBasicDice] = useState("");
-	const [rerollAces, setRerollAces] = useState(false);
 
 	const [pool, setPool] = useState<PoolDie[]>([]);
 
@@ -127,14 +118,14 @@ function RouteComponent() {
 								</p>
 								<p>Separate rolls should be separated by commas or on new lines.</p>
 								<p>
-									<i>Example: 2d4, 3d6+4</i>
+									<i>Example: 2d4, 3d6+4, d20adv</i>
 								</p>
 								<form
 									className={styles["basic-form"]}
 									onSubmit={(e) => {
 										e.preventDefault();
 										if (basicDice.trim().length === 0) return;
-										doRoll({ system: "basic", roll: basicDice, rerollAces });
+										doRoll({ system: "basic", roll: basicDice });
 									}}
 								>
 									<div className={styles["basic-fields"]}>
@@ -155,16 +146,7 @@ function RouteComponent() {
 											<button type="submit" className="skew-btn">
 												Roll
 											</button>
-											<div className={styles["cb-wrapper"]}>
-												<input
-													id="basic-reroll-aces"
-													name="reroll_aces"
-													type="checkbox"
-													checked={rerollAces}
-													onChange={(e) => setRerollAces(e.target.checked)}
-												/>
-												<label htmlFor="basic-reroll-aces">Reroll Aces</label>
-											</div>
+											<DiceSyntaxHelp />
 										</div>
 									</div>
 									<div className={styles["indiv-dice"]}>
@@ -173,9 +155,7 @@ function RouteComponent() {
 												key={die}
 												type="button"
 												className="skew-btn"
-												onClick={() =>
-													doRoll({ system: "basic", roll: die, rerollAces })
-												}
+												onClick={() => doRoll({ system: "basic", roll: die })}
 											>
 												{die}
 											</button>

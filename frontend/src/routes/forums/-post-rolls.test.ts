@@ -100,11 +100,6 @@ describe("rollParens", () => {
 		expect(rollParens(roll({ input: null, options: null }))).toBeNull();
 	});
 
-	it("marks rerolled aces on a basic roll", () => {
-		expect(rollParens(roll({ options: { reroll_aces: true } }))).toBe("2d6, RA");
-		expect(rollParens(roll({ options: { reroll_aces: false } }))).toBe("2d6");
-	});
-
 	it("shows a non-zero fate modifier with its sign", () => {
 		const fate = { type: "fate" as const, input: "4" };
 		expect(rollParens(roll({ ...fate, options: { modifier: 2 } }))).toBe("4, +2");
@@ -124,7 +119,7 @@ describe("rollParens", () => {
 
 	it("ignores options that belong to another system", () => {
 		expect(
-			rollParens(roll({ type: "fate", input: "4", options: { reroll_aces: true } })),
+			rollParens(roll({ type: "fate", input: "4", options: { roll_type: "fortune" } })),
 		).toBe("4");
 	});
 });

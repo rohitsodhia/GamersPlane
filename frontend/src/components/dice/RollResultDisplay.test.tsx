@@ -1,0 +1,157 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { BasicDiceTerm, BasicRollResult } from "#/queries/dice";
+import RollResultDisplay from "./RollResultDisplay";
+
+const term = (overrides: Partial<BasicDiceTerm>): BasicDiceTerm => ({
+	count: 1,
+	sides: 6,
+	sign: 1,
+	advantage: null,
+	explode: false,
+	reroll: null,
+	keep_high: null,
+	keep_count: null,
+	success: null,
+	rolls: [],
+	rerolled: [],
+	dropped: [],
+	hits: [],
+	successes: null,
+	subtotal: 0,
+	...overrides,
+});
+
+const show = (expression: string, total: number, ...terms: BasicDiceTerm[]) =>
+	showResult({ total, groups: [{ expression, terms, modifier: 0, total }] });
+
+const showResult = (result: BasicRollResult) =>
+	render(<RollResultDisplay system="basic" result={result} />);
+
+describe("basic roll display", () => {
+	it("strikes through values a reroll replaced and says so to screen readers", () => {
+		const { container } = show(
+			"2d6r1",
+			7,
+			term({ count: 2, rolls: [4, 3], rerolled: [[1], []], subtotal: 7 }),
+		);
+
+		const replaced = screen.getByText("1");
+		expect(replaced.className).toContain("replaced");
+		expect(container).toHaveTextContent("(rerolled)");
+	});
+
+	it("marks the dice that met a success target and totals the successes", () => {
+		const { container } = show(
+			"4d10>=8",
+			2,
+			term({
+				count: 4,
+				sides: 10,
+				rolls: [9, 3, 8, 1],
+				rerolled: [[], [], [], []],
+				hits: [0, 2],
+				successes: 2,
+				subtotal: 2,
+			}),
+		);
+
+		expect(container).toHaveTextContent("= 2 successes");
+		expect(container.textContent?.match(/\(success\)/g)).toHaveLength(2);
+	});
+
+	it("uses the singular for one success", () => {
+		const { container } = show(
+			"2d10>=8",
+			1,
+			term({ count: 2, rolls: [9, 3], rerolled: [[], []], hits: [0], successes: 1 }),
+		);
+
+		expect(container).toHaveTextContent("= 1 success");
+		expect(container).not.toHaveTextContent("1 successes");
+	});
+
+	it("labels an advantage term instead of showing it as 2d20", () => {
+		const { container } = show(
+			"d20adv",
+			15,
+			term({
+				count: 2,
+				sides: 20,
+				advantage: "adv",
+				keep_high: true,
+				keep_count: 1,
+				rolls: [7, 15],
+				rerolled: [[], []],
+				dropped: [0],
+				subtotal: 15,
+			}),
+		);
+
+		expect(container).toHaveTextContent("d20 adv (7, 15)");
+		expect(screen.getByText("7").className).toContain("dropped");
+	});
+
+	it("strikes all but the last die of an explosion chain", () => {
+		show("1d6!", 14, term({ rolls: [[6, 6, 2]], rerolled: [[]], subtotal: 14 }));
+
+		const [first, second, last] = screen.getAllByText(/^[62]$/);
+		expect(first?.className).toContain("rerolled");
+		expect(second?.className).toContain("rerolled");
+		expect(last?.className ?? "").not.toContain("rerolled");
+	});
+
+	it("shows zero successes", () => {
+		const { container } = show(
+			"2d10>=8",
+			0,
+			term({ count: 2, rolls: [3, 1], rerolled: [[], []], successes: 0 }),
+		);
+
+		expect(container).toHaveTextContent("= 0 successes");
+		expect(container).not.toHaveTextContent("(success)");
+	});
+
+	it("shows a subtracted term and a signed modifier before the group total", () => {
+		const { container } = showResult({
+			total: 3,
+			groups: [
+				{
+					expression: "1d20-1d4+2",
+					terms: [
+						term({ sides: 20, rolls: [8], rerolled: [[]], subtotal: 8 }),
+						term({ sides: 4, sign: -1, rolls: [3], rerolled: [[]], subtotal: -3 }),
+					],
+					modifier: 2,
+					total: 7,
+				},
+			],
+		});
+
+		expect(container).toHaveTextContent("(8) - (3) + 2 = 7");
+	});
+
+	it("prefixes each group with its expression and adds an overall total", () => {
+		const { container } = showResult({
+			total: 9,
+			groups: [
+				{
+					expression: "1d6",
+					terms: [term({ rolls: [4], rerolled: [[]], subtotal: 4 })],
+					modifier: 0,
+					total: 4,
+				},
+				{
+					expression: "1d8",
+					terms: [term({ sides: 8, rolls: [5], rerolled: [[]], subtotal: 5 })],
+					modifier: 0,
+					total: 5,
+				},
+			],
+		});
+
+		expect(container).toHaveTextContent("1d6: (4) = 4");
+		expect(container).toHaveTextContent("1d8: (5) = 5");
+		expect(container).toHaveTextContent("Total: 9");
+	});
+});

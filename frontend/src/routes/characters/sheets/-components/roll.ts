@@ -26,48 +26,143 @@ export const MAX_REASON_LENGTH = 100;
 const MAX_DICE = 100;
 const MIN_SIDES = 2;
 const MAX_SIDES = 1000;
-const TERM_RE = /([+-]?)(?:(\d*)d(\d+)(?:([hl])(\d+))?|(\d+))/iy;
+const COMPARATOR = "(?:<=|>=|<|>|=)";
+const TERM_RE = new RegExp(
+	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+)*)|(\\d+))`,
+	"iy",
+);
+const SUFFIX_RE = new RegExp(
+	`(adv|dis)|(!)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)`,
+	"gi",
+);
+
+type SuffixKind = "advantage" | "explode" | "reroll" | "keep" | "success";
+
+/** Why a term's suffix tokens are invalid, or null. Each kind may appear once. */
+function suffixError(suffix: string, count: number, sides: number): string | null {
+	const seen = new Set<SuffixKind>();
+	let advantage = false;
+	let keep: { kind: string; n: number } | null = null;
+	let reroll: { op: string; value: number } | null = null;
+	for (const token of suffix.matchAll(SUFFIX_RE)) {
+		const kind: SuffixKind =
+			token[1] != null
+				? "advantage"
+				: token[2] != null
+					? "explode"
+					: token[3] != null
+						? "reroll"
+						: token[5] != null
+							? "keep"
+							: "success";
+		if (seen.has(kind)) {
+			return `has more than one ${kind === "keep" ? "keep/drop" : kind} option in "${suffix}"`;
+		}
+		seen.add(kind);
+		if (kind === "advantage") advantage = true;
+		else if (kind === "keep") {
+			keep = { kind: (token[5] ?? "").toLowerCase(), n: Number(token[6]) };
+		} else if (kind === "reroll") {
+			const cond = /^(<=|>=|<|>|=)?(\d+)$/.exec(token[4] ?? "");
+			reroll = { op: cond?.[1] ?? "=", value: Number(cond?.[2]) };
+		}
+	}
+	if (advantage) {
+		if (count !== 1 || sides !== 20) {
+			return "advantage and disadvantage need a single d20";
+		}
+		if (keep != null) {
+			return "advantage and disadvantage can't be combined with keep/drop";
+		}
+	} else if (keep != null) {
+		if (keep.kind.startsWith("k") && (keep.n < 1 || keep.n > count)) {
+			return `keeps ${keep.n} of ${count} dice; keep 1 to ${count}`;
+		}
+		if (keep.kind.startsWith("d") && (keep.n < 1 || keep.n >= count)) {
+			return `drops ${keep.n} of ${count} dice; drop 1 to ${count - 1}`;
+		}
+	}
+	if (reroll != null) {
+		const { op, value } = reroll;
+		let all = true;
+		for (let face = 1; face <= sides && all; face++) {
+			all = compare(face, op, value);
+		}
+		if (all) return "has a reroll condition that matches every face";
+	}
+	return null;
+}
+
+function compare(a: number, op: string, b: number): boolean {
+	switch (op) {
+		case "<":
+			return a < b;
+		case "<=":
+			return a <= b;
+		case ">":
+			return a > b;
+		case ">=":
+			return a >= b;
+		default:
+			return a === b;
+	}
+}
 
 /**
  * Why `dice` isn't a string the roller will accept, or null when it is. Same
- * grammar as the basic roller: comma-separated groups of `NdS` / `dS` terms
- * (optional keep `h`/`l` + count) and integer modifiers, signs between terms,
- * spaces ignored, 1..100 dice of 2..1000 sides.
+ * grammar as the basic roller: comma-separated groups of `NdS` / `dS` / `d%`
+ * terms (optional `adv`/`dis`, `!`, `r`/`ro` reroll, `kh`/`kl`/`dh`/`dl` keep or
+ * drop, and a success target such as `>=8`) and integer modifiers, signs between
+ * terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N.
  */
 export function diceError(dice: string): string | null {
 	const groups = dice.replaceAll(" ", "").split(",");
-	let sawTerm = false;
+	let sawRoll = false;
+	let totalDice = 0;
 	for (const group of groups) {
 		if (group === "") continue;
 		let pos = 0;
+		let groupDice = 0;
+		let modifier = 0;
 		while (pos < group.length) {
 			TERM_RE.lastIndex = pos;
 			const match = TERM_RE.exec(group);
 			if (match == null) return `"${dice}" isn't a valid dice expression`;
 			pos = TERM_RE.lastIndex;
-			sawTerm = true;
-			if (match[3] != null) {
+			if (match[3] == null) {
+				modifier += (match[1] === "-" ? -1 : 1) * Number(match[5]);
+			} else {
+				groupDice++;
 				const count = match[2] ? Number(match[2]) : 1;
-				const sides = Number(match[3]);
+				const sides = match[3] === "%" ? 100 : Number(match[3]);
 				if (count < 1 || count > MAX_DICE) {
 					return `"${dice}" rolls ${count} dice; use 1 to ${MAX_DICE}`;
 				}
 				if (sides < MIN_SIDES || sides > MAX_SIDES) {
 					return `"${dice}" has a d${sides}; dice need ${MIN_SIDES} to ${MAX_SIDES} sides`;
 				}
+				const suffix = match[4] ?? "";
+				const problem = suffixError(suffix, count, sides);
+				if (problem != null) return `"${dice}" ${problem}`;
+				totalDice += /adv|dis/i.test(suffix) ? 2 : count;
 			}
 		}
+		// A group with no dice and a zero modifier is skipped, as the API does.
+		if (groupDice > 0 || modifier !== 0) sawRoll = true;
 	}
-	return sawTerm ? null : "the roll has no dice";
+	if (totalDice > MAX_DICE) {
+		return `"${dice}" rolls ${totalDice} dice in total; the limit is ${MAX_DICE}`;
+	}
+	return sawRoll ? null : "Nothing to roll";
 }
 
-// A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, not d20h1).
-const SINGLE_D20_RE = /(?<=^|[+,-])1?d20(?![0-9hl])/i;
+// A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, and not one
+// that already carries a suffix such as `d20adv`, `d20kh1`, or `d20!`).
+const SINGLE_D20_RE = /(?<=^|[+,-])1?d20(?=$|[+,-])/i;
 
 export function applyAdvantage(dice: string, choice: AdvantageChoice): string {
 	if (choice === "normal") return dice;
-	const keep = choice === "advantage" ? "h" : "l";
-	return dice.replace(SINGLE_D20_RE, `2d20${keep}1`);
+	return dice.replace(SINGLE_D20_RE, choice === "advantage" ? "d20adv" : "d20dis");
 }
 
 export type TemplatePart = { text: string } | { ref: string };

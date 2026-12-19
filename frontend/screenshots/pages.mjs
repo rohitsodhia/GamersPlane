@@ -16,6 +16,36 @@ export const pages = [
 	{ name: "forum-thread", path: "/forums/thread/1", auth: "in" },
 	{ name: "forum-thread-prose", path: "/forums/thread/5", auth: "in" },
 	{ name: "new-thread", path: "/forums/new-thread/4", auth: "in" },
+	{
+		// A Star Wars FFG roll row with two dice in the pool and the die popover open.
+		name: "new-thread-ffg-roll",
+		path: "/forums/new-thread/4",
+		auth: "in",
+		steps: async (page) => {
+			await page.getByText("Allow adding rolls to posts").click();
+			await page.getByRole("button", { name: "Rolls and Decks" }).click();
+			await page.getByRole("button", { name: "Add roll", exact: true }).click();
+			await page.locator('button[id^="roll-system-"]').click();
+			await page.getByRole("option", { name: "Star Wars FFG" }).click();
+			await page.getByRole("button", { name: "Add a die" }).click();
+			await page.getByRole("button", { name: "Ability", exact: true }).click();
+			await page.getByRole("button", { name: "Boost", exact: true }).click();
+			await page.waitForTimeout(300);
+		},
+	},
+	{
+		// A basic roll row with the dice syntax helper open.
+		name: "new-thread-dice-help",
+		path: "/forums/new-thread/4",
+		auth: "in",
+		steps: async (page) => {
+			await page.getByText("Allow adding rolls to posts").click();
+			await page.getByRole("button", { name: "Rolls and Decks" }).click();
+			await page.getByRole("button", { name: "Add roll", exact: true }).click();
+			await page.getByRole("button", { name: "Dice syntax help" }).click();
+			await page.waitForTimeout(300);
+		},
+	},
 	{ name: "edit-post", path: "/forums/edit-post/1", auth: "in" },
 	{ name: "dice", path: "/tools/dice", auth: "in" },
 	{ name: "cards", path: "/tools/cards", auth: "in" },

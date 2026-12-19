@@ -319,7 +319,11 @@ def get_background(options: dict | None) -> schemas.BackgroundOptions | None:
 
 def game_summary(game: Game) -> str:
     return (
-        summarize(prose_to_text(game.description) if game.description else "")
+        summarize(
+            prose_to_text(game.description, spoiler_placeholder="[spoiler]")
+            if game.description
+            else ""
+        )
         or f"A {game.system.name} play-by-post game run by {game.gm.username} on Gamers' Plane."
     )
 

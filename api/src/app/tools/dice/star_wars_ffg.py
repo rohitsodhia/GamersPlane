@@ -1,5 +1,4 @@
 import random
-import re
 
 from .base import Die, Roll, RollResult
 
@@ -76,15 +75,7 @@ DICE_FACES: dict[str, list[str]] = {
     ],
 }
 
-DIE_SHORTHAND = {
-    "a": "ability",
-    "p": "proficiency",
-    "b": "boost",
-    "d": "difficulty",
-    "c": "challenge",
-    "s": "setback",
-    "f": "force",
-}
+MAX_DICE = 100
 
 ICON_KEYS = [
     "success",
@@ -130,14 +121,21 @@ class StarWarsFFGRoll(Roll):
     def new_roll(self, roll_string: str, **options) -> None:
         self._dice_names = []
         self._dice = {}
-        for token in re.findall(r"\w+", roll_string):
-            die_type = token.lower()
-            if len(die_type) == 1 and die_type in DIE_SHORTHAND:
-                die_type = DIE_SHORTHAND[die_type]
-            elif die_type not in DIE_SHORTHAND.values():
-                continue
+        if not roll_string.strip():
+            raise ValueError("Nothing to roll")
+        for token in roll_string.split(","):
+            die_type = token.strip().lower()
+            if die_type not in DICE_FACES:
+                raise ValueError(
+                    f"Unknown die '{token.strip()}'; use {', '.join(DICE_FACES)}, "
+                    "separated by commas"
+                )
             self._dice_names.append(die_type)
             self._dice.setdefault(die_type, StarWarsFFGDie(die_type))
+        if len(self._dice_names) > MAX_DICE:
+            raise ValueError(
+                f"Rolling {len(self._dice_names)} dice in total; the limit is {MAX_DICE}"
+            )
 
     def roll(self) -> StarWarsFFGRollResult:
         totals = dict.fromkeys(ICON_KEYS, 0)

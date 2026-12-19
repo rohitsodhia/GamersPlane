@@ -22,7 +22,6 @@ DiceRollResponse = (
 def roll_dice(
     system: Literal["basic", "fate", "fengshui", "starwarsffg"],
     roll: str,
-    reroll_aces: bool = False,
     modifier: int = 0,
     roll_type: Literal["standard", "fortune", "closed"] = "standard",
 ):
@@ -30,7 +29,6 @@ def roll_dice(
         result = get_roll(
             system,
             roll,
-            reroll_aces=reroll_aces,
             modifier=modifier,
             roll_type=roll_type,
         ).result

@@ -8,8 +8,21 @@ class TestFateRollParsing:
     def test_rejects_a_dice_count_outside_1_to_100(self, count):
         roll = FateRoll()
 
-        with pytest.raises(ValueError, match="Invalid dice count"):
+        with pytest.raises(ValueError, match="must be 1 to 100"):
             roll.new_roll(str(count))
+
+    @pytest.mark.parametrize("roll_string", ["", "abc", "+4", "-2", "4.5", "4_0", "４"])
+    def test_rejects_anything_but_plain_digits(self, roll_string):
+        roll = FateRoll()
+
+        with pytest.raises(ValueError, match="whole number of dice"):
+            roll.new_roll(roll_string)
+
+    def test_allows_surrounding_whitespace(self):
+        roll = FateRoll()
+        roll.new_roll(" 4 ")
+
+        assert roll.num_dice == 4
 
 
 class TestFateRollRolling:

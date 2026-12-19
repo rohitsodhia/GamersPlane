@@ -64,7 +64,6 @@ export function AdvancedOptions({
 }) {
 	const [gmExcludeNpcs, setGmExcludeNpcs] = useState(false);
 	const [gmExcludePcs, setGmExcludePcs] = useState(false);
-	const [rerollAces, setRerollAces] = useState(false);
 	const [fileError, setFileError] = useState<string | null>(null);
 	const [stagedUrl, setStagedUrl] = useState<string | null>(null);
 
@@ -144,17 +143,6 @@ export function AdvancedOptions({
 						name="gm_exclude_pcs"
 						checked={gmExcludePcs}
 						onChange={setGmExcludePcs}
-					/>
-				</div>
-				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-reroll-aces" className="center-vertically">
-						Reroll aces by default:
-					</label>
-					<Checkbox
-						id="adr-reroll-aces"
-						name="reroll_aces"
-						checked={rerollAces}
-						onChange={setRerollAces}
 					/>
 				</div>
 

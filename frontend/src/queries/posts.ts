@@ -152,7 +152,7 @@ export type NewRollInput = {
 	roll: string;
 	reason?: string;
 	// Only the option the system reads is sent.
-	options: { reroll_aces?: boolean; modifier?: number; roll_type?: FengShuiRollType };
+	options: { modifier?: number; roll_type?: FengShuiRollType };
 	hide_reason: boolean;
 	hide_dice: boolean;
 	hide_result: boolean;

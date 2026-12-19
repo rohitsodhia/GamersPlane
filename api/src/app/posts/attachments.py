@@ -19,7 +19,7 @@ from app.tools.dice import get_roll
 
 # The options each dice system reads; others are dropped before storing.
 SYSTEM_OPTIONS: dict[str, tuple[str, ...]] = {
-    "basic": ("reroll_aces",),
+    "basic": (),
     "fate": ("modifier",),
     "fengshui": ("roll_type",),
     "starwarsffg": (),
@@ -57,11 +57,7 @@ def _perform_roll(data: NewRollInput) -> PlannedRoll:
     except ValueError as e:
         raise ValidationError(str(e))
     assert result is not None
-    dumped = result.model_dump()
-    # A string of unrecognised tokens parses to nothing rather than erroring.
-    if not (dumped.get("groups", True) and dumped.get("rolls", True)):
-        raise ValidationError(f"Nothing to roll in '{roll_string}'")
-    return PlannedRoll(data, roll_string, options, dumped)
+    return PlannedRoll(data, roll_string, options, result.model_dump())
 
 
 async def plan_attachments(

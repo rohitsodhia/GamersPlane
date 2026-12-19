@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useRef } from "react";
 import { Checkbox } from "#/components/Checkbox";
+import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import { Select } from "#/components/Select";
 import type { DiceSystem, FengShuiRollType } from "#/queries/dice";
 import type { DrawableDeck } from "#/queries/forums";
@@ -15,16 +16,13 @@ import {
 	newRollRow,
 	type RollRow,
 } from "./-attachment-rows";
+import { FfgDicePool } from "./-ffg-dice-pool";
 import styles from "./-post-attachments.module.css";
 import type { RollHighlight } from "./-use-sheet-roll-target";
 
-const SYSTEMS: { value: DiceSystem; label: string; placeholder: string }[] = [
-	{ value: "basic", label: "Basic Dice", placeholder: "2d6+1, 1d20" },
-	{
-		value: "starwarsffg",
-		label: "Star Wars FFG",
-		placeholder: "ability,proficiency,boost",
-	},
+const SYSTEMS: { value: DiceSystem; label: string; placeholder?: string }[] = [
+	{ value: "basic", label: "Basic Dice", placeholder: "2d6+1, d20adv" },
+	{ value: "starwarsffg", label: "Star Wars FFG" },
 	{ value: "fate", label: "Fate Dice", placeholder: "Number of dice, e.g. 4" },
 	{ value: "fengshui", label: "Feng Shui Dice", placeholder: "Action value, e.g. 12" },
 ];
@@ -102,17 +100,35 @@ function RollEditor({
 					getId={(item) => item.value}
 					getLabel={(item) => item.label}
 					selectedId={row.system}
-					onChange={(value) => onChange({ system: value as DiceSystem })}
+					onChange={(value) => {
+						const next = value as DiceSystem;
+						// A pool string and a typed roll don't mean anything to each other.
+						onChange(
+							(next === "starwarsffg") !== (row.system === "starwarsffg")
+								? { system: next, roll: "" }
+								: { system: next },
+						);
+					}}
 				/>
-				<input
-					type="text"
-					name="roll_input"
-					aria-label="Roll"
-					className={clsx(styles["grow"], error && "field-invalid")}
-					placeholder={system?.placeholder}
-					value={row.roll}
-					onChange={(e) => onChange({ roll: e.target.value })}
-				/>
+				{row.system === "starwarsffg" ? (
+					<FfgDicePool
+						id={`roll-pool-${row.key}`}
+						value={row.roll}
+						invalid={!!error}
+						onChange={(roll) => onChange({ roll })}
+					/>
+				) : (
+					<input
+						type="text"
+						name="roll_input"
+						aria-label="Roll"
+						className={clsx(styles["grow"], error && "field-invalid")}
+						placeholder={system?.placeholder}
+						value={row.roll}
+						onChange={(e) => onChange({ roll: e.target.value })}
+					/>
+				)}
+				{row.system === "basic" && <DiceSyntaxHelp />}
 				<button type="button" onClick={onRemove}>
 					Remove
 				</button>
@@ -127,15 +143,6 @@ function RollEditor({
 				onChange={(e) => onChange({ reason: e.target.value })}
 			/>
 			<div className={styles["row-options"]}>
-				{row.system === "basic" && (
-					<LabelledCheckbox
-						id={`roll-reroll-aces-${row.key}`}
-						name="roll_reroll_aces"
-						label="Reroll aces"
-						checked={row.rerollAces}
-						onChange={(checked) => onChange({ rerollAces: checked })}
-					/>
-				)}
 				{row.system === "fate" && (
 					<label>
 						Modifier{" "}

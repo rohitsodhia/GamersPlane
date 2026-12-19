@@ -28,7 +28,7 @@ from app.character_sheets.roll_template import (
     parse_template,
 )
 from app.exceptions import ValidationError
-from app.tools.dice.basic import MAX_DICE, MAX_SIDES, TERM_RE
+from app.tools.dice.basic import UNKNOWN, BasicRoll
 
 SCHEMA_VERSION = 1
 
@@ -271,9 +271,10 @@ _ICON_DEFAULT_X = "start"
 _ICON_DEFAULT_Y = "middle"
 
 # Literal text in a `roll.dice` template (outside `${...}`): the dice grammar's
-# alphabet (digits, `d`, keep `h`/`l`, signs, the comma group separator) plus
-# spaces.
-_DICE_TEXT_RE = re.compile(r"[0-9dDhHlL+,\- ]*")
+# alphabet (digits, the letters of `d`, `adv`, `dis`, `r`, `ro`, `k`/`h`/`l`
+# keep and drop, and `%`, `!`, `<`, `>`, `=`, signs, the comma group separator)
+# plus spaces.
+_DICE_TEXT_RE = re.compile(r"[0-9dDaAvVsSiIrRoOkKhHlL%!<>=+,\- ]*")
 
 
 def _validate_roll(node_type: str, roll: object, *, path: str) -> None:
@@ -339,29 +340,31 @@ def _validate_roll_icon(icon: object, *, path: str) -> None:
 
 def _validate_dice_template(dice: str, *, path: str, advantage: bool) -> None:
     """Static check of a `roll.dice` template: parseable, literal text limited to
-    the dice alphabet, and -- with every `${ref}` standing in as 2 -- the
-    tidied result is a string the basic roller accepts (and, for advantage,
-    holds a single d20). Whether the real values keep it valid is the
-    frontend's runtime check."""
+    the dice alphabet, and the tidied result is a string the basic roller accepts
+    with every `${ref}` an unknown number (so a value-dependent rule such as a
+    keep/drop count is left to the frontend's runtime check on the real values).
+    For advantage the dice must also hold a single d20, with refs standing in as 2."""
     try:
         parts = parse_template(dice)
     except TemplateSyntaxError as err:
         raise ValidationError(f"Sheet 'roll.dice' at {path} {err}") from None
 
-    placeholder = ""
+    unknown = ""
+    sample = ""
     for kind, value in parts:
         if kind == "text" and not _DICE_TEXT_RE.fullmatch(value):
             raise ValidationError(
                 f"Sheet 'roll.dice' at {path} may only contain digits, spaces and "
-                "the characters d, h, l, +, - and , outside ${...}"
+                "dice-syntax characters outside ${...}"
             )
-        placeholder += value if kind == "text" else "2"
+        unknown += value if kind == "text" else UNKNOWN
+        sample += value if kind == "text" else "2"
 
-    shape_error = _dice_shape_error(normalize_dice(placeholder))
+    shape_error = _dice_shape_error(normalize_dice(unknown))
     if shape_error:
         raise ValidationError(f"Sheet 'roll.dice' at {path} {shape_error}")
 
-    if advantage and not has_single_d20(normalize_dice(placeholder)):
+    if advantage and not has_single_d20(normalize_dice(sample)):
         raise ValidationError(
             f"Sheet 'roll.advantage' at {path} needs a single d20 term in 'dice'"
         )
@@ -369,24 +372,11 @@ def _validate_dice_template(dice: str, *, path: str, advantage: bool) -> None:
 
 def _dice_shape_error(dice: str) -> str | None:
     """Why the (tidied, space-free) `dice` isn't basic-roller grammar, or None."""
-    saw_term = False
-    for group in dice.split(","):
-        pos = 0
-        for match in TERM_RE.finditer(group):
-            if match.start() != pos:
-                break
-            pos = match.end()
-            saw_term = True
-            if match.group("sides") is not None:
-                count = int(match.group("count") or 1)
-                sides = int(match.group("sides"))
-                if not 1 <= count <= MAX_DICE:
-                    return f"rolls {count} dice; use 1 to {MAX_DICE}"
-                if not 2 <= sides <= MAX_SIDES:
-                    return f"has a d{sides}; dice need 2 to {MAX_SIDES} sides"
-        if pos != len(group):
-            return f"isn't a valid dice expression ('{dice}')"
-    return None if saw_term else "has no dice"
+    try:
+        BasicRoll().new_roll(dice, lenient=True)
+    except ValueError as err:
+        return f"isn't valid dice: {err}"
+    return None
 
 
 # Fields every published sheet must carry: name -> required element type.

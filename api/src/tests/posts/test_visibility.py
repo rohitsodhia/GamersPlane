@@ -31,7 +31,7 @@ def make_roll(roll_type="basic", result=None, **flags):
         type=roll_type,
         reason="Attack",
         input="2d6",
-        options={"reroll_aces": True},
+        options={},
         result=result or BASIC_RESULT,
         hide_reason=flags.get("hide_reason", False),
         hide_dice=flags.get("hide_dice", False),
@@ -63,7 +63,7 @@ class TestRedactRoll:
 
         assert data.reason == "Attack"
         assert data.input == "2d6"
-        assert data.options == {"reroll_aces": True}
+        assert data.options == {}
         assert data.result == BASIC_RESULT
         assert data.summary is None
         assert (data.hide_reason, data.hide_dice, data.hide_result) == (True,) * 3
@@ -87,7 +87,7 @@ class TestRedactRoll:
         data = redact_roll(make_roll(hide_result=True), full_view=False)
 
         assert data.input == "2d6"
-        assert data.options == {"reroll_aces": True}
+        assert data.options == {}
         assert data.result is None
         assert data.summary is None
 

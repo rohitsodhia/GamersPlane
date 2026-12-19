@@ -1,13 +1,27 @@
 import { ApiError, apiFetch } from "#/lib/api";
 
+export type DiceComparator = "=" | "<" | "<=" | ">" | ">=";
+
+export type DiceCondition = { op: DiceComparator; value: number };
+
 export type BasicDiceTerm = {
 	count: number;
 	sides: number;
 	sign: number;
+	advantage: "adv" | "dis" | null;
+	explode: boolean;
+	reroll: (DiceCondition & { once: boolean }) | null;
 	keep_high: boolean | null;
 	keep_count: number | null;
+	success: DiceCondition | null;
+	/** One entry per die: its final value, or the chain of values when it exploded. */
 	rolls: (number | number[])[];
+	/** Parallel to `rolls`: the values that die's reroll replaced. */
+	rerolled: number[][];
 	dropped: number[];
+	/** Indexes of the kept dice that met the success target. */
+	hits: number[];
+	successes: number | null;
 	subtotal: number;
 };
 
@@ -52,6 +66,16 @@ export type StarWarsFFGDieType =
 	| "setback"
 	| "force";
 
+export const STARWARS_DICE: { type: StarWarsFFGDieType; label: string }[] = [
+	{ type: "ability", label: "Ability" },
+	{ type: "difficulty", label: "Difficulty" },
+	{ type: "proficiency", label: "Proficiency" },
+	{ type: "challenge", label: "Challenge" },
+	{ type: "boost", label: "Boost" },
+	{ type: "setback", label: "Setback" },
+	{ type: "force", label: "Force" },
+];
+
 export type StarWarsFFGIcon =
 	| "success"
 	| "advantage"
@@ -77,7 +101,7 @@ export type StarWarsFFGRollResult = {
 export type DiceSystem = "basic" | "fate" | "fengshui" | "starwarsffg";
 
 export type RollDiceParams =
-	| { system: "basic"; roll: string; rerollAces?: boolean }
+	| { system: "basic"; roll: string }
 	| { system: "fate"; roll: string; modifier?: number }
 	| { system: "fengshui"; roll: string; rollType?: FengShuiRollType }
 	| { system: "starwarsffg"; roll: string };
@@ -87,9 +111,6 @@ export type RollDiceResult =
 
 export async function rollDice(params: RollDiceParams): Promise<RollDiceResult> {
 	const search = new URLSearchParams({ system: params.system, roll: params.roll });
-	if (params.system === "basic" && params.rerollAces) {
-		search.set("reroll_aces", "true");
-	}
 	if (params.system === "fate" && params.modifier) {
 		search.set("modifier", String(params.modifier));
 	}

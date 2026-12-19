@@ -1,4 +1,5 @@
 import random
+import re
 
 from .base import Roll, RollResult
 
@@ -21,9 +22,12 @@ class FateRoll(Roll):
         self.modifier = 0
 
     def new_roll(self, roll_string: str, modifier: int = 0, **options) -> None:
-        num_dice = int(roll_string)
+        stripped = roll_string.strip()
+        if not re.fullmatch(r"[0-9]+", stripped):
+            raise ValueError("Fate dice must be a whole number of dice, e.g. 4")
+        num_dice = int(stripped)
         if num_dice < 1 or num_dice > MAX_DICE:
-            raise ValueError(f"Invalid dice count: {num_dice}")
+            raise ValueError(f"Fate dice must be 1 to {MAX_DICE}, not {num_dice}")
         self.num_dice = num_dice
         self.modifier = modifier
 

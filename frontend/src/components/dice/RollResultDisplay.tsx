@@ -22,26 +22,38 @@ function rollClass(compact: boolean) {
 function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 	const items = term.rolls.map((value, index) => {
 		const dropped = term.dropped.includes(index);
-		if (Array.isArray(value)) {
-			return (
-				// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
-				<span key={index} className={clsx(dropped && styles["dropped"])}>
-					{value.map((chainValue, chainIndex) => (
-						<span
-							// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
-							key={chainIndex}
-							className={clsx(chainIndex < value.length - 1 && styles["rerolled"])}
-						>
-							{chainValue}
-						</span>
-					))}
-				</span>
-			);
-		}
+		const hit = term.hits.includes(index);
+		const replaced = term.rerolled[index] ?? [];
 		return (
-			// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
-			<span key={index} className={clsx(dropped && styles["dropped"])}>
-				{value}
+			<span
+				// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
+				key={index}
+				className={clsx(dropped && styles["dropped"], hit && styles["hit"])}
+			>
+				{replaced.map((old, replacedIndex) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: replaced values are positional
+					<span key={replacedIndex}>
+						<span className={styles["replaced"]}>{old}</span>
+						<span className="visually-hidden"> (rerolled) </span>{" "}
+					</span>
+				))}
+				{Array.isArray(value)
+					? value.map((chainValue, chainIndex) => (
+							<span
+								// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
+								key={chainIndex}
+								className={clsx(chainIndex < value.length - 1 && styles["rerolled"])}
+							>
+								{chainValue}
+							</span>
+						))
+					: value}
+				{hit && (
+					<>
+						<span aria-hidden="true">{"\u2713"}</span>
+						<span className="visually-hidden"> (success)</span>
+					</>
+				)}
 			</span>
 		);
 	});
@@ -75,8 +87,17 @@ function BasicRollDisplay({
 					{group.terms.map((term, termIndex) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: terms are positional, not unique
 						<span key={`${term.sides}-${termIndex}`}>
-							{(termIndex > 0 || term.sign < 0) && (term.sign < 0 ? "- " : "+ ")}(
-							<BasicTermValues term={term} />)
+							{(termIndex > 0 || term.sign < 0) && (term.sign < 0 ? "- " : "+ ")}
+							{term.advantage && (
+								<span className={styles["term-label"]}>d20 {term.advantage} </span>
+							)}
+							(<BasicTermValues term={term} />)
+							{term.successes != null && (
+								<span className={styles["term-label"]}>
+									{" "}
+									= {term.successes} {term.successes === 1 ? "success" : "successes"}
+								</span>
+							)}
 							{termIndex < group.terms.length - 1 && " "}
 						</span>
 					))}

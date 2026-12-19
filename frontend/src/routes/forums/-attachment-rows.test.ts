@@ -68,11 +68,20 @@ describe("newDrawRow", () => {
 });
 
 describe("attachmentErrors", () => {
-	it("flags an empty roll", () => {
-		const row = { ...newRollRow(), roll: "  " };
+	it("flags an empty roll, with a die prompt for a Star Wars FFG pool", () => {
+		const basic = { ...newRollRow(), key: "basic", roll: "  " };
+		const ffg = {
+			...newRollRow(),
+			key: "ffg",
+			system: "starwarsffg" as const,
+			roll: "",
+		};
 
-		expect(attachmentErrors({ rolls: [row], draws: [] }, everything, decks)).toEqual({
-			[row.key]: "Enter what to roll.",
+		expect(
+			attachmentErrors({ rolls: [basic, ffg], draws: [] }, everything, decks),
+		).toEqual({
+			basic: "Enter what to roll.",
+			ffg: "Add at least one die.",
 		});
 	});
 
@@ -127,11 +136,11 @@ describe("buildAttachmentPayload", () => {
 		const { rolls } = buildAttachmentPayload(
 			{
 				rolls: [
-					{ ...base, system: "basic", rerollAces: true, modifier: "3" },
-					{ ...base, system: "fate", modifier: "-2", rerollAces: true },
+					{ ...base, system: "basic", modifier: "3" },
+					{ ...base, system: "fate", modifier: "-2" },
 					{ ...base, system: "fate", modifier: "" },
 					{ ...base, system: "fengshui", rollType: "closed" },
-					{ ...base, system: "starwarsffg", rerollAces: true },
+					{ ...base, system: "starwarsffg", modifier: "3" },
 				],
 				draws: [],
 			},
@@ -139,7 +148,7 @@ describe("buildAttachmentPayload", () => {
 		);
 
 		expect(rolls.map((roll) => roll.options)).toEqual([
-			{ reroll_aces: true },
+			{},
 			{ modifier: -2 },
 			{ modifier: 0 },
 			{ roll_type: "closed" },

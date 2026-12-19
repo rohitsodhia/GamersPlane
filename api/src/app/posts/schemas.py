@@ -130,7 +130,6 @@ class GetPostsResponse(SchemaBase):
 
 class NewRollOptions(SchemaBase):
     # Each system only reads its own option; the rest are ignored.
-    reroll_aces: bool = False  # basic
     modifier: int = 0  # fate
     roll_type: Literal["standard", "fortune", "closed"] = "standard"  # fengshui
 

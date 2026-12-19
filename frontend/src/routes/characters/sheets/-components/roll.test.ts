@@ -151,23 +151,64 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		"1d20",
 		"d20",
 		"2d6+3",
-		"4d6h3",
-		"2D20L1",
+		"4d6kh3",
+		"4d6kh4",
+		"2D20KL1",
+		"4d6dl1",
+		"d20adv+5",
+		"D20DIS",
+		"3d6!",
+		"2d6r1",
+		"2d6ro<=2",
+		"6d10>=8+1",
+		"6d10!r1kh4>=8",
+		"d%",
+		"d%+2d%",
+		"60d6,40d8",
 		"1d8,1d6",
 		"1d20 + 5",
 		"100d1000",
 		"5",
 		"1d6+1d4+2",
+		"1d6+0",
+		"d20r1",
+		"d20>=15",
+		"4D6KH3+2D6RO1+D%",
 	])("accepts %s", (dice) => {
 		expect(diceError(dice)).toBeNull();
 	});
 
 	it.each([
-		["", "no dice"],
+		["", "Nothing to roll"],
+		["0", "Nothing to roll"],
+		["+0", "Nothing to roll"],
+		["0,0", "Nothing to roll"],
+		["5-5", "Nothing to roll"],
 		["1d20+", "valid dice expression"],
 		["1d-3", "valid dice expression"],
 		["0d6", "rolls 0 dice"],
+		[",", "Nothing to roll"],
+		["4d6dh4", "drops 4 of 4"],
+		["d%adv", "single d20"],
+		["d6ro>=1", "every face"],
+		["d2r<=2", "every face"],
+		["3d6r1r2", "more than one reroll"],
+		["d20advdis", "more than one advantage"],
+		["6d10>=8<3", "more than one success"],
+		["99d6+d20adv", "101 dice in total"],
 		["101d6", "rolls 101 dice"],
+		["60d6,41d6", "101 dice in total"],
+		["4d6kh0", "keeps 0 of 4"],
+		["4d6kl5", "keeps 5 of 4"],
+		["4d6dl4", "drops 4 of 4"],
+		["4d6h3", "valid dice expression"],
+		["2d20adv", "single d20"],
+		["d12adv", "single d20"],
+		["d20advkh1", "can't be combined"],
+		["3d6!!", "more than one explode"],
+		["4d6kh3dl1", "more than one keep/drop"],
+		["d6r<7", "every face"],
+		["100d6+1d%adv", "single d20"],
 		["1d1", "d1"],
 		["1d1001", "d1001"],
 	])("rejects %j", (dice, message) => {
@@ -177,10 +218,10 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 
 describe("advantage", () => {
 	it("rewrites only the first single d20 term for advantage / disadvantage", () => {
-		expect(applyAdvantage("1d20+5", "advantage")).toBe("2d20h1+5");
-		expect(applyAdvantage("d20+5", "disadvantage")).toBe("2d20l1+5");
-		expect(applyAdvantage("1d20+1d20", "advantage")).toBe("2d20h1+1d20");
-		expect(applyAdvantage("1d6,1d20", "advantage")).toBe("1d6,2d20h1");
+		expect(applyAdvantage("1d20+5", "advantage")).toBe("d20adv+5");
+		expect(applyAdvantage("d20+5", "disadvantage")).toBe("d20dis+5");
+		expect(applyAdvantage("1d20+1d20", "advantage")).toBe("d20adv+1d20");
+		expect(applyAdvantage("1d6,1d20", "advantage")).toBe("1d6,d20adv");
 	});
 
 	it("leaves the dice alone for a normal roll", () => {
@@ -190,7 +231,9 @@ describe("advantage", () => {
 	it("does not mistake 11d20, 1d200 or an already-kept d20 for a single d20", () => {
 		expect(applyAdvantage("11d20", "advantage")).toBe("11d20");
 		expect(applyAdvantage("1d200", "advantage")).toBe("1d200");
-		expect(applyAdvantage("1d20h1", "advantage")).toBe("1d20h1");
+		expect(applyAdvantage("1d20kh1", "advantage")).toBe("1d20kh1");
+		expect(applyAdvantage("d20adv", "disadvantage")).toBe("d20adv");
+		expect(applyAdvantage("d20>=15", "advantage")).toBe("d20>=15");
 	});
 
 	it("builds with advantage when a single d20 is present, leaving dice in normal form", () => {

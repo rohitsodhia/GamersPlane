@@ -10,9 +10,16 @@ class TestFengShuiRollParsing:
         with pytest.raises(ValueError):
             roll.new_roll("5", roll_type="nonsense")
 
-    def test_clamps_negative_action_value_to_zero(self):
+    @pytest.mark.parametrize("roll_string", ["", "-8", "+4", "abc", "4.5", "4_0", "４"])
+    def test_rejects_anything_but_plain_digits(self, roll_string):
         roll = FengShuiRoll()
-        roll.new_roll("-8", roll_type="standard")
+
+        with pytest.raises(ValueError, match="action value must be a whole number"):
+            roll.new_roll(roll_string)
+
+    def test_accepts_zero_and_surrounding_whitespace(self):
+        roll = FengShuiRoll()
+        roll.new_roll(" 0 ")
 
         assert roll.action_value == 0
 

@@ -75,8 +75,9 @@ def normalize_dice(dice: str) -> str:
     return re.sub(r"(^|,)\+", r"\1", dice)
 
 
-# A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, not d20h1).
-_SINGLE_D20_RE = re.compile(r"(?<![^+,\-])1?d20(?![0-9hl])", re.IGNORECASE)
+# A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, and not one
+# that already carries a suffix such as `d20adv`, `d20kh1`, or `d20!`).
+_SINGLE_D20_RE = re.compile(r"(?<![^+,\-])1?d20(?![^+,\-])", re.IGNORECASE)
 
 
 def has_single_d20(dice: str) -> bool:

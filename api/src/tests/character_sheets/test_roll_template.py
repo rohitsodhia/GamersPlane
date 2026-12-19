@@ -56,6 +56,19 @@ class TestHasSingleD20:
     def test_finds_a_single_d20(self, dice):
         assert has_single_d20(dice)
 
-    @pytest.mark.parametrize("dice", ["2d20", "1d200", "1d20h1", "1d6"])
+    @pytest.mark.parametrize(
+        "dice",
+        [
+            "2d20",
+            "1d200",
+            "1d20kh1",
+            "1d20adv",
+            "d20dis",
+            "d20!",
+            "d20>=15",
+            "d20r1",
+            "1d6",
+        ],
+    )
     def test_ignores_anything_else(self, dice):
         assert not has_single_d20(dice)
