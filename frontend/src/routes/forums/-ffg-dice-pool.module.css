@@ -1,0 +1,123 @@
+.root {
+	flex: 1 1 10em;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+	min-width: 0;
+}
+
+.pool {
+	flex: 1 1 10em;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--field-border);
+	border-radius: var(--radius);
+	background-color: var(--field-bg);
+}
+
+/* A fieldset's content box ignores its own min-height, so the centering lives here. */
+.pool-dice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3em;
+	min-height: 2.4em;
+	padding: 0.3em 0.5em;
+}
+
+.empty {
+	color: var(--text-muted);
+}
+
+.die {
+	padding: 0;
+	border: none;
+	background: none;
+	cursor: pointer;
+	border-radius: 0.2em;
+
+	&[data-hovered] .face {
+		filter: brightness(1.15);
+	}
+
+	&[data-focus-visible] {
+		outline: 2px solid var(--gp-red);
+		outline-offset: 2px;
+	}
+}
+
+.face {
+	--die-bg: #fff;
+	--die-fg: #000;
+
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 1.5rem;
+	border: 1px solid var(--text);
+	border-radius: 0.2em;
+	background-color: var(--die-bg);
+	color: var(--die-fg);
+	font-weight: bold;
+	line-height: 1;
+}
+
+/* v1's colors. Letters are dark on the light dice and white on the dark ones; the
+   border keeps white and black dice visible on either theme's field color. */
+.die-ability {
+	--die-bg: rgb(79 184 71);
+}
+
+.die-proficiency {
+	--die-bg: rgb(255 233 0);
+}
+
+.die-boost {
+	--die-bg: rgb(163 217 246);
+}
+
+.die-difficulty {
+	--die-bg: rgb(83 35 128);
+	--die-fg: #fff;
+}
+
+.die-challenge {
+	--die-bg: rgb(229 25 55);
+	--die-fg: #fff;
+}
+
+.die-setback {
+	--die-bg: #000;
+	--die-fg: #fff;
+}
+
+.die-force {
+	--die-bg: #fff;
+	--die-fg: #000;
+}
+
+.add,
+.clear {
+	cursor: pointer;
+}
+
+.add {
+	min-width: 2.4em;
+	font-weight: bold;
+}
+
+.popover {
+	padding: 0.5rem;
+	background-color: light-dark(#fff, #555);
+}
+
+.choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	max-width: 14rem;
+	outline: none;
+}

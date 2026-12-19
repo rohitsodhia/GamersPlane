@@ -52,6 +52,16 @@ export type StarWarsFFGDieType =
 	| "setback"
 	| "force";
 
+export const STARWARS_DICE: { type: StarWarsFFGDieType; label: string }[] = [
+	{ type: "ability", label: "Ability" },
+	{ type: "difficulty", label: "Difficulty" },
+	{ type: "proficiency", label: "Proficiency" },
+	{ type: "challenge", label: "Challenge" },
+	{ type: "boost", label: "Boost" },
+	{ type: "setback", label: "Setback" },
+	{ type: "force", label: "Force" },
+];
+
 export type StarWarsFFGIcon =
 	| "success"
 	| "advantage"

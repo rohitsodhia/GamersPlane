@@ -14,6 +14,7 @@ import {
 	type RollDiceParams,
 	type RollDiceResult,
 	rollDice,
+	STARWARS_DICE,
 	type StarWarsFFGDieType,
 } from "#/queries/dice";
 import styles from "./dice.module.css";
@@ -26,16 +27,6 @@ const SYSTEM_LABELS: Record<DiceSystem, string> = {
 };
 
 const BASIC_QUICK_DICE = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
-
-const STARWARS_DICE: { type: StarWarsFFGDieType; label: string }[] = [
-	{ type: "ability", label: "Ability" },
-	{ type: "difficulty", label: "Difficulty" },
-	{ type: "proficiency", label: "Proficiency" },
-	{ type: "challenge", label: "Challenge" },
-	{ type: "boost", label: "Boost" },
-	{ type: "setback", label: "Setback" },
-	{ type: "force", label: "Force" },
-];
 
 type RollEntry = {
 	id: string;

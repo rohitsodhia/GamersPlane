@@ -159,7 +159,11 @@ export function attachmentErrors(
 	const errors: RowErrors = {};
 	if (access.rolls) {
 		for (const row of attachments.rolls) {
-			if (!row.roll.trim()) errors[row.key] = "Enter what to roll.";
+			if (!row.roll.trim())
+				errors[row.key] =
+					row.system === "starwarsffg"
+						? "Add at least one die."
+						: "Enter what to roll.";
 		}
 	}
 	if (access.draws) {
