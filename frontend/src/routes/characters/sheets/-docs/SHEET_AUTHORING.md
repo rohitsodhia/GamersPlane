@@ -1197,7 +1197,9 @@ start of a group is dropped. So `"1d20+${mod}"` with `mod` = `-2` rolls `1d20-2`
 and with `mod` = `0` rolls `1d20`.
 
 The result must be something the dice roller accepts: `NdS` / `dS` terms
-(1–100 dice, 2–1000 sides), optional keep-highest/lowest (`4d6h3`, `2d20l1`),
+(1–100 dice in total across the whole roll, 2–1000 sides), optional
+keep-highest/lowest (`4d6h3`, `2d20l1`; keep at least 1 and at most the number of
+dice in that term),
 whole-number modifiers, and comma-separated groups (`1d8,1d6`). If it isn't valid
 (say `${n}d6` with `n` = `0`), the icon turns red and its tooltip says why — fix
 the sheet; the click does nothing. Publishing also checks the *shape* with every

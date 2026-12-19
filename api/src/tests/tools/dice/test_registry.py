@@ -18,7 +18,7 @@ class TestGetRoll:
             ("basic", "1d6", {}, BasicRoll),
             ("fate", "4", {}, FateRoll),
             ("fengshui", "5", {"roll_type": "standard"}, FengShuiRoll),
-            ("starwarsffg", "a p", {}, StarWarsFFGRoll),
+            ("starwarsffg", "ability,proficiency", {}, StarWarsFFGRoll),
         ],
     )
     def test_returns_correct_roll_type_with_result_populated(

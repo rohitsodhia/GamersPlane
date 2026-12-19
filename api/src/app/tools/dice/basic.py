@@ -11,6 +11,8 @@ TERM_RE = re.compile(
 
 MAX_DICE = 100
 MAX_SIDES = 1000
+# Reroll-aces chains are otherwise unbounded (a d2 explodes forever), so a roll that needs more dice than this is rejected.
+MAX_ROLLED_DICE = 500
 
 
 class BasicDie(Die[int]):
@@ -52,11 +54,13 @@ class BasicRoll(Roll):
         self.reroll_aces = False
         self._groups: list[BasicRollGroup] = []
         self._dice: dict[int, BasicDie] = {}
+        self._string_dice = 0
 
     def new_roll(self, roll_string: str, reroll_aces: bool = False, **options) -> None:
         self.reroll_aces = reroll_aces
         self._groups = []
         self._dice = {}
+        total_dice = 0
 
         for expression in roll_string.replace(" ", "").split(","):
             if not expression:
@@ -76,11 +80,16 @@ class BasicRoll(Roll):
                     if count < 1 or count > MAX_DICE:
                         raise ValueError(f"Invalid dice count: {count}")
                     keep = match.group("keep")
+                    total_dice += count
                     keep_count = (
                         int(match.group("keep_count"))
                         if match.group("keep_count")
                         else None
                     )
+                    if keep_count is not None and not 1 <= keep_count <= count:
+                        raise ValueError(
+                            f"Can't keep {keep_count} of {count} dice; keep 1 to {count}"
+                        )
                     terms.append(
                         BasicDiceTerm(
                             count=count,
@@ -104,7 +113,16 @@ class BasicRoll(Roll):
                     )
                 )
 
+        if not self._groups:
+            raise ValueError("Nothing to roll")
+        if total_dice > MAX_DICE:
+            raise ValueError(
+                f"Rolling {total_dice} dice in total; the limit is {MAX_DICE}"
+            )
+        self._string_dice = total_dice
+
     def roll(self) -> BasicRollResult:
+        rolled = self._string_dice
         for group in self._groups:
             group.total = 0
             for term in group.terms:
@@ -115,8 +133,13 @@ class BasicRoll(Roll):
                     if self.reroll_aces and value == term.sides and value > 1:
                         chain = [value]
                         while value == term.sides:
+                            if rolled >= MAX_ROLLED_DICE:
+                                raise ValueError(
+                                    f"The roll exploded past {MAX_ROLLED_DICE} dice"
+                                )
                             value = die.roll()
                             chain.append(value)
+                            rolled += 1
                         rolls.append(chain)
                     else:
                         rolls.append(value)

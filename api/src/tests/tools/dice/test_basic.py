@@ -1,6 +1,6 @@
 import pytest
 
-from app.tools.dice.basic import BasicDie, BasicRoll
+from app.tools.dice.basic import MAX_ROLLED_DICE, BasicDie, BasicRoll
 
 
 class TestBasicDie:
@@ -55,11 +55,38 @@ class TestBasicRollParsing:
 
         assert roll._groups[0].expression == "2d6+1"
 
-    def test_empty_string_produces_no_groups(self):
+    @pytest.mark.parametrize("expression", ["", ",", " , "])
+    def test_nothing_to_roll_raises(self, expression):
         roll = BasicRoll()
-        roll.new_roll("")
 
-        assert roll._groups == []
+        with pytest.raises(ValueError, match="Nothing to roll"):
+            roll.new_roll(expression)
+
+    @pytest.mark.parametrize("expression", ["60d6,41d6", "50d6+51d8", "100d6+d4"])
+    def test_total_dice_across_terms_and_groups_is_capped_at_100(self, expression):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError, match="101 dice in total; the limit is 100"):
+            roll.new_roll(expression)
+
+    def test_accepts_exactly_100_dice_split_across_groups(self):
+        roll = BasicRoll()
+        roll.new_roll("60d6,40d8")
+
+        assert len(roll._groups) == 2
+
+    @pytest.mark.parametrize("expression", ["4d6h0", "4d6l0", "4d6h5", "2d20l3"])
+    def test_keep_count_outside_1_to_dice_count_raises(self, expression):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError, match="Can't keep"):
+            roll.new_roll(expression)
+
+    def test_keep_count_equal_to_dice_count_is_allowed(self):
+        roll = BasicRoll()
+        roll.new_roll("4d6h4")
+
+        assert roll._groups[0].terms[0].keep_count == 4
 
     @pytest.mark.parametrize("expression", ["0d6", "101d6", "1d1001"])
     def test_rejects_out_of_range_dice_counts_and_sides(self, expression):
@@ -150,6 +177,14 @@ class TestBasicRollRolling:
         term = result.groups[0].terms[0]
         assert term.rolls == [[6, 6, 2]]
         assert term.subtotal == 14
+
+    def test_reroll_aces_chain_past_the_rolled_dice_cap_raises(self, monkeypatch):
+        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: b)
+        roll = BasicRoll()
+        roll.new_roll("2d6", reroll_aces=True)
+
+        with pytest.raises(ValueError, match=f"exploded past {MAX_ROLLED_DICE} dice"):
+            roll.roll()
 
     def test_without_reroll_aces_max_roll_does_not_chain(self, monkeypatch):
         monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: 6)

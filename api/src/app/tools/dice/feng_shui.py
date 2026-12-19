@@ -1,3 +1,5 @@
+import re
+
 from .base import Roll, RollResult
 from .basic import BasicDie
 
@@ -25,7 +27,12 @@ class FengShuiRoll(Roll):
     ) -> None:
         if roll_type not in self.VALID_TYPES:
             raise ValueError(f"Invalid feng shui roll type: {roll_type}")
-        self.action_value = max(0, int(roll_string))
+        stripped = roll_string.strip()
+        if not re.fullmatch(r"[0-9]+", stripped):
+            raise ValueError(
+                "Feng Shui action value must be a whole number, 0 or greater"
+            )
+        self.action_value = int(stripped)
         self.type = roll_type
 
     def roll(self) -> FengShuiRollResult:

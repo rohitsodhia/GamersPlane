@@ -370,6 +370,7 @@ def _validate_dice_template(dice: str, *, path: str, advantage: bool) -> None:
 def _dice_shape_error(dice: str) -> str | None:
     """Why the (tidied, space-free) `dice` isn't basic-roller grammar, or None."""
     saw_term = False
+    total_dice = 0
     for group in dice.split(","):
         pos = 0
         for match in TERM_RE.finditer(group):
@@ -384,8 +385,15 @@ def _dice_shape_error(dice: str) -> str | None:
                     return f"rolls {count} dice; use 1 to {MAX_DICE}"
                 if not 2 <= sides <= MAX_SIDES:
                     return f"has a d{sides}; dice need 2 to {MAX_SIDES} sides"
+                total_dice += count
+                if match.group("keep_count") is not None:
+                    keep_count = int(match.group("keep_count"))
+                    if not 1 <= keep_count <= count:
+                        return f"keeps {keep_count} of {count} dice; keep 1 to {count}"
         if pos != len(group):
             return f"isn't a valid dice expression ('{dice}')"
+    if total_dice > MAX_DICE:
+        return f"rolls {total_dice} dice in total; the limit is {MAX_DICE}"
     return None if saw_term else "has no dice"
 
 

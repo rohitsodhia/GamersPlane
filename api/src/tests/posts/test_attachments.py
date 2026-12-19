@@ -116,7 +116,7 @@ class TestCreatePostWithRolls:
             ("basic", "1d20", {}, {"reroll_aces": False}),
             ("fate", "4", {"modifier": 2, "reroll_aces": True}, {"modifier": 2}),
             ("fengshui", "10", {"roll_type": "closed"}, {"roll_type": "closed"}),
-            ("starwarsffg", "a p d", {"modifier": 3}, {}),
+            ("starwarsffg", "ability,proficiency,difficulty", {"modifier": 3}, {}),
         ],
     )
     async def test_each_system_rolls_and_keeps_only_its_options(

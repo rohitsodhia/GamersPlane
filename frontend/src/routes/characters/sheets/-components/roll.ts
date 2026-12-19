@@ -32,11 +32,12 @@ const TERM_RE = /([+-]?)(?:(\d*)d(\d+)(?:([hl])(\d+))?|(\d+))/iy;
  * Why `dice` isn't a string the roller will accept, or null when it is. Same
  * grammar as the basic roller: comma-separated groups of `NdS` / `dS` terms
  * (optional keep `h`/`l` + count) and integer modifiers, signs between terms,
- * spaces ignored, 1..100 dice of 2..1000 sides.
+ * spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N.
  */
 export function diceError(dice: string): string | null {
 	const groups = dice.replaceAll(" ", "").split(",");
 	let sawTerm = false;
+	let totalDice = 0;
 	for (const group of groups) {
 		if (group === "") continue;
 		let pos = 0;
@@ -55,8 +56,18 @@ export function diceError(dice: string): string | null {
 				if (sides < MIN_SIDES || sides > MAX_SIDES) {
 					return `"${dice}" has a d${sides}; dice need ${MIN_SIDES} to ${MAX_SIDES} sides`;
 				}
+				totalDice += count;
+				if (match[5] != null) {
+					const keep = Number(match[5]);
+					if (keep < 1 || keep > count) {
+						return `"${dice}" keeps ${keep} of ${count} dice; keep 1 to ${count}`;
+					}
+				}
 			}
 		}
+	}
+	if (totalDice > MAX_DICE) {
+		return `"${dice}" rolls ${totalDice} dice in total; the limit is ${MAX_DICE}`;
 	}
 	return sawTerm ? null : "the roll has no dice";
 }
