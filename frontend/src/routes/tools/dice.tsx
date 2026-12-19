@@ -57,7 +57,6 @@ function RouteComponent() {
 	const [rolls, setRolls] = useState<RollEntry[]>([]);
 
 	const [basicDice, setBasicDice] = useState("");
-	const [rerollAces, setRerollAces] = useState(false);
 
 	const [pool, setPool] = useState<PoolDie[]>([]);
 
@@ -125,7 +124,7 @@ function RouteComponent() {
 									onSubmit={(e) => {
 										e.preventDefault();
 										if (basicDice.trim().length === 0) return;
-										doRoll({ system: "basic", roll: basicDice, rerollAces });
+										doRoll({ system: "basic", roll: basicDice });
 									}}
 								>
 									<div className={styles["basic-fields"]}>
@@ -146,16 +145,6 @@ function RouteComponent() {
 											<button type="submit" className="skew-btn">
 												Roll
 											</button>
-											<div className={styles["cb-wrapper"]}>
-												<input
-													id="basic-reroll-aces"
-													name="reroll_aces"
-													type="checkbox"
-													checked={rerollAces}
-													onChange={(e) => setRerollAces(e.target.checked)}
-												/>
-												<label htmlFor="basic-reroll-aces">Reroll Aces</label>
-											</div>
 										</div>
 									</div>
 									<div className={styles["indiv-dice"]}>
@@ -164,9 +153,7 @@ function RouteComponent() {
 												key={die}
 												type="button"
 												className="skew-btn"
-												onClick={() =>
-													doRoll({ system: "basic", roll: die, rerollAces })
-												}
+												onClick={() => doRoll({ system: "basic", roll: die })}
 											>
 												{die}
 											</button>

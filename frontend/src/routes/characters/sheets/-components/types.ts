@@ -150,7 +150,7 @@ export interface RollSpec {
 	/**
 	 * Offer advantage / normal / disadvantage when rolling. The built dice must
 	 * contain a single-die d20 term (`1d20` / `d20`); the first one is rewritten to
-	 * `2d20h1` (advantage) or `2d20l1` (disadvantage).
+	 * `d20adv` (advantage) or `d20dis` (disadvantage).
 	 */
 	advantage?: boolean;
 	/** `"add"` appends to the latest unposted roll instead of starting one. Default `"new"`. */

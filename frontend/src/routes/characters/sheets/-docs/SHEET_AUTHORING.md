@@ -1196,11 +1196,22 @@ modifier term is dropped (not `+0d6`, and not the 0 in `10`), and a `+` at the
 start of a group is dropped. So `"1d20+${mod}"` with `mod` = `-2` rolls `1d20-2`,
 and with `mod` = `0` rolls `1d20`.
 
-The result must be something the dice roller accepts: `NdS` / `dS` terms
-(1–100 dice in total across the whole roll, 2–1000 sides), optional
-keep-highest/lowest (`4d6h3`, `2d20l1`; keep at least 1 and at most the number of
-dice in that term),
-whole-number modifiers, and comma-separated groups (`1d8,1d6`). If it isn't valid
+The result must be something the dice roller accepts: `NdS` / `dS` / `d%` terms
+(1–100 dice in total across the whole roll, 2–1000 sides; `d%` is a d100), each
+with optional suffixes (each at most once, in any order, case-insensitive):
+
+| Suffix | Meaning | Example |
+|---|---|---|
+| `adv` / `dis` | advantage / disadvantage; only on a single d20, not with keep/drop | `d20adv` |
+| `!` | explode: a max roll adds another die, chaining | `3d6!` |
+| `rN` / `roN` | reroll while (`r`) or once (`ro`) a die matches; `N`, `=N`, `<N`, `<=N`, `>N`, `>=N`; can't match every face | `2d6r1`, `2d6ro<3` |
+| `khN` / `klN` | keep the highest / lowest N (1 up to the term's dice) | `4d6kh3` |
+| `dhN` / `dlN` | drop the highest / lowest N (leave at least 1 die) | `4d6dl1` |
+| `=N` `<N` `<=N` `>N` `>=N` | success target: the term counts the dice that meet it (after keep/drop) | `6d10>=8` |
+
+Rerolls, explosions, keep/drop, and the success count apply in that order. The
+terms are joined with `+` / `-`, with whole-number modifiers and
+comma-separated groups (`1d8,1d6`). If it isn't valid
 (say `${n}d6` with `n` = `0`), the icon turns red and its tooltip says why — fix
 the sheet; the click does nothing. Publishing also checks the *shape* with every
 `${…}` standing in as `2`, and that every ref resolves.
@@ -1215,9 +1226,10 @@ dice cursor.
 **Advantage.** With `"advantage": true` the dice must contain a single-die d20
 term (`1d20` or `d20`) — checked at publish, and again with the real values. Rolling
 opens a small Advantage / Normal / Disadvantage choice; the *first* d20 term
-becomes `2d20h1` (advantage) or `2d20l1` (disadvantage), or stays as-is for
-Normal. If the built dice have no single d20 (say `${n}d20` with `n` = `2`), the
-icon shows an error.
+becomes `d20adv` (advantage) or `d20dis` (disadvantage), or stays as-is for
+Normal. A d20 that already has a suffix (`d20adv`, `d20kh1`, `d20!`) doesn't
+count as a single d20. If the built dice have no single d20 (say `${n}d20` with
+`n` = `2`), the icon shows an error.
 
 ```jsonc
 // Simplest: 1d20 + a modifier from another field.

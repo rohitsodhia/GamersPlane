@@ -94,7 +94,7 @@ class TestCreatePostWithRolls:
             "/posts",
             json=post_payload(
                 thread,
-                rolls=[roll_payload(options={"reroll_aces": True}, hide_dice=True)],
+                rolls=[roll_payload(hide_dice=True)],
             ),
         )
 
@@ -104,7 +104,7 @@ class TestCreatePostWithRolls:
         assert roll.type == "basic"
         assert roll.reason == "Attack"
         assert roll.input == "2d6+1"
-        assert roll.options == {"reroll_aces": True}
+        assert roll.options == {}
         assert roll.hide_dice is True
         assert roll.hide_reason is False
         assert roll.result["groups"][0]["expression"] == "2d6+1"
@@ -113,8 +113,8 @@ class TestCreatePostWithRolls:
     @pytest.mark.parametrize(
         ("system", "roll", "options", "stored_options"),
         [
-            ("basic", "1d20", {}, {"reroll_aces": False}),
-            ("fate", "4", {"modifier": 2, "reroll_aces": True}, {"modifier": 2}),
+            ("basic", "1d20", {"modifier": 2}, {}),
+            ("fate", "4", {"modifier": 2, "roll_type": "closed"}, {"modifier": 2}),
             ("fengshui", "10", {"roll_type": "closed"}, {"roll_type": "closed"}),
             ("starwarsffg", "ability,proficiency,difficulty", {"modifier": 3}, {}),
         ],

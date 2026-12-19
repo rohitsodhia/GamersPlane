@@ -141,15 +141,6 @@ function RollEditor({
 				onChange={(e) => onChange({ reason: e.target.value })}
 			/>
 			<div className={styles["row-options"]}>
-				{row.system === "basic" && (
-					<LabelledCheckbox
-						id={`roll-reroll-aces-${row.key}`}
-						name="roll_reroll_aces"
-						label="Reroll aces"
-						checked={row.rerollAces}
-						onChange={(checked) => onChange({ rerollAces: checked })}
-					/>
-				)}
 				{row.system === "fate" && (
 					<label>
 						Modifier{" "}

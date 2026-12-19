@@ -28,7 +28,7 @@ from app.character_sheets.roll_template import (
     parse_template,
 )
 from app.exceptions import ValidationError
-from app.tools.dice.basic import MAX_DICE, MAX_SIDES, TERM_RE
+from app.tools.dice.basic import BasicRoll
 
 SCHEMA_VERSION = 1
 
@@ -271,9 +271,10 @@ _ICON_DEFAULT_X = "start"
 _ICON_DEFAULT_Y = "middle"
 
 # Literal text in a `roll.dice` template (outside `${...}`): the dice grammar's
-# alphabet (digits, `d`, keep `h`/`l`, signs, the comma group separator) plus
-# spaces.
-_DICE_TEXT_RE = re.compile(r"[0-9dDhHlL+,\- ]*")
+# alphabet (digits, the letters of `d`, `adv`, `dis`, `r`, `ro`, `k`/`h`/`l`
+# keep and drop, and `%`, `!`, `<`, `>`, `=`, signs, the comma group separator)
+# plus spaces.
+_DICE_TEXT_RE = re.compile(r"[0-9dDaAvVsSiIrRoOkKhHlL%!<>=+,\- ]*")
 
 
 def _validate_roll(node_type: str, roll: object, *, path: str) -> None:
@@ -353,7 +354,7 @@ def _validate_dice_template(dice: str, *, path: str, advantage: bool) -> None:
         if kind == "text" and not _DICE_TEXT_RE.fullmatch(value):
             raise ValidationError(
                 f"Sheet 'roll.dice' at {path} may only contain digits, spaces and "
-                "the characters d, h, l, +, - and , outside ${...}"
+                "dice-syntax characters outside ${...}"
             )
         placeholder += value if kind == "text" else "2"
 
@@ -369,32 +370,11 @@ def _validate_dice_template(dice: str, *, path: str, advantage: bool) -> None:
 
 def _dice_shape_error(dice: str) -> str | None:
     """Why the (tidied, space-free) `dice` isn't basic-roller grammar, or None."""
-    saw_term = False
-    total_dice = 0
-    for group in dice.split(","):
-        pos = 0
-        for match in TERM_RE.finditer(group):
-            if match.start() != pos:
-                break
-            pos = match.end()
-            saw_term = True
-            if match.group("sides") is not None:
-                count = int(match.group("count") or 1)
-                sides = int(match.group("sides"))
-                if not 1 <= count <= MAX_DICE:
-                    return f"rolls {count} dice; use 1 to {MAX_DICE}"
-                if not 2 <= sides <= MAX_SIDES:
-                    return f"has a d{sides}; dice need 2 to {MAX_SIDES} sides"
-                total_dice += count
-                if match.group("keep_count") is not None:
-                    keep_count = int(match.group("keep_count"))
-                    if not 1 <= keep_count <= count:
-                        return f"keeps {keep_count} of {count} dice; keep 1 to {count}"
-        if pos != len(group):
-            return f"isn't a valid dice expression ('{dice}')"
-    if total_dice > MAX_DICE:
-        return f"rolls {total_dice} dice in total; the limit is {MAX_DICE}"
-    return None if saw_term else "has no dice"
+    try:
+        BasicRoll().new_roll(dice)
+    except ValueError as err:
+        return f"isn't valid dice: {err}"
+    return None
 
 
 # Fields every published sheet must carry: name -> required element type.

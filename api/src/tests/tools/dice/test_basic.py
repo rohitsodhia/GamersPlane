@@ -75,7 +75,7 @@ class TestBasicRollParsing:
 
         assert len(roll._groups) == 2
 
-    @pytest.mark.parametrize("expression", ["4d6h0", "4d6l0", "4d6h5", "2d20l3"])
+    @pytest.mark.parametrize("expression", ["4d6kh0", "4d6kl0", "4d6kh5", "2d20kl3"])
     def test_keep_count_outside_1_to_dice_count_raises(self, expression):
         roll = BasicRoll()
 
@@ -84,9 +84,99 @@ class TestBasicRollParsing:
 
     def test_keep_count_equal_to_dice_count_is_allowed(self):
         roll = BasicRoll()
-        roll.new_roll("4d6h4")
+        roll.new_roll("4d6kh4")
 
         assert roll._groups[0].terms[0].keep_count == 4
+
+    @pytest.mark.parametrize("expression", ["4d6dl0", "4d6dh4", "1d6dl1"])
+    def test_drop_count_that_leaves_no_dice_raises(self, expression):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError, match="Can't drop"):
+            roll.new_roll(expression)
+
+    @pytest.mark.parametrize("expression", ["4d6h3", "4d6l1", "2d20h1"])
+    def test_bare_h_and_l_keep_forms_are_rejected(self, expression):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError):
+            roll.new_roll(expression)
+
+    def test_percentile_die_is_a_d100(self):
+        roll = BasicRoll()
+        roll.new_roll("d%+2d%")
+
+        assert [t.sides for t in roll._groups[0].terms] == [100, 100]
+
+    def test_advantage_rolls_two_d20_and_records_the_kind(self):
+        roll = BasicRoll()
+        roll.new_roll("d20adv+5")
+
+        term = roll._groups[0].terms[0]
+        assert (term.count, term.sides, term.advantage) == (2, 20, "adv")
+        assert (term.keep_high, term.keep_count) == (True, 1)
+
+    def test_disadvantage_keeps_the_lower(self):
+        roll = BasicRoll()
+        roll.new_roll("1d20dis")
+
+        term = roll._groups[0].terms[0]
+        assert (term.advantage, term.keep_high, term.keep_count) == ("dis", False, 1)
+
+    @pytest.mark.parametrize(
+        "expression", ["2d20adv", "d12adv", "d20advkh1", "d20disdl1", "d20advdis"]
+    )
+    def test_advantage_needs_a_single_d20_without_keep_or_drop(self, expression):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError):
+            roll.new_roll(expression)
+
+    @pytest.mark.parametrize(
+        "expression", ["3d6!!", "3d6r1r2", "4d6kh3dl1", "6d10>=8<3", "d20advadv"]
+    )
+    def test_each_option_may_appear_once_per_term(self, expression):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError, match="Only one"):
+            roll.new_roll(expression)
+
+    def test_options_combine_in_any_order(self):
+        first, second = BasicRoll(), BasicRoll()
+        first.new_roll("6d10!r1kh4>=8")
+        second.new_roll("6d10>=8kh4r1!")
+
+        assert first._groups[0].terms == second._groups[0].terms
+
+    @pytest.mark.parametrize(
+        ("expression", "op", "value", "once"),
+        [
+            ("2d6r1", "=", 1, False),
+            ("2d6R=2", "=", 2, False),
+            ("2d6r<3", "<", 3, False),
+            ("2d6ro<=2", "<=", 2, True),
+            ("2d6ro>5", ">", 5, True),
+        ],
+    )
+    def test_parses_reroll_conditions(self, expression, op, value, once):
+        roll = BasicRoll()
+        roll.new_roll(expression)
+
+        rule = roll._groups[0].terms[0].reroll
+        assert (rule.op, rule.value, rule.once) == (op, value, once)
+
+    @pytest.mark.parametrize("expression", ["d6r<7", "d6ro>=1", "d2r<=2"])
+    def test_reroll_matching_every_face_raises(self, expression):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError, match="every face"):
+            roll.new_roll(expression)
+
+    def test_advantage_counts_as_two_dice_toward_the_cap(self):
+        roll = BasicRoll()
+
+        with pytest.raises(ValueError, match="101 dice in total"):
+            roll.new_roll("99d6+d20ADV")
 
     @pytest.mark.parametrize("expression", ["0d6", "101d6", "1d1001"])
     def test_rejects_out_of_range_dice_counts_and_sides(self, expression):
@@ -136,7 +226,7 @@ class TestBasicRollRolling:
             "app.tools.dice.basic.random.randint", lambda a, b: next(values)
         )
         roll = BasicRoll()
-        roll.new_roll("4d6h3")
+        roll.new_roll("4d6kh3")
         result = roll.roll()
 
         term = result.groups[0].terms[0]
@@ -150,12 +240,74 @@ class TestBasicRollRolling:
             "app.tools.dice.basic.random.randint", lambda a, b: next(values)
         )
         roll = BasicRoll()
-        roll.new_roll("4d6l2")
+        roll.new_roll("4d6kl2")
         result = roll.roll()
 
         term = result.groups[0].terms[0]
         assert sorted(term.dropped) == [0, 2]  # the 6 and the 5
         assert term.subtotal == 3  # 2 + 1
+
+    def test_drop_lowest_equals_keep_highest_of_the_rest(self, monkeypatch):
+        totals = []
+        for expression in ("4d6dl1", "4d6kh3"):
+            values = iter([6, 2, 5, 1])
+            monkeypatch.setattr(
+                "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+            )
+            roll = BasicRoll()
+            roll.new_roll(expression)
+            term = roll.roll().groups[0].terms[0]
+            totals.append((term.dropped, term.subtotal))
+
+        assert totals[0] == totals[1] == ([3], 13)
+
+    def test_drop_highest_removes_the_top_dice(self, monkeypatch):
+        values = iter([6, 2, 5, 1])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll("4d6dh1")
+
+        assert roll.roll().groups[0].terms[0].subtotal == 8  # 2 + 5 + 1
+
+    def test_advantage_keeps_the_higher_of_two_d20(self, monkeypatch):
+        values = iter([7, 15])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll("d20adv+5")
+        result = roll.roll()
+
+        term = result.groups[0].terms[0]
+        assert term.rolls == [7, 15]
+        assert term.dropped == [0]
+        assert result.total == 20
+
+    def test_disadvantage_keeps_the_lower_of_two_d20(self, monkeypatch):
+        values = iter([7, 15])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll("d20dis+5")
+
+        assert roll.roll().total == 12
+
+    def test_percentile_rolls_on_a_hundred_sided_die(self, monkeypatch):
+        seen = []
+
+        def fake(a, b):
+            seen.append(b)
+            return 42
+
+        monkeypatch.setattr("app.tools.dice.basic.random.randint", fake)
+        roll = BasicRoll()
+        roll.new_roll("d%")
+
+        assert roll.roll().total == 42
+        assert seen == [100]
 
     def test_negative_dice_term_subtracts(self, monkeypatch):
         monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: 4)
@@ -165,31 +317,110 @@ class TestBasicRollRolling:
 
         assert result.groups[0].total == 0
 
-    def test_reroll_aces_chains_exploding_dice(self, monkeypatch):
-        values = iter([6, 6, 2])
+    def test_explode_chains_only_the_flagged_term(self, monkeypatch):
+        values = iter([6, 6, 2, 8])
         monkeypatch.setattr(
             "app.tools.dice.basic.random.randint", lambda a, b: next(values)
         )
         roll = BasicRoll()
-        roll.new_roll("1d6", reroll_aces=True)
+        roll.new_roll("1d6!+1d8")
         result = roll.roll()
 
-        term = result.groups[0].terms[0]
-        assert term.rolls == [[6, 6, 2]]
-        assert term.subtotal == 14
+        first, second = result.groups[0].terms
+        assert first.rolls == [[6, 6, 2]]
+        assert first.subtotal == 14
+        assert second.rolls == [8]  # a max roll, but this term doesn't explode
 
-    def test_reroll_aces_chain_past_the_rolled_dice_cap_raises(self, monkeypatch):
+    def test_explode_chain_past_the_rolled_dice_cap_raises(self, monkeypatch):
         monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: b)
         roll = BasicRoll()
-        roll.new_roll("2d6", reroll_aces=True)
+        roll.new_roll("2d6!")
 
         with pytest.raises(ValueError, match=f"exploded past {MAX_ROLLED_DICE} dice"):
             roll.roll()
 
-    def test_without_reroll_aces_max_roll_does_not_chain(self, monkeypatch):
-        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: 6)
+    def test_reroll_never_keeps_a_matching_value_and_records_the_replaced(
+        self, monkeypatch
+    ):
+        values = iter([1, 1, 4, 3])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
         roll = BasicRoll()
-        roll.new_roll("1d6")
+        roll.new_roll("2d6r1")
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.rolls == [4, 3]
+        assert term.rerolled == [[1, 1], []]
+        assert term.subtotal == 7
+
+    def test_reroll_once_keeps_the_second_value_even_if_it_matches(self, monkeypatch):
+        values = iter([1, 1])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll("1d6ro1")
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.rolls == [1]
+        assert term.rerolled == [[1]]
+
+    def test_reroll_counts_toward_the_rolled_dice_cap(self, monkeypatch):
+        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: 1)
+        roll = BasicRoll()
+        roll.new_roll("1d6r1")
+
+        with pytest.raises(ValueError, match=f"rerolled past {MAX_ROLLED_DICE} dice"):
+            roll.roll()
+
+    def test_reroll_happens_before_explode(self, monkeypatch):
+        values = iter([1, 6, 2])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll("1d6r1!")
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.rerolled == [[1]]
+        assert term.rolls == [[6, 2]]
+
+    def test_success_count_is_the_subtotal(self, monkeypatch):
+        values = iter([10, 8, 7, 3, 9, 1])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll("6d10>=8+1")
         result = roll.roll()
 
-        assert result.groups[0].terms[0].rolls == [6]
+        term = result.groups[0].terms[0]
+        assert term.hits == [0, 1, 4]
+        assert term.successes == 3
+        assert result.total == 4
+
+    def test_success_count_ignores_dropped_dice(self, monkeypatch):
+        values = iter([10, 9, 2, 1])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll("4d10kl2>=8")
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.successes == 0
+
+    @pytest.mark.parametrize(
+        ("target", "hits"),
+        [("=5", [1]), ("<5", [0, 2]), ("<=5", [0, 1, 2]), (">5", [3]), (">=6", [3])],
+    )
+    def test_success_comparators(self, monkeypatch, target, hits):
+        values = iter([2, 5, 4, 6])
+        monkeypatch.setattr(
+            "app.tools.dice.basic.random.randint", lambda a, b: next(values)
+        )
+        roll = BasicRoll()
+        roll.new_roll(f"4d6{target}")
+
+        assert roll.roll().groups[0].terms[0].hits == hits

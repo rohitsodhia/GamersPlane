@@ -484,7 +484,9 @@ class TestValidateRoll:
             {"dice": "1d20+${a}"},
             {"dice": "${n}d6"},
             {"dice": "1d${die}"},
-            {"dice": "${a}d${b}h${c}"},
+            {"dice": "${a}d${b}kh${c}"},
+            {"dice": "1d20adv+${m}"},
+            {"dice": "${n}d10>=8"},
             {"dice": "1d20+-${m}"},
             {"dice": "1d20 + ${m}"},
             {"dice": "1d20+${stats.$(pick).mod}"},
@@ -537,7 +539,7 @@ class TestValidateRoll:
             "template": [],
             "label_roll": {"dice": "0d6"},
         }
-        with pytest.raises(ValidationError, match="rolls 0 dice"):
+        with pytest.raises(ValidationError, match="Invalid dice count: 0"):
             validate_sheet_layout(_layout(grid))
 
     @pytest.mark.parametrize(
@@ -549,14 +551,16 @@ class TestValidateRoll:
             ({"dice": "1d${x"}, "unterminated"),
             ({"dice": "1d${}"}, "empty"),
             ({"dice": "1d20+${a}x"}, "may only contain digits"),
-            ({"dice": ""}, "has no dice"),
-            ({"dice": "0d6"}, "rolls 0 dice"),
-            ({"dice": "101d6"}, "rolls 101 dice"),
-            ({"dice": "60d6,41d6"}, "rolls 101 dice in total"),
-            ({"dice": "4d6h0"}, "keeps 0 of 4 dice"),
-            ({"dice": "4d6l5"}, "keeps 5 of 4 dice"),
-            ({"dice": "1d1"}, "has a d1"),
-            ({"dice": "1d1001"}, "has a d1001"),
+            ({"dice": ""}, "Nothing to roll"),
+            ({"dice": "0d6"}, "Invalid dice count: 0"),
+            ({"dice": "101d6"}, "Invalid dice count: 101"),
+            ({"dice": "60d6,41d6"}, "Rolling 101 dice in total"),
+            ({"dice": "4d6kh0"}, "Can't keep 0 of 4 dice"),
+            ({"dice": "4d6dl4"}, "Can't drop 4 of 4 dice"),
+            ({"dice": "4d6h3"}, "valid dice expression"),
+            ({"dice": "d6r<7"}, "every face"),
+            ({"dice": "1d1"}, "Invalid die sides: 1"),
+            ({"dice": "1d1001"}, "Invalid die sides: 1001"),
             ({"dice": "1d20+"}, "valid dice expression"),
             ({"dice": "1d20", "reason": ["x"]}, "'roll.reason'.* must be a string"),
             ({"dice": "1d20", "reason": "oops ${x"}, "'roll.reason'.* unterminated"),
@@ -564,6 +568,7 @@ class TestValidateRoll:
             ({"dice": "1d20", "advantage": "yes"}, "must be a boolean"),
             ({"dice": "1d8", "advantage": True}, "needs a single d20"),
             ({"dice": "${n}d20", "advantage": True}, "needs a single d20"),
+            ({"dice": "1d20adv", "advantage": True}, "needs a single d20"),
             ({"dice": "1d20", "mode": "append"}, "'new' or 'add'"),
             ({"dice": "1d20", "mode": []}, "'new' or 'add'"),
             ({"dice": "1d20", "icon": {"y": {}}}, "start, middle or end"),

@@ -55,7 +55,6 @@ export function rollParens(roll: PostRoll): string | null {
 	if (roll.input === null) return null;
 	const parts = [roll.input];
 	const options = roll.options ?? {};
-	if (roll.type === "basic" && options["reroll_aces"] === true) parts.push("RA");
 	if (roll.type === "fate" && typeof options["modifier"] === "number") {
 		if (options["modifier"] !== 0) {
 			parts.push(`${options["modifier"] > 0 ? "+" : ""}${options["modifier"]}`);

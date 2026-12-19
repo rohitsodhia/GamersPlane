@@ -21,7 +21,7 @@ class PostRoll(Base, TimestampMixin):
     type: Mapped[str] = mapped_column(String(20))
     reason: Mapped[str] = mapped_column(default="")
     input: Mapped[str]
-    # The system-relevant options the roll used (e.g. ``{"reroll_aces": true}``).
+    # The system-relevant options the roll used (e.g. ``{"modifier": 2}``).
     options: Mapped[dict] = mapped_column(JSON())
     # The ``RollResult.model_dump()``.
     result: Mapped[dict] = mapped_column(JSON())

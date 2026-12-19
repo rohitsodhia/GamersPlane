@@ -15,7 +15,6 @@ export type RollRow = {
 	system: DiceSystem;
 	roll: string;
 	reason: string;
-	rerollAces: boolean;
 	modifier: string;
 	rollType: FengShuiRollType;
 	hideReason: boolean;
@@ -45,7 +44,6 @@ export function newRollRow(): RollRow {
 		system: "basic",
 		roll: "",
 		reason: "",
-		rerollAces: false,
 		modifier: "0",
 		rollType: "standard",
 		hideReason: false,
@@ -188,7 +186,6 @@ export function buildAttachmentPayload(
 	const rolls = access.rolls
 		? attachments.rolls.map((row): NewRollInput => {
 				const options: NewRollInput["options"] = {};
-				if (row.system === "basic") options.reroll_aces = row.rerollAces;
 				if (row.system === "fate")
 					options.modifier = Number.parseInt(row.modifier, 10) || 0;
 				if (row.system === "fengshui") options.roll_type = row.rollType;

@@ -633,7 +633,7 @@
 				{
 					"type": "text",
 					"text": "Stat block: 4d6 keep highest 3, twice",
-					"roll": { "dice": "4d6h3,4d6h3", "reason": "Stats" }
+					"roll": { "dice": "4d6kh3,4d6kh3", "reason": "Stats" }
 				}
 			]
 		},

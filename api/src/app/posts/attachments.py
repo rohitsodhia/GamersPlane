@@ -19,7 +19,7 @@ from app.tools.dice import get_roll
 
 # The options each dice system reads; others are dropped before storing.
 SYSTEM_OPTIONS: dict[str, tuple[str, ...]] = {
-    "basic": ("reroll_aces",),
+    "basic": (),
     "fate": ("modifier",),
     "fengshui": ("roll_type",),
     "starwarsffg": (),

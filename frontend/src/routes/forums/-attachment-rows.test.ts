@@ -127,11 +127,11 @@ describe("buildAttachmentPayload", () => {
 		const { rolls } = buildAttachmentPayload(
 			{
 				rolls: [
-					{ ...base, system: "basic", rerollAces: true, modifier: "3" },
-					{ ...base, system: "fate", modifier: "-2", rerollAces: true },
+					{ ...base, system: "basic", modifier: "3" },
+					{ ...base, system: "fate", modifier: "-2" },
 					{ ...base, system: "fate", modifier: "" },
 					{ ...base, system: "fengshui", rollType: "closed" },
-					{ ...base, system: "starwarsffg", rerollAces: true },
+					{ ...base, system: "starwarsffg", modifier: "3" },
 				],
 				draws: [],
 			},
@@ -139,7 +139,7 @@ describe("buildAttachmentPayload", () => {
 		);
 
 		expect(rolls.map((roll) => roll.options)).toEqual([
-			{ reroll_aces: true },
+			{},
 			{ modifier: -2 },
 			{ modifier: 0 },
 			{ roll_type: "closed" },

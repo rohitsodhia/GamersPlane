@@ -242,7 +242,7 @@ describe("rollable elements", () => {
 		expect(onRoll).not.toHaveBeenCalled();
 		await userEvent.click(screen.getByRole("button", { name: "Disadvantage" }));
 		expect(onRoll).toHaveBeenCalledWith({
-			dice: "2d20l1+2",
+			dice: "d20dis+2",
 			reason: "Athletics",
 			mode: "new",
 		});
@@ -250,7 +250,7 @@ describe("rollable elements", () => {
 		await userEvent.click(screen.getByRole("button", { name: /Roll Athletics/ }));
 		await userEvent.click(screen.getByRole("button", { name: "Advantage" }));
 		expect(onRoll).toHaveBeenLastCalledWith(
-			expect.objectContaining({ dice: "2d20h1+2" }),
+			expect.objectContaining({ dice: "d20adv+2" }),
 		);
 	});
 });
