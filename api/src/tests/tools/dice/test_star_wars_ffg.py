@@ -41,6 +41,17 @@ class TestStarWarsFFGRollParsing:
         with pytest.raises(ValueError, match="Unknown die"):
             roll.new_roll(expression)
 
+    def test_unknown_die_error_names_the_valid_dice(self):
+        roll = StarWarsFFGRoll()
+
+        with pytest.raises(ValueError) as error:
+            roll.new_roll("ability,xyz")
+
+        message = str(error.value)
+        assert "'xyz'" in message
+        for die in DICE_FACES:
+            assert die in message
+
     @pytest.mark.parametrize("expression", ["", "  "])
     def test_empty_pool_raises(self, expression):
         roll = StarWarsFFGRoll()
@@ -81,6 +92,18 @@ class TestStarWarsFFGRollRolling:
 
         assert result.rolls[0].result == ""
         assert sum(result.totals.values()) == 0
+
+    def test_force_dice_count_white_and_black_dots(self, monkeypatch):
+        # force index 2 = two white dots, index 11 = two black dots
+        values = iter([2, 11])
+        monkeypatch.setattr(
+            "app.tools.dice.star_wars_ffg.random.randint", lambda a, b: next(values)
+        )
+        roll = StarWarsFFGRoll()
+        roll.new_roll("force,force")
+        totals = roll.roll().totals
+
+        assert (totals["whiteDot"], totals["blackDot"]) == (2, 2)
 
     def test_net_success_and_advantage(self, monkeypatch):
         # ability index 1 = "success", difficulty index 2 = "threat"

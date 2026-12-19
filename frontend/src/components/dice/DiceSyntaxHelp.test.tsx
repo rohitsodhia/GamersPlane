@@ -2,7 +2,18 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { DICE_SYNTAX } from "#/lib/dice-syntax";
+import { diceError } from "#/routes/characters/sheets/-components/roll";
 import { DiceSyntaxHelp } from "./DiceSyntaxHelp";
+
+describe("DICE_SYNTAX", () => {
+	it.each(
+		DICE_SYNTAX.flatMap((entry) =>
+			entry.example.split(", ").map((example) => [entry.token, example]),
+		),
+	)("the %s example %s is a roll the parser accepts", (_token, example) => {
+		expect(diceError(example as string)).toBeNull();
+	});
+});
 
 describe("DiceSyntaxHelp", () => {
 	it("opens a dialog listing every token, and closes on a second press", async () => {

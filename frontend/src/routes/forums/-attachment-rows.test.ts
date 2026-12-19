@@ -68,11 +68,20 @@ describe("newDrawRow", () => {
 });
 
 describe("attachmentErrors", () => {
-	it("flags an empty roll", () => {
-		const row = { ...newRollRow(), roll: "  " };
+	it("flags an empty roll, with a die prompt for a Star Wars FFG pool", () => {
+		const basic = { ...newRollRow(), key: "basic", roll: "  " };
+		const ffg = {
+			...newRollRow(),
+			key: "ffg",
+			system: "starwarsffg" as const,
+			roll: "",
+		};
 
-		expect(attachmentErrors({ rolls: [row], draws: [] }, everything, decks)).toEqual({
-			[row.key]: "Enter what to roll.",
+		expect(
+			attachmentErrors({ rolls: [basic, ffg], draws: [] }, everything, decks),
+		).toEqual({
+			basic: "Enter what to roll.",
+			ffg: "Add at least one die.",
 		});
 	});
 

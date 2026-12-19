@@ -12,6 +12,12 @@ class TestGetRoll:
         with pytest.raises(ValueError):
             get_roll("nonsense", "1d6")
 
+    def test_a_failure_while_rolling_surfaces_as_a_value_error(self, monkeypatch):
+        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: b)
+
+        with pytest.raises(ValueError, match="exploded past"):
+            get_roll("basic", "1d6!")
+
     @pytest.mark.parametrize(
         ("system", "roll_string", "options", "roll_cls"),
         [

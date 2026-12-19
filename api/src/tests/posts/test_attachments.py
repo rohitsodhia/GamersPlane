@@ -161,23 +161,33 @@ class TestCreatePostWithRolls:
 
         assert response.status_code == 403
 
-    @pytest.mark.parametrize(
-        "bad_roll",
-        [
-            roll_payload(roll="abc"),
-            roll_payload(type="fate", roll="lots"),
-        ],
-    )
-    async def test_unrollable_input_returns_400(
-        self, auth_as, thread, author, bad_roll
-    ):
+    async def test_unrollable_input_returns_400(self, auth_as, thread, author):
         client = auth_as(author)
 
         response = await client.post(
-            "/posts", json=post_payload(thread, rolls=[bad_roll])
+            "/posts",
+            json=post_payload(thread, rolls=[roll_payload(roll="abc")]),
         )
 
         assert response.status_code == 400
+
+    async def test_a_roll_that_fails_while_rolling_returns_400_and_saves_nothing(
+        self, auth_as, thread, author, db_session, monkeypatch
+    ):
+        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: b)
+        client = auth_as(author)
+
+        response = await client.post(
+            "/posts",
+            json=post_payload(
+                thread, rolls=[roll_payload(), roll_payload(roll="1d6!")]
+            ),
+        )
+
+        assert response.status_code == 400
+        assert "exploded past" in response.text
+        assert await count(db_session, PostRoll) == 0
+        assert await count(db_session, Post) == 0
 
     async def test_invalid_roll_leaves_no_post_or_other_rolls_behind(
         self, auth_as, thread, author, db_session

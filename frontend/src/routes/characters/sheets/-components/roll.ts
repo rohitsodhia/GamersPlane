@@ -117,18 +117,22 @@ function compare(a: number, op: string, b: number): boolean {
  */
 export function diceError(dice: string): string | null {
 	const groups = dice.replaceAll(" ", "").split(",");
-	let sawTerm = false;
+	let sawRoll = false;
 	let totalDice = 0;
 	for (const group of groups) {
 		if (group === "") continue;
 		let pos = 0;
+		let groupDice = 0;
+		let modifier = 0;
 		while (pos < group.length) {
 			TERM_RE.lastIndex = pos;
 			const match = TERM_RE.exec(group);
 			if (match == null) return `"${dice}" isn't a valid dice expression`;
 			pos = TERM_RE.lastIndex;
-			sawTerm = true;
-			if (match[3] != null) {
+			if (match[3] == null) {
+				modifier += (match[1] === "-" ? -1 : 1) * Number(match[5]);
+			} else {
+				groupDice++;
 				const count = match[2] ? Number(match[2]) : 1;
 				const sides = match[3] === "%" ? 100 : Number(match[3]);
 				if (count < 1 || count > MAX_DICE) {
@@ -143,11 +147,13 @@ export function diceError(dice: string): string | null {
 				totalDice += /adv|dis/i.test(suffix) ? 2 : count;
 			}
 		}
+		// A group with no dice and a zero modifier is skipped, as the API does.
+		if (groupDice > 0 || modifier !== 0) sawRoll = true;
 	}
 	if (totalDice > MAX_DICE) {
 		return `"${dice}" rolls ${totalDice} dice in total; the limit is ${MAX_DICE}`;
 	}
-	return sawTerm ? null : "the roll has no dice";
+	return sawRoll ? null : "Nothing to roll";
 }
 
 // A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, and not one

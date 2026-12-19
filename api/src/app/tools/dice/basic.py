@@ -6,21 +6,25 @@ from typing import Callable, Literal
 from .base import Die, Roll, RollResult
 
 _COMPARATOR = r"(?:<=|>=|<|>|=)"
+# `?` stands for a number the sheet validator can't know yet (a `${ref}`); only
+# `new_roll(..., lenient=True)` accepts it.
+_NUM = r"(?:\d+|\?)"
+UNKNOWN = "?"
 
 TERM_RE = re.compile(
-    r"(?P<sign>[+-]?)(?:(?P<count>\d*)d(?P<sides>\d+|%)"
-    rf"(?P<suffix>(?:adv|dis|!|ro?{_COMPARATOR}?\d+|[kd][hl]\d+|{_COMPARATOR}\d+)*)"
-    r"|(?P<mod>\d+))",
+    rf"(?P<sign>[+-]?)(?:(?P<count>{_NUM}?)d(?P<sides>{_NUM}|%)"
+    rf"(?P<suffix>(?:adv|dis|!|ro?{_COMPARATOR}?{_NUM}|[kd][hl]{_NUM}|{_COMPARATOR}{_NUM})*)"
+    rf"|(?P<mod>{_NUM}))",
     re.IGNORECASE,
 )
 
 SUFFIX_RE = re.compile(
-    rf"(?P<advantage>adv|dis)|(?P<explode>!)|(?P<reroll>ro?)(?P<reroll_cond>{_COMPARATOR}?\d+)"
-    rf"|(?P<keep>[kd][hl])(?P<keep_count>\d+)|(?P<success>{_COMPARATOR}\d+)",
+    rf"(?P<advantage>adv|dis)|(?P<explode>!)|(?P<reroll>ro?)(?P<reroll_cond>{_COMPARATOR}?{_NUM})"
+    rf"|(?P<keep>[kd][hl])(?P<keep_count>{_NUM})|(?P<success>{_COMPARATOR}{_NUM})",
     re.IGNORECASE,
 )
 
-COND_RE = re.compile(rf"(?P<op>{_COMPARATOR}?)(?P<value>\d+)")
+COND_RE = re.compile(rf"(?P<op>{_COMPARATOR}?)(?P<value>{_NUM})")
 
 MAX_DICE = 100
 MAX_SIDES = 1000
@@ -93,25 +97,31 @@ class BasicRollResult(RollResult):
     total: int
 
 
-def _parse_condition(text: str) -> DiceCondition:
+def _int(text: str) -> int | None:
+    """The number, or None for an unknown (`?`) one."""
+    return None if text == UNKNOWN else int(text)
+
+
+def _parse_condition(text: str) -> tuple[str, int | None]:
     match = COND_RE.fullmatch(text)
     assert match is not None
-    return DiceCondition(op=match.group("op") or "=", value=int(match.group("value")))
+    return match.group("op") or "=", _int(match.group("value"))
 
 
 def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
-    sides = 100 if sides_text == "%" else int(sides_text)
-    count = int(count_text) if count_text else 1
-    if count < 1 or count > MAX_DICE:
+    sides = 100 if sides_text == "%" else _int(sides_text)
+    count = _int(count_text) if count_text else 1
+    if count is not None and (count < 1 or count > MAX_DICE):
         raise ValueError(f"Invalid dice count: {count}")
-    BasicDie(sides)
+    if sides is not None:
+        BasicDie(sides)
 
     advantage = None
     explode = False
-    reroll: RerollRule | None = None
+    reroll_args: tuple[str, int | None, bool] | None = None
     keep_kind: str | None = None
     keep_n: int | None = None
-    success: DiceCondition | None = None
+    success_args: tuple[str, int | None] | None = None
     seen: set[str] = set()
 
     for token in SUFFIX_RE.finditer(suffix):
@@ -129,22 +139,21 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
         elif kind == "explode":
             explode = True
         elif kind == "reroll":
-            condition = _parse_condition(token.group("reroll_cond"))
-            reroll = RerollRule(
-                op=condition.op,
-                value=condition.value,
-                once=token.group("reroll").lower() == "ro",
-            )
+            op, value = _parse_condition(token.group("reroll_cond"))
+            reroll_args = (op, value, token.group("reroll").lower() == "ro")
         elif kind == "keep":
             keep_kind = token.group("keep").lower()
-            keep_n = int(token.group("keep_count"))
+            keep_n = _int(token.group("keep_count"))
+            if keep_n is None:
+                keep_n = -1
         else:
-            success = _parse_condition(token.group("success"))
+            success_args = _parse_condition(token.group("success"))
 
+    # An unknown count or sides skips only the checks that need its value.
     keep_high: bool | None = None
     keep_count: int | None = None
     if advantage is not None:
-        if count != 1 or sides != 20:
+        if (count is not None and count != 1) or (sides is not None and sides != 20):
             raise ValueError("Advantage and disadvantage need a single d20")
         if keep_kind is not None:
             raise ValueError(
@@ -154,27 +163,41 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
         keep_high = advantage == "adv"
         keep_count = 1
     elif keep_kind is not None and keep_n is not None:
+        known = keep_n >= 0 and count is not None
         if keep_kind[0] == "k":
-            if not 1 <= keep_n <= count:
+            if known and not 1 <= keep_n <= count:
                 raise ValueError(
                     f"Can't keep {keep_n} of {count} dice; keep 1 to {count}"
                 )
             keep_high = keep_kind[1] == "h"
-            keep_count = keep_n
+            keep_count = keep_n if known else 1
         else:
-            if not 1 <= keep_n < count:
+            if known and not 1 <= keep_n < count:
                 raise ValueError(
                     f"Can't drop {keep_n} of {count} dice; drop 1 to {count - 1}"
                 )
             keep_high = keep_kind[1] == "l"
-            keep_count = count - keep_n
+            keep_count = count - keep_n if known else 1
 
-    if reroll is not None and all(reroll.matches(face) for face in range(1, sides + 1)):
-        raise ValueError("The reroll condition matches every face of the die")
+    reroll: RerollRule | None = None
+    if reroll_args is not None:
+        op, value, once = reroll_args
+        reroll = RerollRule(op=op, value=value if value is not None else 0, once=once)
+        if (
+            value is not None
+            and sides is not None
+            and all(reroll.matches(face) for face in range(1, sides + 1))
+        ):
+            raise ValueError("The reroll condition matches every face of the die")
+
+    success = None
+    if success_args is not None:
+        op, value = success_args
+        success = DiceCondition(op=op, value=value if value is not None else 0)
 
     return BasicDiceTerm(
-        count=count,
-        sides=sides,
+        count=count if count is not None else 1,
+        sides=sides if sides is not None else 2,
         sign=sign,
         advantage=advantage,
         explode=explode,
@@ -192,10 +215,14 @@ class BasicRoll(Roll):
         self._dice: dict[int, BasicDie] = {}
         self._string_dice = 0
 
-    def new_roll(self, roll_string: str, **options) -> None:
+    def new_roll(self, roll_string: str, lenient: bool = False, **options) -> None:
+        """Parse ``roll_string``. ``lenient`` lets ``?`` stand for a number not
+        known yet, skipping the checks that need its value (sheet templates)."""
         self._groups = []
         self._dice = {}
         total_dice = 0
+        if not lenient and UNKNOWN in roll_string:
+            raise ValueError(f"Invalid dice expression: {roll_string}")
 
         for expression in roll_string.replace(" ", "").split(","):
             if not expression:
@@ -203,6 +230,7 @@ class BasicRoll(Roll):
 
             terms: list[BasicDiceTerm] = []
             modifier = 0
+            unknown_modifier = False
             pos = 0
             for match in TERM_RE.finditer(expression):
                 if match.start() != pos:
@@ -220,12 +248,14 @@ class BasicRoll(Roll):
                     terms.append(term)
                     self._dice.setdefault(term.sides, BasicDie(term.sides))
                 elif match.group("mod") is not None:
-                    modifier += sign * int(match.group("mod"))
+                    value = _int(match.group("mod"))
+                    unknown_modifier = unknown_modifier or value is None
+                    modifier += sign * (value or 0)
 
             if pos != len(expression):
                 raise ValueError(f"Invalid dice expression: {expression}")
 
-            if terms or modifier:
+            if terms or modifier or unknown_modifier:
                 self._groups.append(
                     BasicRollGroup(
                         expression=expression, terms=terms, modifier=modifier
