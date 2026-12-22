@@ -16,6 +16,7 @@ type Author = {
 // What a viewer without the dice may see of a roll's outcome.
 export type PostRollSummary =
 	| { total: number }
+	| { groups: { total: number; successes: boolean }[] }
 	| {
 			net_success: number;
 			net_advantage: number;

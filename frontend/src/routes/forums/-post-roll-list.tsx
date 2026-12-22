@@ -7,7 +7,7 @@ import {
 	rollDisplay,
 	rollParens,
 	SYSTEM_LABELS,
-	summaryText,
+	summaryLines,
 } from "./-post-rolls";
 
 function RollItem({ roll }: { roll: PostRoll }) {
@@ -49,7 +49,12 @@ function RollItem({ roll }: { roll: PostRoll }) {
 						<RollResultDisplay system={roll.type} result={roll.result} compact />
 					</div>
 				)}
-				{display.summaryOnly && roll.summary && <p>{summaryText(roll.summary)}</p>}
+				{display.summaryOnly &&
+					roll.summary &&
+					summaryLines(roll.summary).map((line, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: lines are positional and can repeat
+						<p key={index}>{line}</p>
+					))}
 				{display.resultWithheld && (
 					<span className={styles["system"]}>Result hidden</span>
 				)}

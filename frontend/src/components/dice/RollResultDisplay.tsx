@@ -81,39 +81,51 @@ function BasicRollDisplay({
 					{result.groups.map((g) => g.expression).join(", ")}
 				</p>
 			)}
-			{result.groups.map((group) => (
-				<p key={group.expression}>
-					{multipleGroups && `${group.expression}: `}
-					{group.terms.map((term, termIndex) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: terms are positional, not unique
-						<span key={`${term.sides}-${termIndex}`}>
-							{(termIndex > 0 || term.sign < 0) && (term.sign < 0 ? "- " : "+ ")}
-							{term.advantage && (
-								<span className={styles["term-label"]}>d20 {term.advantage} </span>
-							)}
-							(<BasicTermValues term={term} />)
-							{term.successes != null && (
-								<span className={styles["term-label"]}>
-									{" "}
-									= {term.successes} {term.successes === 1 ? "success" : "successes"}
-								</span>
-							)}
-							{termIndex < group.terms.length - 1 && " "}
-						</span>
-					))}
-					{group.modifier !== 0 &&
-						(group.modifier < 0
-							? ` - ${Math.abs(group.modifier)}`
-							: ` + ${group.modifier}`)}
-					{" = "}
-					<span className={styles["roll-total"]}>{group.total}</span>
-				</p>
-			))}
-			{multipleGroups && (
-				<p>
-					Total: <span className={styles["roll-total"]}>{result.total}</span>
-				</p>
-			)}
+			{result.groups.map((group) => {
+				const [first] = group.terms;
+				// A lone success term's total is its success count, so show it once.
+				const onlySuccesses =
+					group.terms.length === 1 &&
+					first?.sign === 1 &&
+					first.successes != null &&
+					group.modifier === 0;
+
+				return (
+					<p key={group.expression}>
+						{multipleGroups && `${group.expression}: `}
+						{group.terms.map((term, termIndex) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: terms are positional, not unique
+							<span key={`${term.sides}-${termIndex}`}>
+								{(termIndex > 0 || term.sign < 0) && (term.sign < 0 ? "- " : "+ ")}
+								{term.advantage && (
+									<span className={styles["term-label"]}>d20 {term.advantage} </span>
+								)}
+								(<BasicTermValues term={term} />)
+								{term.successes != null && !onlySuccesses && (
+									<span className={styles["term-label"]}>
+										{" "}
+										= {term.successes} {term.successes === 1 ? "success" : "successes"}
+									</span>
+								)}
+								{termIndex < group.terms.length - 1 && " "}
+							</span>
+						))}
+						{group.modifier !== 0 &&
+							(group.modifier < 0
+								? ` - ${Math.abs(group.modifier)}`
+								: ` + ${group.modifier}`)}
+						{onlySuccesses ? (
+							<>
+								<br />
+								Successes ={" "}
+							</>
+						) : (
+							" = "
+						)}
+						<span className={styles["roll-total"]}>{group.total}</span>
+					</p>
+				);
+			})}
 		</div>
 	);
 }

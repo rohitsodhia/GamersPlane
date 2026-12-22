@@ -7,6 +7,17 @@ BASIC_RESULT = {
     "groups": [{"expression": "2d6", "terms": [], "modifier": 0, "total": 7}],
     "total": 7,
 }
+SUCCESS_TERM = {"sign": 1, "successes": 2}
+MIXED_RESULT = {
+    "groups": [
+        {"terms": [SUCCESS_TERM], "modifier": 0, "total": 2},
+        {"terms": [SUCCESS_TERM], "modifier": 3, "total": 5},
+        {"terms": [{"sign": 1, "successes": None}], "modifier": 0, "total": 17},
+        {"terms": [SUCCESS_TERM, SUCCESS_TERM], "modifier": 0, "total": 4},
+        {"terms": [{"sign": -1, "successes": 2}], "modifier": 0, "total": -2},
+    ],
+    "total": 26,
+}
 FFG_RESULT = {
     "rolls": [{"die": "proficiency", "result": "triumph"}],
     "totals": {
@@ -43,7 +54,20 @@ class TestSummarizeRollResult:
     @pytest.mark.parametrize(
         ("roll_type", "result", "expected"),
         [
-            ("basic", BASIC_RESULT, {"total": 7}),
+            (
+                "basic",
+                MIXED_RESULT,
+                {
+                    "groups": [
+                        {"total": 2, "successes": True},
+                        {"total": 5, "successes": False},
+                        {"total": 17, "successes": False},
+                        {"total": 4, "successes": False},
+                        {"total": -2, "successes": False},
+                    ]
+                },
+            ),
+            ("fate", {"total": 3}, {"total": 3}),
             (
                 "starwarsffg",
                 FFG_RESULT,
@@ -98,7 +122,7 @@ class TestRedactRoll:
         assert data.input is None
         assert data.options is None
         assert data.result is None
-        assert data.summary == {"total": 7}
+        assert data.summary == {"groups": [{"total": 7, "successes": False}]}
 
     def test_hide_dice_and_result_withhold_everything_but_the_reason(self):
         data = redact_roll(make_roll(hide_dice=True, hide_result=True), full_view=False)

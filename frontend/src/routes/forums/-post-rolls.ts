@@ -71,8 +71,13 @@ export function rollParens(roll: PostRoll): string | null {
 	return parts.join(", ");
 }
 
-export function summaryText(summary: PostRollSummary): string {
-	if ("total" in summary) return `Total: ${summary.total}`;
+export function summaryLines(summary: PostRollSummary): string[] {
+	if ("total" in summary) return [`Total: ${summary.total}`];
+	if ("groups" in summary) {
+		return summary.groups.map(
+			({ total, successes }) => `${successes ? "Successes =" : "Total:"} ${total}`,
+		);
+	}
 	const parts: string[] = [];
 	if (summary.net_success === 0) parts.push("Failed");
 	if (summary.net_success !== 0) {
@@ -87,7 +92,7 @@ export function summaryText(summary: PostRollSummary): string {
 	}
 	if (summary.triumph) parts.push(`${summary.triumph} Triumph`);
 	if (summary.despair) parts.push(`${summary.despair} Despair`);
-	return `Result: ${parts.join(", ")}`;
+	return [`Result: ${parts.join(", ")}`];
 }
 
 // The edit form's state for one roll's visibility flags.

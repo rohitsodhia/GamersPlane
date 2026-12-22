@@ -14,7 +14,9 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
     Used for viewers who may see the outcome of a ``hide_dice`` roll but not its
     pool or faces:
 
-    - basic, fate, fengshui: ``{"total"}``
+    - basic: ``{"groups": [{"total", "successes"}]}``, one per comma-separated
+      roll; ``successes`` says the total is a success count.
+    - fate, fengshui: ``{"total"}``
     - starwarsffg: ``{"net_success", "net_advantage", "triumph", "despair"}``. The
       net values are the outcome; triumph and despair are shown because they
       trigger effects beyond the net result. Per-icon totals (successes, threats,
@@ -28,7 +30,25 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
             "triumph": totals["triumph"],
             "despair": totals["despair"],
         }
+    if roll_type == "basic":
+        return {
+            "groups": [
+                {"total": group["total"], "successes": _is_success_count(group)}
+                for group in result["groups"]
+            ]
+        }
     return {"total": result["total"]}
+
+
+# Mirrored by RollResultDisplay on the frontend.
+def _is_success_count(group: dict) -> bool:
+    terms = group["terms"]
+    return (
+        len(terms) == 1
+        and terms[0]["sign"] == 1
+        and terms[0]["successes"] is not None
+        and group["modifier"] == 0
+    )
 
 
 def redact_roll(roll: PostRoll, *, full_view: bool) -> PostRollData:

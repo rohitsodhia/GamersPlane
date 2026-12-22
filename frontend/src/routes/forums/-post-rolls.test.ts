@@ -6,7 +6,7 @@ import {
 	initialVisibility,
 	rollDisplay,
 	rollParens,
-	summaryText,
+	summaryLines,
 } from "./-post-rolls";
 
 function roll(overrides: Partial<PostRoll> = {}): PostRoll {
@@ -124,30 +124,41 @@ describe("rollParens", () => {
 	});
 });
 
-describe("summaryText", () => {
+describe("summaryLines", () => {
+	it("gives a line per basic roll without adding them together", () => {
+		expect(
+			summaryLines({
+				groups: [
+					{ total: 1, successes: true },
+					{ total: 17, successes: false },
+				],
+			}),
+		).toEqual(["Successes = 1", "Total: 17"]);
+	});
+
 	it("gives the total for summaries with one", () => {
-		expect(summaryText({ total: 12 })).toBe("Total: 12");
+		expect(summaryLines({ total: 12 })).toEqual(["Total: 12"]);
 	});
 
 	it("gives the net outcome of a Star Wars FFG roll", () => {
 		expect(
-			summaryText({ net_success: 2, net_advantage: -1, triumph: 1, despair: 0 }),
-		).toBe("Result: 2 Success, 1 Threat, 1 Triumph");
+			summaryLines({ net_success: 2, net_advantage: -1, triumph: 1, despair: 0 }),
+		).toEqual(["Result: 2 Success, 1 Threat, 1 Triumph"]);
 		expect(
-			summaryText({ net_success: -1, net_advantage: 3, triumph: 0, despair: 1 }),
-		).toBe("Result: 1 Failure, 3 Advantage, 1 Despair");
+			summaryLines({ net_success: -1, net_advantage: 3, triumph: 0, despair: 1 }),
+		).toEqual(["Result: 1 Failure, 3 Advantage, 1 Despair"]);
 	});
 
 	it("fails a Star Wars FFG roll that nets out to nothing, keeping any Triumph", () => {
 		expect(
-			summaryText({ net_success: 0, net_advantage: 0, triumph: 0, despair: 0 }),
-		).toBe("Result: Failed");
+			summaryLines({ net_success: 0, net_advantage: 0, triumph: 0, despair: 0 }),
+		).toEqual(["Result: Failed"]);
 		expect(
-			summaryText({ net_success: 0, net_advantage: 0, triumph: 1, despair: 0 }),
-		).toBe("Result: Failed, 1 Triumph");
+			summaryLines({ net_success: 0, net_advantage: 0, triumph: 1, despair: 0 }),
+		).toEqual(["Result: Failed, 1 Triumph"]);
 		expect(
-			summaryText({ net_success: 0, net_advantage: 2, triumph: 0, despair: 0 }),
-		).toBe("Result: Failed, 2 Advantage");
+			summaryLines({ net_success: 0, net_advantage: 2, triumph: 0, despair: 0 }),
+		).toEqual(["Result: Failed, 2 Advantage"]);
 	});
 });
 

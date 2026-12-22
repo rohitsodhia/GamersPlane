@@ -56,19 +56,62 @@ describe("basic roll display", () => {
 			}),
 		);
 
-		expect(container).toHaveTextContent("= 2 successes");
+		expect(container).toHaveTextContent("Successes = 2");
+		expect(container.querySelector("br")?.nextSibling).toHaveTextContent("Successes =");
+		expect(container).not.toHaveTextContent("2 successes");
 		expect(container.textContent?.match(/\(success\)/g)).toHaveLength(2);
 	});
 
-	it("uses the singular for one success", () => {
+	it("keeps the per-term count and the total when a modifier is added", () => {
+		const { container } = showResult({
+			total: 3,
+			groups: [
+				{
+					expression: "2d10>=8+2",
+					terms: [
+						term({
+							count: 2,
+							rolls: [9, 3],
+							rerolled: [[], []],
+							hits: [0],
+							successes: 1,
+							subtotal: 1,
+						}),
+					],
+					modifier: 2,
+					total: 3,
+				},
+			],
+		});
+
+		expect(container).toHaveTextContent("= 1 success + 2 = 3");
+		expect(container).not.toHaveTextContent("1 successes");
+	});
+
+	it("counts successes per term when a roll has more than one", () => {
+		const hits = term({
+			count: 2,
+			rolls: [9, 8],
+			rerolled: [[], []],
+			hits: [0, 1],
+			successes: 2,
+			subtotal: 2,
+		});
+		const { container } = show("2d10>=8+2d10>=8", 4, hits, hits);
+
+		expect(container).toHaveTextContent("= 2 successes +");
+		expect(container).toHaveTextContent("= 4");
+		expect(container).not.toHaveTextContent("Successes =");
+	});
+
+	it("keeps the total for a subtracted success term", () => {
 		const { container } = show(
-			"2d10>=8",
-			1,
-			term({ count: 2, rolls: [9, 3], rerolled: [[], []], hits: [0], successes: 1 }),
+			"-1d10>=8",
+			-1,
+			term({ sign: -1, rolls: [9], rerolled: [[]], hits: [0], successes: 1 }),
 		);
 
-		expect(container).toHaveTextContent("= 1 success");
-		expect(container).not.toHaveTextContent("1 successes");
+		expect(container).toHaveTextContent("= 1 success = -1");
 	});
 
 	it("labels an advantage term instead of showing it as 2d20", () => {
@@ -108,7 +151,7 @@ describe("basic roll display", () => {
 			term({ count: 2, rolls: [3, 1], rerolled: [[], []], successes: 0 }),
 		);
 
-		expect(container).toHaveTextContent("= 0 successes");
+		expect(container).toHaveTextContent("Successes = 0");
 		expect(container).not.toHaveTextContent("(success)");
 	});
 
@@ -131,7 +174,7 @@ describe("basic roll display", () => {
 		expect(container).toHaveTextContent("(8) - (3) + 2 = 7");
 	});
 
-	it("prefixes each group with its expression and adds an overall total", () => {
+	it("prefixes each group with its expression and doesn't add them together", () => {
 		const { container } = showResult({
 			total: 9,
 			groups: [
@@ -152,6 +195,6 @@ describe("basic roll display", () => {
 
 		expect(container).toHaveTextContent("1d6: (4) = 4");
 		expect(container).toHaveTextContent("1d8: (5) = 5");
-		expect(container).toHaveTextContent("Total: 9");
+		expect(container).not.toHaveTextContent("Total");
 	});
 });
