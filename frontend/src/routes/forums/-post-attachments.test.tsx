@@ -55,25 +55,15 @@ describe("PostAttachmentsEditor add bars", () => {
 		render(<Editor decks={decks} />);
 
 		await user.click(deckPicker());
-		await user.click(screen.getByRole("option", { name: "Fate (10 left)" }));
+		await user.click(screen.getByRole("option", { name: "Fate" }));
 		await user.click(screen.getByRole("button", { name: "Add draw" }));
 
 		expect(screen.getByTestId("decks").textContent).toBe("2");
-		expect(deckPicker()).toHaveTextContent("Omens (78 left)");
+		expect(deckPicker()).toHaveTextContent("Omens");
 		await user.click(deckPicker());
 		expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
-			"Omens (78 left)",
-			"Loot (4 left)",
+			"Omens",
+			"Loot",
 		]);
-	});
-
-	it("swaps the draw bar for a message once every deck is used", async () => {
-		const user = userEvent.setup();
-		render(<Editor decks={decks.slice(0, 1)} />);
-
-		await user.click(screen.getByRole("button", { name: "Add draw" }));
-
-		expect(screen.getByText("You've added a draw from every deck.")).toBeVisible();
-		expect(screen.queryByRole("button", { name: "Add draw" })).not.toBeInTheDocument();
 	});
 });

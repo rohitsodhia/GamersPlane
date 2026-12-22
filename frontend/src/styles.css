@@ -386,6 +386,23 @@ h2.headerbar {
 	}
 }
 
+.section-title {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+	font-family: "AgencyFB", sans-serif;
+	font-size: 1.4em;
+	font-weight: normal;
+
+	&::before {
+		content: "";
+		width: 0.3em;
+		height: 1em;
+		background: var(--gp-red);
+		transform: skewX(calc(var(--skew-angle) * -1));
+	}
+}
+
 .hb-topper {
 	display: flex;
 	justify-content: flex-end;

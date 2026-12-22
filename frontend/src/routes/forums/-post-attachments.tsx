@@ -228,8 +228,6 @@ function RollEditor({
 	);
 }
 
-const deckLabel = (deck: DrawableDeck) => `${deck.label} (${deck.remaining} left)`;
-
 function DrawEditor({
 	row,
 	deck,
@@ -248,7 +246,7 @@ function DrawEditor({
 		<li className={styles["row"]}>
 			<div className={styles["row-main"]}>
 				<span className={clsx(styles["row-title"], styles["grow"])}>
-					{deck ? deckLabel(deck) : "Unavailable deck"}
+					{deck ? `${deck.label} (${deck.remaining} left)` : "Unavailable deck"}
 				</span>
 				<input
 					type="number"
@@ -321,7 +319,7 @@ export function PostAttachmentsEditor({
 		<div className={styles["attachments"]}>
 			{access.rolls && (
 				<section>
-					<h3>Rolls</h3>
+					<h3 className="section-title">Rolls</h3>
 					<AddBar
 						label="Add new roll:"
 						name="new_roll_system"
@@ -359,14 +357,14 @@ export function PostAttachmentsEditor({
 			)}
 			{showDraws && (
 				<section>
-					<h3>Draws</h3>
-					{nextDeck ? (
+					<h3 className="section-title">Draws</h3>
+					{nextDeck && (
 						<AddBar
 							label="Add new draw:"
 							name="new_draw_deck"
 							items={openDecks}
 							getId={(deck) => String(deck.id)}
-							getLabel={deckLabel}
+							getLabel={(deck) => deck.label}
 							selectedId={String(nextDeck.id)}
 							onSelect={(id) => setPickedDeckId(Number(id))}
 							addLabel="Add draw"
@@ -378,8 +376,6 @@ export function PostAttachmentsEditor({
 								})
 							}
 						/>
-					) : (
-						<p className={styles["add-bar"]}>You've added a draw from every deck.</p>
 					)}
 					{value.draws.length > 0 && (
 						<ul className={styles["rows"]}>
