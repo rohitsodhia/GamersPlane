@@ -15,6 +15,19 @@ class PollRepository:
     async def get(self, thread_id: int) -> Poll | None:
         return await self.db_session.get(Poll, thread_id)
 
+    async def get_for_update(self, thread_id: int) -> Poll | None:
+        """The poll, with its row locked until the transaction ends.
+
+        Call it before reading votes that decide a write, so that votes and poll
+        edits on the same poll run one at a time.
+        """
+        return await self.db_session.scalar(
+            select(Poll)
+            .where(Poll.thread_id == thread_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
     async def get_options(self, thread_id: int) -> list[PollOption]:
         """The poll's options in display order."""
         options = await self.db_session.scalars(

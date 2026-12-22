@@ -400,7 +400,7 @@ async def edit_post(
         if post.thread.first_post_id != post.id:
             raise ValidationError("A poll can only be changed on the first post")
         require_add_poll(permissions, post.thread.forum)
-        poll = await poll_repository.get(post.thread_id)
+        poll = await poll_repository.get_for_update(post.thread_id)
         if post_data.poll is not None:
             poll_options = await check_poll_input(poll_repository, poll, post_data.poll)
     attachments = await plan_attachments(
