@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import { Select } from "#/components/Select";
@@ -54,6 +54,53 @@ export function LabelledCheckbox({
 	);
 }
 
+function AddBar<T>({
+	label,
+	name,
+	items,
+	getId,
+	getLabel,
+	selectedId,
+	onSelect,
+	addLabel,
+	disabled,
+	onAdd,
+}: {
+	label: string;
+	name: string;
+	items: T[];
+	getId: (item: T) => string;
+	getLabel: (item: T) => string;
+	selectedId: string;
+	onSelect: (id: string) => void;
+	// The button reads "Add"; this is its accessible name.
+	addLabel: string;
+	disabled: boolean;
+	onAdd: () => void;
+}) {
+	const id = useId();
+	return (
+		<div className={styles["add-bar"]}>
+			<span id={`${id}-label`}>{label}</span>
+			<span className={styles["add-controls"]}>
+				<Select
+					id={id}
+					name={name}
+					ariaLabelledBy={`${id}-label`}
+					items={items}
+					getId={getId}
+					getLabel={getLabel}
+					selectedId={selectedId}
+					onChange={onSelect}
+				/>
+				<button type="button" aria-label={addLabel} disabled={disabled} onClick={onAdd}>
+					Add
+				</button>
+			</span>
+		</div>
+	);
+}
+
 function RollEditor({
 	row,
 	error,
@@ -92,24 +139,7 @@ function RollEditor({
 			)}
 		>
 			<div className={styles["row-main"]}>
-				<Select
-					id={`roll-system-${row.key}`}
-					name="roll_system"
-					ariaLabel="Dice system"
-					items={SYSTEMS}
-					getId={(item) => item.value}
-					getLabel={(item) => item.label}
-					selectedId={row.system}
-					onChange={(value) => {
-						const next = value as DiceSystem;
-						// A pool string and a typed roll don't mean anything to each other.
-						onChange(
-							(next === "starwarsffg") !== (row.system === "starwarsffg")
-								? { system: next, roll: "" }
-								: { system: next },
-						);
-					}}
-				/>
+				<span className={styles["row-title"]}>{system?.label}</span>
 				{row.system === "starwarsffg" ? (
 					<FfgDicePool
 						id={`roll-pool-${row.key}`}
@@ -198,36 +228,28 @@ function RollEditor({
 	);
 }
 
+const deckLabel = (deck: DrawableDeck) => `${deck.label} (${deck.remaining} left)`;
+
 function DrawEditor({
 	row,
-	decks,
-	choices,
+	deck,
 	error,
 	onChange,
 	onRemove,
 }: {
 	row: DrawRow;
-	decks: DrawableDeck[];
-	choices: DrawableDeck[];
+	// Undefined when the deck has stopped being drawable since the row was added.
+	deck: DrawableDeck | undefined;
 	error: string | undefined;
 	onChange: (patch: Partial<DrawRow>) => void;
 	onRemove: () => void;
 }) {
-	const deck = decks.find((candidate) => candidate.id === row.deckId);
 	return (
 		<li className={styles["row"]}>
 			<div className={styles["row-main"]}>
-				<Select
-					id={`draw-deck-${row.key}`}
-					name="draw_deck"
-					ariaLabel="Deck"
-					className={styles["grow"]}
-					items={choices}
-					getId={(choice) => String(choice.id)}
-					getLabel={(choice) => `${choice.label} (${choice.remaining} left)`}
-					selectedId={row.deckId === null ? "" : String(row.deckId)}
-					onChange={(value) => onChange({ deckId: Number(value) })}
-				/>
+				<span className={clsx(styles["row-title"], styles["grow"])}>
+					{deck ? deckLabel(deck) : "Unavailable deck"}
+				</span>
 				<input
 					type="number"
 					name="draw_count"
@@ -279,6 +301,10 @@ export function PostAttachmentsEditor({
 }) {
 	const errors = showErrors ? attachmentErrors(value, access, decks) : {};
 	const showDraws = access.draws && decks.length > 0;
+	const [system, setSystem] = useState<DiceSystem>("basic");
+	const [pickedDeckId, setPickedDeckId] = useState<number | null>(null);
+	const openDecks = availableDecks(decks, value.draws);
+	const nextDeck = openDecks.find((deck) => deck.id === pickedDeckId) ?? openDecks[0];
 
 	const updateRoll = (key: string, patch: Partial<RollRow>) =>
 		onChange({
@@ -296,6 +322,20 @@ export function PostAttachmentsEditor({
 			{access.rolls && (
 				<section>
 					<h3>Rolls</h3>
+					<AddBar
+						label="Add new roll:"
+						name="new_roll_system"
+						items={SYSTEMS}
+						getId={(item) => item.value}
+						getLabel={(item) => item.label}
+						selectedId={system}
+						onSelect={(id) => setSystem(id as DiceSystem)}
+						addLabel="Add roll"
+						disabled={value.rolls.length >= MAX_ROLLS_PER_POST}
+						onAdd={() =>
+							onChange({ ...value, rolls: [...value.rolls, newRollRow(system)] })
+						}
+					/>
 					{value.rolls.length > 0 && (
 						<ul className={styles["rows"]}>
 							{value.rolls.map((row) => (
@@ -315,28 +355,39 @@ export function PostAttachmentsEditor({
 							))}
 						</ul>
 					)}
-					<button
-						type="button"
-						disabled={value.rolls.length >= MAX_ROLLS_PER_POST}
-						onClick={() =>
-							onChange({ ...value, rolls: [...value.rolls, newRollRow()] })
-						}
-					>
-						Add roll
-					</button>
 				</section>
 			)}
 			{showDraws && (
 				<section>
 					<h3>Draws</h3>
+					{nextDeck ? (
+						<AddBar
+							label="Add new draw:"
+							name="new_draw_deck"
+							items={openDecks}
+							getId={(deck) => String(deck.id)}
+							getLabel={deckLabel}
+							selectedId={String(nextDeck.id)}
+							onSelect={(id) => setPickedDeckId(Number(id))}
+							addLabel="Add draw"
+							disabled={value.draws.length >= MAX_DRAWS_PER_POST}
+							onAdd={() =>
+								onChange({
+									...value,
+									draws: [...value.draws, newDrawRow(nextDeck.id)],
+								})
+							}
+						/>
+					) : (
+						<p className={styles["add-bar"]}>You've added a draw from every deck.</p>
+					)}
 					{value.draws.length > 0 && (
 						<ul className={styles["rows"]}>
 							{value.draws.map((row) => (
 								<DrawEditor
 									key={row.key}
 									row={row}
-									decks={decks}
-									choices={availableDecks(decks, value.draws, row.key)}
+									deck={decks.find((deck) => deck.id === row.deckId)}
 									error={errors[row.key]}
 									onChange={(patch) => updateDraw(row.key, patch)}
 									onRemove={() =>
@@ -349,21 +400,6 @@ export function PostAttachmentsEditor({
 							))}
 						</ul>
 					)}
-					<button
-						type="button"
-						disabled={
-							value.draws.length >= MAX_DRAWS_PER_POST ||
-							availableDecks(decks, value.draws, null).length === 0
-						}
-						onClick={() =>
-							onChange({
-								...value,
-								draws: [...value.draws, newDrawRow(decks, value.draws)],
-							})
-						}
-					>
-						Add draw
-					</button>
 				</section>
 			)}
 		</div>

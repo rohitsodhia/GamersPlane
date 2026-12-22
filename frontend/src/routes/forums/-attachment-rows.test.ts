@@ -9,7 +9,6 @@ import {
 	availableDecks,
 	buildAttachmentPayload,
 	type DrawRow,
-	newDrawRow,
 	newRollRow,
 	type RollRow,
 	rollsBlockedReason,
@@ -50,20 +49,10 @@ describe("attachmentAccess", () => {
 });
 
 describe("availableDecks", () => {
-	it("leaves out decks other rows picked but keeps the row's own", () => {
-		const draws = [drawRow({ key: "a", deckId: 1 }), drawRow({ key: "b", deckId: 2 })];
-
-		expect(availableDecks(decks, draws, "a").map((deck) => deck.id)).toEqual([1]);
-		expect(availableDecks(decks, draws, null)).toEqual([]);
-	});
-});
-
-describe("newDrawRow", () => {
-	it("starts on the first unused deck, or none", () => {
-		expect(newDrawRow(decks, [drawRow({ deckId: 1 })]).deckId).toBe(2);
+	it("leaves out decks a row already draws from", () => {
 		expect(
-			newDrawRow(decks, [drawRow({ deckId: 1 }), drawRow({ deckId: 2 })]).deckId,
-		).toBe(null);
+			availableDecks(decks, [drawRow({ deckId: 1 })]).map((deck) => deck.id),
+		).toEqual([2]);
 	});
 });
 
@@ -90,7 +79,7 @@ describe("attachmentErrors", () => {
 			{
 				rolls: [],
 				draws: [
-					drawRow({ key: "none", deckId: null }),
+					drawRow({ key: "gone", deckId: 99 }),
 					drawRow({ key: "over", deckId: 2, count: "4" }),
 					drawRow({ key: "zero", count: "0" }),
 					drawRow({ key: "fraction", count: "1.5" }),
@@ -107,11 +96,12 @@ describe("attachmentErrors", () => {
 			"blank",
 			"empty",
 			"fraction",
-			"none",
+			"gone",
 			"over",
 			"zero",
 		]);
 		expect(errors["over"]).toBe("Draw between 1 and 3 cards.");
+		expect(errors["gone"]).toBe("That deck is no longer available.");
 	});
 
 	it("ignores rows the user can't send", () => {
@@ -174,10 +164,10 @@ describe("buildAttachmentPayload", () => {
 		expect(payload.draws).toEqual([{ deck_id: 2, count: 2, reason: "Omen" }]);
 	});
 
-	it("drops rolls or draws the user can't add, and draws with no deck", () => {
+	it("drops rolls or draws the user can't add", () => {
 		const attachments = {
 			rolls: [{ ...newRollRow(), roll: "1d6" }],
-			draws: [drawRow(), drawRow({ key: "none", deckId: null })],
+			draws: [drawRow()],
 		};
 
 		expect(
@@ -186,7 +176,6 @@ describe("buildAttachmentPayload", () => {
 		expect(
 			buildAttachmentPayload(attachments, { rolls: true, draws: false }).draws,
 		).toEqual([]);
-		expect(buildAttachmentPayload(attachments, everything).draws).toHaveLength(1);
 	});
 });
 

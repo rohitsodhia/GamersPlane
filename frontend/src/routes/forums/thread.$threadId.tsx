@@ -657,7 +657,6 @@ function RouteComponent() {
 	const [quotedMentions, setQuotedMentions] = useState<ContentMention[]>([]);
 
 	const [attachments, setAttachments] = useState<Attachments>(emptyAttachments);
-	const [attachmentsOpen, setAttachmentsOpen] = useState(false);
 	const [showAttachmentErrors, setShowAttachmentErrors] = useState(false);
 	const access = attachmentAccess(thread.options, thread.permissions);
 	const { data: decksData } = useQuery({
@@ -667,14 +666,12 @@ function RouteComponent() {
 	const decks = access.draws ? (decksData ?? []) : [];
 	const attachmentRowErrors = attachmentErrors(attachments, access, decks);
 	const hasAttachmentUI = access.rolls || (access.draws && decks.length > 0);
-	const attachmentCount = attachments.rolls.length + attachments.draws.length;
 	// Rolls clicked on the game bar's character sheet land here as prefilled rows.
 	const rollHighlight = useSheetRollTarget({
 		enabled: userCanWrite,
 		attachments,
 		onAttachmentsChange: setAttachments,
 		blockedReason: rollsBlockedReason(thread.options, thread.permissions),
-		reveal: () => setAttachmentsOpen(true),
 	});
 
 	// Undefined until the user picks, so the thread's default applies until then.
@@ -701,8 +698,7 @@ function RouteComponent() {
 			setReplyErrors([]);
 			if (Object.keys(attachmentRowErrors).length > 0) {
 				setShowAttachmentErrors(true);
-				setAttachmentsOpen(true);
-				setReplyErrors(["Fix the problems under Add rolls / draws before posting."]);
+				setReplyErrors(["Fix the problems with your rolls and draws before posting."]);
 				return;
 			}
 			try {
@@ -715,7 +711,6 @@ function RouteComponent() {
 				});
 				formApi.reset();
 				setAttachments(emptyAttachments);
-				setAttachmentsOpen(false);
 				setShowAttachmentErrors(false);
 				setPostAsPickerKey((key) => key + 1);
 			} catch (exception) {
@@ -983,24 +978,14 @@ function RouteComponent() {
 
 						{hasAttachmentUI && (
 							<div className={styles["quick-reply-attachments"]}>
-								<button
-									type="button"
-									aria-expanded={attachmentsOpen}
-									onClick={() => setAttachmentsOpen((open) => !open)}
-								>
-									{attachmentsOpen ? "Hide rolls / draws" : "Add rolls / draws"}
-									{attachmentCount > 0 && ` (${attachmentCount})`}
-								</button>
-								{attachmentsOpen && (
-									<PostAttachmentsEditor
-										value={attachments}
-										onChange={setAttachments}
-										access={access}
-										decks={decks}
-										showErrors={showAttachmentErrors}
-										highlight={rollHighlight}
-									/>
-								)}
+								<PostAttachmentsEditor
+									value={attachments}
+									onChange={setAttachments}
+									access={access}
+									decks={decks}
+									showErrors={showAttachmentErrors}
+									highlight={rollHighlight}
+								/>
 							</div>
 						)}
 

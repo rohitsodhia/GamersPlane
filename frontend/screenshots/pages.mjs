@@ -15,6 +15,24 @@ export const pages = [
 	{ name: "forum-subscriptions", path: "/forums/subscriptions", auth: "in" },
 	{ name: "forum-thread", path: "/forums/thread/1", auth: "in" },
 	{ name: "forum-thread-prose", path: "/forums/thread/5", auth: "in" },
+	{
+		// Quick Reply with one roll added.
+		name: "forum-thread-quick-reply-roll",
+		path: "/forums/thread/1",
+		auth: "in",
+		steps: async (page) => {
+			// No seeded thread allows rolls, so the response is patched to.
+			await page.route(/\/threads\/1$/, async (route) => {
+				const response = await route.fetch();
+				const thread = await response.json();
+				thread.options.allow_rolls = true;
+				await route.fulfill({ response, json: thread });
+			});
+			await page.reload({ waitUntil: "networkidle" });
+			await page.getByRole("button", { name: "Add roll", exact: true }).click();
+			await page.waitForTimeout(300);
+		},
+	},
 	{ name: "new-thread", path: "/forums/new-thread/4", auth: "in" },
 	{
 		// A Star Wars FFG roll row with two dice in the pool and the die popover open.
@@ -24,9 +42,9 @@ export const pages = [
 		steps: async (page) => {
 			await page.getByText("Allow adding rolls to posts").click();
 			await page.getByRole("button", { name: "Rolls and Decks" }).click();
-			await page.getByRole("button", { name: "Add roll", exact: true }).click();
-			await page.locator('button[id^="roll-system-"]').click();
+			await page.getByRole("button", { name: /Add new roll/ }).click();
 			await page.getByRole("option", { name: "Star Wars FFG" }).click();
+			await page.getByRole("button", { name: "Add roll", exact: true }).click();
 			await page.getByRole("button", { name: "Add a die" }).click();
 			await page.getByRole("button", { name: "Ability", exact: true }).click();
 			await page.getByRole("button", { name: "Boost", exact: true }).click();

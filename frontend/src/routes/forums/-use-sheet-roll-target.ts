@@ -11,8 +11,9 @@ const HIGHLIGHT_MS = 1800;
 
 // Registers a post composer as the place the game bar's character sheet sends
 // rolls to, for as long as it's mounted. A roll lands as a prefilled row in
-// `attachments`; `reveal` opens whatever hides the Rolls section. Returns the row
-// to highlight. `blockedReason` is why rolls can't be added (null when they can).
+// `attachments`; `reveal` opens whatever hides the Rolls section, if anything
+// does. Returns the row to highlight. `blockedReason` is why rolls can't be added
+// (null when they can).
 export function useSheetRollTarget({
 	enabled = true,
 	attachments,
@@ -25,7 +26,7 @@ export function useSheetRollTarget({
 	attachments: Attachments;
 	onAttachmentsChange: (value: Attachments) => void;
 	blockedReason: string | null;
-	reveal: () => void;
+	reveal?: () => void;
 }): RollHighlight | null {
 	const id = useId();
 	const register = useRollTargetStore((state) => state.register);
@@ -49,7 +50,7 @@ export function useSheetRollTarget({
 			const added = addSheetRoll(attachments, roll);
 			if ("error" in added) return added.error;
 			onAttachmentsChange(added.attachments);
-			reveal();
+			reveal?.();
 			setHighlight((current) => ({
 				key: added.rowKey,
 				pulse: (current?.pulse ?? 0) + 1,

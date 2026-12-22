@@ -24,7 +24,7 @@ export type RollRow = {
 
 export type DrawRow = {
 	key: string;
-	deckId: number | null;
+	deckId: number;
 	count: string;
 	reason: string;
 };
@@ -38,10 +38,10 @@ export type AttachmentAccess = { rolls: boolean; draws: boolean };
 
 export const emptyAttachments: Attachments = { rolls: [], draws: [] };
 
-export function newRollRow(): RollRow {
+export function newRollRow(system: DiceSystem = "basic"): RollRow {
 	return {
 		key: uuid(),
-		system: "basic",
+		system,
 		roll: "",
 		reason: "",
 		modifier: "0",
@@ -52,26 +52,16 @@ export function newRollRow(): RollRow {
 	};
 }
 
-// Starts on the first deck no other draw has picked.
-export function newDrawRow(decks: DrawableDeck[], draws: DrawRow[]): DrawRow {
-	return {
-		key: uuid(),
-		deckId: availableDecks(decks, draws, null)[0]?.id ?? null,
-		count: "1",
-		reason: "",
-	};
+export function newDrawRow(deckId: number): DrawRow {
+	return { key: uuid(), deckId, count: "1", reason: "" };
 }
 
-// A post can draw from each deck once, so a row's choices are the decks no other
-// row has taken (plus its own pick).
+// A post can draw from each deck once.
 export function availableDecks(
 	decks: DrawableDeck[],
 	draws: DrawRow[],
-	rowKey: string | null,
 ): DrawableDeck[] {
-	const taken = new Set(
-		draws.filter((row) => row.key !== rowKey).map((row) => row.deckId),
-	);
+	const taken = new Set(draws.map((row) => row.deckId));
 	return decks.filter((deck) => !taken.has(deck.id));
 }
 
@@ -168,7 +158,7 @@ export function attachmentErrors(
 		for (const row of attachments.draws) {
 			const deck = decks.find((candidate) => candidate.id === row.deckId);
 			const count = Number(row.count);
-			if (!deck) errors[row.key] = "Pick a deck.";
+			if (!deck) errors[row.key] = "That deck is no longer available.";
 			else if (!Number.isInteger(count) || count < 1 || count > deck.remaining)
 				errors[row.key] = `Draw between 1 and ${deck.remaining} cards.`;
 			else if (!row.reason.trim()) errors[row.key] = "A draw needs a reason.";
@@ -201,16 +191,12 @@ export function buildAttachmentPayload(
 			})
 		: [];
 	const draws = access.draws
-		? attachments.draws.flatMap((row): NewDrawInput[] =>
-				row.deckId === null
-					? []
-					: [
-							{
-								deck_id: row.deckId,
-								count: Number(row.count),
-								reason: row.reason.trim(),
-							},
-						],
+		? attachments.draws.map(
+				(row): NewDrawInput => ({
+					deck_id: row.deckId,
+					count: Number(row.count),
+					reason: row.reason.trim(),
+				}),
 			)
 		: [];
 	return { rolls, draws };
