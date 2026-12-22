@@ -402,7 +402,7 @@ async def vote_in_poll(
     """
     thread, permissions = await get_readable_thread(db_session, principal, thread_id)
     poll_repository = PollRepository(db_session, principal=principal)
-    poll = await poll_repository.get(thread.id)
+    poll = await poll_repository.get_for_update(thread.id)
     if poll is None:
         raise NotFoundException("Poll not found")
 
