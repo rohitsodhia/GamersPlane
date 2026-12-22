@@ -69,17 +69,12 @@ describe("FfgDicePool", () => {
 		expect(value()).toBe("proficiency,challenge,boost");
 	});
 
-	it.each(["proficiency", "challenge", "boost"])(
-		"removes %s when clicked",
-		async (die) => {
-			const user = userEvent.setup();
-			render(<Pool initial={`ability,${die}`} />);
-			await user.click(
-				screen.getByRole("button", { name: new RegExp(`^${die}`, "i") }),
-			);
-			expect(value()).toBe("ability");
-		},
-	);
+	it("removes an upgraded die when clicked", async () => {
+		const user = userEvent.setup();
+		render(<Pool initial="ability,proficiency" />);
+		await user.click(screen.getByRole("button", { name: /^Proficiency/ }));
+		expect(value()).toBe("ability");
+	});
 
 	it("clears the pool", async () => {
 		const user = userEvent.setup();

@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import type { DrawableDeck } from "#/queries/forums";
-import { type Attachments, emptyAttachments } from "./-attachment-rows";
+import { MAX_DRAWS_PER_POST, MAX_ROLLS_PER_POST } from "#/queries/posts";
+import {
+	type Attachments,
+	emptyAttachments,
+	newDrawRow,
+	newRollRow,
+} from "./-attachment-rows";
 import { PostAttachmentsEditor } from "./-post-attachments";
 
 const decks: DrawableDeck[] = [
@@ -12,8 +18,14 @@ const decks: DrawableDeck[] = [
 	{ id: 3, label: "Loot", type: "fate", remaining: 4 },
 ];
 
-function Editor({ decks }: { decks: DrawableDeck[] }) {
-	const [attachments, setAttachments] = useState<Attachments>(emptyAttachments);
+function Editor({
+	decks,
+	initial = emptyAttachments,
+}: {
+	decks: DrawableDeck[];
+	initial?: Attachments;
+}) {
+	const [attachments, setAttachments] = useState(initial);
 	return (
 		<>
 			<PostAttachmentsEditor
@@ -65,5 +77,22 @@ describe("PostAttachmentsEditor add bars", () => {
 			"Omens",
 			"Loot",
 		]);
+		await user.keyboard("{Escape}");
+
+		await user.click(screen.getByRole("button", { name: "Add draw" }));
+		await user.click(screen.getByRole("button", { name: "Add draw" }));
+		expect(screen.queryByRole("button", { name: "Add draw" })).not.toBeInTheDocument();
+	});
+
+	it("disables both Add buttons once the post is full", () => {
+		const full: Attachments = {
+			rolls: Array.from({ length: MAX_ROLLS_PER_POST }, () => newRollRow()),
+			// Decks outside the list, so there's still one to pick.
+			draws: Array.from({ length: MAX_DRAWS_PER_POST }, (_, i) => newDrawRow(100 + i)),
+		};
+		render(<Editor decks={decks} initial={full} />);
+
+		expect(screen.getByRole("button", { name: "Add roll" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Add draw" })).toBeDisabled();
 	});
 });

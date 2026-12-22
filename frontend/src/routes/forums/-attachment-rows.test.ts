@@ -6,7 +6,6 @@ import {
 	addSheetRoll,
 	attachmentAccess,
 	attachmentErrors,
-	availableDecks,
 	buildAttachmentPayload,
 	type DrawRow,
 	newRollRow,
@@ -45,14 +44,6 @@ describe("attachmentAccess", () => {
 		expect(
 			attachmentAccess({ allow_rolls: false, allow_draws: false }, ["forum_moderate"]),
 		).toEqual({ rolls: false, draws: false });
-	});
-});
-
-describe("availableDecks", () => {
-	it("leaves out decks a row already draws from", () => {
-		expect(
-			availableDecks(decks, [drawRow({ deckId: 1 })]).map((deck) => deck.id),
-		).toEqual([2]);
 	});
 });
 
