@@ -117,6 +117,43 @@ describe("rollParens", () => {
 		);
 	});
 
+	it("shows a One Ring pool, leaving out default options", () => {
+		const tor = { type: "tor" as const, input: "3" };
+		const defaults = {
+			feat_mode: "normal",
+			adversary: false,
+			miserable: false,
+			weary: false,
+		};
+
+		expect(rollParens(roll({ ...tor, options: defaults }))).toBe("1d12 + 3d6");
+		expect(
+			rollParens(
+				roll({
+					...tor,
+					options: {
+						...defaults,
+						feat_mode: "favored",
+						weary: true,
+						target_number: 14,
+					},
+				}),
+			),
+		).toBe("2d12 + 3d6, Favored, Weary, TN 14");
+	});
+
+	it("names a One Ring adversary or miserable roller, and drops an empty pool", () => {
+		const tor = { type: "tor" as const, input: "0" };
+		const both = { adversary: true, miserable: true, feat_mode: "ill_favored" };
+
+		expect(rollParens(roll({ ...tor, options: both }))).toBe(
+			"2d12, Adversary, Ill-favored",
+		);
+		expect(rollParens(roll({ ...tor, options: { miserable: true } }))).toBe(
+			"1d12, Miserable",
+		);
+	});
+
 	it("ignores options that belong to another system", () => {
 		expect(
 			rollParens(roll({ type: "fate", input: "4", options: { roll_type: "fortune" } })),
@@ -138,6 +175,25 @@ describe("summaryLines", () => {
 
 	it("gives the total for summaries with one", () => {
 		expect(summaryLines({ total: 12 })).toEqual(["Total: 12"]);
+	});
+
+	it("gives the outcome of a One Ring summary rather than only its total", () => {
+		const summary = {
+			total: 8,
+			sixes: 0,
+			face: 5,
+			adversary: false,
+			miserable: false,
+		};
+		expect(summaryLines({ ...summary, target_number: 14 })).toEqual([
+			"Failure · Total 8",
+		]);
+		expect(summaryLines({ ...summary, target_number: null, face: 12 })).toEqual([
+			"Automatic success",
+		]);
+		expect(summaryLines({ ...summary, target_number: null, sixes: 1 })).toEqual([
+			"Total 8 · 1 Success",
+		]);
 	});
 
 	it("gives the net outcome of a Star Wars FFG roll", () => {

@@ -73,6 +73,27 @@ class TestSummarizeRollResult:
                 FFG_RESULT,
                 {"net_success": 2, "net_advantage": -2, "triumph": 1, "despair": 0},
             ),
+            (
+                "tor",
+                {
+                    "adversary": False,
+                    "miserable": True,
+                    "weary": True,
+                    "feat_rolls": [3, 9],
+                    "kept_index": 1,
+                    "rolls": [6, 2, 6],
+                    "target_number": 14,
+                    "total": 15,
+                },
+                {
+                    "total": 15,
+                    "sixes": 2,
+                    "face": 9,
+                    "adversary": False,
+                    "miserable": True,
+                    "target_number": 14,
+                },
+            ),
         ],
     )
     def test_only_the_outcome_is_kept(self, roll_type, result, expected):

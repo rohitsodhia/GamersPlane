@@ -5,6 +5,13 @@ import { type CSSProperties, useState } from "react";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
+import TorRollControls from "#/components/dice/TorRollControls";
+import {
+	TOR_DEFAULTS,
+	torErrorMessage,
+	torFieldErrors,
+	torOptions,
+} from "#/components/dice/tor-roll";
 import { ApiError } from "#/lib/api";
 import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
@@ -25,6 +32,7 @@ const SYSTEM_LABELS: Record<DiceSystem, string> = {
 	starwarsffg: "Star Wars FFG",
 	fate: "Fate Dice",
 	fengshui: "Feng Shui Dice",
+	tor: "The One Ring 2e",
 };
 
 const BASIC_QUICK_DICE = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
@@ -66,6 +74,11 @@ function RouteComponent() {
 	const [fengshuiAV, setFengshuiAV] = useState("0");
 	const [fengshuiType, setFengshuiType] = useState<FengShuiRollType>("standard");
 
+	const [tor, setTor] = useState({ ...TOR_DEFAULTS, roll: "2" });
+	const [torAttempted, setTorAttempted] = useState(false);
+	const torErrors = torFieldErrors(tor);
+	const torError = torErrorMessage(torErrors);
+
 	const rollMutation = useMutation({
 		mutationFn: rollDice,
 		onSuccess: (result, variables) => {
@@ -101,6 +114,7 @@ function RouteComponent() {
 								<option value="starwarsffg">Star Wars FFG</option>
 								<option value="fate">Fate Dice</option>
 								<option value="fengshui">Feng Shui</option>
+								<option value="tor">The One Ring 2e</option>
 							</select>
 						</div>
 					</div>
@@ -284,6 +298,32 @@ function RouteComponent() {
 									Roll
 								</button>
 							</div>
+						)}
+
+						{system === "tor" && (
+							<form
+								className={styles["tor-panel"]}
+								onSubmit={(e) => {
+									e.preventDefault();
+									setTorAttempted(true);
+									if (torError) return;
+									doRoll({ system: "tor", roll: tor.roll.trim(), ...torOptions(tor) });
+								}}
+							>
+								<TorRollControls
+									value={tor}
+									onChange={(patch) => setTor((prev) => ({ ...prev, ...patch }))}
+									errors={torAttempted ? torErrors : {}}
+								/>
+								{torAttempted && torError && (
+									<div className="error" role="alert">
+										{torError}
+									</div>
+								)}
+								<button type="submit" className="skew-btn">
+									Roll
+								</button>
+							</form>
 						)}
 					</div>
 				</div>

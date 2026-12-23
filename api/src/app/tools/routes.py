@@ -9,21 +9,31 @@ from app.tools.dice.basic import BasicRollResult
 from app.tools.dice.fate import FateRollResult
 from app.tools.dice.feng_shui import FengShuiRollResult
 from app.tools.dice.star_wars_ffg import StarWarsFFGRollResult
+from app.tools.dice.tor import FeatMode, TorRollResult
 
 tools = APIRouter(prefix="/tools")
 
 DiceRollResponse = (
-    BasicRollResult | FateRollResult | FengShuiRollResult | StarWarsFFGRollResult
+    BasicRollResult
+    | FateRollResult
+    | FengShuiRollResult
+    | StarWarsFFGRollResult
+    | TorRollResult
 )
 
 
 @tools.get("/dice", response_model=DiceRollResponse)
 @public
 def roll_dice(
-    system: Literal["basic", "fate", "fengshui", "starwarsffg"],
+    system: Literal["basic", "fate", "fengshui", "starwarsffg", "tor"],
     roll: str,
     modifier: int = 0,
     roll_type: Literal["standard", "fortune", "closed"] = "standard",
+    feat_mode: FeatMode = "normal",
+    adversary: bool = False,
+    miserable: bool = False,
+    weary: bool = False,
+    target_number: int | None = None,
 ):
     try:
         result = get_roll(
@@ -31,6 +41,11 @@ def roll_dice(
             roll,
             modifier=modifier,
             roll_type=roll_type,
+            feat_mode=feat_mode,
+            adversary=adversary,
+            miserable=miserable,
+            weary=weary,
+            target_number=target_number,
         ).result
     except ValueError as e:
         raise ValidationError(str(e))

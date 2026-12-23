@@ -36,6 +36,26 @@
 	}
 }
 
+/* Separate from .dice-row, whose compact zoom would make the Success icon unreadable. */
+.tor-pool {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+	align-items: center;
+	margin: 0.3em 0;
+}
+
+.tor-feat {
+	display: flex;
+	gap: 0.25rem;
+
+	/* Divides the Feat dice from the Success dice. */
+	&:not(:last-child) {
+		padding-right: 0.5rem;
+		border-right: 1px solid var(--border-subtle);
+	}
+}
+
 .roll-string {
 	margin: 0;
 }

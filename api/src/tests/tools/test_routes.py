@@ -67,3 +67,31 @@ class TestRollDiceStarWarsFFG:
             "whiteDot",
             "blackDot",
         }
+
+
+class TestRollDiceTor:
+    async def test_roll_dice_tor_uses_every_option(self, client, monkeypatch):
+        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: a)
+
+        response = await client.get(
+            "/tools/dice",
+            params={
+                "system": "tor",
+                "roll": "3",
+                "feat_mode": "favored",
+                "adversary": True,
+                "miserable": True,
+                "weary": True,
+                "target_number": 14,
+            },
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert len(body["feat_rolls"]) == 2
+        assert len(body["rolls"]) == 3
+        assert body["adversary"] is True
+        assert body["miserable"] is True
+        assert body["weary"] is True
+        assert body["total"] == 1
+        assert body["target_number"] == 14

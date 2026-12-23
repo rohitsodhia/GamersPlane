@@ -65,6 +65,41 @@ describe("attachmentErrors", () => {
 		});
 	});
 
+	it("flags One Ring Success dice outside 0-12 and a target below 1", () => {
+		const torRow = (key: string, overrides: Partial<RollRow>): RollRow => ({
+			...newRollRow("tor"),
+			key,
+			roll: "2",
+			...overrides,
+		});
+		const errors = attachmentErrors(
+			{
+				rolls: [
+					torRow("none", { roll: "0", targetNumber: "100" }),
+					torRow("most", { roll: "12", targetNumber: "1" }),
+					torRow("many", { roll: "13" }),
+					{ ...newRollRow("tor"), key: "new" },
+					torRow("fraction", { roll: "1.5" }),
+					torRow("low", { targetNumber: "0" }),
+					torRow("both", { roll: "13", targetNumber: "0" }),
+				],
+				draws: [],
+			},
+			everything,
+			decks,
+		);
+
+		const dice = "Success dice must be a whole number from 0 to 12.";
+		const target = "Target number must be at least 1.";
+		expect(errors).toEqual({
+			many: dice,
+			new: dice,
+			fraction: dice,
+			low: target,
+			both: `${dice} ${target}`,
+		});
+	});
+
 	it("flags a missing deck, a count outside what's left, and a blank reason", () => {
 		const errors = attachmentErrors(
 			{
@@ -136,6 +171,39 @@ describe("buildAttachmentPayload", () => {
 			{},
 		]);
 		expect(rolls[0]).toMatchObject({ roll: "4", reason: "Attack" });
+	});
+
+	it("sends a One Ring roll its options, with the target only when set", () => {
+		const base = { ...newRollRow("tor"), roll: "2" };
+		const { rolls } = buildAttachmentPayload(
+			{
+				rolls: [
+					base,
+					{
+						...base,
+						featMode: "favored",
+						adversary: true,
+						weary: true,
+						targetNumber: " 14 ",
+						modifier: "3",
+					},
+				],
+				draws: [],
+			},
+			everything,
+		);
+
+		expect(rolls[0]).toMatchObject({ type: "tor", roll: "2" });
+		expect(rolls.map((roll) => roll.options)).toStrictEqual([
+			{ feat_mode: "normal", adversary: false, miserable: false, weary: false },
+			{
+				feat_mode: "favored",
+				adversary: true,
+				miserable: false,
+				weary: true,
+				target_number: 14,
+			},
+		]);
 	});
 
 	it("carries the hide flags and builds draws as numbers", () => {

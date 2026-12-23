@@ -5,6 +5,7 @@ from app.tools.dice.fate import FateRoll
 from app.tools.dice.feng_shui import FengShuiRoll
 from app.tools.dice.registry import get_roll
 from app.tools.dice.star_wars_ffg import StarWarsFFGRoll
+from app.tools.dice.tor import TorRoll
 
 
 class TestGetRoll:
@@ -25,6 +26,7 @@ class TestGetRoll:
             ("fate", "4", {}, FateRoll),
             ("fengshui", "5", {"roll_type": "standard"}, FengShuiRoll),
             ("starwarsffg", "ability,proficiency", {}, StarWarsFFGRoll),
+            ("tor", "3", {}, TorRoll),
         ],
     )
     def test_returns_correct_roll_type_with_result_populated(

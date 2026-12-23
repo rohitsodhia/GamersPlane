@@ -2,7 +2,13 @@ import { queryOptions } from "@tanstack/react-query";
 import type { JSONContent } from "@tiptap/core";
 import type { ContentMention } from "#/components/tiptap/tiptap-node/mention-node/mention";
 import { ApiError, apiFetch } from "#/lib/api";
-import type { DiceSystem, FengShuiRollType, RollDiceResult } from "#/queries/dice";
+import type {
+	DiceSystem,
+	FengShuiRollType,
+	RollDiceResult,
+	TorRollOptions,
+	TorRollSummary,
+} from "#/queries/dice";
 import type { ContentNpc } from "#/queries/quick-npcs";
 import type { PollData, PollInput, ThreadOptionsUpdate } from "#/queries/threads";
 
@@ -16,6 +22,7 @@ type Author = {
 // What a viewer without the dice may see of a roll's outcome.
 export type PostRollSummary =
 	| { total: number }
+	| TorRollSummary
 	| { groups: { total: number; successes: boolean }[] }
 	| {
 			net_success: number;
@@ -152,8 +159,11 @@ export type NewRollInput = {
 	type: DiceSystem;
 	roll: string;
 	reason?: string;
-	// Only the option the system reads is sent.
-	options: { modifier?: number; roll_type?: FengShuiRollType };
+	// Only the options the system reads are sent.
+	options: {
+		modifier?: number;
+		roll_type?: FengShuiRollType;
+	} & Partial<TorRollOptions>;
 	hide_reason: boolean;
 	hide_dice: boolean;
 	hide_result: boolean;

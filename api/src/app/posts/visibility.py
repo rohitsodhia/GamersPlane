@@ -21,6 +21,10 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
       net values are the outcome; triumph and despair are shown because they
       trigger effects beyond the net result. Per-icon totals (successes, threats,
       ...) are withheld, as they'd expose the pool.
+    - tor: ``{"total", "sixes", "face", "adversary", "miserable",
+      "target_number"}``; ``face`` is the kept Feat die. The UI derives the outcome
+      from these, so the kept face, who rolled, and the target number are shown;
+      the other faces, pool, and weariness aren't.
     """
     if roll_type == "starwarsffg":
         totals = result["totals"]
@@ -36,6 +40,15 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
                 {"total": group["total"], "successes": _is_success_count(group)}
                 for group in result["groups"]
             ]
+        }
+    if roll_type == "tor":
+        return {
+            "total": result["total"],
+            "sixes": result["rolls"].count(6),
+            "face": result["feat_rolls"][result["kept_index"]],
+            "adversary": result["adversary"],
+            "miserable": result["miserable"],
+            "target_number": result["target_number"],
         }
     return {"total": result["total"]}
 

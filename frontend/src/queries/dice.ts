@@ -98,16 +98,54 @@ export type StarWarsFFGRollResult = {
 	net_advantage: number;
 };
 
-export type DiceSystem = "basic" | "fate" | "fengshui" | "starwarsffg";
+export type TorFeatMode = "normal" | "favored" | "ill_favored";
+
+/** What the outcome is derived from; all a viewer gets when the dice are hidden. */
+export type TorRollSummary = {
+	total: number;
+	sixes: number;
+	/** The kept Feat die. */
+	face: number;
+	adversary: boolean;
+	miserable: boolean;
+	target_number: number | null;
+};
+
+export type TorRollResult = {
+	adversary: boolean;
+	miserable: boolean;
+	weary: boolean;
+	target_number: number | null;
+	feat_rolls: number[];
+	/** Index into `feat_rolls` of the die that counts. */
+	kept_index: number;
+	rolls: number[];
+	total: number;
+};
+
+export type TorRollOptions = {
+	feat_mode: TorFeatMode;
+	adversary: boolean;
+	miserable: boolean;
+	weary: boolean;
+	target_number?: number;
+};
+
+export type DiceSystem = "basic" | "fate" | "fengshui" | "starwarsffg" | "tor";
 
 export type RollDiceParams =
 	| { system: "basic"; roll: string }
 	| { system: "fate"; roll: string; modifier?: number }
 	| { system: "fengshui"; roll: string; rollType?: FengShuiRollType }
-	| { system: "starwarsffg"; roll: string };
+	| { system: "starwarsffg"; roll: string }
+	| ({ system: "tor"; roll: string } & TorRollOptions);
 
 export type RollDiceResult =
-	BasicRollResult | FateRollResult | FengShuiRollResult | StarWarsFFGRollResult;
+	| BasicRollResult
+	| FateRollResult
+	| FengShuiRollResult
+	| StarWarsFFGRollResult
+	| TorRollResult;
 
 export async function rollDice(params: RollDiceParams): Promise<RollDiceResult> {
 	const search = new URLSearchParams({ system: params.system, roll: params.roll });
@@ -116,6 +154,14 @@ export async function rollDice(params: RollDiceParams): Promise<RollDiceResult> 
 	}
 	if (params.system === "fengshui" && params.rollType) {
 		search.set("roll_type", params.rollType);
+	}
+	if (params.system === "tor") {
+		search.set("feat_mode", params.feat_mode);
+		search.set("adversary", String(params.adversary));
+		search.set("miserable", String(params.miserable));
+		search.set("weary", String(params.weary));
+		if (params.target_number !== undefined)
+			search.set("target_number", String(params.target_number));
 	}
 
 	const res = await apiFetch(`/tools/dice?${search.toString()}`);

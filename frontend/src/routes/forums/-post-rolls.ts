@@ -1,3 +1,5 @@
+import { torOutcomeText } from "#/components/dice/tor-outcome";
+import { TOR_FEAT_MODES } from "#/components/dice/tor-roll";
 import type { DiceSystem } from "#/queries/dice";
 import type { PostRoll, PostRollSummary, RollVisibilityInput } from "#/queries/posts";
 
@@ -6,6 +8,7 @@ export const SYSTEM_LABELS: Record<DiceSystem, string> = {
 	starwarsffg: "Star Wars FFG",
 	fate: "Fate",
 	fengshui: "Feng Shui",
+	tor: "The One Ring 2e",
 };
 
 export type RollDisplay = {
@@ -49,12 +52,30 @@ export function hiddenTag(
 	return `${first[0].toUpperCase()}${first.slice(1)}${rest.map((part) => ` & ${part}`).join("")} hidden`;
 }
 
+function torParens(input: string, options: Record<string, unknown>): string {
+	const featMode = options["feat_mode"];
+	const featDice = featMode === "favored" || featMode === "ill_favored" ? 2 : 1;
+	const successDice = Number(input);
+	const parts = [
+		successDice > 0 ? `${featDice}d12 + ${successDice}d6` : `${featDice}d12`,
+	];
+	if (options["adversary"] === true) parts.push("Adversary");
+	else if (options["miserable"] === true) parts.push("Miserable");
+	const mode = TOR_FEAT_MODES.find(({ value }) => value === featMode);
+	if (mode && mode.value !== "normal") parts.push(mode.label);
+	if (options["weary"] === true) parts.push("Weary");
+	const target = options["target_number"];
+	if (typeof target === "number") parts.push(`TN ${target}`);
+	return parts.join(", ");
+}
+
 // The parenthesised part of a roll's first line: the dice plus any option that
 // changed the roll. Null when the viewer can't see the dice.
 export function rollParens(roll: PostRoll): string | null {
 	if (roll.input === null) return null;
-	const parts = [roll.input];
 	const options = roll.options ?? {};
+	if (roll.type === "tor") return torParens(roll.input, options);
+	const parts = [roll.input];
 	if (roll.type === "fate" && typeof options["modifier"] === "number") {
 		if (options["modifier"] !== 0) {
 			parts.push(`${options["modifier"] > 0 ? "+" : ""}${options["modifier"]}`);
@@ -72,6 +93,10 @@ export function rollParens(roll: PostRoll): string | null {
 }
 
 export function summaryLines(summary: PostRollSummary): string[] {
+	if ("face" in summary) {
+		const { headline, details } = torOutcomeText(summary);
+		return [[headline, ...details].filter(Boolean).join(" · ")];
+	}
 	if ("total" in summary) return [`Total: ${summary.total}`];
 	if ("groups" in summary) {
 		return summary.groups.map(

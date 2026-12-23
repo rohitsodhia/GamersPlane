@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { BasicDiceTerm, BasicRollResult } from "#/queries/dice";
+import type { BasicDiceTerm, BasicRollResult, TorRollResult } from "#/queries/dice";
 import RollResultDisplay from "./RollResultDisplay";
 
 const term = (overrides: Partial<BasicDiceTerm>): BasicDiceTerm => ({
@@ -196,5 +196,73 @@ describe("basic roll display", () => {
 		expect(container).toHaveTextContent("1d6: (4) = 4");
 		expect(container).toHaveTextContent("1d8: (5) = 5");
 		expect(container).not.toHaveTextContent("Total");
+	});
+});
+
+describe("The One Ring roll display", () => {
+	const showTor = (overrides: Partial<TorRollResult>) =>
+		render(
+			<RollResultDisplay
+				system="tor"
+				result={{
+					adversary: false,
+					miserable: false,
+					weary: false,
+					feat_rolls: [7],
+					kept_index: 0,
+					rolls: [],
+					target_number: null,
+					total: 7,
+					...overrides,
+				}}
+			/>,
+		);
+	const die = (name: string) => screen.getByRole("img", { name });
+
+	it("marks the Feat die that wasn't kept as discarded", () => {
+		showTor({ feat_rolls: [11, 4], kept_index: 1 });
+
+		expect(die("Eye of Sauron, discarded")).toHaveTextContent("drop");
+		expect(die("Feat die 4")).not.toHaveTextContent("drop");
+	});
+
+	it("zeroes Success dice showing 1 to 3 only when weary", () => {
+		const { unmount } = showTor({ weary: true, rolls: [3, 4] });
+		expect(die("Success die 3, counts as zero")).toBeInTheDocument();
+		expect(die("Success die 4")).toBeInTheDocument();
+		unmount();
+
+		showTor({ rolls: [3] });
+		expect(die("Success die 3")).toBeInTheDocument();
+	});
+
+	it("leads with the outcome when there is one, then the total and count of sixes", () => {
+		const { container, unmount } = showTor({
+			target_number: 14,
+			total: 17,
+			rolls: [6, 4],
+		});
+		expect(container.querySelector("p")).toHaveTextContent(
+			/^Great success · Total 17 · 1 Success$/,
+		);
+		unmount();
+
+		const open = showTor({ total: 9, rolls: [6, 2, 6] });
+		expect(open.container.querySelector("p")).toHaveTextContent(
+			/^Total 9 · 2 Successes$/,
+		);
+	});
+
+	it("names the rune and the Success icon", () => {
+		showTor({ feat_rolls: [12], rolls: [6] });
+
+		expect(die("Gandalf rune")).toBeInTheDocument();
+		expect(die("Success die 6, one Success icon")).toBeInTheDocument();
+	});
+
+	it("derives the outcome from the kept Feat die, not the first one", () => {
+		const { container } = showTor({ feat_rolls: [4, 12], kept_index: 1 });
+
+		expect(container.querySelector("p")).toHaveTextContent(/^Automatic success$/);
 	});
 });

@@ -2,6 +2,8 @@ import clsx from "clsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
+import TorRollControls from "#/components/dice/TorRollControls";
+import { torFieldErrors } from "#/components/dice/tor-roll";
 import { Select } from "#/components/Select";
 import type { DiceSystem, FengShuiRollType } from "#/queries/dice";
 import type { DrawableDeck } from "#/queries/forums";
@@ -25,6 +27,7 @@ const SYSTEMS: { value: DiceSystem; label: string; placeholder?: string }[] = [
 	{ value: "starwarsffg", label: "Star Wars FFG" },
 	{ value: "fate", label: "Fate Dice", placeholder: "Number of dice, e.g. 4" },
 	{ value: "fengshui", label: "Feng Shui Dice", placeholder: "Action value, e.g. 12" },
+	{ value: "tor", label: "The One Ring 2e" },
 ];
 
 const FENGSHUI_ROLL_TYPES: { value: FengShuiRollType; label: string }[] = [
@@ -140,7 +143,7 @@ function RollEditor({
 		>
 			<div className={styles["row-main"]}>
 				<span className={styles["row-title"]}>{system?.label}</span>
-				{row.system === "starwarsffg" ? (
+				{row.system === "tor" ? null : row.system === "starwarsffg" ? (
 					<FfgDicePool
 						id={`roll-pool-${row.key}`}
 						value={row.roll}
@@ -163,6 +166,13 @@ function RollEditor({
 					Remove
 				</button>
 			</div>
+			{row.system === "tor" && (
+				<TorRollControls
+					value={row}
+					onChange={onChange}
+					errors={error ? torFieldErrors(row) : {}}
+				/>
+			)}
 			<input
 				type="text"
 				name="roll_reason"

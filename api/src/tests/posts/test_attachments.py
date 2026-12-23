@@ -117,6 +117,25 @@ class TestCreatePostWithRolls:
             ("fate", "4", {"modifier": 2, "roll_type": "closed"}, {"modifier": 2}),
             ("fengshui", "10", {"roll_type": "closed"}, {"roll_type": "closed"}),
             ("starwarsffg", "ability,proficiency,difficulty", {"modifier": 3}, {}),
+            (
+                "tor",
+                "3",
+                {
+                    "feat_mode": "favored",
+                    "adversary": False,
+                    "miserable": True,
+                    "weary": True,
+                    "target_number": 14,
+                    "modifier": 3,
+                },
+                {
+                    "feat_mode": "favored",
+                    "adversary": False,
+                    "miserable": True,
+                    "weary": True,
+                    "target_number": 14,
+                },
+            ),
         ],
     )
     async def test_each_system_rolls_and_keeps_only_its_options(

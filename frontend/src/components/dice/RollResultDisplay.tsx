@@ -2,6 +2,8 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import FateDie from "#/components/dice/FateDie";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
+import TorDie from "#/components/dice/TorDie";
+import { torOutcomeText } from "#/components/dice/tor-outcome";
 import type {
 	BasicDiceTerm,
 	BasicRollResult,
@@ -10,6 +12,7 @@ import type {
 	FengShuiRollResult,
 	RollDiceResult,
 	StarWarsFFGRollResult,
+	TorRollResult,
 } from "#/queries/dice";
 import styles from "./RollResultDisplay.module.css";
 
@@ -256,6 +259,58 @@ function StarWarsFFGRollDisplay({
 	);
 }
 
+function TorRollDisplay({
+	result,
+	compact,
+}: {
+	result: TorRollResult;
+	compact: boolean;
+}) {
+	const { headline, details } = torOutcomeText({
+		...result,
+		face: result.feat_rolls[result.kept_index],
+		sixes: result.rolls.filter((value) => value === 6).length,
+	});
+
+	return (
+		<div className={rollClass(compact)}>
+			<div className={styles["tor-pool"]}>
+				<div className={styles["tor-feat"]}>
+					{result.feat_rolls.map((value, index) => (
+						<TorDie
+							// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
+							key={index}
+							dieType="feat"
+							value={value}
+							ignored={index !== result.kept_index}
+							adversary={result.adversary}
+						/>
+					))}
+				</div>
+				{result.rolls.map((value, index) => (
+					<TorDie
+						// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
+						key={index}
+						dieType="success"
+						value={value}
+						ignored={result.weary && value <= 3}
+						adversary={result.adversary}
+					/>
+				))}
+			</div>
+			<p>
+				{headline && (
+					<strong className={styles["roll-total"]}>
+						{headline}
+						{details.length > 0 && " · "}
+					</strong>
+				)}
+				{details.join(" · ")}
+			</p>
+		</div>
+	);
+}
+
 function RollResultDisplay({
 	system,
 	result,
@@ -281,6 +336,8 @@ function RollResultDisplay({
 					compact={compact}
 				/>
 			);
+		case "tor":
+			return <TorRollDisplay result={result as TorRollResult} compact={compact} />;
 	}
 }
 

@@ -66,6 +66,24 @@ export const pages = [
 	},
 	{ name: "edit-post", path: "/forums/edit-post/1", auth: "in" },
 	{ name: "dice", path: "/tools/dice", auth: "in" },
+	{
+		// The One Ring roller after a hero roll and a favored, weary adversary roll.
+		name: "dice-one-ring",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			await page.locator('select[name="dice_system"]').selectOption("tor");
+			await page.getByRole("textbox", { name: "Success dice" }).fill("6");
+			await roll.click();
+			await page.getByRole("button", { name: /Feat die/ }).click();
+			await page.getByRole("option", { name: "Favored", exact: true }).click();
+			await page.getByText("Adversary", { exact: true }).click();
+			await page.getByText("Weary", { exact: true }).click();
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
 	{ name: "cards", path: "/tools/cards", auth: "in" },
 	{ name: "faqs", path: "/faqs", auth: "out" },
 	{ name: "systems", path: "/systems", auth: "out" },
