@@ -26,7 +26,7 @@ export type PostRollSummary =
 	| { total: number }
 	| PbtaRollSummary
 	| TorRollSummary
-	| { groups: { total: number; successes: boolean }[] }
+	| { groups: { total: number; successes: boolean; target?: number | null }[] }
 	| {
 			net_success: number;
 			net_advantage: number;

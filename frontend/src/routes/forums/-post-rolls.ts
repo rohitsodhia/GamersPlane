@@ -1,3 +1,4 @@
+import { targetOutcome } from "#/components/dice/basic-outcome";
 import { PBTA_ROLL_MODES, pbtaOutcome } from "#/components/dice/pbta-roll";
 import { torOutcomeText } from "#/components/dice/tor-outcome";
 import { TOR_FEAT_MODES } from "#/components/dice/tor-roll";
@@ -116,9 +117,11 @@ export function summaryLines(summary: PostRollSummary): string[] {
 	}
 	if ("total" in summary) return [`Total: ${summary.total}`];
 	if ("groups" in summary) {
-		return summary.groups.map(
-			({ total, successes }) => `${successes ? "Successes =" : "Total:"} ${total}`,
-		);
+		return summary.groups.map(({ total, successes, target }) => {
+			const line = `${successes ? "Successes =" : "Total:"} ${total}`;
+			if (target == null) return line;
+			return `${line} vs ${target} · ${targetOutcome(total, target).label}`;
+		});
 	}
 	const parts: string[] = [];
 	if (summary.net_success === 0) parts.push("Failed");

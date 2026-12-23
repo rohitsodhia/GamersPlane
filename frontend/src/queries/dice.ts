@@ -30,6 +30,8 @@ export type BasicRollGroup = {
 	terms: BasicDiceTerm[];
 	modifier: number;
 	total: number;
+	/** The `vs` number; absent on rolls saved before targets existed. */
+	target?: number | null;
 };
 
 export type BasicRollResult = {

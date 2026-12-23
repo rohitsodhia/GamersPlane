@@ -44,6 +44,12 @@ export const DICE_SYNTAX: DiceSyntaxEntry[] = [
 		example: "6d10>=8",
 	},
 	{
+		token: "vs",
+		description:
+			"Succeed if the group's total (or success count) is this number or more.",
+		example: "1d20+5 vs 15",
+	},
+	{
 		token: "+ / -",
 		description: "Add or subtract dice and flat numbers.",
 		example: "1d20+5",

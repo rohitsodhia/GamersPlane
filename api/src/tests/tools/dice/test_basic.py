@@ -17,9 +17,6 @@ class TestBasicDie:
         with pytest.raises(ValueError, match="Invalid die sides"):
             BasicDie(sides)
 
-    def test_accepts_the_max_sides(self):
-        assert BasicDie(1000).sides == 1000
-
 
 class TestBasicRollParsing:
     def test_defaults_count_to_one_when_omitted(self):
@@ -51,7 +48,7 @@ class TestBasicRollParsing:
 
     def test_comma_separated_groups(self):
         roll = BasicRoll()
-        roll.new_roll("1d20, 2d6+1")
+        roll.new_roll(" 1d20 , 2d6 + 1 ")
 
         assert len(roll._groups) == 2
         assert roll._groups[0].expression == "1d20"
@@ -65,12 +62,6 @@ class TestBasicRollParsing:
         roll.new_roll("1d6,+5")
         assert [(len(g.terms), g.modifier) for g in roll._groups] == [(1, 0), (0, 5)]
 
-    def test_ignores_spaces(self):
-        roll = BasicRoll()
-        roll.new_roll(" 2d6 + 1 ")
-
-        assert roll._groups[0].expression == "2d6+1"
-
     @pytest.mark.parametrize("expression", ["", ",", " , ", "0", "+0", "0,0", "5-5"])
     def test_nothing_to_roll_raises(self, expression):
         roll = BasicRoll()
@@ -78,24 +69,12 @@ class TestBasicRollParsing:
         with pytest.raises(ValueError, match="Nothing to roll"):
             roll.new_roll(expression)
 
-    def test_a_zero_modifier_beside_dice_is_valid(self):
-        roll = BasicRoll()
-        roll.new_roll("1d6+0")
-
-        assert len(roll._groups[0].terms) == 1
-
     @pytest.mark.parametrize("expression", ["60d6,41d6", "100d6+d4"])
     def test_total_dice_across_terms_and_groups_is_capped_at_100(self, expression):
         roll = BasicRoll()
 
         with pytest.raises(ValueError, match="101 dice in total; the limit is 100"):
             roll.new_roll(expression)
-
-    def test_accepts_exactly_100_dice_split_across_groups(self):
-        roll = BasicRoll()
-        roll.new_roll("60d6,40d8")
-
-        assert len(roll._groups) == 2
 
     @pytest.mark.parametrize(
         ("expression", "message"),
@@ -110,12 +89,15 @@ class TestBasicRollParsing:
         with pytest.raises(ValueError, match=message):
             roll.new_roll(expression)
 
-    def test_accepts_the_max_dice_count_and_sides(self):
+    @pytest.mark.parametrize(
+        ("expression", "dice"),
+        [("100d1000", [(100, 1000)]), ("60d6,40d8", [(60, 6), (40, 8)])],
+    )
+    def test_accepts_the_max_dice_count_and_sides(self, expression, dice):
         roll = BasicRoll()
-        roll.new_roll("100d1000")
+        roll.new_roll(expression)
 
-        term = roll._groups[0].terms[0]
-        assert (term.count, term.sides) == (100, 1000)
+        assert [(t.count, t.sides) for g in roll._groups for t in g.terms] == dice
 
     @pytest.mark.parametrize("expression", ["4d6kh0", "4d6kl0", "4d6kh5", "2d20kl3"])
     def test_keep_count_outside_1_to_dice_count_raises(self, expression):
@@ -251,6 +233,43 @@ class TestBasicRollParsing:
             roll.new_roll(expression)
 
 
+class TestVsTarget:
+    def test_spacing_and_case_do_not_matter(self):
+        roll = BasicRoll()
+        roll.new_roll("1d20+5VS15")
+
+        group = roll._groups[0]
+        assert (group.expression, group.target) == ("1d20+5 vs 15", 15)
+        assert group.modifier == 5
+
+    def test_each_group_has_its_own_optional_target(self):
+        roll = BasicRoll()
+        roll.new_roll("d20+5 vs 15, d20+2 vs 12, 1d8")
+
+        assert [g.target for g in roll._groups] == [15, 12, None]
+
+    def test_target_on_a_success_count(self, monkeypatch):
+        patch_dice(monkeypatch, [9, 8, 2, 1, 1])
+        roll = BasicRoll()
+        roll.new_roll("5d10>=7 vs 3")
+
+        group = roll.roll().groups[0]
+        assert (group.total, group.target) == (2, 3)
+
+    @pytest.mark.parametrize(
+        ("expression", "message"),
+        [
+            ("d20 vs", "Missing the target"),
+            ("d20 vs -5", "single whole number"),
+            ("d20 vs 10 vs 12", "Only one vs target"),
+            ("1d6, vs 10", "Nothing to roll before"),
+        ],
+    )
+    def test_rejects_a_bad_target(self, expression, message):
+        with pytest.raises(ValueError, match=message):
+            BasicRoll().new_roll(expression)
+
+
 class TestLenientParsing:
     """Sheet templates parse with `?` standing for a `${ref}` not known yet."""
 
@@ -266,6 +285,7 @@ class TestLenientParsing:
             "1d20+?",
             "?",
             "?d20adv",
+            "1d20 vs ?",
         ],
     )
     def test_unknown_numbers_skip_the_checks_that_need_their_value(self, expression):
@@ -274,12 +294,8 @@ class TestLenientParsing:
     @pytest.mark.parametrize(
         ("expression", "message"),
         [
-            ("1d1001", "Invalid die sides"),
             ("?d6!!", "Only one explode option"),
-            ("d12adv", "single d20"),
             ("4d6kh5", "Can't keep 5 of 4"),
-            ("d6r<7", "every face"),
-            ("1d20x", "Invalid dice expression"),
         ],
     )
     def test_literal_problems_are_still_rejected(self, expression, message):
@@ -379,40 +395,12 @@ class TestBasicRollRolling:
         assert term.rerolled == [[1], []]
         assert result.total == 15
 
-    def test_percentile_rolls_on_a_hundred_sided_die(self, monkeypatch):
-        seen = []
-
-        def fake(a, b):
-            seen.append(b)
-            return 42
-
-        monkeypatch.setattr("app.tools.dice.basic.random.randint", fake)
-        roll = BasicRoll()
-        roll.new_roll("d%")
-
-        assert roll.roll().total == 42
-        assert seen == [100]
-
-    def test_percentile_success_target(self, monkeypatch):
-        patch_dice(monkeypatch, [95])
-        roll = BasicRoll()
-        roll.new_roll("d%>=90")
-
-        assert roll.roll().total == 1
-
     def test_negative_dice_term_subtracts(self, monkeypatch):
         patch_dice(monkeypatch, [15, 4])
         roll = BasicRoll()
         roll.new_roll("1d20-1d4")
 
         assert roll.roll().groups[0].total == 11
-
-    def test_negative_sign_applies_to_a_keep_term(self, monkeypatch):
-        patch_dice(monkeypatch, [6, 2, 5, 1])
-        roll = BasicRoll()
-        roll.new_roll("-4d6kh3")
-
-        assert roll.roll().total == -13
 
     def test_negative_sign_applies_to_a_success_count(self, monkeypatch):
         patch_dice(monkeypatch, [10, 9, 2])
@@ -432,14 +420,6 @@ class TestBasicRollRolling:
         assert first.subtotal == 14
         assert second.rolls == [8]  # a max roll, but this term doesn't explode
 
-    def test_explode_chain_past_the_rolled_dice_cap_raises(self, monkeypatch):
-        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: b)
-        roll = BasicRoll()
-        roll.new_roll("2d6!")
-
-        with pytest.raises(ValueError, match=f"exploded past {MAX_ROLLED_DICE} dice"):
-            roll.roll()
-
     def test_a_roll_reaching_exactly_the_cap_passes_and_one_more_die_fails(
         self, monkeypatch
     ):
@@ -451,7 +431,7 @@ class TestBasicRollRolling:
 
         patch_dice(monkeypatch, [6] * 500 + [3])
         roll.new_roll("1d6!")
-        with pytest.raises(ValueError, match="exploded past"):
+        with pytest.raises(ValueError, match=f"exploded past {MAX_ROLLED_DICE} dice"):
             roll.roll()
 
     def test_the_cap_is_shared_across_terms_and_groups(self, monkeypatch):

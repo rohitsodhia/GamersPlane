@@ -190,6 +190,17 @@ describe("summaryLines", () => {
 		).toEqual(["Successes = 1", "Total: 17"]);
 	});
 
+	it("names the target, which the hidden roll text would have shown", () => {
+		expect(
+			summaryLines({
+				groups: [
+					{ total: 18, successes: false, target: 15 },
+					{ total: 2, successes: true, target: 3 },
+				],
+			}),
+		).toEqual(["Total: 18 vs 15 · Success", "Successes = 2 vs 3 · Failed"]);
+	});
+
 	it("gives the total for summaries with one", () => {
 		expect(summaryLines({ total: 12 })).toEqual(["Total: 12"]);
 	});

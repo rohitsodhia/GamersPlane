@@ -26,6 +26,8 @@ SUFFIX_RE = re.compile(
 
 COND_RE = re.compile(rf"(?P<op>{_COMPARATOR}?)(?P<value>{_NUM})")
 
+TARGET_SEPARATOR_RE = re.compile("vs", re.IGNORECASE)
+
 MAX_DICE = 100
 MAX_SIDES = 1000
 # Explosion chains and rerolls are otherwise unbounded (a d2 explodes forever), so a roll that needs more dice than this is rejected.
@@ -90,6 +92,8 @@ class BasicRollGroup(RollResult):
     terms: list[BasicDiceTerm]
     modifier: int = 0
     total: int = 0
+    # The total to meet or beat; whether it did is left to the display.
+    target: int | None = None
 
 
 class BasicRollResult(RollResult):
@@ -106,6 +110,21 @@ def _parse_condition(text: str) -> tuple[str, int | None]:
     match = COND_RE.fullmatch(text)
     assert match is not None
     return match.group("op") or "=", _int(match.group("value"))
+
+
+def _split_target(expression: str) -> tuple[str, str | None]:
+    """Split a space-free group into its dice and the text of its ``vs`` target."""
+    dice, *targets = TARGET_SEPARATOR_RE.split(expression)
+    if not targets:
+        return dice, None
+    if len(targets) > 1:
+        raise ValueError(f"Only one vs target per roll: {expression}")
+    target = targets[0]
+    if not target:
+        raise ValueError(f"Missing the target number after vs: {expression}")
+    if not re.fullmatch(_NUM, target):
+        raise ValueError(f"The vs target must be a single whole number, not {target}")
+    return dice, target
 
 
 def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
@@ -228,11 +247,12 @@ class BasicRoll(Roll):
             if not expression:
                 continue
 
+            dice, target = _split_target(expression)
             terms: list[BasicDiceTerm] = []
             modifier = 0
             unknown_modifier = False
             pos = 0
-            for match in TERM_RE.finditer(expression):
+            for match in TERM_RE.finditer(dice):
                 if match.start() != pos:
                     raise ValueError(f"Invalid dice expression: {expression}")
                 pos = match.end()
@@ -252,15 +272,20 @@ class BasicRoll(Roll):
                     unknown_modifier = unknown_modifier or value is None
                     modifier += sign * (value or 0)
 
-            if pos != len(expression):
+            if pos != len(dice):
                 raise ValueError(f"Invalid dice expression: {expression}")
 
             if terms or modifier or unknown_modifier:
                 self._groups.append(
                     BasicRollGroup(
-                        expression=expression, terms=terms, modifier=modifier
+                        expression=dice if target is None else f"{dice} vs {target}",
+                        terms=terms,
+                        modifier=modifier,
+                        target=None if target is None else _int(target),
                     )
                 )
+            elif target is not None:
+                raise ValueError(f"Nothing to roll before the vs target: {expression}")
 
         if not self._groups:
             raise ValueError("Nothing to roll")

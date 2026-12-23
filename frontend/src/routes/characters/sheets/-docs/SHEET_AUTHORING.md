@@ -1190,7 +1190,8 @@ integer: numbers are truncated, `true`/`false` are `1`/`0`, a missing or empty
 value is `0`, numeric text (an `input`'s value) is parsed, and any other text is
 an error (`${x} is 'abc', not a number`).
 
-**Sign tidy-up.** After substitution, spaces are removed, `+-` and `-+` become
+**Sign tidy-up.** After substitution, spaces are removed (except around `vs`,
+which gets one on each side), `+-` and `-+` become
 `-`, `--` and `++` become `+` (repeated until stable), a bare `+0` / `-0`
 modifier term is dropped (not `+0d6`, and not the 0 in `10`), and a `+` at the
 start of a group is dropped. So `"1d20+${mod}"` with `mod` = `-2` rolls `1d20-2`,
@@ -1211,7 +1212,15 @@ with optional suffixes (each at most once, in any order, case-insensitive):
 
 Rerolls, explosions, keep/drop, and the success count apply in that order. The
 terms are joined with `+` / `-`, with whole-number modifiers and
-comma-separated groups (`1d8,1d6`). If it isn't valid
+comma-separated groups (`1d8,1d6`).
+
+**Targets.** A group may end with `vs N` to check its total: `1d20+5 vs 15`
+succeeds on 15 or more and fails otherwise. With a success target it checks the
+count (`5d10>=7 vs 3` needs three successes). `N` is one whole number, which may
+be a ref (`"1d20+${str_mod} vs ${dc}"`); each group has its own target. To roll
+under a number, use a success target such as `1d100<=45` instead.
+
+If it isn't valid
 (say `${n}d6` with `n` = `0`), the icon turns red and its tooltip says why — fix
 the sheet; the click does nothing. Publishing also checks the *shape* with every
 `${…}` standing in as `2`, and that every ref resolves.
@@ -1227,7 +1236,8 @@ dice cursor.
 term (`1d20` or `d20`) — checked at publish, and again with the real values. Rolling
 opens a small Advantage / Normal / Disadvantage choice; the *first* d20 term
 becomes `d20adv` (advantage) or `d20dis` (disadvantage), or stays as-is for
-Normal. A d20 that already has a suffix (`d20adv`, `d20kh1`, `d20!`) doesn't
+Normal. A d20 followed by a `vs` target still counts (`1d20 vs 15` becomes
+`d20adv vs 15`). A d20 that already has a suffix (`d20adv`, `d20kh1`, `d20!`) doesn't
 count as a single d20. If the built dice have no single d20 (say `${n}d20` with
 `n` = `2`), the icon shows an error.
 

@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
+import { targetOutcome } from "#/components/dice/basic-outcome";
 import FateDie from "#/components/dice/FateDie";
 import { pbtaOutcome } from "#/components/dice/pbta-roll";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
@@ -86,7 +87,7 @@ function BasicRollDisplay({
 					{result.groups.map((g) => g.expression).join(", ")}
 				</p>
 			)}
-			{result.groups.map((group) => {
+			{result.groups.map((group, groupIndex) => {
 				const [first] = group.terms;
 				// A lone success term's total is its success count, so show it once.
 				const onlySuccesses =
@@ -94,9 +95,12 @@ function BasicRollDisplay({
 					first?.sign === 1 &&
 					first.successes != null &&
 					group.modifier === 0;
+				const outcome =
+					group.target != null ? targetOutcome(group.total, group.target) : null;
 
 				return (
-					<p key={group.expression}>
+					// biome-ignore lint/suspicious/noArrayIndexKey: groups are positional and can repeat
+					<p key={groupIndex}>
 						{multipleGroups && `${group.expression}: `}
 						{group.terms.map((term, termIndex) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: terms are positional, not unique
@@ -128,6 +132,14 @@ function BasicRollDisplay({
 							" = "
 						)}
 						<span className={styles["roll-total"]}>{group.total}</span>
+						{outcome && (
+							<>
+								{" · "}
+								<strong className={styles[`outcome-${outcome.color}`]}>
+									{outcome.label}
+								</strong>
+							</>
+						)}
 					</p>
 				);
 			})}
@@ -240,7 +252,7 @@ function PbtaRollDisplay({
 				<span className={styles["roll-total"]}>{total}</span>
 			</div>
 			<p>
-				<strong className={styles[`pbta-${color}`]}>{label}</strong>
+				<strong className={styles[`outcome-${color}`]}>{label}</strong>
 			</p>
 		</div>
 	);

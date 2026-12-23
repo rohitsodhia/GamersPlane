@@ -87,14 +87,14 @@
 	font-weight: bold;
 }
 
-.pbta-green {
+.outcome-green {
 	color: var(--gp-success-green);
 }
 
-.pbta-blue {
+.outcome-blue {
 	color: var(--gp-light-blue);
 }
 
-.pbta-red {
+.outcome-red {
 	color: var(--gp-red-text);
 }

@@ -85,6 +85,22 @@ export const pages = [
 		},
 	},
 	{
+		// Targeted basic rolls, then a rejected target so its error shows too.
+		name: "dice-vs",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			const dice = page.locator('textarea[name="basic_dice"]');
+			await dice.fill("1d20+5 vs 15, 1d20 vs 2, 5d10>=7 vs 3");
+			await roll.click();
+			await page.waitForTimeout(600);
+			await dice.fill("1d20 vs");
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
+	{
 		// The PbtA roller after a normal roll and an advanced move with advantage.
 		name: "dice-pbta",
 		path: "/tools/dice",

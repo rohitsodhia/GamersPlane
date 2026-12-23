@@ -14,8 +14,9 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
     Used for viewers who may see the outcome of a ``hide_dice`` roll but not its
     pool or faces:
 
-    - basic: ``{"groups": [{"total", "successes"}]}``, one per comma-separated
-      roll; ``successes`` says the total is a success count.
+    - basic: ``{"groups": [{"total", "successes", "target"}]}``, one per
+      comma-separated roll; ``successes`` says the total is a success count, and
+      ``target`` is the ``vs`` number (``None`` without one).
     - fate, fengshui: ``{"total"}``
     - pbta: ``{"total", "advanced"}``; ``advanced`` is needed to name the result
       from the total. The dice, modifier, and advantage or disadvantage aren't
@@ -40,7 +41,12 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
     if roll_type == "basic":
         return {
             "groups": [
-                {"total": group["total"], "successes": _is_success_count(group)}
+                {
+                    "total": group["total"],
+                    "successes": _is_success_count(group),
+                    # Rolls saved before targets existed lack the key.
+                    "target": group.get("target"),
+                }
                 for group in result["groups"]
             ]
         }

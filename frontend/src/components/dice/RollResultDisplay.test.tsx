@@ -197,6 +197,57 @@ describe("basic roll display", () => {
 		expect(container).toHaveTextContent("1d8: (5) = 5");
 		expect(container).not.toHaveTextContent("Total");
 	});
+
+	it("puts each group's own outcome after its total, and none without a target", () => {
+		const d20 = (roll: number) =>
+			term({ sides: 20, rolls: [roll], rerolled: [[]], subtotal: roll });
+		const { container } = showResult({
+			total: 36,
+			groups: [
+				{
+					expression: "1d20+5 vs 15",
+					terms: [d20(13)],
+					modifier: 5,
+					total: 18,
+					target: 15,
+				},
+				{
+					expression: "1d20 vs 12",
+					terms: [d20(9)],
+					modifier: 0,
+					total: 9,
+					target: 12,
+				},
+				{ expression: "1d20", terms: [d20(9)], modifier: 0, total: 9 },
+				{
+					expression: "2d10>=7 vs 3",
+					terms: [
+						term({
+							count: 2,
+							sides: 10,
+							rolls: [9, 8],
+							rerolled: [[], []],
+							hits: [0, 1],
+							successes: 2,
+							subtotal: 2,
+						}),
+					],
+					modifier: 0,
+					total: 2,
+					target: 3,
+				},
+			],
+		});
+
+		const [beaten, missed, untargeted, counted] =
+			container.querySelectorAll("p:not([class])");
+		expect(beaten).toHaveTextContent(/= 18 · Success$/);
+		expect(missed).toHaveTextContent(/= 9 · Failed$/);
+		expect(untargeted).toHaveTextContent(/= 9$/);
+		expect(counted).toHaveTextContent(/Successes = 2 · Failed$/);
+		expect(screen.getByText("Success").className).toContain("outcome-green");
+		expect(screen.getAllByText("Failed")[0]?.className).toContain("outcome-red");
+	});
 });
 
 describe("PbtA roll display", () => {
@@ -234,7 +285,7 @@ describe("PbtA roll display", () => {
 			/>,
 		);
 
-		expect(screen.getByText("Critical hit").className).toContain("pbta-green");
+		expect(screen.getByText("Critical hit").className).toContain("outcome-green");
 		expect(container).toHaveTextContent("[ 6, 6 ] (A)(advanced move) = 12");
 	});
 });

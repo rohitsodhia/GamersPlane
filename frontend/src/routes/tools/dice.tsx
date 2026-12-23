@@ -373,7 +373,7 @@ function RouteComponent() {
 
 				<div className={styles["dice-space"]}>
 					{rollMutation.isError && (
-						<p className={styles["error"]}>
+						<p role="alert" className={styles["error"]}>
 							{rollMutation.error instanceof ApiError
 								? rollMutation.error.errors.map((e) => e.detail).join(", ")
 								: "Something went wrong rolling those dice."}

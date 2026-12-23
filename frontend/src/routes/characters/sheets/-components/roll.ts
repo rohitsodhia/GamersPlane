@@ -113,7 +113,8 @@ function compare(a: number, op: string, b: number): boolean {
  * grammar as the basic roller: comma-separated groups of `NdS` / `dS` / `d%`
  * terms (optional `adv`/`dis`, `!`, `r`/`ro` reroll, `kh`/`kl`/`dh`/`dl` keep or
  * drop, and a success target such as `>=8`) and integer modifiers, signs between
- * terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N.
+ * terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N,
+ * and an optional `vs N` total target ending a group.
  */
 export function diceError(dice: string): string | null {
 	const groups = dice.replaceAll(" ", "").split(",");
@@ -121,12 +122,20 @@ export function diceError(dice: string): string | null {
 	let totalDice = 0;
 	for (const group of groups) {
 		if (group === "") continue;
+		const [terms = "", target, ...extraTargets] = group.split(/vs/i);
+		if (extraTargets.length > 0) {
+			return `"${dice}" has more than one vs target in a group`;
+		}
+		if (target === "") return `"${dice}" is missing the target number after vs`;
+		if (target != null && !/^\d+$/.test(target)) {
+			return `"${dice}" needs a single whole number after vs, not "${target}"`;
+		}
 		let pos = 0;
 		let groupDice = 0;
 		let modifier = 0;
-		while (pos < group.length) {
+		while (pos < terms.length) {
 			TERM_RE.lastIndex = pos;
-			const match = TERM_RE.exec(group);
+			const match = TERM_RE.exec(terms);
 			if (match == null) return `"${dice}" isn't a valid dice expression`;
 			pos = TERM_RE.lastIndex;
 			if (match[3] == null) {
@@ -149,6 +158,9 @@ export function diceError(dice: string): string | null {
 		}
 		// A group with no dice and a zero modifier is skipped, as the API does.
 		if (groupDice > 0 || modifier !== 0) sawRoll = true;
+		else if (target != null) {
+			return `"${dice}" has nothing to roll before the vs target`;
+		}
 	}
 	if (totalDice > MAX_DICE) {
 		return `"${dice}" rolls ${totalDice} dice in total; the limit is ${MAX_DICE}`;
@@ -156,9 +168,10 @@ export function diceError(dice: string): string | null {
 	return sawRoll ? null : "Nothing to roll";
 }
 
-// A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, and not one
-// that already carries a suffix such as `d20adv`, `d20kh1`, or `d20!`).
-const SINGLE_D20_RE = /(?<=^|[+,-])1?d20(?=$|[+,-])/i;
+// A single-die d20 term: `d20` or `1d20`, on its own or before a `vs` target (not
+// 11d20, and not one that already carries a suffix such as `d20adv`, `d20kh1`,
+// or `d20!`).
+const SINGLE_D20_RE = /(?<=^|[+,-])1?d20(?=$|[+,-]| ?vs)/i;
 
 export function applyAdvantage(dice: string, choice: AdvantageChoice): string {
 	if (choice === "normal") return dice;
@@ -231,17 +244,20 @@ function diceNumber(ref: string, value: unknown): number {
 }
 
 /**
- * Tidies a substituted dice string: strips spaces, collapses runs of signs
- * (`+-` / `-+` to `-`, `--` / `++` to `+`), drops a bare `+0` / `-0` modifier
- * term (never `+0d6`, or the 0 in `10`), and drops a `+` leading a group.
- * Mirrored by the API's static shape check.
+ * Tidies a substituted dice string: strips spaces (except around `vs`, so the
+ * composer stays readable), collapses runs of signs (`+-` / `-+` to `-`, `--` /
+ * `++` to `+`), drops a bare `+0` / `-0` modifier term (never `+0d6`, or the 0
+ * in `10`), and drops a `+` leading a group. Mirrored by the API's static shape
+ * check.
  */
 export function normalizeDice(dice: string): string {
 	return dice
 		.replaceAll(" ", "")
 		.replace(/[+-]{2,}/g, (run) => ((run.match(/-/g) ?? []).length % 2 ? "-" : "+"))
 		.replace(/[+-]0(?![0-9d])/gi, "")
-		.replace(/(^|,)\+/g, "$1");
+		.replace(/(^|,)\+/g, "$1")
+		.replace(/vs/gi, " vs ")
+		.trim();
 }
 
 function refText(value: unknown): string {

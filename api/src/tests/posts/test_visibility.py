@@ -10,8 +10,8 @@ BASIC_RESULT = {
 SUCCESS_TERM = {"sign": 1, "successes": 2}
 MIXED_RESULT = {
     "groups": [
-        {"terms": [SUCCESS_TERM], "modifier": 0, "total": 2},
-        {"terms": [SUCCESS_TERM], "modifier": 3, "total": 5},
+        {"terms": [SUCCESS_TERM], "modifier": 0, "total": 2, "target": 3},
+        {"terms": [SUCCESS_TERM], "modifier": 3, "total": 5, "target": None},
         {"terms": [{"sign": 1, "successes": None}], "modifier": 0, "total": 17},
         {"terms": [SUCCESS_TERM, SUCCESS_TERM], "modifier": 0, "total": 4},
         {"terms": [{"sign": -1, "successes": 2}], "modifier": 0, "total": -2},
@@ -59,11 +59,11 @@ class TestSummarizeRollResult:
                 MIXED_RESULT,
                 {
                     "groups": [
-                        {"total": 2, "successes": True},
-                        {"total": 5, "successes": False},
-                        {"total": 17, "successes": False},
-                        {"total": 4, "successes": False},
-                        {"total": -2, "successes": False},
+                        {"total": 2, "successes": True, "target": 3},
+                        {"total": 5, "successes": False, "target": None},
+                        {"total": 17, "successes": False, "target": None},
+                        {"total": 4, "successes": False, "target": None},
+                        {"total": -2, "successes": False, "target": None},
                     ]
                 },
             ),
@@ -154,7 +154,9 @@ class TestRedactRoll:
         assert data.input is None
         assert data.options is None
         assert data.result is None
-        assert data.summary == {"groups": [{"total": 7, "successes": False}]}
+        assert data.summary == {
+            "groups": [{"total": 7, "successes": False, "target": None}]
+        }
 
     def test_hide_dice_and_result_withhold_everything_but_the_reason(self):
         data = redact_roll(make_roll(hide_dice=True, hide_result=True), full_view=False)
