@@ -145,6 +145,29 @@ describe("basic roll display", () => {
 		expect(container).toHaveTextContent("(3, 2, exploded: [6, 6, 2]) = 19");
 	});
 
+	it("sorts the dice and keeps each die's marks with it", () => {
+		const { container } = show(
+			"4d10!r1dl1>=8s",
+			2,
+			term({
+				count: 4,
+				sides: 10,
+				sort: "asc",
+				rolls: [9, [10, 3], 4, 5],
+				rerolled: [[], [], [], [1]],
+				dropped: [2],
+				hits: [0, 1],
+				successes: 2,
+				subtotal: 2,
+			}),
+		);
+
+		expect(container).toHaveTextContent(
+			"(4, 1 (rerolled) 5, 9✓ (success), exploded: [10, 3]✓ (success))",
+		);
+		expect(screen.getByText("4").className).toContain("dropped");
+	});
+
 	it("shows zero successes", () => {
 		const { container } = show(
 			"2d10>=8",

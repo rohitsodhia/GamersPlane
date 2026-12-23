@@ -14,6 +14,8 @@ export type BasicDiceTerm = {
 	keep_high: boolean | null;
 	keep_count: number | null;
 	success: DiceCondition | null;
+	/** Display order only; absent on rolls saved before sorting existed. */
+	sort?: "asc" | "desc" | null;
 	/** One entry per die: its final value, or the chain of values when it exploded. */
 	rolls: (number | number[])[];
 	/** Parallel to `rolls`: the values that die's reroll replaced. */

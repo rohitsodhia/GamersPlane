@@ -1209,6 +1209,7 @@ with optional suffixes (each at most once, in any order, case-insensitive):
 | `khN` / `klN` | keep the highest / lowest N (1 up to the term's dice) | `4d6kh3` |
 | `dhN` / `dlN` | drop the highest / lowest N (leave at least 1 die) | `4d6dl1` |
 | `=N` `<N` `<=N` `>N` `>=N` | success target: the term counts the dice that meet it (after keep/drop) | `6d10>=8` |
+| `s` / `sd` | show the term's dice sorted low to high / high to low (totals don't change); not with `adv`/`dis` | `6d10s` |
 
 Rerolls, explosions, keep/drop, and the success count apply in that order. The
 terms are joined with `+` / `-`, with whole-number modifiers and

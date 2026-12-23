@@ -27,16 +27,20 @@ const MAX_DICE = 100;
 const MIN_SIDES = 2;
 const MAX_SIDES = 1000;
 const COMPARATOR = "(?:<=|>=|<|>|=)";
+// The lookahead leaves the `d` for `dl`, `dh`, or `dis`.
+const SORT = "sd(?![hl]|is)|s";
 const TERM_RE = new RegExp(
-	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+)*)|(\\d+))`,
+	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+|${SORT})*)|(\\d+))`,
 	"iy",
 );
 const SUFFIX_RE = new RegExp(
-	`(adv|dis)|(!)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)`,
+	`(adv|dis)|(!)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)|(${SORT})`,
 	"gi",
 );
+// The lookbehind keeps the `vs` in `advs` from reading as a target.
+const TARGET_SEPARATOR = "(?<!ad)vs";
 
-type SuffixKind = "advantage" | "explode" | "reroll" | "keep" | "success";
+type SuffixKind = "advantage" | "explode" | "reroll" | "keep" | "success" | "sort";
 
 /** Why a term's suffix tokens are invalid, or null. Each kind may appear once. */
 function suffixError(suffix: string, count: number, sides: number): string | null {
@@ -54,7 +58,9 @@ function suffixError(suffix: string, count: number, sides: number): string | nul
 						? "reroll"
 						: token[5] != null
 							? "keep"
-							: "success";
+							: token[7] != null
+								? "success"
+								: "sort";
 		if (seen.has(kind)) {
 			return `has more than one ${kind === "keep" ? "keep/drop" : kind} option in "${suffix}"`;
 		}
@@ -74,6 +80,7 @@ function suffixError(suffix: string, count: number, sides: number): string | nul
 		if (keep != null) {
 			return "advantage and disadvantage can't be combined with keep/drop";
 		}
+		if (seen.has("sort")) return "advantage and disadvantage can't be sorted";
 	} else if (keep != null) {
 		if (keep.kind.startsWith("k") && (keep.n < 1 || keep.n > count)) {
 			return `keeps ${keep.n} of ${count} dice; keep 1 to ${count}`;
@@ -112,8 +119,8 @@ function compare(a: number, op: string, b: number): boolean {
  * Why `dice` isn't a string the roller will accept, or null when it is. Same
  * grammar as the basic roller: comma-separated groups of `NdS` / `dS` / `d%`
  * terms (optional `adv`/`dis`, `!`, `r`/`ro` reroll, `kh`/`kl`/`dh`/`dl` keep or
- * drop, and a success target such as `>=8`) and integer modifiers, signs between
- * terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N,
+ * drop, a success target such as `>=8`, and `s`/`sd` sorting) and integer
+ * modifiers, signs between terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N,
  * and an optional `vs N` total target ending a group.
  */
 export function diceError(dice: string): string | null {
@@ -122,7 +129,9 @@ export function diceError(dice: string): string | null {
 	let totalDice = 0;
 	for (const group of groups) {
 		if (group === "") continue;
-		const [terms = "", target, ...extraTargets] = group.split(/vs/i);
+		const [terms = "", target, ...extraTargets] = group.split(
+			new RegExp(TARGET_SEPARATOR, "i"),
+		);
 		if (extraTargets.length > 0) {
 			return `"${dice}" has more than one vs target in a group`;
 		}
@@ -256,7 +265,7 @@ export function normalizeDice(dice: string): string {
 		.replace(/[+-]{2,}/g, (run) => ((run.match(/-/g) ?? []).length % 2 ? "-" : "+"))
 		.replace(/[+-]0(?![0-9d])/gi, "")
 		.replace(/(^|,)\+/g, "$1")
-		.replace(/vs/gi, " vs ")
+		.replace(new RegExp(TARGET_SEPARATOR, "gi"), " vs ")
 		.trim();
 }
 

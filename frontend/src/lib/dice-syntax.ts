@@ -38,6 +38,11 @@ export const DICE_SYNTAX: DiceSyntaxEntry[] = [
 		example: "4d6dl1",
 	},
 	{
+		token: "s / sd",
+		description: "Sort a term's dice from low to high, or high to low with sd.",
+		example: "6d10s, 6d10sd",
+	},
+	{
 		token: ">=8",
 		description:
 			"Count the dice that meet a target instead of adding them. Needs an operator: =, <, <=, >, or >=.",

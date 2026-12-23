@@ -101,6 +101,23 @@ export const pages = [
 		},
 	},
 	{
+		// Sorted rolls with exploded chains, then a rejected sort so its error shows too.
+		name: "dice-explode-sort",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			const dice = page.locator('textarea[name="basic_dice"]');
+			// Enough d6s that a chain all but certainly shows up.
+			await dice.fill("10d6!>=5sd, 4d6!sdl1, 30d6!s, 6d10s");
+			await roll.click();
+			await page.waitForTimeout(600);
+			await dice.fill("d20advs");
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
+	{
 		// The PbtA roller after a normal roll and an advanced move with advantage.
 		name: "dice-pbta",
 		path: "/tools/dice",

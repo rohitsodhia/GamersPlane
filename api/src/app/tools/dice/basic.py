@@ -10,23 +10,28 @@ _COMPARATOR = r"(?:<=|>=|<|>|=)"
 # `new_roll(..., lenient=True)` accepts it.
 _NUM = r"(?:\d+|\?)"
 UNKNOWN = "?"
+# The lookahead leaves the `d` for `dl`, `dh`, or `dis`, so `sdl1` reads as `s` then
+# `dl1`.
+_SORT = r"sd(?![hl]|is)|s"
 
 TERM_RE = re.compile(
     rf"(?P<sign>[+-]?)(?:(?P<count>{_NUM}?)d(?P<sides>{_NUM}|%)"
-    rf"(?P<suffix>(?:adv|dis|!|ro?{_COMPARATOR}?{_NUM}|[kd][hl]{_NUM}|{_COMPARATOR}{_NUM})*)"
+    rf"(?P<suffix>(?:adv|dis|!|ro?{_COMPARATOR}?{_NUM}|[kd][hl]{_NUM}|{_COMPARATOR}{_NUM}|{_SORT})*)"
     rf"|(?P<mod>{_NUM}))",
     re.IGNORECASE,
 )
 
 SUFFIX_RE = re.compile(
     rf"(?P<advantage>adv|dis)|(?P<explode>!)|(?P<reroll>ro?)(?P<reroll_cond>{_COMPARATOR}?{_NUM})"
-    rf"|(?P<keep>[kd][hl])(?P<keep_count>{_NUM})|(?P<success>{_COMPARATOR}{_NUM})",
+    rf"|(?P<keep>[kd][hl])(?P<keep_count>{_NUM})|(?P<success>{_COMPARATOR}{_NUM})"
+    rf"|(?P<sort>{_SORT})",
     re.IGNORECASE,
 )
 
 COND_RE = re.compile(rf"(?P<op>{_COMPARATOR}?)(?P<value>{_NUM})")
 
-TARGET_SEPARATOR_RE = re.compile("vs", re.IGNORECASE)
+# The lookbehind keeps the `vs` in `advs` from reading as a target.
+TARGET_SEPARATOR_RE = re.compile("(?<!ad)vs", re.IGNORECASE)
 
 MAX_DICE = 100
 MAX_SIDES = 1000
@@ -76,6 +81,7 @@ class BasicDiceTerm(RollResult):
     keep_high: bool | None = None
     keep_count: int | None = None
     success: DiceCondition | None = None
+    sort: Literal["asc", "desc"] | None = None
     # One entry per die: its final value, or the chain of values when it exploded.
     rolls: list[int | list[int]] = []
     # Parallel to `rolls`: the values a die's reroll replaced.
@@ -141,12 +147,13 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
     keep_kind: str | None = None
     keep_n: int | None = None
     success_args: tuple[str, int | None] | None = None
+    sort: Literal["asc", "desc"] | None = None
     seen: set[str] = set()
 
     for token in SUFFIX_RE.finditer(suffix):
         kind = next(
             name
-            for name in ("advantage", "explode", "reroll", "keep", "success")
+            for name in ("advantage", "explode", "reroll", "keep", "success", "sort")
             if token.group(name)
         )
         if kind in seen:
@@ -165,8 +172,10 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
             keep_n = _int(token.group("keep_count"))
             if keep_n is None:
                 keep_n = -1
-        else:
+        elif kind == "success":
             success_args = _parse_condition(token.group("success"))
+        else:
+            sort = "desc" if token.group("sort").lower() == "sd" else "asc"
 
     # An unknown count or sides skips only the checks that need its value.
     keep_high: bool | None = None
@@ -178,6 +187,8 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
             raise ValueError(
                 "Advantage and disadvantage can't be combined with keep/drop"
             )
+        if sort is not None:
+            raise ValueError("Advantage and disadvantage can't be sorted")
         count = 2
         keep_high = advantage == "adv"
         keep_count = 1
@@ -224,6 +235,7 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
         keep_high=keep_high,
         keep_count=keep_count,
         success=success,
+        sort=sort,
     )
 
 

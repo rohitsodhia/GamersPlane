@@ -95,6 +95,7 @@ describe("normalizeDice (sign sugar)", () => {
 		["+1d20", "1d20"],
 		["1d6,+1d4", "1d6,1d4"],
 		["1d20+0VS15", "1d20 vs 15"],
+		["d20advs", "d20advs"],
 	])("%s -> %s", (input, expected) => {
 		expect(normalizeDice(input)).toBe(expected);
 	});
@@ -171,6 +172,9 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		"d20>=15",
 		"4D6KH3+2D6RO1+D%",
 		"d20+5 VS 15, d20vs12, 1d8",
+		"6d10>=8SD+2",
+		"4d6sdl1",
+		"d20advvs15",
 	])("accepts %s", (dice) => {
 		expect(diceError(dice)).toBeNull();
 	});
@@ -208,6 +212,9 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		["1d20 vs 10+2", 'whole number after vs, not "10+2"'],
 		["1d20 vs 10 vs 12", "more than one vs target"],
 		["vs 10", "nothing to roll before the vs target"],
+		["4d6ssd", "more than one sort"],
+		["d20advs", "can't be sorted"],
+		["d20sdis", "can't be sorted"],
 	])("rejects %j", (dice, message) => {
 		expect(diceError(dice)).toContain(message);
 	});

@@ -4,6 +4,7 @@ import { targetOutcome } from "#/components/dice/basic-outcome";
 import FateDie from "#/components/dice/FateDie";
 import { pbtaOutcome } from "#/components/dice/pbta-roll";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
+import { sortDice } from "#/components/dice/sort-dice";
 import TorDie from "#/components/dice/TorDie";
 import { torOutcomeText } from "#/components/dice/tor-outcome";
 import type {
@@ -61,7 +62,9 @@ function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 		);
 	});
 
-	return items.reduce<ReactNode[]>((acc, item, index) => {
+	const ordered = sortDice(term).map((index) => items[index]);
+
+	return ordered.reduce<ReactNode[]>((acc, item, index) => {
 		if (index > 0) acc.push(", ");
 		acc.push(item);
 		return acc;

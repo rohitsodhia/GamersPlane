@@ -233,6 +233,45 @@ class TestBasicRollParsing:
             roll.new_roll(expression)
 
 
+class TestSort:
+    @pytest.mark.parametrize(
+        ("expression", "sort"), [("3d6s", "asc"), ("3d6SD", "desc")]
+    )
+    def test_records_the_direction_and_leaves_the_rolls_as_rolled(
+        self, monkeypatch, expression, sort
+    ):
+        patch_dice(monkeypatch, [4, 6, 1])
+        roll = BasicRoll()
+        roll.new_roll(expression)
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.sort == sort
+        assert term.rolls == [4, 6, 1]
+
+    @pytest.mark.parametrize(
+        ("expression", "sort", "keep_high"),
+        [("4d6sdl1", "asc", True), ("4d6sdh1", "asc", False)],
+    )
+    def test_s_followed_by_a_drop_is_not_read_as_sd(self, expression, sort, keep_high):
+        roll = BasicRoll()
+        roll.new_roll(expression)
+
+        term = roll._groups[0].terms[0]
+        assert (term.sort, term.keep_high, term.keep_count) == (sort, keep_high, 3)
+
+    @pytest.mark.parametrize(
+        ("expression", "message"),
+        [
+            ("4d6ssd", "Only one sort option"),
+            ("d20advs", "can't be sorted"),
+            ("d20sdis", "can't be sorted"),
+        ],
+    )
+    def test_rejects_two_sorts_and_sorted_advantage(self, expression, message):
+        with pytest.raises(ValueError, match=message):
+            BasicRoll().new_roll(expression)
+
+
 class TestVsTarget:
     def test_spacing_and_case_do_not_matter(self):
         roll = BasicRoll()
@@ -241,6 +280,13 @@ class TestVsTarget:
         group = roll._groups[0]
         assert (group.expression, group.target) == ("1d20+5 vs 15", 15)
         assert group.modifier == 5
+
+    def test_vs_directly_after_advantage_is_still_a_target(self):
+        roll = BasicRoll()
+        roll.new_roll("d20ADVvs15")
+
+        group = roll._groups[0]
+        assert (group.terms[0].advantage, group.target) == ("adv", 15)
 
     def test_each_group_has_its_own_optional_target(self):
         roll = BasicRoll()
