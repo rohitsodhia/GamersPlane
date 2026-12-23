@@ -135,13 +135,14 @@ describe("basic roll display", () => {
 		expect(screen.getByText("7").className).toContain("dropped");
 	});
 
-	it("strikes all but the last die of an explosion chain", () => {
-		show("1d6!", 14, term({ rolls: [[6, 6, 2]], rerolled: [[]], subtotal: 14 }));
+	it("brackets an explosion chain and tells screen readers it exploded", () => {
+		const { container } = show(
+			"3d6!",
+			19,
+			term({ count: 3, rolls: [3, 2, [6, 6, 2]], subtotal: 19 }),
+		);
 
-		const [first, second, last] = screen.getAllByText(/^[62]$/);
-		expect(first?.className).toContain("rerolled");
-		expect(second?.className).toContain("rerolled");
-		expect(last?.className ?? "").not.toContain("rerolled");
+		expect(container).toHaveTextContent("(3, 2, exploded: [6, 6, 2]) = 19");
 	});
 
 	it("shows zero successes", () => {

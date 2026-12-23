@@ -43,17 +43,14 @@ function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 						<span className="visually-hidden"> (rerolled) </span>{" "}
 					</span>
 				))}
-				{Array.isArray(value)
-					? value.map((chainValue, chainIndex) => (
-							<span
-								// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
-								key={chainIndex}
-								className={clsx(chainIndex < value.length - 1 && styles["rerolled"])}
-							>
-								{chainValue}
-							</span>
-						))
-					: value}
+				{Array.isArray(value) ? (
+					<>
+						{/* Screen readers often skip brackets. */}
+						<span className="visually-hidden">exploded: </span>[{value.join(", ")}]
+					</>
+				) : (
+					value
+				)}
 				{hit && (
 					<>
 						<span aria-hidden="true">{"\u2713"}</span>
