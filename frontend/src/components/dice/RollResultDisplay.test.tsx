@@ -145,6 +145,32 @@ describe("basic roll display", () => {
 		expect(container).toHaveTextContent("(3, 2, exploded: [6, 6, 2]) = 19");
 	});
 
+	it("marks each succeeding die inside an explosion chain, not the chain", () => {
+		const { container } = show(
+			"2d6!>=5",
+			2,
+			term({
+				count: 2,
+				explode: true,
+				rolls: [[6, 2, 6], 3],
+				rerolled: [[], []],
+				hits: [0],
+				chain_hits: [[0, 2], []],
+				successes: 2,
+				subtotal: 2,
+			}),
+		);
+
+		expect(container).toHaveTextContent(
+			"(exploded: [6✓ (success), 2, 6✓ (success)], 3)",
+		);
+		const marked = [...container.querySelectorAll('[class*="hit"]')];
+		expect(marked.map((element) => element.firstChild?.textContent)).toEqual([
+			"6",
+			"6",
+		]);
+	});
+
 	it("sorts the dice and keeps each die's marks with it", () => {
 		const { container } = show(
 			"4d10!r1dl1>=8s",
@@ -166,6 +192,7 @@ describe("basic roll display", () => {
 			"(4, 1 (rerolled) 5, 9✓ (success), exploded: [10, 3]✓ (success))",
 		);
 		expect(screen.getByText("4").className).toContain("dropped");
+		expect(screen.getByText("exploded:").parentElement?.className).toContain("hit");
 	});
 
 	it("shows zero successes", () => {

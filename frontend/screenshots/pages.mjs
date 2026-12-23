@@ -101,7 +101,7 @@ export const pages = [
 		},
 	},
 	{
-		// Sorted rolls with exploded chains, then a rejected sort so its error shows too.
+		// Sorted rolls with exploded and compounded chains, then a rejected sort so its error shows too.
 		name: "dice-explode-sort",
 		path: "/tools/dice",
 		auth: "in",
@@ -109,7 +109,7 @@ export const pages = [
 			const roll = page.getByRole("button", { name: "Roll", exact: true });
 			const dice = page.locator('textarea[name="basic_dice"]');
 			// Enough d6s that a chain all but certainly shows up.
-			await dice.fill("10d6!>=5sd, 4d6!sdl1, 30d6!s, 6d10s");
+			await dice.fill("30d6!>=5sd, 30d6!!>=5sd, 4d6!sdl1, 6d10s");
 			await roll.click();
 			await page.waitForTimeout(600);
 			await dice.fill("d20advs");

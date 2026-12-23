@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { targetOutcome } from "#/components/dice/basic-outcome";
 import FateDie from "#/components/dice/FateDie";
 import { pbtaOutcome } from "#/components/dice/pbta-roll";
@@ -26,16 +26,31 @@ function rollClass(compact: boolean) {
 	return clsx(styles["roll"], compact && styles["compact"]);
 }
 
+function SuccessMark() {
+	return (
+		<>
+			<span aria-hidden="true">{"\u2713"}</span>
+			<span className="visually-hidden"> (success)</span>
+		</>
+	);
+}
+
 function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 	const items = term.rolls.map((value, index) => {
 		const dropped = term.dropped.includes(index);
 		const hit = term.hits.includes(index);
 		const replaced = term.rerolled[index] ?? [];
+		const chainHits = term.chain_hits?.[index] ?? [];
+		// The successes are marked inside the brackets instead of on the whole chain.
+		const markedInChain = chainHits.length > 0;
 		return (
 			<span
 				// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
 				key={index}
-				className={clsx(dropped && styles["dropped"], hit && styles["hit"])}
+				className={clsx(
+					dropped && styles["dropped"],
+					hit && !markedInChain && styles["hit"],
+				)}
 			>
 				{replaced.map((old, replacedIndex) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: replaced values are positional
@@ -47,17 +62,27 @@ function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 				{Array.isArray(value) ? (
 					<>
 						{/* Screen readers often skip brackets. */}
-						<span className="visually-hidden">exploded: </span>[{value.join(", ")}]
+						<span className="visually-hidden">exploded: </span>[
+						{value.map((link, position) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: chain values are positional
+							<Fragment key={position}>
+								{position > 0 && ", "}
+								{chainHits.includes(position) ? (
+									<span className={styles["hit"]}>
+										{link}
+										<SuccessMark />
+									</span>
+								) : (
+									link
+								)}
+							</Fragment>
+						))}
+						]
 					</>
 				) : (
 					value
 				)}
-				{hit && (
-					<>
-						<span aria-hidden="true">{"\u2713"}</span>
-						<span className="visually-hidden"> (success)</span>
-					</>
-				)}
+				{hit && !markedInChain && <SuccessMark />}
 			</span>
 		);
 	});

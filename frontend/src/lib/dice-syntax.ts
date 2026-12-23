@@ -19,8 +19,15 @@ export const DICE_SYNTAX: DiceSyntaxEntry[] = [
 	},
 	{
 		token: "!",
-		description: "Explode: a highest roll adds another die, chaining.",
-		example: "3d6!",
+		description:
+			"Explode: a highest roll adds another die, chaining. With a success target, each die counts.",
+		example: "3d6!, 3d6!>=5",
+	},
+	{
+		token: "!!",
+		description:
+			"Compound: like !, but with a success target, each chain's total counts once.",
+		example: "3d6!!>=8",
 	},
 	{
 		token: "r / ro",

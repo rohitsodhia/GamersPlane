@@ -559,7 +559,7 @@ class TestValidateRoll:
             ({"dice": ""}, "Nothing to roll"),
             ({"dice": "0d6"}, "Invalid dice count: 0"),
             ({"dice": "4d6h3"}, "valid dice expression"),
-            ({"dice": "${n}d6!!"}, "Only one explode option"),
+            ({"dice": "${n}d6!!!"}, "Only one explode option"),
             ({"dice": "1d20", "reason": ["x"]}, "'roll.reason'.* must be a string"),
             ({"dice": "1d20", "reason": "oops ${x"}, "'roll.reason'.* unterminated"),
             ({"dice": "1d20", "advantage": "yes"}, "must be a boolean"),

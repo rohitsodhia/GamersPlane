@@ -10,6 +10,8 @@ export type BasicDiceTerm = {
 	sign: number;
 	advantage: "adv" | "dis" | null;
 	explode: boolean;
+	/** `!!`; absent on rolls saved before compounding existed. */
+	compound?: boolean;
 	reroll: (DiceCondition & { once: boolean }) | null;
 	keep_high: boolean | null;
 	keep_count: number | null;
@@ -21,8 +23,10 @@ export type BasicDiceTerm = {
 	/** Parallel to `rolls`: the values that die's reroll replaced. */
 	rerolled: number[][];
 	dropped: number[];
-	/** Indexes of the kept dice that met the success target. */
+	/** Indexes of the kept dice with at least one success. */
 	hits: number[];
+	/** Parallel to `rolls`: the successful positions in a chain that isn't compounded. */
+	chain_hits?: number[][];
 	successes: number | null;
 	subtotal: number;
 };

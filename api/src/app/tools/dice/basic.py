@@ -16,13 +16,13 @@ _SORT = r"sd(?![hl]|is)|s"
 
 TERM_RE = re.compile(
     rf"(?P<sign>[+-]?)(?:(?P<count>{_NUM}?)d(?P<sides>{_NUM}|%)"
-    rf"(?P<suffix>(?:adv|dis|!|ro?{_COMPARATOR}?{_NUM}|[kd][hl]{_NUM}|{_COMPARATOR}{_NUM}|{_SORT})*)"
+    rf"(?P<suffix>(?:adv|dis|!!?|ro?{_COMPARATOR}?{_NUM}|[kd][hl]{_NUM}|{_COMPARATOR}{_NUM}|{_SORT})*)"
     rf"|(?P<mod>{_NUM}))",
     re.IGNORECASE,
 )
 
 SUFFIX_RE = re.compile(
-    rf"(?P<advantage>adv|dis)|(?P<explode>!)|(?P<reroll>ro?)(?P<reroll_cond>{_COMPARATOR}?{_NUM})"
+    rf"(?P<advantage>adv|dis)|(?P<explode>!!?)|(?P<reroll>ro?)(?P<reroll_cond>{_COMPARATOR}?{_NUM})"
     rf"|(?P<keep>[kd][hl])(?P<keep_count>{_NUM})|(?P<success>{_COMPARATOR}{_NUM})"
     rf"|(?P<sort>{_SORT})",
     re.IGNORECASE,
@@ -77,6 +77,9 @@ class BasicDiceTerm(RollResult):
     sign: int
     advantage: Literal["adv", "dis"] | None = None
     explode: bool = False
+    # A compounded chain meets a success target as one total; otherwise each of
+    # its dice is checked on its own.
+    compound: bool = False
     reroll: RerollRule | None = None
     keep_high: bool | None = None
     keep_count: int | None = None
@@ -87,8 +90,10 @@ class BasicDiceTerm(RollResult):
     # Parallel to `rolls`: the values a die's reroll replaced.
     rerolled: list[list[int]] = []
     dropped: list[int] = []
-    # Indexes of the kept dice that met the success target.
+    # Indexes of the kept dice with at least one success.
     hits: list[int] = []
+    # Parallel to `rolls`: the successful positions in a chain that isn't compounded.
+    chain_hits: list[list[int]] = []
     successes: int | None = None
     subtotal: int = 0
 
@@ -143,6 +148,7 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
 
     advantage = None
     explode = False
+    compound = False
     reroll_args: tuple[str, int | None, bool] | None = None
     keep_kind: str | None = None
     keep_n: int | None = None
@@ -164,6 +170,7 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
             advantage = token.group("advantage").lower()
         elif kind == "explode":
             explode = True
+            compound = token.group("explode") == "!!"
         elif kind == "reroll":
             op, value = _parse_condition(token.group("reroll_cond"))
             reroll_args = (op, value, token.group("reroll").lower() == "ro")
@@ -231,6 +238,7 @@ def _parse_term(sign: int, count_text: str, sides_text: str, suffix: str):
         sign=sign,
         advantage=advantage,
         explode=explode,
+        compound=compound,
         reroll=reroll,
         keep_high=keep_high,
         keep_count=keep_count,
@@ -360,12 +368,27 @@ class BasicRoll(Roll):
                 term.dropped = order[:drop_count]
                 kept = [i for i in range(len(values)) if i not in term.dropped]
 
+                chain_hits: list[list[int]] = [[] for _ in rolls]
                 if term.success is not None:
-                    term.hits = [i for i in kept if term.success.matches(values[i])]
-                    term.successes = len(term.hits)
+                    hits: list[int] = []
+                    for i in kept:
+                        chain = rolls[i]
+                        if isinstance(chain, list) and not term.compound:
+                            chain_hits[i] = [
+                                position
+                                for position, value in enumerate(chain)
+                                if term.success.matches(value)
+                            ]
+                            if chain_hits[i]:
+                                hits.append(i)
+                        elif term.success.matches(values[i]):
+                            hits.append(i)
+                    term.hits = hits
+                    term.successes = sum(len(chain_hits[i]) or 1 for i in hits)
                     term.subtotal = term.sign * term.successes
                 else:
                     term.subtotal = term.sign * sum(values[i] for i in kept)
+                term.chain_hits = chain_hits
                 group.total += term.subtotal
             group.total += group.modifier
 

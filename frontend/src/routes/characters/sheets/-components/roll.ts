@@ -30,11 +30,11 @@ const COMPARATOR = "(?:<=|>=|<|>|=)";
 // The lookahead leaves the `d` for `dl`, `dh`, or `dis`.
 const SORT = "sd(?![hl]|is)|s";
 const TERM_RE = new RegExp(
-	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+|${SORT})*)|(\\d+))`,
+	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!!?|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+|${SORT})*)|(\\d+))`,
 	"iy",
 );
 const SUFFIX_RE = new RegExp(
-	`(adv|dis)|(!)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)|(${SORT})`,
+	`(adv|dis)|(!!?)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)|(${SORT})`,
 	"gi",
 );
 // The lookbehind keeps the `vs` in `advs` from reading as a target.
@@ -118,7 +118,7 @@ function compare(a: number, op: string, b: number): boolean {
 /**
  * Why `dice` isn't a string the roller will accept, or null when it is. Same
  * grammar as the basic roller: comma-separated groups of `NdS` / `dS` / `d%`
- * terms (optional `adv`/`dis`, `!`, `r`/`ro` reroll, `kh`/`kl`/`dh`/`dl` keep or
+ * terms (optional `adv`/`dis`, `!`/`!!`, `r`/`ro` reroll, `kh`/`kl`/`dh`/`dl` keep or
  * drop, a success target such as `>=8`, and `s`/`sd` sorting) and integer
  * modifiers, signs between terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N,
  * and an optional `vs N` total target ending a group.

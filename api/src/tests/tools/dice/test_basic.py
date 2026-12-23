@@ -182,7 +182,7 @@ class TestBasicRollParsing:
     @pytest.mark.parametrize(
         ("expression", "message"),
         [
-            ("3d6!!", "Only one explode option"),
+            ("3d6!!!", "Only one explode option"),
             ("3d6r1r2", "Only one reroll option"),
             ("4d6kh3dl1", "Only one keep/drop option"),
             ("4d6kh1kl1", "Only one keep/drop option"),
@@ -340,7 +340,7 @@ class TestLenientParsing:
     @pytest.mark.parametrize(
         ("expression", "message"),
         [
-            ("?d6!!", "Only one explode option"),
+            ("?d6!!!", "Only one explode option"),
             ("4d6kh5", "Can't keep 5 of 4"),
         ],
     )
@@ -546,15 +546,48 @@ class TestBasicRollRolling:
 
         assert term.successes == 0
 
-    def test_success_target_compares_against_the_whole_explode_chain(self, monkeypatch):
+    def test_success_target_compares_against_a_compounded_chain_total(
+        self, monkeypatch
+    ):
         patch_dice(monkeypatch, [6, 6, 2, 3])
         roll = BasicRoll()
-        roll.new_roll("2d6!>=8")
+        roll.new_roll("2d6!!>=8")
         term = roll.roll().groups[0].terms[0]
 
         assert term.rolls == [[6, 6, 2], 3]
         assert term.hits == [0]  # 6 + 6 + 2 = 14 meets 8; the 3 doesn't
+        assert term.chain_hits == [[], []]
         assert term.successes == 1
+
+    def test_each_die_of_an_exploded_chain_counts_its_own_success(self, monkeypatch):
+        patch_dice(monkeypatch, [6, 6, 2, 5, 1])
+        roll = BasicRoll()
+        roll.new_roll("3d6!>=5")
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.rolls == [[6, 6, 2], 5, 1]
+        assert term.chain_hits == [[0, 1], [], []]
+        assert term.hits == [0, 1]
+        assert (term.successes, term.subtotal) == (3, 3)
+
+    def test_a_chain_with_no_succeeding_die_is_not_a_hit(self, monkeypatch):
+        patch_dice(monkeypatch, [6, 2])
+        roll = BasicRoll()
+        roll.new_roll("1d6!>=7")
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.chain_hits == [[]]
+        assert (term.hits, term.successes) == ([], 0)
+
+    def test_a_dropped_explode_chain_counts_nothing(self, monkeypatch):
+        patch_dice(monkeypatch, [6, 6, 2, 5])
+        roll = BasicRoll()
+        roll.new_roll("2d6!kl1>=5")
+        term = roll.roll().groups[0].terms[0]
+
+        assert term.dropped == [0]
+        assert term.chain_hits == [[], []]
+        assert (term.hits, term.successes) == ([1], 1)
 
     @pytest.mark.parametrize(
         ("target", "hits"),

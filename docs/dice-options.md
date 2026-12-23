@@ -14,7 +14,6 @@ What v1's per-game dice rules did, and what v2 still has to decide. "Games" is o
 | D6 | d100 doubles | about 15 | 11, 22, 33 | its own condition type |
 | D7 | Text or color by total | about 45 | 2d10 bands, critical miss tables | conditions on totals (so far, left out of rules) |
 | D8 | Hide the total | 83 | Dice pools | a display setting |
-| D9 | How exploded dice count successes | — | `6d10!>=8`: a chain of 10 and 9 is compared as one total, so it scores at most one success; many dice pools count each die | a decision on how a chain counts |
 
 312 games need only D1 beyond what is already covered, and 28 need no rules at all. The counts don't separate out The One Ring rules, which its roller now replaces.
 
@@ -27,3 +26,4 @@ What v1's per-game dice rules did, and what v2 still has to decide. "Games" is o
 | 2d6 result bands | 31 | PbtA roller |
 | d100 roll-under, with the target in the reason | up to 43 | `1d100<=45` (shows a success count, not "Success" or "Failed") |
 | Sort the dice | 14 | `6d10s` or `6d10sd` (no click back to rolled order, unlike v1) |
+| How exploded dice count successes (not a v1 rule) | — | `6d10!>=8` counts each die; `6d10!!>=8` checks each chain's total once |

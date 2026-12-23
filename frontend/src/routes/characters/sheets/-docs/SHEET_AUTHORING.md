@@ -1204,7 +1204,8 @@ with optional suffixes (each at most once, in any order, case-insensitive):
 | Suffix | Meaning | Example |
 |---|---|---|
 | `adv` / `dis` | advantage / disadvantage; only on a single d20, not with keep/drop | `d20adv` |
-| `!` | explode: a max roll adds another die, chaining | `3d6!` |
+| `!` | explode: a max roll adds another die, chaining; a success target counts each die | `3d6!>=5` |
+| `!!` | compound: like `!`, but a success target checks each chain's total once; not with `!` | `3d6!!>=8` |
 | `rN` / `roN` | reroll while (`r`) or once (`ro`) a die matches; `N`, `=N`, `<N`, `<=N`, `>N`, `>=N`; can't match every face | `2d6r1`, `2d6ro<3` |
 | `khN` / `klN` | keep the highest / lowest N (1 up to the term's dice) | `4d6kh3` |
 | `dhN` / `dlN` | drop the highest / lowest N (leave at least 1 die) | `4d6dl1` |
