@@ -84,6 +84,23 @@ export const pages = [
 			await page.waitForTimeout(600);
 		},
 	},
+	{
+		// The PbtA roller after a normal roll and an advanced move with advantage.
+		name: "dice-pbta",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			await page.locator('select[name="dice_system"]').selectOption("pbta");
+			await roll.click();
+			await page.getByRole("textbox", { name: "Modifier" }).fill("+2");
+			await page.getByRole("button", { name: /Roll type/ }).click();
+			await page.getByRole("option", { name: "Advantage", exact: true }).click();
+			await page.getByText("Advanced move", { exact: true }).click();
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
 	{ name: "cards", path: "/tools/cards", auth: "in" },
 	{ name: "faqs", path: "/faqs", auth: "out" },
 	{ name: "systems", path: "/systems", auth: "out" },

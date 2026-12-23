@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
 import FateDie from "#/components/dice/FateDie";
+import { pbtaOutcome } from "#/components/dice/pbta-roll";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
 import TorDie from "#/components/dice/TorDie";
 import { torOutcomeText } from "#/components/dice/tor-outcome";
@@ -10,6 +11,7 @@ import type {
 	DiceSystem,
 	FateRollResult,
 	FengShuiRollResult,
+	PbtaRollResult,
 	RollDiceResult,
 	StarWarsFFGRollResult,
 	TorRollResult,
@@ -197,6 +199,53 @@ function FengShuiRollDisplay({
 	);
 }
 
+function PbtaRollDisplay({
+	result,
+	compact,
+}: {
+	result: PbtaRollResult;
+	compact: boolean;
+}) {
+	const { modifier, total } = result;
+	const { label, color } = pbtaOutcome(total, result.advanced);
+
+	return (
+		<div className={rollClass(compact)}>
+			<div>
+				[{" "}
+				{result.rolls.map((value, index) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
+					<span key={index}>
+						{index > 0 && ", "}
+						{index === result.dropped_index ? (
+							<>
+								<span className={styles["dropped"]}>{value}</span>
+								<span className="visually-hidden"> (dropped)</span>
+							</>
+						) : (
+							value
+						)}
+					</span>
+				))}{" "}
+				]
+				{result.advanced && (
+					<>
+						{" "}
+						<span aria-hidden="true">(A)</span>
+						<span className="visually-hidden">(advanced move)</span>
+					</>
+				)}
+				{modifier !== 0 && ` ${modifier > 0 ? "+" : "-"} ${Math.abs(modifier)}`}
+				{" = "}
+				<span className={styles["roll-total"]}>{total}</span>
+			</div>
+			<p>
+				<strong className={styles[`pbta-${color}`]}>{label}</strong>
+			</p>
+		</div>
+	);
+}
+
 function StarWarsFFGRollDisplay({
 	result,
 	compact,
@@ -329,6 +378,8 @@ function RollResultDisplay({
 			return (
 				<FengShuiRollDisplay result={result as FengShuiRollResult} compact={compact} />
 			);
+		case "pbta":
+			return <PbtaRollDisplay result={result as PbtaRollResult} compact={compact} />;
 		case "starwarsffg":
 			return (
 				<StarWarsFFGRollDisplay

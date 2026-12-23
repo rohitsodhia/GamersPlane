@@ -47,6 +47,27 @@ class TestRollDiceFengShui:
         assert response.json()["extra"] is not None
 
 
+class TestRollDicePbta:
+    async def test_roll_dice_pbta_uses_every_option(self, client, monkeypatch):
+        monkeypatch.setattr("app.tools.dice.basic.random.randint", lambda a, b: a)
+
+        response = await client.get(
+            "/tools/dice",
+            params={
+                "system": "pbta",
+                "roll": "+1",
+                "roll_mode": "advantage",
+                "advanced": True,
+            },
+        )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert len(body["rolls"]) == 3
+        assert body["advanced"] is True
+        assert body["total"] == 3
+
+
 class TestRollDiceStarWarsFFG:
     async def test_roll_dice_starwarsffg(self, client):
         response = await client.get(

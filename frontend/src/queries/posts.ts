@@ -5,6 +5,8 @@ import { ApiError, apiFetch } from "#/lib/api";
 import type {
 	DiceSystem,
 	FengShuiRollType,
+	PbtaRollOptions,
+	PbtaRollSummary,
 	RollDiceResult,
 	TorRollOptions,
 	TorRollSummary,
@@ -22,6 +24,7 @@ type Author = {
 // What a viewer without the dice may see of a roll's outcome.
 export type PostRollSummary =
 	| { total: number }
+	| PbtaRollSummary
 	| TorRollSummary
 	| { groups: { total: number; successes: boolean }[] }
 	| {
@@ -163,7 +166,8 @@ export type NewRollInput = {
 	options: {
 		modifier?: number;
 		roll_type?: FengShuiRollType;
-	} & Partial<TorRollOptions>;
+	} & Partial<PbtaRollOptions> &
+		Partial<TorRollOptions>;
 	hide_reason: boolean;
 	hide_dice: boolean;
 	hide_result: boolean;

@@ -100,6 +100,34 @@ describe("attachmentErrors", () => {
 		});
 	});
 
+	it("flags a PbtA modifier that isn't a whole number, but not a blank one", () => {
+		const pbtaRow = (key: string, roll: string): RollRow => ({
+			...newRollRow("pbta"),
+			key,
+			roll,
+		});
+
+		expect(
+			attachmentErrors(
+				{
+					rolls: [
+						pbtaRow("blank", ""),
+						pbtaRow("signed", " +2 "),
+						pbtaRow("negative", "-1"),
+						pbtaRow("fraction", "1.5"),
+						pbtaRow("words", "two"),
+					],
+					draws: [],
+				},
+				everything,
+				decks,
+			),
+		).toEqual({
+			fraction: "Modifier must be a whole number, such as +1 or -2.",
+			words: "Modifier must be a whole number, such as +1 or -2.",
+		});
+	});
+
 	it("flags a missing deck, a count outside what's left, and a blank reason", () => {
 		const errors = attachmentErrors(
 			{
@@ -203,6 +231,23 @@ describe("buildAttachmentPayload", () => {
 				weary: true,
 				target_number: 14,
 			},
+		]);
+	});
+
+	it("sends a PbtA roll its options, with a blank modifier as 0", () => {
+		const base = newRollRow("pbta");
+		const { rolls } = buildAttachmentPayload(
+			{
+				rolls: [base, { ...base, roll: " -2 ", rollMode: "advantage", advanced: true }],
+				draws: [],
+			},
+			everything,
+		);
+
+		expect(rolls.map((roll) => roll.roll)).toEqual(["0", "-2"]);
+		expect(rolls.map((roll) => roll.options)).toStrictEqual([
+			{ roll_mode: "normal", advanced: false },
+			{ roll_mode: "advantage", advanced: true },
 		]);
 	});
 

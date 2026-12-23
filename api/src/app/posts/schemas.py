@@ -9,9 +9,10 @@ from app.quick_npcs.schemas import PostedNPCInput, ContentNPCData
 from app.schema_base import SchemaBase, filtered_str, strip_whitespace
 from app.threads.option_schemas import ThreadOptionsUpdate
 from app.threads.poll_schemas import PollData, PollInput
+from app.tools.dice.pbta import RollMode
 from app.tools.dice.tor import FeatMode
 
-RollSystem = Literal["basic", "fate", "fengshui", "starwarsffg", "tor"]
+RollSystem = Literal["basic", "fate", "fengshui", "pbta", "starwarsffg", "tor"]
 
 MAX_ROLLS_PER_REQUEST = 10
 MAX_DRAWS_PER_REQUEST = 10
@@ -139,6 +140,9 @@ class NewRollOptions(SchemaBase):
     miserable: bool = False
     weary: bool = False
     target_number: int | None = None
+    # pbta
+    roll_mode: RollMode = "normal"
+    advanced: bool = False
 
 
 class NewRollInput(SchemaBase):

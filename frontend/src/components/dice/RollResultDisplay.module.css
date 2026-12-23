@@ -86,3 +86,15 @@
 .roll-total {
 	font-weight: bold;
 }
+
+.pbta-green {
+	color: var(--gp-success-green);
+}
+
+.pbta-blue {
+	color: var(--gp-light-blue);
+}
+
+.pbta-red {
+	color: var(--gp-red-text);
+}

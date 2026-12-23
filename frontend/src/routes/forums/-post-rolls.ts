@@ -1,3 +1,4 @@
+import { PBTA_ROLL_MODES, pbtaOutcome } from "#/components/dice/pbta-roll";
 import { torOutcomeText } from "#/components/dice/tor-outcome";
 import { TOR_FEAT_MODES } from "#/components/dice/tor-roll";
 import type { DiceSystem } from "#/queries/dice";
@@ -5,10 +6,11 @@ import type { PostRoll, PostRollSummary, RollVisibilityInput } from "#/queries/p
 
 export const SYSTEM_LABELS: Record<DiceSystem, string> = {
 	basic: "Basic",
-	starwarsffg: "Star Wars FFG",
 	fate: "Fate",
 	fengshui: "Feng Shui",
-	tor: "The One Ring 2e",
+	pbta: "PbtA",
+	starwarsffg: "Star Wars FFG",
+	tor: "The One Ring",
 };
 
 export type RollDisplay = {
@@ -69,11 +71,22 @@ function torParens(input: string, options: Record<string, unknown>): string {
 	return parts.join(", ");
 }
 
+function pbtaParens(input: string, options: Record<string, unknown>): string {
+	const modifier = Number(input);
+	const sign = modifier > 0 ? "+" : "";
+	const parts = [modifier === 0 ? "2d6" : `2d6${sign}${modifier}`];
+	const mode = PBTA_ROLL_MODES.find(({ value }) => value === options["roll_mode"]);
+	if (mode && mode.value !== "normal") parts.push(mode.label);
+	if (options["advanced"] === true) parts.push("Advanced move");
+	return parts.join(", ");
+}
+
 // The parenthesised part of a roll's first line: the dice plus any option that
 // changed the roll. Null when the viewer can't see the dice.
 export function rollParens(roll: PostRoll): string | null {
 	if (roll.input === null) return null;
 	const options = roll.options ?? {};
+	if (roll.type === "pbta") return pbtaParens(roll.input, options);
 	if (roll.type === "tor") return torParens(roll.input, options);
 	const parts = [roll.input];
 	if (roll.type === "fate" && typeof options["modifier"] === "number") {
@@ -96,6 +109,10 @@ export function summaryLines(summary: PostRollSummary): string[] {
 	if ("face" in summary) {
 		const { headline, details } = torOutcomeText(summary);
 		return [[headline, ...details].filter(Boolean).join(" · ")];
+	}
+	if ("advanced" in summary) {
+		const { label } = pbtaOutcome(summary.total, summary.advanced);
+		return [`${label} · Total ${summary.total}`];
 	}
 	if ("total" in summary) return [`Total: ${summary.total}`];
 	if ("groups" in summary) {

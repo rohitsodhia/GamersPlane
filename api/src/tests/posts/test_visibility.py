@@ -69,6 +69,17 @@ class TestSummarizeRollResult:
             ),
             ("fate", {"total": 3}, {"total": 3}),
             (
+                "pbta",
+                {
+                    "rolls": [5, 6, 2],
+                    "dropped_index": 2,
+                    "modifier": 1,
+                    "advanced": True,
+                    "total": 12,
+                },
+                {"total": 12, "advanced": True},
+            ),
+            (
                 "starwarsffg",
                 FFG_RESULT,
                 {"net_success": 2, "net_advantage": -2, "triumph": 1, "despair": 0},

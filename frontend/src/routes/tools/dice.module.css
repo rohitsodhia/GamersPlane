@@ -190,7 +190,7 @@
 	text-align: center;
 }
 
-.tor-panel {
+.controls-panel {
 	display: flex;
 	flex-direction: column;
 	gap: 0.8em;

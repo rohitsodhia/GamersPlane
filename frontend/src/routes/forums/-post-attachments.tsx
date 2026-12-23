@@ -2,6 +2,8 @@ import clsx from "clsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
+import PbtaRollControls from "#/components/dice/PbtaRollControls";
+import { pbtaFieldErrors } from "#/components/dice/pbta-roll";
 import TorRollControls from "#/components/dice/TorRollControls";
 import { torFieldErrors } from "#/components/dice/tor-roll";
 import { Select } from "#/components/Select";
@@ -24,10 +26,11 @@ import type { RollHighlight } from "./-use-sheet-roll-target";
 
 const SYSTEMS: { value: DiceSystem; label: string; placeholder?: string }[] = [
 	{ value: "basic", label: "Basic Dice", placeholder: "2d6+1, d20adv" },
-	{ value: "starwarsffg", label: "Star Wars FFG" },
 	{ value: "fate", label: "Fate Dice", placeholder: "Number of dice, e.g. 4" },
 	{ value: "fengshui", label: "Feng Shui Dice", placeholder: "Action value, e.g. 12" },
-	{ value: "tor", label: "The One Ring 2e" },
+	{ value: "pbta", label: "PbtA" },
+	{ value: "starwarsffg", label: "Star Wars FFG" },
+	{ value: "tor", label: "The One Ring" },
 ];
 
 const FENGSHUI_ROLL_TYPES: { value: FengShuiRollType; label: string }[] = [
@@ -120,6 +123,8 @@ function RollEditor({
 	onRemove: () => void;
 }) {
 	const system = SYSTEMS.find((candidate) => candidate.value === row.system);
+	// These systems take their dice input in a controls block of their own.
+	const hasOwnControls = row.system === "pbta" || row.system === "tor";
 	const ref = useRef<HTMLLIElement>(null);
 	useEffect(() => {
 		if (pulse == null) return;
@@ -143,7 +148,7 @@ function RollEditor({
 		>
 			<div className={styles["row-main"]}>
 				<span className={styles["row-title"]}>{system?.label}</span>
-				{row.system === "tor" ? null : row.system === "starwarsffg" ? (
+				{hasOwnControls ? null : row.system === "starwarsffg" ? (
 					<FfgDicePool
 						id={`roll-pool-${row.key}`}
 						value={row.roll}
@@ -166,6 +171,13 @@ function RollEditor({
 					Remove
 				</button>
 			</div>
+			{row.system === "pbta" && (
+				<PbtaRollControls
+					value={row}
+					onChange={onChange}
+					errors={error ? pbtaFieldErrors(row) : {}}
+				/>
+			)}
 			{row.system === "tor" && (
 				<TorRollControls
 					value={row}
@@ -233,7 +245,11 @@ function RollEditor({
 					onChange={(checked) => onChange({ hideResult: checked })}
 				/>
 			</div>
-			{error && <div className="error">{error}</div>}
+			{error && (
+				<div className="error" role="alert">
+					{error}
+				</div>
+			)}
 		</li>
 	);
 }

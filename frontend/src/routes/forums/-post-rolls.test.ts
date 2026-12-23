@@ -154,6 +154,23 @@ describe("rollParens", () => {
 		);
 	});
 
+	it("shows a PbtA roll's signed modifier, leaving out default options", () => {
+		const pbta = { type: "pbta" as const };
+		const defaults = { roll_mode: "normal", advanced: false };
+
+		expect(rollParens(roll({ ...pbta, input: "0", options: defaults }))).toBe("2d6");
+		expect(rollParens(roll({ ...pbta, input: "-2", options: defaults }))).toBe("2d6-2");
+		expect(
+			rollParens(
+				roll({
+					...pbta,
+					input: "1",
+					options: { roll_mode: "advantage", advanced: true },
+				}),
+			),
+		).toBe("2d6+1, Advantage, Advanced move");
+	});
+
 	it("ignores options that belong to another system", () => {
 		expect(
 			rollParens(roll({ type: "fate", input: "4", options: { roll_type: "fortune" } })),
@@ -175,6 +192,12 @@ describe("summaryLines", () => {
 
 	it("gives the total for summaries with one", () => {
 		expect(summaryLines({ total: 12 })).toEqual(["Total: 12"]);
+	});
+
+	it("names the outcome of a PbtA summary ahead of its total", () => {
+		expect(summaryLines({ total: 12, advanced: true })).toEqual([
+			"Critical hit · Total 12",
+		]);
 	});
 
 	it("gives the outcome of a One Ring summary rather than only its total", () => {

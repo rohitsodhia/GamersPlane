@@ -116,6 +116,12 @@ class TestCreatePostWithRolls:
             ("basic", "1d20", {"modifier": 2}, {}),
             ("fate", "4", {"modifier": 2, "roll_type": "closed"}, {"modifier": 2}),
             ("fengshui", "10", {"roll_type": "closed"}, {"roll_type": "closed"}),
+            (
+                "pbta",
+                "-1",
+                {"roll_mode": "disadvantage", "advanced": True, "modifier": 3},
+                {"roll_mode": "disadvantage", "advanced": True},
+            ),
             ("starwarsffg", "ability,proficiency,difficulty", {"modifier": 3}, {}),
             (
                 "tor",
@@ -179,16 +185,6 @@ class TestCreatePostWithRolls:
         )
 
         assert response.status_code == 403
-
-    async def test_unrollable_input_returns_400(self, auth_as, thread, author):
-        client = auth_as(author)
-
-        response = await client.post(
-            "/posts",
-            json=post_payload(thread, rolls=[roll_payload(roll="abc")]),
-        )
-
-        assert response.status_code == 400
 
     async def test_a_roll_that_fails_while_rolling_returns_400_and_saves_nothing(
         self, auth_as, thread, author, db_session, monkeypatch

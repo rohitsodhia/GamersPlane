@@ -1,4 +1,11 @@
 import {
+	PBTA_DEFAULTS,
+	type PbtaFields,
+	pbtaFieldErrors,
+	pbtaOptions,
+	pbtaRollString,
+} from "#/components/dice/pbta-roll";
+import {
 	TOR_DEFAULTS,
 	type TorFields,
 	torErrorMessage,
@@ -17,18 +24,19 @@ import type { ThreadOptions } from "#/queries/threads";
 
 // Form state for the rolls and draws a post adds. Numbers stay strings while
 // typing; `buildAttachmentPayload` turns them into the API's shape.
-export type RollRow = TorFields & {
-	key: string;
-	system: DiceSystem;
-	// For The One Ring, the number of Success dice.
-	roll: string;
-	reason: string;
-	modifier: string;
-	rollType: FengShuiRollType;
-	hideReason: boolean;
-	hideDice: boolean;
-	hideResult: boolean;
-};
+export type RollRow = PbtaFields &
+	TorFields & {
+		key: string;
+		system: DiceSystem;
+		// For The One Ring, the number of Success dice; for PbtA, the modifier.
+		roll: string;
+		reason: string;
+		modifier: string;
+		rollType: FengShuiRollType;
+		hideReason: boolean;
+		hideDice: boolean;
+		hideResult: boolean;
+	};
 
 export type DrawRow = {
 	key: string;
@@ -48,6 +56,7 @@ export const emptyAttachments: Attachments = { rolls: [], draws: [] };
 
 export function newRollRow(system: DiceSystem = "basic"): RollRow {
 	return {
+		...PBTA_DEFAULTS,
 		...TOR_DEFAULTS,
 		key: uuid(),
 		system,
@@ -159,6 +168,9 @@ export function attachmentErrors(
 			if (row.system === "tor") {
 				const message = torErrorMessage(torFieldErrors(row));
 				if (message) errors[row.key] = message;
+			} else if (row.system === "pbta") {
+				const message = pbtaFieldErrors(row).roll;
+				if (message) errors[row.key] = message;
 			} else if (!row.roll.trim())
 				errors[row.key] =
 					row.system === "starwarsffg"
@@ -192,9 +204,10 @@ export function buildAttachmentPayload(
 				if (row.system === "fate")
 					options.modifier = Number.parseInt(row.modifier, 10) || 0;
 				if (row.system === "fengshui") options.roll_type = row.rollType;
+				if (row.system === "pbta") Object.assign(options, pbtaOptions(row));
 				return {
 					type: row.system,
-					roll: row.roll.trim(),
+					roll: row.system === "pbta" ? pbtaRollString(row.roll) : row.roll.trim(),
 					reason: row.reason.trim(),
 					options,
 					hide_reason: row.hideReason,

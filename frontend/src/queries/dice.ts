@@ -131,12 +131,35 @@ export type TorRollOptions = {
 	target_number?: number;
 };
 
-export type DiceSystem = "basic" | "fate" | "fengshui" | "starwarsffg" | "tor";
+export type PbtaRollMode = "normal" | "advantage" | "disadvantage";
+
+/** What the outcome is derived from; all a viewer gets when the dice are hidden. */
+export type PbtaRollSummary = {
+	total: number;
+	advanced: boolean;
+};
+
+export type PbtaRollResult = {
+	rolls: number[];
+	/** Index into `rolls` of the die that doesn't count. */
+	dropped_index: number | null;
+	modifier: number;
+	advanced: boolean;
+	total: number;
+};
+
+export type PbtaRollOptions = {
+	roll_mode: PbtaRollMode;
+	advanced: boolean;
+};
+
+export type DiceSystem = "basic" | "fate" | "fengshui" | "pbta" | "starwarsffg" | "tor";
 
 export type RollDiceParams =
 	| { system: "basic"; roll: string }
 	| { system: "fate"; roll: string; modifier?: number }
 	| { system: "fengshui"; roll: string; rollType?: FengShuiRollType }
+	| ({ system: "pbta"; roll: string } & PbtaRollOptions)
 	| { system: "starwarsffg"; roll: string }
 	| ({ system: "tor"; roll: string } & TorRollOptions);
 
@@ -144,6 +167,7 @@ export type RollDiceResult =
 	| BasicRollResult
 	| FateRollResult
 	| FengShuiRollResult
+	| PbtaRollResult
 	| StarWarsFFGRollResult
 	| TorRollResult;
 
@@ -154,6 +178,10 @@ export async function rollDice(params: RollDiceParams): Promise<RollDiceResult> 
 	}
 	if (params.system === "fengshui" && params.rollType) {
 		search.set("roll_type", params.rollType);
+	}
+	if (params.system === "pbta") {
+		search.set("roll_mode", params.roll_mode);
+		search.set("advanced", String(params.advanced));
 	}
 	if (params.system === "tor") {
 		search.set("feat_mode", params.feat_mode);

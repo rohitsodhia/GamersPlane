@@ -17,7 +17,8 @@
 	column-gap: 1.2em;
 }
 
-.controls input[type="text"] {
+/* Specific enough to beat a host form's full-width rule for text inputs. */
+.controls .field input[type="text"] {
 	width: 3.5em;
 	text-align: center;
 }

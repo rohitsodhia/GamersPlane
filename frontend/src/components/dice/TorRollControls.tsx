@@ -3,7 +3,7 @@ import { useId } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { Select } from "#/components/Select";
 import type { TorFeatMode } from "#/queries/dice";
-import styles from "./TorRollControls.module.css";
+import styles from "./RollControls.module.css";
 import {
 	TOR_FEAT_MODES,
 	TOR_MAX_SUCCESS_DICE,
@@ -95,12 +95,13 @@ function TorRollControls({
 					inputMode="numeric"
 					name="tor_target_number"
 					autoComplete="off"
-					placeholder="Optional"
+					aria-describedby={`${id}-target-note`}
 					aria-invalid={!!errors.targetNumber}
 					className={clsx(styles["target"], errors.targetNumber && "field-invalid")}
 					value={value.targetNumber}
 					onChange={(e) => onChange({ targetNumber: e.target.value })}
 				/>
+				<i id={`${id}-target-note`}>(Optional)</i>
 			</span>
 		</div>
 	);

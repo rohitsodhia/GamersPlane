@@ -17,6 +17,9 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
     - basic: ``{"groups": [{"total", "successes"}]}``, one per comma-separated
       roll; ``successes`` says the total is a success count.
     - fate, fengshui: ``{"total"}``
+    - pbta: ``{"total", "advanced"}``; ``advanced`` is needed to name the result
+      from the total. The dice, modifier, and advantage or disadvantage aren't
+      shown.
     - starwarsffg: ``{"net_success", "net_advantage", "triumph", "despair"}``. The
       net values are the outcome; triumph and despair are shown because they
       trigger effects beyond the net result. Per-icon totals (successes, threats,
@@ -41,6 +44,8 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
                 for group in result["groups"]
             ]
         }
+    if roll_type == "pbta":
+        return {"total": result["total"], "advanced": result["advanced"]}
     if roll_type == "tor":
         return {
             "total": result["total"],

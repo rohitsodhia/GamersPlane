@@ -199,6 +199,46 @@ describe("basic roll display", () => {
 	});
 });
 
+describe("PbtA roll display", () => {
+	it("strikes through only the dropped die and says so to screen readers", () => {
+		const { container } = render(
+			<RollResultDisplay
+				system="pbta"
+				result={{
+					rolls: [5, 5, 2],
+					dropped_index: 1,
+					modifier: -1,
+					advanced: false,
+					total: 6,
+				}}
+			/>,
+		);
+
+		const [kept, dropped] = screen.getAllByText("5");
+		expect(dropped?.className).toContain("dropped");
+		expect(kept?.className ?? "").not.toContain("dropped");
+		expect(container).toHaveTextContent("[ 5, 5 (dropped), 2 ] - 1 = 6");
+	});
+
+	it("marks an advanced move and names its 12+ result", () => {
+		const { container } = render(
+			<RollResultDisplay
+				system="pbta"
+				result={{
+					rolls: [6, 6],
+					dropped_index: null,
+					modifier: 0,
+					advanced: true,
+					total: 12,
+				}}
+			/>,
+		);
+
+		expect(screen.getByText("Critical hit").className).toContain("pbta-green");
+		expect(container).toHaveTextContent("[ 6, 6 ] (A)(advanced move) = 12");
+	});
+});
+
 describe("The One Ring roll display", () => {
 	const showTor = (overrides: Partial<TorRollResult>) =>
 		render(
