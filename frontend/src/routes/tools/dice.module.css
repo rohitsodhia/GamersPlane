@@ -1,4 +1,10 @@
+.page {
+	display: flex;
+	flex-direction: column;
+}
+
 .main-wrapper {
+	flex: 1;
 	display: flex;
 	gap: 1.25rem;
 	margin-inline: var(--hb-margin);
@@ -201,7 +207,9 @@
 
 .dice-space {
 	flex: 1 1 18rem;
-	height: 18rem;
+	/* Keeps the rolls from stretching the page, so the pane scrolls instead. */
+	contain: size;
+	min-height: 18rem;
 	border: 1px solid var(--field-border);
 	border-radius: var(--radius);
 	overflow: auto;
@@ -252,5 +260,6 @@
 
 	.dice-space {
 		flex: none;
+		height: 18rem;
 	}
 }

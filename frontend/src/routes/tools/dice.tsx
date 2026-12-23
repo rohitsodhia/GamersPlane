@@ -92,7 +92,7 @@ function RouteComponent() {
 	const hbMarginedH2 = useHbMargined<HTMLHeadingElement>();
 
 	return (
-		<div>
+		<div className={styles["page"]}>
 			<h1 className="headerbar" ref={hbMarginedH1.ref}>
 				Dice Roller
 			</h1>

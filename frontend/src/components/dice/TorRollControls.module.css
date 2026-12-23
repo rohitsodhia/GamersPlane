@@ -17,14 +17,8 @@
 	column-gap: 1.2em;
 }
 
-/* Doubled to outrank the full-width text inputs of the post composer's rows. */
-.controls input[type="text"].number {
+.controls input[type="text"] {
 	width: 3.5em;
-	text-align: center;
-}
-
-.controls input[type="text"].target {
-	width: 6em;
 	text-align: center;
 }
 
