@@ -1,15 +1,13 @@
 {% extends 'helpers/templates/base_template.html' %}
+{% import 'helpers/templates/macros.html' as ui %}
 
 {% block title %}{{ headline }}{% endblock %}
 
 {% block content %}
-<h1 style="background-color:#C60;color:#FFF;margin:.3em 0;">{{ headline }}</h1>
-{% if intro == 'former' %}
-<p>There's been an update about the {{ system_name }} game <a href="{{ site_domain }}/games/{{ game_id }}">{{ title }}</a>:</p>
-{% else %}
-<p>There's been some activity in your {{ system_name }} game, <a href="{{ site_domain }}/games/{{ game_id }}">{{ title }}</a>:</p>
-{% endif %}
-<p>{{ message }}</p>
-<p style="text-align: right;">- The Gamers Plane Team</p>
-<p style="font-size: .8em; margin-top: 2em;">If you'd like to stop receiving these emails, head to your <a href="{{ site_domain }}/profile">profile settings</a> and change the option labeled "{{ preference_label }}" to "No".</p>
+{% set game_link = site_domain ~ '/games/' ~ game_id %}
+<p style="margin:0 0 16px;">{{ message }}</p>
+<p style="margin:0 0 16px;"><strong>Game:</strong> {{ ui.link(game_link, title) }} ({{ system_name }})</p>
+{{ ui.button(game_link, "View the game") }}
 {% endblock %}
+
+{% block footer_why %}You're receiving this because "{{ preference_label }}" is on. Change it in your {{ ui.link(site_domain ~ '/profile', 'profile settings', '#fff') }}.{% endblock %}

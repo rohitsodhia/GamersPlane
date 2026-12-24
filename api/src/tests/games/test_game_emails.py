@@ -319,7 +319,6 @@ class TestGMActsMailsPlayer(_GameEmailFixtures):
 
         assert response.status_code == 204
         assert self.recipients(sent) == [applicant.email]
-        assert "activity in your" in sent[0]["content"]
 
     @pytest.mark.parametrize(
         ("state", "subject"),
@@ -339,7 +338,6 @@ class TestGMActsMailsPlayer(_GameEmailFixtures):
         assert response.status_code == 204
         assert self.recipients(sent) == [target.email]
         assert subject in sent[0]["subject"]
-        assert "an update about the" in sent[0]["content"]
 
     async def test_gm_withdrawing_an_invite_sends_nothing(
         self, auth_as, client, game, gm, add_player, sent

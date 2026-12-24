@@ -80,16 +80,13 @@ async def send_game_activity_email(
     message: str = "",
     preference_label: str,
     template: str = ACTIVITY_TEMPLATE,
-    intro: str = "member",
     inviter_username: str = "",
     has_logo: bool = False,
 ) -> None:
     """Mail each recipient (one message apiece) about something that happened in a
     game. Takes plain values only: it runs as a background task, after the
     request's DB session is gone. ``message`` is plain text; the template
-    escapes it. ``intro`` picks the activity template's opening sentence:
-    "member" for someone in the game, "former" for someone who isn't (or
-    is no longer). ``inviter_username`` is only used by the invite template."""
+    escapes it. ``inviter_username`` is only used by the invite template."""
     title = title.replace("<br>", " ")
     content = get_template(
         template,
@@ -101,7 +98,6 @@ async def send_game_activity_email(
         headline=headline,
         message=message,
         preference_label=preference_label,
-        intro=intro,
         inviter_username=inviter_username,
     )
     for recipient in recipients:
@@ -119,7 +115,6 @@ async def _queue_game_activity_email(
     message: str = "",
     preference_label: str,
     template: str = ACTIVITY_TEMPLATE,
-    intro: str = "member",
     inviter_username: str = "",
 ) -> None:
     if not recipients:
@@ -138,7 +133,6 @@ async def _queue_game_activity_email(
         message=message,
         preference_label=preference_label,
         template=template,
-        intro=intro,
         inviter_username=inviter_username,
     )
 
@@ -198,13 +192,11 @@ async def queue_player_email(
     message: str = "",
     to_gms: bool = False,
     template: str = ACTIVITY_TEMPLATE,
-    intro: str = "member",
     inviter_username: str = "",
 ) -> None:
     """Tell one player what the acting GM (``principal``) did, honoring their
     gameMail preference. Never mails the actor. A player who is themselves a GM
-    is skipped unless ``to_gms`` is set (being made, or removed as, a GM).
-    Pass ``intro="former"`` when the recipient isn't in the game."""
+    is skipped unless ``to_gms`` is set (being made, or removed as, a GM)."""
     if user_id == principal.id:
         return
     if not configs.EMAIL_ENABLED:
@@ -235,7 +227,6 @@ async def queue_player_email(
         message=message,
         preference_label=PLAYER_PREFERENCE_LABEL,
         template=template,
-        intro=intro,
         inviter_username=inviter_username,
     )
 

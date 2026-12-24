@@ -52,12 +52,12 @@ class TestPMEmailTemplate:
         assert mail["subject"] == "New message from alice"
         html = mail["content"]
         assert "New message" in html
-        assert "alice sent you a private message:" in html
+        assert "<strong>alice</strong> sent you a private message." in html
         assert "Hello" in html
         assert "Hi there" in html
         assert f'href="{configs.HOST_NAME}/pms/7"' in html
         assert f'href="{configs.HOST_NAME}/profile"' in html
-        assert f'labeled "{PM_PREFERENCE_LABEL}"' in html
+        assert f'because "{PM_PREFERENCE_LABEL}" is on' in html
 
     async def test_user_input_escaped_once(self, sent):
         mail = await _send(
@@ -71,7 +71,7 @@ class TestPMEmailTemplate:
         assert "<script>" not in html
         assert "&lt;script&gt;alert(1)&lt;/script&gt; Tom &amp; Jerry" in html
         assert "&lt;i&gt;Rock &amp; Roll&lt;/i&gt;" in html
-        assert "&lt;b&gt;Al &amp; Co&lt;/b&gt; sent you" in html
+        assert "&lt;b&gt;Al &amp; Co&lt;/b&gt;</strong> sent you" in html
         assert "&amp;amp;" not in html
 
     async def test_empty_preview_omits_the_preview_block(self, sent):
@@ -79,7 +79,7 @@ class TestPMEmailTemplate:
         empty = await _send(sent, preview="")
 
         assert "Hi there" in full["content"]
-        assert full["content"].count("<p>") == empty["content"].count("<p>") + 1
+        assert full["content"].count("<p ") == empty["content"].count("<p ") + 1
 
     async def test_title_br_becomes_a_space(self, sent):
         mail = await _send(sent, title="Line one<br>Line two")

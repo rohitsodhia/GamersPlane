@@ -1,11 +1,12 @@
 {% extends 'helpers/templates/base_template.html' %}
+{% import 'helpers/templates/macros.html' as ui %}
 
-{% block title %}Activate your Gamers' Plane Account{% endblock %}
+{% block title %}Activate your account{% endblock %}
 
 {% block content %}
-Thank you for registering for Gamers Plane!
-
-Please click on the following link to activate your account:
-<a href="{{ activation_link }}">Activate account</a>
-Or copy and paste this URL into your browser: {{ activation_link }}
+<p style="margin:0 0 16px;">Welcome to Gamers' Plane, {{ username }}! One more step: confirm your email address to activate your account.</p>
+{{ ui.button(activation_link, "Activate account", space_after=20) }}
+{{ ui.url_fallback(activation_link, "Didn't register? You can ignore this email.") }}
 {% endblock %}
+
+{% block footer_why %}You're receiving this because this address was used to register an account.{% endblock %}

@@ -5,6 +5,7 @@ from app.forum_subscriptions.functions import Trigger, send_subscription_email
 
 # Titles are stored with newlines as <br> and are otherwise raw (no HTML escaping).
 THREAD_TITLE = "Rock & Roll<br>Part 2"
+LINK = '<a style="color:#b91d24;" href="'
 
 
 async def render(sent, **overrides):
@@ -28,9 +29,9 @@ class TestAllVariant:
         email = await render(sent)
 
         assert (
-            'Alice made a new post in the thread "<a href="'
+            f'Alice made a new post in the thread "{LINK}'
             f'{configs.HOST_NAME}/forums/thread/7?p=99#p99">Dragon Hunt</a>" in the '
-            f'<a href="{configs.HOST_NAME}/forums/3">Tavern</a> forum.'
+            f'{LINK}{configs.HOST_NAME}/forums/3">Tavern</a> forum.'
         ) in email["content"]
         assert email["subject"] == 'New post in "Dragon Hunt"'
         assert email["to"] == configs.CONTACT_EMAIL
@@ -41,7 +42,7 @@ class TestAllVariant:
         email = await render(sent, trigger=Trigger.NEW_THREAD)
 
         assert (
-            f'Alice started a new thread "<a href="{configs.HOST_NAME}/forums/thread/7">'
+            f'Alice started a new thread "{LINK}{configs.HOST_NAME}/forums/thread/7">'
             "Dragon Hunt</a>"
         ) in email["content"]
         assert email["subject"] == "New thread in Tavern: Dragon Hunt"

@@ -1,13 +1,15 @@
 {% extends 'helpers/templates/base_template.html' %}
+{% import 'helpers/templates/macros.html' as ui %}
 
 {% block title %}{{ headline }}{% endblock %}
 
 {% block content %}
-<h1 style="background-color:#C60;color:#FFF;margin:.3em 0;">{{ headline }}</h1>
+{% set game_link = site_domain ~ '/games/' ~ game_id %}
 {% if has_logo %}
-<p style="text-align: center"><img src="{{ logos_root }}/{{ system_id }}.png" alt="{{ system_name }}" style="max-width: 300px;"></p>
+<p style="margin:0 0 16px;text-align:center;"><img src="{{ logos_root }}/{{ system_id }}.png" alt="{{ system_name }}" style="max-width:300px;"></p>
 {% endif %}
-<p>{{ inviter_username }} has invited you to their {{ system_name }} game, "<a href="{{ site_domain }}/games/{{ game_id }}">{{ title }}</a>"! Head to the game's page to accept or decline.</p>
-<p style="text-align: right;">- The Gamers Plane Team</p>
-<p style="font-size: .8em; margin-top: 2em;">If you'd like to stop receiving these emails, head to your <a href="{{ site_domain }}/profile">profile settings</a> and change the option labeled "{{ preference_label }}" to "No".</p>
+<p style="margin:0 0 16px;">{{ inviter_username }} has invited you to their {{ system_name }} game, "{{ ui.link(game_link, title) }}"! Head to the game's page to accept or decline.</p>
+{{ ui.button(game_link, "View the game") }}
 {% endblock %}
+
+{% block footer_why %}You're receiving this because "{{ preference_label }}" is on. Change it in your {{ ui.link(site_domain ~ '/profile', 'profile settings', '#fff') }}.{% endblock %}

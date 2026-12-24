@@ -53,7 +53,7 @@ class TestSendContact:
 
         assert response.status_code == 200
         assert sent.await_args.args[1] == "Gamers' Plane Contact: padded"
-        assert "<p>hi</p>" in sent.await_args.args[2]
+        assert ">hi</p>" in sent.await_args.args[2]
 
     async def test_logged_in_user_included_and_submitted_username_ignored(
         self, authed_client, sent

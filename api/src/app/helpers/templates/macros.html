@@ -1,0 +1,31 @@
+{#- Email clients drop <style> rules and can't skew, so everything is inline and the slants are transparent borders. -#}
+
+{% macro link(url, text, color="#b91d24") -%}
+<a style="color:{{ color }};" href="{{ url }}">{{ text }}</a>
+{%- endmacro %}
+
+{%- macro _slanted(color, full_width=false) -%}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"{% if full_width %} width="100%"{% endif %} style="border-collapse:collapse;"><tr>
+<td width="16" style="width:16px;font-size:0;line-height:0;vertical-align:top;"><div style="width:0;height:0;border-bottom:44px solid {{ color }};border-left:16px solid transparent;"></div></td>
+<td height="44" bgcolor="{{ color }}" style="background:{{ color }};height:44px;">{{ caller() }}</td>
+<td width="16" style="width:16px;font-size:0;line-height:0;vertical-align:top;"><div style="width:0;height:0;border-top:44px solid {{ color }};border-right:16px solid transparent;"></div></td>
+</tr></table>
+{%- endmacro %}
+
+{% macro heading(text) -%}
+{% call _slanted("#cc6600", full_width=true) -%}
+<h1 style="font-family:'AgencyFB','Arial Narrow','Roboto Condensed',Arial,sans-serif;margin:0;padding:0 4px;font-size:27px;line-height:44px;font-weight:normal;color:#fff;">{{ text }}</h1>
+{%- endcall %}
+{%- endmacro %}
+
+{% macro button(url, label, space_after=12) -%}
+{% call _slanted("#b91d24") -%}
+<a href="{{ url }}" style="font-family:'AgencyFB','Arial Narrow','Roboto Condensed',Arial,sans-serif;display:block;padding:0 14px;font-size:22px;line-height:44px;color:#fff;text-decoration:none;white-space:nowrap;">{{ label }}</a>
+{%- endcall %}
+<div style="height:{{ space_after }}px;line-height:{{ space_after }}px;">&nbsp;</div>
+{%- endmacro %}
+
+{% macro url_fallback(url, ignore_line) -%}
+<p style="margin:0 0 16px;font-size:13px;line-height:20px;color:#666666;">If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all;">{{ link(url, url) }}</span></p>
+<p style="margin:0 0 16px;font-size:13px;line-height:20px;color:#666666;">{{ ignore_line }}</p>
+{%- endmacro %}

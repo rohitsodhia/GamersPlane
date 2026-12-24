@@ -2,17 +2,18 @@
 
 {% block title %}Gamers' Plane Contact{% endblock %}
 
-{% block footer_note %}Sent from the Contact Us form. Replying goes to the sender.{% endblock %}
+{% block footer_why %}Sent from the Contact Us form.{% endblock %}
+{% block footer_note %}Replying goes to the sender.{% endblock %}
 
 {% block content %}
-<p><strong>Name:</strong> {{ name }}</p>
-<p><strong>Email:</strong> {{ email }}</p>
+<p style="margin:0 0 16px;"><strong>Name:</strong> {{ name }}</p>
+<p style="margin:0 0 16px;"><strong>Email:</strong> {{ email }}</p>
 {% if user_id %}
-<p><strong>User:</strong> {{ username }} (id {{ user_id }})</p>
+<p style="margin:0 0 16px;"><strong>User:</strong> {{ username }} (id {{ user_id }})</p>
 {% elif username %}
-<p><strong>Username (unverified):</strong> {{ username }}</p>
+<p style="margin:0 0 16px;"><strong>Username (unverified):</strong> {{ username }}</p>
 {% endif %}
-<p><strong>Subject:</strong> {{ subject }}</p>
-<p><strong>Message:</strong></p>
-<p>{% for line in message.splitlines() %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+<p style="margin:0 0 16px;"><strong>Subject:</strong> {{ subject }}</p>
+<p style="margin:0 0 16px;"><strong>Message:</strong></p>
+<p style="margin:0 0 16px;word-break:break-word;">{% for line in message.splitlines() %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
 {% endblock %}

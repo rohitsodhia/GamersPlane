@@ -696,7 +696,7 @@ async def invite_gm(
         principal,
         user_id,
         subject="Co-GM request",
-        headline="You've been asked to co-GM",
+        headline="Co-GM request",
         message=f"{principal.username} asked you to co-GM this game. "
         "Open the game to accept or decline.",
     )
@@ -869,7 +869,7 @@ async def offer_transfer_gm(
         principal,
         user_id,
         subject="Primary GM transfer request",
-        headline="You've been asked to become the primary GM",
+        headline="Primary GM request",
         message=f"{principal.username} asked you to become the primary GM of this "
         "game. Open the game to accept or decline.",
         to_gms=True,
@@ -955,7 +955,7 @@ async def decline_transfer(
         principal,
         exclude_user_ids=[principal.id],
         subject="Primary GM transfer declined",
-        headline="Primary GM transfer declined",
+        headline="GM transfer declined",
         message=f"{principal.username} declined the primary GM transfer.",
     )
 
@@ -1041,7 +1041,6 @@ async def delete_player(
         headline=subject,
         message=message,
         to_gms=was_gm,
-        intro="former",
     )
 
 
