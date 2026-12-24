@@ -92,6 +92,17 @@
 		margin: 0;
 	}
 
+	.row-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5em;
+
+		button:disabled {
+			opacity: 0.5;
+			cursor: default;
+		}
+	}
+
 	.preset-trigger {
 		cursor: pointer;
 	}

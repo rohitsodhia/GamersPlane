@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ActionsMenu } from "#/components/ActionsMenu";
 import { Checkbox } from "#/components/Checkbox";
 import {
@@ -59,17 +60,32 @@ function Sample({ draft }: { draft: DiceRuleDraft }) {
 function RuleRow({
 	draft,
 	number,
+	count,
 	showError,
 	onChange,
+	onMove,
 	onRemove,
 }: {
 	draft: DiceRuleDraft;
 	number: number;
+	count: number;
 	showError: boolean;
 	onChange: (changes: Partial<DiceRuleDraft>) => void;
+	onMove: (offset: -1 | 1) => void;
 	onRemove: () => void;
 }) {
 	const [touched, setTouched] = useState(false);
+	const upButton = useRef<HTMLButtonElement>(null);
+	const downButton = useRef<HTMLButtonElement>(null);
+
+	function move(e: MouseEvent<HTMLButtonElement>, offset: -1 | 1) {
+		const pressed = e.currentTarget;
+		flushSync(() => onMove(offset));
+		// Reordering the DOM can drop focus, and a button at an end is now disabled.
+		const other = offset === -1 ? downButton : upButton;
+		(pressed.disabled ? other.current : pressed)?.focus();
+	}
+
 	const error = (touched || showError) && draftError(draft);
 	const id = (name: string) => `dice-rule-${draft.key}-${name}`;
 	const domName = (name: string) => `dice_rule_${number}_${name}`;
@@ -143,9 +159,27 @@ function RuleRow({
 						Sample: <Sample draft={draft} />
 						{draft.hideTotal && <span className="explanation"> (total hidden)</span>}
 					</p>
-					<button type="button" onClick={onRemove}>
-						Remove<span className="visually-hidden"> rule {number}</span>
-					</button>
+					<div className={styles["row-actions"]}>
+						<button
+							ref={upButton}
+							type="button"
+							disabled={number === 1}
+							onClick={(e) => move(e, -1)}
+						>
+							Move up<span className="visually-hidden"> rule {number}</span>
+						</button>
+						<button
+							ref={downButton}
+							type="button"
+							disabled={number === count}
+							onClick={(e) => move(e, 1)}
+						>
+							Move down<span className="visually-hidden"> rule {number}</span>
+						</button>
+						<button type="button" onClick={onRemove}>
+							Remove<span className="visually-hidden"> rule {number}</span>
+						</button>
+					</div>
 				</div>
 				{error && (
 					<div className="error" role="alert">
@@ -172,10 +206,22 @@ export function DiceRules({
 	showErrors: boolean;
 }) {
 	const [limitMessage, setLimitMessage] = useState<string | null>(null);
+	const [announcement, setAnnouncement] = useState({ id: 0, text: "" });
 
 	function change(next: DiceRuleDraft[]) {
 		setLimitMessage(null);
 		onChange(next);
+	}
+
+	function move(index: number, offset: -1 | 1) {
+		const to = index + offset;
+		const next = [...rules];
+		next.splice(to, 0, ...next.splice(index, 1));
+		change(next);
+		setAnnouncement(({ id }) => ({
+			id: id + 1,
+			text: `Rule moved to position ${to + 1} of ${rules.length}`,
+		}));
 	}
 
 	function add(preset: DiceRulePreset) {
@@ -199,7 +245,7 @@ export function DiceRules({
 					Style the dice in this game's basic rolls. Die is d2 to d1000, or d%. Face is
 					the number rolled: 20, &gt;=5, &gt;5, &lt;=3, &lt;3, or a range such as 4-6. A
 					reason limits a rule to rolls whose reason contains it. When rules overlap,
-					the later one wins for color and text.
+					the one lower in the list wins for color and text.
 				</p>
 
 				{rules.length > 0 && (
@@ -209,6 +255,7 @@ export function DiceRules({
 								key={rule.key}
 								draft={rule}
 								number={index + 1}
+								count={rules.length}
 								showError={showErrors}
 								onChange={(changes) =>
 									change(
@@ -217,11 +264,16 @@ export function DiceRules({
 										),
 									)
 								}
+								onMove={(offset) => move(index, offset)}
 								onRemove={() => change(rules.filter((other) => other.key !== rule.key))}
 							/>
 						))}
 					</ul>
 				)}
+				<output aria-live="polite" className="visually-hidden">
+					{/* Keyed so that the same text twice in a row is still announced. */}
+					<span key={announcement.id}>{announcement.text}</span>
+				</output>
 
 				<div className={styles["actions"]}>
 					<button

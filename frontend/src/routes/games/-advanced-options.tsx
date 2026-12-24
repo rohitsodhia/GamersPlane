@@ -109,14 +109,6 @@ export function AdvancedOptions({
 			<summary>Advanced rules definitions</summary>
 			<div className={clsx("grid-layout", styles["content"])}>
 				<p className="explanation full-width">
-					See the{" "}
-					<a href="/forums/thread/22053/" target="guidesForum">
-						guides forum
-					</a>{" "}
-					for help configuring these rules.
-				</p>
-
-				<p className="explanation full-width">
 					Community dice-rule and GM-sheet shortcuts aren't available yet — the old
 					version scraped them live from forum threads 22053 and 23143, which relied on
 					a spoiler markup pattern the rebuilt forums no longer produce. These need a
