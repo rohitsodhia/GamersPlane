@@ -1,19 +1,27 @@
-"""Render every outgoing email with sample data to HTML files for design review.
+"""Render or send every outgoing email with sample data, for design review.
 
-Nothing is sent and the database isn't touched. From `api/`:
+The database isn't touched. To write HTML files, from `api/`:
 
     uv run python -m app.helpers.preview_emails [--out-dir DIR]
 
 Open DIR/index.html (default: ./email_previews) in a browser. HOST_NAME and
 IMAGES_HOST_NAME come from the environment, else from the nearest .env.
+
+To mail them all to one address, using the EMAIL_* settings of the API
+container, from the repo root:
+
+    ./compose.sh -e staging exec api \\
+        python -m app.helpers.preview_emails --send-to you@example.com
 """
 
 import argparse
+import asyncio
 import os
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
 
+import aiosmtplib
 from dotenv import dotenv_values, find_dotenv
 
 
@@ -299,12 +307,39 @@ def render_previews(out_dir: Path) -> list[PreviewEmail]:
     return emails
 
 
+async def send_previews(to: str) -> int:
+    """Mail every sample email to ``to`` and no one else. SMTP errors are raised,
+    unlike ``send_email``, which only logs them."""
+    from app.configs import configs
+    from app.helpers.email import _build_message, get_template, smtp_settings
+
+    if not configs.EMAIL_ENABLED:
+        raise SystemExit("EMAIL_ENABLED is off; nothing sent.")
+
+    emails = build_emails()
+    for email in emails:
+        content = get_template(email.template, **email.context)
+        message = _build_message(to, email.subject, content, reply_to=None, bcc=None)
+        await aiosmtplib.send(message, **smtp_settings())
+        print(f"Sent {email.name}: {email.subject}")
+        # Mail providers cap the send rate, SES sandbox at one a second
+        await asyncio.sleep(1)
+    return len(emails)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render sample emails to HTML files.")
+    parser = argparse.ArgumentParser(description="Render or send sample emails.")
     parser.add_argument("--out-dir", type=Path, default=Path("email_previews"))
+    parser.add_argument(
+        "--send-to", metavar="ADDRESS", help="mail the samples instead of writing files"
+    )
     args = parser.parse_args()
 
     _load_local_env()
+    if args.send_to:
+        count = asyncio.run(send_previews(args.send_to))
+        print(f"Sent {count} emails to {args.send_to}")
+        return
     emails = render_previews(args.out_dir)
     print(f"Rendered {len(emails)} emails to {args.out_dir.resolve() / 'index.html'}")
 
