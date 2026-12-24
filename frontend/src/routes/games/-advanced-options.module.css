@@ -13,8 +13,6 @@
 
 		/* A subheading, so it doesn't read as another section. */
 		h3 {
-			padding-top: 0.75rem;
-			border-top: 1px solid var(--border-subtle);
 			font-size: 1em;
 		}
 	}

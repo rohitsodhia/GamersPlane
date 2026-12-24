@@ -112,36 +112,6 @@ export function AdvancedOptions({
 		>
 			<summary>Advanced rules definitions</summary>
 			<div className={clsx("grid-layout", styles["content"])}>
-				<p className="explanation full-width">
-					Community dice-rule and GM-sheet shortcuts aren't available yet — the old
-					version scraped them live from forum threads 22053 and 23143, which relied on
-					a spoiler markup pattern the rebuilt forums no longer produce. These need a
-					real data source before they can be listed here again.
-				</p>
-
-				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-gm-exclude-npcs" className="center-vertically">
-						GM - exclude NPC sheets:
-					</label>
-					<Checkbox
-						id="adr-gm-exclude-npcs"
-						name="gm_exclude_npcs"
-						checked={gmExcludeNpcs}
-						onChange={setGmExcludeNpcs}
-					/>
-				</div>
-				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-gm-exclude-pcs" className="center-vertically">
-						GM - exclude PC sheets:
-					</label>
-					<Checkbox
-						id="adr-gm-exclude-pcs"
-						name="gm_exclude_pcs"
-						checked={gmExcludePcs}
-						onChange={setGmExcludePcs}
-					/>
-				</div>
-
 				<div className={styles["background"]}>
 					<h3 className="full-width">Background</h3>
 					<p className="explanation full-width">
