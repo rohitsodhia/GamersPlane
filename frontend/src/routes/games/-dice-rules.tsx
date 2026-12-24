@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { type MouseEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ActionsMenu } from "#/components/ActionsMenu";
@@ -23,6 +24,7 @@ import { RuledDie } from "#/components/dice/RollResultDisplay";
 import { Select } from "#/components/Select";
 import presets from "#/data/dice-presets.json";
 import styles from "./-dice-rules.module.css";
+import sectionStyles from "./-form-section.module.css";
 
 const COLORS: { id: RuleColor | "none"; label: string }[] = [
 	{ id: "none", label: "None" },
@@ -235,7 +237,7 @@ export function DiceRules({
 
 	return (
 		<details
-			className={styles["dice-rules"]}
+			className={clsx(sectionStyles["section"], styles["dice-rules"])}
 			open={open}
 			onToggle={(e) => onOpenChange(e.currentTarget.open)}
 		>

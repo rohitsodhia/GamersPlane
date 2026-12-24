@@ -9,6 +9,7 @@ import {
 } from "#/lib/game-background";
 import type { BackgroundPosition, BackgroundSize } from "#/queries/game";
 import styles from "./-advanced-options.module.css";
+import sectionStyles from "./-form-section.module.css";
 import { type BackgroundDraft, imageWillExist } from "./-game-save";
 
 type Option<T extends string> = { id: T; label: string };
@@ -105,7 +106,10 @@ export function AdvancedOptions({
 	}
 
 	return (
-		<details className={styles["advanced-options"]} open={startsOpen}>
+		<details
+			className={clsx(sectionStyles["section"], styles["advanced-options"])}
+			open={startsOpen}
+		>
 			<summary>Advanced rules definitions</summary>
 			<div className={clsx("grid-layout", styles["content"])}>
 				<p className="explanation full-width">

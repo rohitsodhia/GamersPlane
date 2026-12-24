@@ -1,20 +1,21 @@
 .advanced-options {
-	summary {
-		cursor: pointer;
-		font-weight: bold;
-	}
-
 	/* Columns come from the global `.grid-layout`, which also flattens this
 	   block's direct child divs. The wrappers nested inside `.background` need to
 	   be flattened here so their labels and controls become cells of the grid. */
 	.content {
-		margin-top: 0.75em;
 		align-items: start;
 
 		/* The grid's gap handles the spacing. */
 		h3,
 		p {
 			margin: 0;
+		}
+
+		/* A subheading, so it doesn't read as another section. */
+		h3 {
+			padding-top: 0.75rem;
+			border-top: 1px solid var(--border-subtle);
+			font-size: 1em;
 		}
 	}
 
