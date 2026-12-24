@@ -6,7 +6,7 @@ import {
 	initialVisibility,
 	rollDisplay,
 	rollParens,
-	summaryText,
+	summaryLines,
 } from "./-post-rolls";
 
 function roll(overrides: Partial<PostRoll> = {}): PostRoll {
@@ -117,6 +117,60 @@ describe("rollParens", () => {
 		);
 	});
 
+	it("shows a One Ring pool, leaving out default options", () => {
+		const tor = { type: "tor" as const, input: "3" };
+		const defaults = {
+			feat_mode: "normal",
+			adversary: false,
+			miserable: false,
+			weary: false,
+		};
+
+		expect(rollParens(roll({ ...tor, options: defaults }))).toBe("1d12 + 3d6");
+		expect(
+			rollParens(
+				roll({
+					...tor,
+					options: {
+						...defaults,
+						feat_mode: "favored",
+						weary: true,
+						target_number: 14,
+					},
+				}),
+			),
+		).toBe("2d12 + 3d6, Favored, Weary, TN 14");
+	});
+
+	it("names a One Ring adversary or miserable roller, and drops an empty pool", () => {
+		const tor = { type: "tor" as const, input: "0" };
+		const both = { adversary: true, miserable: true, feat_mode: "ill_favored" };
+
+		expect(rollParens(roll({ ...tor, options: both }))).toBe(
+			"2d12, Adversary, Ill-favored",
+		);
+		expect(rollParens(roll({ ...tor, options: { miserable: true } }))).toBe(
+			"1d12, Miserable",
+		);
+	});
+
+	it("shows a PbtA roll's signed modifier, leaving out default options", () => {
+		const pbta = { type: "pbta" as const };
+		const defaults = { roll_mode: "normal", advanced: false };
+
+		expect(rollParens(roll({ ...pbta, input: "0", options: defaults }))).toBe("2d6");
+		expect(rollParens(roll({ ...pbta, input: "-2", options: defaults }))).toBe("2d6-2");
+		expect(
+			rollParens(
+				roll({
+					...pbta,
+					input: "1",
+					options: { roll_mode: "advantage", advanced: true },
+				}),
+			),
+		).toBe("2d6+1, Advantage, Advanced move");
+	});
+
 	it("ignores options that belong to another system", () => {
 		expect(
 			rollParens(roll({ type: "fate", input: "4", options: { roll_type: "fortune" } })),
@@ -124,30 +178,77 @@ describe("rollParens", () => {
 	});
 });
 
-describe("summaryText", () => {
+describe("summaryLines", () => {
+	it("gives a line per basic roll without adding them together", () => {
+		expect(
+			summaryLines({
+				groups: [
+					{ total: 1, successes: true },
+					{ total: 17, successes: false },
+				],
+			}),
+		).toEqual(["Successes = 1", "Total: 17"]);
+	});
+
+	it("names the target, which the hidden roll text would have shown", () => {
+		expect(
+			summaryLines({
+				groups: [
+					{ total: 18, successes: false, target: 15 },
+					{ total: 2, successes: true, target: 3 },
+				],
+			}),
+		).toEqual(["Total: 18 vs 15 · Success", "Successes = 2 vs 3 · Failed"]);
+	});
+
 	it("gives the total for summaries with one", () => {
-		expect(summaryText({ total: 12 })).toBe("Total: 12");
+		expect(summaryLines({ total: 12 })).toEqual(["Total: 12"]);
+	});
+
+	it("names the outcome of a PbtA summary ahead of its total", () => {
+		expect(summaryLines({ total: 12, advanced: true })).toEqual([
+			"Critical hit · Total 12",
+		]);
+	});
+
+	it("gives the outcome of a One Ring summary rather than only its total", () => {
+		const summary = {
+			total: 8,
+			sixes: 0,
+			face: 5,
+			adversary: false,
+			miserable: false,
+		};
+		expect(summaryLines({ ...summary, target_number: 14 })).toEqual([
+			"Failure · Total 8",
+		]);
+		expect(summaryLines({ ...summary, target_number: null, face: 12 })).toEqual([
+			"Automatic success",
+		]);
+		expect(summaryLines({ ...summary, target_number: null, sixes: 1 })).toEqual([
+			"Total 8 · 1 Success",
+		]);
 	});
 
 	it("gives the net outcome of a Star Wars FFG roll", () => {
 		expect(
-			summaryText({ net_success: 2, net_advantage: -1, triumph: 1, despair: 0 }),
-		).toBe("Result: 2 Success, 1 Threat, 1 Triumph");
+			summaryLines({ net_success: 2, net_advantage: -1, triumph: 1, despair: 0 }),
+		).toEqual(["Result: 2 Success, 1 Threat, 1 Triumph"]);
 		expect(
-			summaryText({ net_success: -1, net_advantage: 3, triumph: 0, despair: 1 }),
-		).toBe("Result: 1 Failure, 3 Advantage, 1 Despair");
+			summaryLines({ net_success: -1, net_advantage: 3, triumph: 0, despair: 1 }),
+		).toEqual(["Result: 1 Failure, 3 Advantage, 1 Despair"]);
 	});
 
 	it("fails a Star Wars FFG roll that nets out to nothing, keeping any Triumph", () => {
 		expect(
-			summaryText({ net_success: 0, net_advantage: 0, triumph: 0, despair: 0 }),
-		).toBe("Result: Failed");
+			summaryLines({ net_success: 0, net_advantage: 0, triumph: 0, despair: 0 }),
+		).toEqual(["Result: Failed"]);
 		expect(
-			summaryText({ net_success: 0, net_advantage: 0, triumph: 1, despair: 0 }),
-		).toBe("Result: Failed, 1 Triumph");
+			summaryLines({ net_success: 0, net_advantage: 0, triumph: 1, despair: 0 }),
+		).toEqual(["Result: Failed, 1 Triumph"]);
 		expect(
-			summaryText({ net_success: 0, net_advantage: 2, triumph: 0, despair: 0 }),
-		).toBe("Result: Failed, 2 Advantage");
+			summaryLines({ net_success: 0, net_advantage: 2, triumph: 0, despair: 0 }),
+		).toEqual(["Result: Failed, 2 Advantage"]);
 	});
 });
 

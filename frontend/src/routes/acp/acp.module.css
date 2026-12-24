@@ -345,10 +345,6 @@
 	input[type="radio"] {
 		padding: 0;
 	}
-
-	input:disabled {
-		opacity: 0.6;
-	}
 }
 
 .save-row {

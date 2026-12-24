@@ -1,0 +1,25 @@
+/* A collapsible block of the game form, boxed so its end shows as well as its
+   start. The collapsible's content goes in a single child after the summary. */
+.section {
+	margin-block: 0.25rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+
+	> summary {
+		padding: 0.5em 0.75em;
+		border-radius: var(--radius);
+		background: var(--field-bg);
+		cursor: pointer;
+		font-weight: bold;
+	}
+
+	&[open] > summary {
+		border-bottom: 1px solid var(--border-strong);
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	> summary + * {
+		padding: 0.75em;
+	}
+}

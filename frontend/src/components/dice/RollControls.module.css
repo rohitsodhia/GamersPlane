@@ -1,0 +1,29 @@
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6em 1.2em;
+	align-items: center;
+}
+
+.field,
+.checks {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.4em;
+	align-items: center;
+}
+
+.checks {
+	column-gap: 1.2em;
+}
+
+/* Specific enough to beat a host form's full-width rule for text inputs. */
+.controls .field input[type="text"] {
+	width: 3.5em;
+	text-align: center;
+}
+
+.note {
+	color: var(--text-muted);
+	font-size: 0.85em;
+}

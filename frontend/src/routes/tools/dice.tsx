@@ -3,8 +3,22 @@ import { createFileRoute } from "@tanstack/react-router";
 import clsx from "clsx";
 import { type CSSProperties, useState } from "react";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
+import PbtaRollControls from "#/components/dice/PbtaRollControls";
+import {
+	PBTA_DEFAULTS,
+	pbtaFieldErrors,
+	pbtaOptions,
+	pbtaRollString,
+} from "#/components/dice/pbta-roll";
 import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
+import TorRollControls from "#/components/dice/TorRollControls";
+import {
+	TOR_DEFAULTS,
+	torErrorMessage,
+	torFieldErrors,
+	torOptions,
+} from "#/components/dice/tor-roll";
 import { ApiError } from "#/lib/api";
 import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
@@ -22,9 +36,11 @@ import styles from "./dice.module.css";
 
 const SYSTEM_LABELS: Record<DiceSystem, string> = {
 	basic: "Basic Dice",
-	starwarsffg: "Star Wars FFG",
 	fate: "Fate Dice",
 	fengshui: "Feng Shui Dice",
+	pbta: "PbtA",
+	starwarsffg: "Star Wars FFG",
+	tor: "The One Ring",
 };
 
 const BASIC_QUICK_DICE = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
@@ -66,6 +82,15 @@ function RouteComponent() {
 	const [fengshuiAV, setFengshuiAV] = useState("0");
 	const [fengshuiType, setFengshuiType] = useState<FengShuiRollType>("standard");
 
+	const [pbta, setPbta] = useState(PBTA_DEFAULTS);
+	const [pbtaAttempted, setPbtaAttempted] = useState(false);
+	const pbtaErrors = pbtaFieldErrors(pbta);
+
+	const [tor, setTor] = useState({ ...TOR_DEFAULTS, roll: "2" });
+	const [torAttempted, setTorAttempted] = useState(false);
+	const torErrors = torFieldErrors(tor);
+	const torError = torErrorMessage(torErrors);
+
 	const rollMutation = useMutation({
 		mutationFn: rollDice,
 		onSuccess: (result, variables) => {
@@ -79,7 +104,7 @@ function RouteComponent() {
 	const hbMarginedH2 = useHbMargined<HTMLHeadingElement>();
 
 	return (
-		<div>
+		<div className={styles["page"]}>
 			<h1 className="headerbar" ref={hbMarginedH1.ref}>
 				Dice Roller
 			</h1>
@@ -98,9 +123,11 @@ function RouteComponent() {
 								onChange={(e) => setSystem(e.target.value as DiceSystem)}
 							>
 								<option value="basic">Basic Dice</option>
-								<option value="starwarsffg">Star Wars FFG</option>
 								<option value="fate">Fate Dice</option>
 								<option value="fengshui">Feng Shui</option>
+								<option value="pbta">PbtA</option>
+								<option value="starwarsffg">Star Wars FFG</option>
+								<option value="tor">The One Ring</option>
 							</select>
 						</div>
 					</div>
@@ -285,12 +312,68 @@ function RouteComponent() {
 								</button>
 							</div>
 						)}
+
+						{system === "pbta" && (
+							<form
+								className={styles["controls-panel"]}
+								onSubmit={(e) => {
+									e.preventDefault();
+									setPbtaAttempted(true);
+									if (pbtaErrors.roll) return;
+									doRoll({
+										system: "pbta",
+										roll: pbtaRollString(pbta.roll),
+										...pbtaOptions(pbta),
+									});
+								}}
+							>
+								<PbtaRollControls
+									value={pbta}
+									onChange={(patch) => setPbta((prev) => ({ ...prev, ...patch }))}
+									errors={pbtaAttempted ? pbtaErrors : {}}
+								/>
+								{pbtaAttempted && pbtaErrors.roll && (
+									<div className="error" role="alert">
+										{pbtaErrors.roll}
+									</div>
+								)}
+								<button type="submit" className="skew-btn">
+									Roll
+								</button>
+							</form>
+						)}
+
+						{system === "tor" && (
+							<form
+								className={styles["controls-panel"]}
+								onSubmit={(e) => {
+									e.preventDefault();
+									setTorAttempted(true);
+									if (torError) return;
+									doRoll({ system: "tor", roll: tor.roll.trim(), ...torOptions(tor) });
+								}}
+							>
+								<TorRollControls
+									value={tor}
+									onChange={(patch) => setTor((prev) => ({ ...prev, ...patch }))}
+									errors={torAttempted ? torErrors : {}}
+								/>
+								{torAttempted && torError && (
+									<div className="error" role="alert">
+										{torError}
+									</div>
+								)}
+								<button type="submit" className="skew-btn">
+									Roll
+								</button>
+							</form>
+						)}
 					</div>
 				</div>
 
 				<div className={styles["dice-space"]}>
 					{rollMutation.isError && (
-						<p className={styles["error"]}>
+						<p role="alert" className={styles["error"]}>
 							{rollMutation.error instanceof ApiError
 								? rollMutation.error.errors.map((e) => e.detail).join(", ")
 								: "Something went wrong rolling those dice."}

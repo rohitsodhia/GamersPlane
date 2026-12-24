@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import datetime
-from typing import Annotated, Literal
+import re
+from typing import Annotated, Any, Literal
 
 from annotated_types import Len
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from app.models import Character
 from app.schema_base import SchemaBase, filtered_str
@@ -46,12 +47,88 @@ class BackgroundOptions(BackgroundSettings):
     image: str = Field(pattern=BACKGROUND_IMAGE_PATTERN)
 
 
+MAX_DICE_RULES = 100
+
+DIE_PATTERN = re.compile(r"d(%|[1-9][0-9]{0,3})")
+FACE_PATTERN = re.compile(
+    r"(?:(?:>=|<=|>|<|=)\s*)?[0-9]{1,4}|(?P<low>[0-9]{1,4})\s*-\s*(?P<high>[0-9]{1,4})"
+)
+DICE_STYLE_COLORS = {"success", "fail", "info"}
+DICE_STYLES = DICE_STYLE_COLORS | {"bold", "underline", "invert"}
+
+
+class DiceRule(SchemaBase):
+    """How the frontend displays a die that lands on a matching face."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    die: str
+    face: str
+    style: str | None = None
+    reason: str | None = Field(default=None, max_length=100)
+    append_text: str | None = Field(default=None, max_length=40)
+    replace_text: str | None = Field(default=None, max_length=40)
+    hide_total: bool = False
+
+    @field_validator("die", "face", mode="before")
+    @classmethod
+    def strip_required(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    # Stripped before validation so the length limits apply to what gets stored
+    @field_validator("style", "reason", "append_text", "replace_text", mode="before")
+    @classmethod
+    def blank_as_absent(cls, value: Any) -> Any:
+        return (value.strip() or None) if isinstance(value, str) else value
+
+    @field_validator("die")
+    @classmethod
+    def check_die(cls, value: str) -> str:
+        match = DIE_PATTERN.fullmatch(value)
+        if not match or (match[1] != "%" and not 2 <= int(match[1]) <= 1000):
+            raise ValueError("Die must be d2 to d1000, or d%")
+        return value
+
+    @field_validator("face")
+    @classmethod
+    def check_face(cls, value: str) -> str:
+        match = FACE_PATTERN.fullmatch(value)
+        if not match:
+            raise ValueError("Face must look like 20, >=5, <3, or 4-6")
+        if match["low"] and int(match["low"]) > int(match["high"]):
+            raise ValueError("A face range must go from low to high")
+        return "".join(value.split())
+
+    @field_validator("style")
+    @classmethod
+    def check_style(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        words = list(dict.fromkeys(value.split()))
+        if not DICE_STYLES.issuperset(words):
+            raise ValueError(
+                "Style may only use success, fail, info, bold, underline, and invert"
+            )
+        if len(DICE_STYLE_COLORS.intersection(words)) > 1:
+            raise ValueError("Style may only have one of success, fail, and info")
+        return " ".join(words)
+
+    @model_validator(mode="after")
+    def check_has_effect(self) -> DiceRule:
+        if not (self.style or self.append_text or self.replace_text or self.hide_total):
+            raise ValueError(
+                "A rule needs a style, added text, replacement text, or a hidden total"
+            )
+        return self
+
+
 class AdvancedOptionsInput(SchemaBase):
     """What a client may send. The background's image isn't part of it."""
 
     model_config = ConfigDict(extra="forbid")
 
     background: BackgroundSettings | None = None
+    dice_rules: list[DiceRule] | None = Field(default=None, max_length=MAX_DICE_RULES)
 
 
 class BackgroundData(BackgroundSettings):
@@ -60,6 +137,7 @@ class BackgroundData(BackgroundSettings):
 
 class AdvancedOptionsData(SchemaBase):
     background: BackgroundData | None
+    dice_rules: list[DiceRule] = []
 
 
 class NewGameInput(SchemaBase):

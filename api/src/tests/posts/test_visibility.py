@@ -7,6 +7,17 @@ BASIC_RESULT = {
     "groups": [{"expression": "2d6", "terms": [], "modifier": 0, "total": 7}],
     "total": 7,
 }
+SUCCESS_TERM = {"sign": 1, "successes": 2}
+MIXED_RESULT = {
+    "groups": [
+        {"terms": [SUCCESS_TERM], "modifier": 0, "total": 2, "target": 3},
+        {"terms": [SUCCESS_TERM], "modifier": 3, "total": 5, "target": None},
+        {"terms": [{"sign": 1, "successes": None}], "modifier": 0, "total": 17},
+        {"terms": [SUCCESS_TERM, SUCCESS_TERM], "modifier": 0, "total": 4},
+        {"terms": [{"sign": -1, "successes": 2}], "modifier": 0, "total": -2},
+    ],
+    "total": 26,
+}
 FFG_RESULT = {
     "rolls": [{"die": "proficiency", "result": "triumph"}],
     "totals": {
@@ -43,11 +54,56 @@ class TestSummarizeRollResult:
     @pytest.mark.parametrize(
         ("roll_type", "result", "expected"),
         [
-            ("basic", BASIC_RESULT, {"total": 7}),
+            (
+                "basic",
+                MIXED_RESULT,
+                {
+                    "groups": [
+                        {"total": 2, "successes": True, "target": 3},
+                        {"total": 5, "successes": False, "target": None},
+                        {"total": 17, "successes": False, "target": None},
+                        {"total": 4, "successes": False, "target": None},
+                        {"total": -2, "successes": False, "target": None},
+                    ]
+                },
+            ),
+            ("fate", {"total": 3}, {"total": 3}),
+            (
+                "pbta",
+                {
+                    "rolls": [5, 6, 2],
+                    "dropped_index": 2,
+                    "modifier": 1,
+                    "advanced": True,
+                    "total": 12,
+                },
+                {"total": 12, "advanced": True},
+            ),
             (
                 "starwarsffg",
                 FFG_RESULT,
                 {"net_success": 2, "net_advantage": -2, "triumph": 1, "despair": 0},
+            ),
+            (
+                "tor",
+                {
+                    "adversary": False,
+                    "miserable": True,
+                    "weary": True,
+                    "feat_rolls": [3, 9],
+                    "kept_index": 1,
+                    "rolls": [6, 2, 6],
+                    "target_number": 14,
+                    "total": 15,
+                },
+                {
+                    "total": 15,
+                    "sixes": 2,
+                    "face": 9,
+                    "adversary": False,
+                    "miserable": True,
+                    "target_number": 14,
+                },
             ),
         ],
     )
@@ -98,7 +154,9 @@ class TestRedactRoll:
         assert data.input is None
         assert data.options is None
         assert data.result is None
-        assert data.summary == {"total": 7}
+        assert data.summary == {
+            "groups": [{"total": 7, "successes": False, "target": None}]
+        }
 
     def test_hide_dice_and_result_withhold_everything_but_the_reason(self):
         data = redact_roll(make_roll(hide_dice=True, hide_result=True), full_view=False)

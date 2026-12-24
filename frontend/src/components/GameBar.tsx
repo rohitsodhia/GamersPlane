@@ -101,7 +101,7 @@ function GameBarContent({ gameId }: { gameId: number }) {
 						{groups.length > 0 && <CharactersMenu gameId={gameId} groups={groups} />}
 					</div>
 					<div className={styles["cluster"]}>
-						<DiceMenu />
+						<DiceMenu rules={game.advanced_options?.dice_rules} />
 						<CardsMenu key={gameId} gameId={gameId} />
 					</div>
 				</div>

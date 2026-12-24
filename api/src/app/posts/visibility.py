@@ -14,11 +14,21 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
     Used for viewers who may see the outcome of a ``hide_dice`` roll but not its
     pool or faces:
 
-    - basic, fate, fengshui: ``{"total"}``
+    - basic: ``{"groups": [{"total", "successes", "target"}]}``, one per
+      comma-separated roll; ``successes`` says the total is a success count, and
+      ``target`` is the ``vs`` number (``None`` without one).
+    - fate, fengshui: ``{"total"}``
+    - pbta: ``{"total", "advanced"}``; ``advanced`` is needed to name the result
+      from the total. The dice, modifier, and advantage or disadvantage aren't
+      shown.
     - starwarsffg: ``{"net_success", "net_advantage", "triumph", "despair"}``. The
       net values are the outcome; triumph and despair are shown because they
       trigger effects beyond the net result. Per-icon totals (successes, threats,
       ...) are withheld, as they'd expose the pool.
+    - tor: ``{"total", "sixes", "face", "adversary", "miserable",
+      "target_number"}``; ``face`` is the kept Feat die. The UI derives the outcome
+      from these, so the kept face, who rolled, and the target number are shown;
+      the other faces, pool, and weariness aren't.
     """
     if roll_type == "starwarsffg":
         totals = result["totals"]
@@ -28,7 +38,41 @@ def summarize_roll_result(roll_type: str, result: dict) -> dict:
             "triumph": totals["triumph"],
             "despair": totals["despair"],
         }
+    if roll_type == "basic":
+        return {
+            "groups": [
+                {
+                    "total": group["total"],
+                    "successes": _is_success_count(group),
+                    # Rolls saved before targets existed lack the key.
+                    "target": group.get("target"),
+                }
+                for group in result["groups"]
+            ]
+        }
+    if roll_type == "pbta":
+        return {"total": result["total"], "advanced": result["advanced"]}
+    if roll_type == "tor":
+        return {
+            "total": result["total"],
+            "sixes": result["rolls"].count(6),
+            "face": result["feat_rolls"][result["kept_index"]],
+            "adversary": result["adversary"],
+            "miserable": result["miserable"],
+            "target_number": result["target_number"],
+        }
     return {"total": result["total"]}
+
+
+# Mirrored by RollResultDisplay on the frontend.
+def _is_success_count(group: dict) -> bool:
+    terms = group["terms"]
+    return (
+        len(terms) == 1
+        and terms[0]["sign"] == 1
+        and terms[0]["successes"] is not None
+        and group["modifier"] == 0
+    )
 
 
 def redact_roll(roll: PostRoll, *, full_view: bool) -> PostRollData:

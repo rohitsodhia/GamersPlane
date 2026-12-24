@@ -337,6 +337,17 @@ def build_background_data(
     )
 
 
+def get_dice_rules(options: dict) -> list[schemas.DiceRule]:
+    """The stored dice rules, leaving out any that are no longer valid."""
+    rules = []
+    for rule in options.get("dice_rules", []):
+        try:
+            rules.append(schemas.DiceRule.model_validate(rule))
+        except PydanticValidationError:
+            continue
+    return rules
+
+
 def build_advanced_options_data(
     options: dict | None,
 ) -> schemas.AdvancedOptionsData | None:
@@ -344,16 +355,18 @@ def build_advanced_options_data(
         return None
     background = get_background(options)
     return schemas.AdvancedOptionsData(
-        background=build_background_data(background) if background else None
+        background=build_background_data(background) if background else None,
+        dice_rules=get_dice_rules(options),
     )
 
 
 def merge_advanced_options(
     stored: dict | None, incoming: schemas.AdvancedOptionsInput | None
 ) -> dict | None:
-    """Apply a client's options to the stored ones. Clients only set how the
-    background is shown; the image itself comes from the upload endpoint, so
-    it's kept, and a background can't be configured before one is uploaded."""
+    """Apply a client's options to the stored ones; an omitted option is left
+    alone. For the background, clients only set how it's shown; the image itself
+    comes from the upload endpoint, so it's kept, and a background can't be
+    configured before one is uploaded."""
     options = dict(stored or {})
     if incoming is not None and incoming.background is not None:
         existing = get_background(options)
@@ -362,4 +375,11 @@ def merge_advanced_options(
         options["background"] = existing.model_copy(
             update=incoming.background.model_dump()
         ).model_dump()
+    if incoming is not None and incoming.dice_rules is not None:
+        if incoming.dice_rules:
+            options["dice_rules"] = [
+                rule.model_dump(exclude_none=True) for rule in incoming.dice_rules
+            ]
+        else:
+            options.pop("dice_rules", None)
     return options or None

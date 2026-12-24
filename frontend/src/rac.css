@@ -260,9 +260,15 @@
 		outline-offset: 1px;
 	}
 
-	&[data-disabled] {
+	&[data-disabled],
+	&[data-disabled] + label {
 		opacity: 0.5;
 		cursor: default;
+	}
+
+	/* A faded empty box is nearly indistinguishable from an enabled one, so fill it. */
+	&[data-disabled]:not([data-selected], [data-indeterminate]) .checkbox-box {
+		background-color: var(--field-border);
 	}
 }
 
@@ -302,6 +308,15 @@
 		&[data-focus-visible] {
 			outline: 2px solid var(--gp-red);
 			outline-offset: 1px;
+		}
+	}
+
+	&[data-disabled] {
+		opacity: 0.5;
+
+		.react-aria-Button {
+			background-color: var(--field-disabled-bg);
+			cursor: default;
 		}
 	}
 }
@@ -425,6 +440,11 @@
 
 		.react-aria-Button {
 			cursor: default;
+		}
+
+		/* The wrapper is already faded; don't fade the input twice. */
+		input:disabled {
+			opacity: 1;
 		}
 	}
 }

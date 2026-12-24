@@ -1,0 +1,65 @@
+/* The colors are fixed art, so the dice look the same in both themes. */
+.die {
+	--die-ink: #872719;
+	--die-body: #fff6df;
+	--die-line: #ad9169;
+
+	flex: none;
+	overflow: visible;
+	color: var(--die-ink);
+	fill: currentcolor;
+	font-family: Georgia, serif;
+	font-weight: bold;
+	text-anchor: middle;
+}
+
+.adversary {
+	--die-ink: #ffca73;
+	--die-body: #25231f;
+	--die-line: #13110f;
+}
+
+.feat {
+	width: 3.375rem;
+	height: 3.375rem;
+}
+
+.success {
+	width: 2.8125rem;
+	height: 2.8125rem;
+}
+
+.body {
+	fill: var(--die-body);
+	stroke: var(--die-line);
+	stroke-width: 1.7;
+}
+
+.edge {
+	fill: none;
+	stroke: currentcolor;
+	stroke-opacity: 0.54;
+}
+
+.outline {
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.5;
+}
+
+.faded {
+	opacity: 0.54;
+}
+
+.tag {
+	font-family: sans-serif;
+	font-size: 11px;
+
+	rect {
+		fill: #453d35;
+	}
+
+	text {
+		fill: #fff;
+	}
+}

@@ -19,8 +19,15 @@ export const DICE_SYNTAX: DiceSyntaxEntry[] = [
 	},
 	{
 		token: "!",
-		description: "Explode: a highest roll adds another die, chaining.",
-		example: "3d6!",
+		description:
+			"Explode: a highest roll adds another die, chaining. With a success target, each die counts.",
+		example: "3d6!, 3d6!>=5",
+	},
+	{
+		token: "!!",
+		description:
+			"Compound: like !, but with a success target, each chain's total counts once.",
+		example: "3d6!!>=8",
 	},
 	{
 		token: "r / ro",
@@ -38,10 +45,21 @@ export const DICE_SYNTAX: DiceSyntaxEntry[] = [
 		example: "4d6dl1",
 	},
 	{
+		token: "s / sd",
+		description: "Sort a term's dice from low to high, or high to low with sd.",
+		example: "6d10s, 6d10sd",
+	},
+	{
 		token: ">=8",
 		description:
 			"Count the dice that meet a target instead of adding them. Needs an operator: =, <, <=, >, or >=.",
 		example: "6d10>=8",
+	},
+	{
+		token: "vs",
+		description:
+			"Succeed if the group's total (or success count) is this number or more.",
+		example: "1d20+5 vs 15",
 	},
 	{
 		token: "+ / -",

@@ -66,6 +66,74 @@ export const pages = [
 	},
 	{ name: "edit-post", path: "/forums/edit-post/1", auth: "in" },
 	{ name: "dice", path: "/tools/dice", auth: "in" },
+	{
+		// The One Ring roller after a hero roll and a favored, weary adversary roll.
+		name: "dice-one-ring",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			await page.locator('select[name="dice_system"]').selectOption("tor");
+			await page.getByRole("textbox", { name: "Success dice" }).fill("6");
+			await roll.click();
+			await page.getByRole("button", { name: /Feat die/ }).click();
+			await page.getByRole("option", { name: "Favored", exact: true }).click();
+			await page.getByText("Adversary", { exact: true }).click();
+			await page.getByText("Weary", { exact: true }).click();
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
+	{
+		// Targeted basic rolls, then a rejected target so its error shows too.
+		name: "dice-vs",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			const dice = page.locator('textarea[name="basic_dice"]');
+			await dice.fill("1d20+5 vs 15, 1d20 vs 2, 5d10>=7 vs 3");
+			await roll.click();
+			await page.waitForTimeout(600);
+			await dice.fill("1d20 vs");
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
+	{
+		// Sorted rolls with exploded and compounded chains, then a rejected sort so its error shows too.
+		name: "dice-explode-sort",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			const dice = page.locator('textarea[name="basic_dice"]');
+			// Enough d6s that a chain all but certainly shows up.
+			await dice.fill("30d6!>=5sd, 30d6!!>=5sd, 4d6!sdl1, 6d10s");
+			await roll.click();
+			await page.waitForTimeout(600);
+			await dice.fill("d20advs");
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
+	{
+		// The PbtA roller after a normal roll and an advanced move with advantage.
+		name: "dice-pbta",
+		path: "/tools/dice",
+		auth: "in",
+		steps: async (page) => {
+			const roll = page.getByRole("button", { name: "Roll", exact: true });
+			await page.locator('select[name="dice_system"]').selectOption("pbta");
+			await roll.click();
+			await page.getByRole("textbox", { name: "Modifier" }).fill("+2");
+			await page.getByRole("button", { name: /Roll type/ }).click();
+			await page.getByRole("option", { name: "Advantage", exact: true }).click();
+			await page.getByText("Advanced move", { exact: true }).click();
+			await roll.click();
+			await page.waitForTimeout(600);
+		},
+	},
 	{ name: "cards", path: "/tools/cards", auth: "in" },
 	{ name: "faqs", path: "/faqs", auth: "out" },
 	{ name: "systems", path: "/systems", auth: "out" },
@@ -86,6 +154,19 @@ export const pages = [
 		auth: "in",
 	},
 	{ name: "game-new", path: "/games/new", auth: "in" },
+	{
+		// The dice rules editor with a preset's rules added. Nothing is saved.
+		name: "game-new-dice-rules",
+		path: "/games/new",
+		auth: "in",
+		steps: async (page) => {
+			await page.getByText("Dice rules", { exact: true }).click();
+			await page.getByRole("button", { name: "Add preset" }).click();
+			await page.getByRole("menuitem", { name: "d6 pool" }).click();
+			await page.getByText("Background", { exact: true }).click();
+			await page.waitForTimeout(300);
+		},
+	},
 	{ name: "game-details", path: "/games/1", auth: "in" },
 	{ name: "game-npcs", path: "/games/1/npcs", auth: "in" },
 	{ name: "gamers", path: "/gamers?inactive=true", auth: "in" },

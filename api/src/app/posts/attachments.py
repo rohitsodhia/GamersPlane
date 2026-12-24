@@ -22,7 +22,9 @@ SYSTEM_OPTIONS: dict[str, tuple[str, ...]] = {
     "basic": (),
     "fate": ("modifier",),
     "fengshui": ("roll_type",),
+    "pbta": ("roll_mode", "advanced"),
     "starwarsffg": (),
+    "tor": ("feat_mode", "adversary", "miserable", "weary", "target_number"),
 }
 
 

@@ -6,6 +6,7 @@ import { ApiError } from "#/lib/api";
 import { uuid } from "#/lib/uuid";
 import { type RollDiceResult, rollDice } from "#/queries/dice";
 import BarPopover from "./BarPopover";
+import type { DiceRule } from "./dice/dice-rules";
 import RollResultDisplay from "./dice/RollResultDisplay";
 import styles from "./GameBarTools.module.css";
 
@@ -16,7 +17,7 @@ type RollEntry = { id: string; result: RollDiceResult };
 
 // Basic dice only; the other systems live on the dice tool page. The history is
 // this viewer's alone: it isn't posted anywhere or kept past the page.
-export default function DiceMenu() {
+export default function DiceMenu({ rules }: { rules?: DiceRule[] }) {
 	const [rolls, setRolls] = useState<RollEntry[]>([]);
 	const [custom, setCustom] = useState("");
 
@@ -81,7 +82,7 @@ export default function DiceMenu() {
 			<ul className={styles["rolls"]} aria-label="Recent rolls">
 				{rolls.map((entry) => (
 					<li key={entry.id} className={styles["roll"]}>
-						<RollResultDisplay system="basic" result={entry.result} />
+						<RollResultDisplay system="basic" result={entry.result} rules={rules} />
 					</li>
 				))}
 			</ul>

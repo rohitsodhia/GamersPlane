@@ -27,16 +27,20 @@ const MAX_DICE = 100;
 const MIN_SIDES = 2;
 const MAX_SIDES = 1000;
 const COMPARATOR = "(?:<=|>=|<|>|=)";
+// The lookahead leaves the `d` for `dl`, `dh`, or `dis`.
+const SORT = "sd(?![hl]|is)|s";
 const TERM_RE = new RegExp(
-	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+)*)|(\\d+))`,
+	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!!?|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+|${SORT})*)|(\\d+))`,
 	"iy",
 );
 const SUFFIX_RE = new RegExp(
-	`(adv|dis)|(!)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)`,
+	`(adv|dis)|(!!?)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)|(${SORT})`,
 	"gi",
 );
+// The lookbehind keeps the `vs` in `advs` from reading as a target.
+const TARGET_SEPARATOR = "(?<!ad)vs";
 
-type SuffixKind = "advantage" | "explode" | "reroll" | "keep" | "success";
+type SuffixKind = "advantage" | "explode" | "reroll" | "keep" | "success" | "sort";
 
 /** Why a term's suffix tokens are invalid, or null. Each kind may appear once. */
 function suffixError(suffix: string, count: number, sides: number): string | null {
@@ -54,7 +58,9 @@ function suffixError(suffix: string, count: number, sides: number): string | nul
 						? "reroll"
 						: token[5] != null
 							? "keep"
-							: "success";
+							: token[7] != null
+								? "success"
+								: "sort";
 		if (seen.has(kind)) {
 			return `has more than one ${kind === "keep" ? "keep/drop" : kind} option in "${suffix}"`;
 		}
@@ -74,6 +80,7 @@ function suffixError(suffix: string, count: number, sides: number): string | nul
 		if (keep != null) {
 			return "advantage and disadvantage can't be combined with keep/drop";
 		}
+		if (seen.has("sort")) return "advantage and disadvantage can't be sorted";
 	} else if (keep != null) {
 		if (keep.kind.startsWith("k") && (keep.n < 1 || keep.n > count)) {
 			return `keeps ${keep.n} of ${count} dice; keep 1 to ${count}`;
@@ -111,9 +118,10 @@ function compare(a: number, op: string, b: number): boolean {
 /**
  * Why `dice` isn't a string the roller will accept, or null when it is. Same
  * grammar as the basic roller: comma-separated groups of `NdS` / `dS` / `d%`
- * terms (optional `adv`/`dis`, `!`, `r`/`ro` reroll, `kh`/`kl`/`dh`/`dl` keep or
- * drop, and a success target such as `>=8`) and integer modifiers, signs between
- * terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N.
+ * terms (optional `adv`/`dis`, `!`/`!!`, `r`/`ro` reroll, `kh`/`kl`/`dh`/`dl` keep or
+ * drop, a success target such as `>=8`, and `s`/`sd` sorting) and integer
+ * modifiers, signs between terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N,
+ * and an optional `vs N` total target ending a group.
  */
 export function diceError(dice: string): string | null {
 	const groups = dice.replaceAll(" ", "").split(",");
@@ -121,12 +129,22 @@ export function diceError(dice: string): string | null {
 	let totalDice = 0;
 	for (const group of groups) {
 		if (group === "") continue;
+		const [terms = "", target, ...extraTargets] = group.split(
+			new RegExp(TARGET_SEPARATOR, "i"),
+		);
+		if (extraTargets.length > 0) {
+			return `"${dice}" has more than one vs target in a group`;
+		}
+		if (target === "") return `"${dice}" is missing the target number after vs`;
+		if (target != null && !/^\d+$/.test(target)) {
+			return `"${dice}" needs a single whole number after vs, not "${target}"`;
+		}
 		let pos = 0;
 		let groupDice = 0;
 		let modifier = 0;
-		while (pos < group.length) {
+		while (pos < terms.length) {
 			TERM_RE.lastIndex = pos;
-			const match = TERM_RE.exec(group);
+			const match = TERM_RE.exec(terms);
 			if (match == null) return `"${dice}" isn't a valid dice expression`;
 			pos = TERM_RE.lastIndex;
 			if (match[3] == null) {
@@ -149,6 +167,9 @@ export function diceError(dice: string): string | null {
 		}
 		// A group with no dice and a zero modifier is skipped, as the API does.
 		if (groupDice > 0 || modifier !== 0) sawRoll = true;
+		else if (target != null) {
+			return `"${dice}" has nothing to roll before the vs target`;
+		}
 	}
 	if (totalDice > MAX_DICE) {
 		return `"${dice}" rolls ${totalDice} dice in total; the limit is ${MAX_DICE}`;
@@ -156,9 +177,10 @@ export function diceError(dice: string): string | null {
 	return sawRoll ? null : "Nothing to roll";
 }
 
-// A single-die d20 term: `d20` or `1d20`, on its own (not 11d20, and not one
-// that already carries a suffix such as `d20adv`, `d20kh1`, or `d20!`).
-const SINGLE_D20_RE = /(?<=^|[+,-])1?d20(?=$|[+,-])/i;
+// A single-die d20 term: `d20` or `1d20`, on its own or before a `vs` target (not
+// 11d20, and not one that already carries a suffix such as `d20adv`, `d20kh1`,
+// or `d20!`).
+const SINGLE_D20_RE = /(?<=^|[+,-])1?d20(?=$|[+,-]| ?vs)/i;
 
 export function applyAdvantage(dice: string, choice: AdvantageChoice): string {
 	if (choice === "normal") return dice;
@@ -231,17 +253,20 @@ function diceNumber(ref: string, value: unknown): number {
 }
 
 /**
- * Tidies a substituted dice string: strips spaces, collapses runs of signs
- * (`+-` / `-+` to `-`, `--` / `++` to `+`), drops a bare `+0` / `-0` modifier
- * term (never `+0d6`, or the 0 in `10`), and drops a `+` leading a group.
- * Mirrored by the API's static shape check.
+ * Tidies a substituted dice string: strips spaces (except around `vs`, so the
+ * composer stays readable), collapses runs of signs (`+-` / `-+` to `-`, `--` /
+ * `++` to `+`), drops a bare `+0` / `-0` modifier term (never `+0d6`, or the 0
+ * in `10`), and drops a `+` leading a group. Mirrored by the API's static shape
+ * check.
  */
 export function normalizeDice(dice: string): string {
 	return dice
 		.replaceAll(" ", "")
 		.replace(/[+-]{2,}/g, (run) => ((run.match(/-/g) ?? []).length % 2 ? "-" : "+"))
 		.replace(/[+-]0(?![0-9d])/gi, "")
-		.replace(/(^|,)\+/g, "$1");
+		.replace(/(^|,)\+/g, "$1")
+		.replace(new RegExp(TARGET_SEPARATOR, "gi"), " vs ")
+		.trim();
 }
 
 function refText(value: unknown): string {

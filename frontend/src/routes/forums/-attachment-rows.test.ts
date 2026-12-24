@@ -65,6 +65,69 @@ describe("attachmentErrors", () => {
 		});
 	});
 
+	it("flags One Ring Success dice outside 0-12 and a target below 1", () => {
+		const torRow = (key: string, overrides: Partial<RollRow>): RollRow => ({
+			...newRollRow("tor"),
+			key,
+			roll: "2",
+			...overrides,
+		});
+		const errors = attachmentErrors(
+			{
+				rolls: [
+					torRow("none", { roll: "0", targetNumber: "100" }),
+					torRow("most", { roll: "12", targetNumber: "1" }),
+					torRow("many", { roll: "13" }),
+					{ ...newRollRow("tor"), key: "new" },
+					torRow("fraction", { roll: "1.5" }),
+					torRow("low", { targetNumber: "0" }),
+					torRow("both", { roll: "13", targetNumber: "0" }),
+				],
+				draws: [],
+			},
+			everything,
+			decks,
+		);
+
+		const dice = "Success dice must be a whole number from 0 to 12.";
+		const target = "Target number must be at least 1.";
+		expect(errors).toEqual({
+			many: dice,
+			new: dice,
+			fraction: dice,
+			low: target,
+			both: `${dice} ${target}`,
+		});
+	});
+
+	it("flags a PbtA modifier that isn't a whole number, but not a blank one", () => {
+		const pbtaRow = (key: string, roll: string): RollRow => ({
+			...newRollRow("pbta"),
+			key,
+			roll,
+		});
+
+		expect(
+			attachmentErrors(
+				{
+					rolls: [
+						pbtaRow("blank", ""),
+						pbtaRow("signed", " +2 "),
+						pbtaRow("negative", "-1"),
+						pbtaRow("fraction", "1.5"),
+						pbtaRow("words", "two"),
+					],
+					draws: [],
+				},
+				everything,
+				decks,
+			),
+		).toEqual({
+			fraction: "Modifier must be a whole number, such as +1 or -2.",
+			words: "Modifier must be a whole number, such as +1 or -2.",
+		});
+	});
+
 	it("flags a missing deck, a count outside what's left, and a blank reason", () => {
 		const errors = attachmentErrors(
 			{
@@ -136,6 +199,56 @@ describe("buildAttachmentPayload", () => {
 			{},
 		]);
 		expect(rolls[0]).toMatchObject({ roll: "4", reason: "Attack" });
+	});
+
+	it("sends a One Ring roll its options, with the target only when set", () => {
+		const base = { ...newRollRow("tor"), roll: "2" };
+		const { rolls } = buildAttachmentPayload(
+			{
+				rolls: [
+					base,
+					{
+						...base,
+						featMode: "favored",
+						adversary: true,
+						weary: true,
+						targetNumber: " 14 ",
+						modifier: "3",
+					},
+				],
+				draws: [],
+			},
+			everything,
+		);
+
+		expect(rolls[0]).toMatchObject({ type: "tor", roll: "2" });
+		expect(rolls.map((roll) => roll.options)).toStrictEqual([
+			{ feat_mode: "normal", adversary: false, miserable: false, weary: false },
+			{
+				feat_mode: "favored",
+				adversary: true,
+				miserable: false,
+				weary: true,
+				target_number: 14,
+			},
+		]);
+	});
+
+	it("sends a PbtA roll its options, with a blank modifier as 0", () => {
+		const base = newRollRow("pbta");
+		const { rolls } = buildAttachmentPayload(
+			{
+				rolls: [base, { ...base, roll: " -2 ", rollMode: "advantage", advanced: true }],
+				draws: [],
+			},
+			everything,
+		);
+
+		expect(rolls.map((roll) => roll.roll)).toEqual(["0", "-2"]);
+		expect(rolls.map((roll) => roll.options)).toStrictEqual([
+			{ roll_mode: "normal", advanced: false },
+			{ roll_mode: "advantage", advanced: true },
+		]);
 	});
 
 	it("carries the hide flags and builds draws as numbers", () => {

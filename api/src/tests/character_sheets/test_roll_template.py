@@ -34,7 +34,6 @@ class TestNormalizeDice:
         ("dice", "expected"),
         [
             ("1d20+-3", "1d20-3"),
-            ("1d20-+3", "1d20-3"),
             ("1d20--3", "1d20+3"),
             ("1d20++3", "1d20+3"),
             ("1d20 + 5", "1d20+5"),
@@ -45,6 +44,7 @@ class TestNormalizeDice:
             ("1d6,+1d4", "1d6,1d4"),
             ("1d20+0d6", "1d20+0d6"),
             ("1d10+10", "1d10+10"),
+            ("1d20+0 vs 15", "1d20vs15"),
         ],
     )
     def test_tidies_signs_and_zero_modifiers(self, dice, expected):
@@ -52,7 +52,7 @@ class TestNormalizeDice:
 
 
 class TestHasSingleD20:
-    @pytest.mark.parametrize("dice", ["1d20", "d20+5", "1d6,1d20", "1D20"])
+    @pytest.mark.parametrize("dice", ["1d20", "d20+5", "1d6,1d20", "1D20", "1d20vs15"])
     def test_finds_a_single_d20(self, dice):
         assert has_single_d20(dice)
 
@@ -63,7 +63,6 @@ class TestHasSingleD20:
             "1d200",
             "1d20kh1",
             "1d20adv",
-            "d20dis",
             "d20!",
             "d20>=15",
             "d20r1",

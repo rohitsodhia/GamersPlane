@@ -15,12 +15,15 @@ export function ActionsMenu({
 	label,
 	actions,
 	icon,
+	triggerClassName,
 }: {
 	/** Accessible name for the gear button, e.g. "Actions for ratcatcher". */
 	label: string;
 	actions: MenuAction[];
 	/** Replaces the gear. */
 	icon?: ReactNode;
+	/** Replaces the icon-button styling, e.g. for a text trigger. */
+	triggerClassName?: string;
 }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const popoverRef = useRef<HTMLElement>(null);
@@ -43,7 +46,7 @@ export function ActionsMenu({
 
 	return (
 		<MenuTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
-			<Button className={styles["trigger"]} aria-label={label}>
+			<Button className={triggerClassName ?? styles["trigger"]} aria-label={label}>
 				{icon ?? <GearIcon />}
 			</Button>
 			<Popover ref={popoverRef} placement="bottom end" isNonModal>

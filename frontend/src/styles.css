@@ -55,6 +55,7 @@
 	--border-strong: light-dark(#bbb, #666);
 	--field-bg: light-dark(#eee, #444);
 	--field-border: light-dark(#666, #888);
+	--field-disabled-bg: color-mix(in srgb, var(--field-border) 50%, var(--field-bg));
 	--text-muted: light-dark(#666, #999);
 	--highlight: light-dark(oklch(0.92 0.12 95), oklch(0.4 0.1 95));
 	--panel-border: 1px solid var(--gp-red);
@@ -216,6 +217,14 @@ select.field-invalid,
 textarea.field-invalid,
 .tiptap-editor.field-invalid {
 	border-color: var(--gp-red);
+}
+
+input:not([type="image"]):disabled,
+select:disabled,
+textarea:disabled {
+	background-color: var(--field-disabled-bg);
+	opacity: 0.5;
+	cursor: default;
 }
 
 /* A file input's intrinsic width ignores its container, so it can overflow a narrow one. */

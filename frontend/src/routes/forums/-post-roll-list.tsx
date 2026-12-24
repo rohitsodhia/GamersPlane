@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import type { DiceRule } from "#/components/dice/dice-rules";
 import RollResultDisplay from "#/components/dice/RollResultDisplay";
 import type { PostRoll } from "#/queries/posts";
 import styles from "./-post-roll-list.module.css";
@@ -7,10 +8,10 @@ import {
 	rollDisplay,
 	rollParens,
 	SYSTEM_LABELS,
-	summaryText,
+	summaryLines,
 } from "./-post-rolls";
 
-function RollItem({ roll }: { roll: PostRoll }) {
+function RollItem({ roll, diceRules }: { roll: PostRoll; diceRules?: DiceRule[] }) {
 	const display = rollDisplay(roll);
 	const { hiddenFromOthers } = display;
 	const tag = hiddenTag(hiddenFromOthers);
@@ -46,10 +47,21 @@ function RollItem({ roll }: { roll: PostRoll }) {
 								styles["hidden-part"],
 						)}
 					>
-						<RollResultDisplay system={roll.type} result={roll.result} compact />
+						<RollResultDisplay
+							system={roll.type}
+							result={roll.result}
+							compact
+							rules={diceRules}
+							reason={roll.reason}
+						/>
 					</div>
 				)}
-				{display.summaryOnly && roll.summary && <p>{summaryText(roll.summary)}</p>}
+				{display.summaryOnly &&
+					roll.summary &&
+					summaryLines(roll.summary).map((line, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: lines are positional and can repeat
+						<p key={index}>{line}</p>
+					))}
 				{display.resultWithheld && (
 					<span className={styles["system"]}>Result hidden</span>
 				)}
@@ -58,14 +70,20 @@ function RollItem({ roll }: { roll: PostRoll }) {
 	);
 }
 
-export function PostRollList({ rolls }: { rolls: PostRoll[] }) {
+export function PostRollList({
+	rolls,
+	diceRules,
+}: {
+	rolls: PostRoll[];
+	diceRules?: DiceRule[];
+}) {
 	if (rolls.length === 0) return null;
 	return (
 		<div className={styles["rolls"]}>
 			<h4>Rolls</h4>
 			<ul>
 				{rolls.map((roll) => (
-					<RollItem key={roll.id} roll={roll} />
+					<RollItem key={roll.id} roll={roll} diceRules={diceRules} />
 				))}
 			</ul>
 		</div>

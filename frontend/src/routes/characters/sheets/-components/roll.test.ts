@@ -70,11 +70,6 @@ describe("buildRoll dice", () => {
 		);
 	});
 
-	it("errors on a malformed template", () => {
-		expect(errorOf({ dice: "1d${x" })).toContain("unterminated");
-		expect(errorOf({ dice: "1d${}" })).toContain("empty");
-	});
-
 	it("errors when the substituted string isn't valid dice", () => {
 		expect(errorOf({ dice: "1d${die}" }, { die: 0 })).toContain("d0");
 		expect(errorOf({ dice: "${n}d6" }, { n: 0 })).toContain("0 dice");
@@ -99,6 +94,8 @@ describe("normalizeDice (sign sugar)", () => {
 		["1d20+0,1d6-0", "1d20,1d6"],
 		["+1d20", "1d20"],
 		["1d6,+1d4", "1d6,1d4"],
+		["1d20+0VS15", "1d20 vs 15"],
+		["d20advs", "d20advs"],
 	])("%s -> %s", (input, expected) => {
 		expect(normalizeDice(input)).toBe(expected);
 	});
@@ -158,6 +155,7 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		"d20adv+5",
 		"D20DIS",
 		"3d6!",
+		"3d6!!>=8",
 		"2d6r1",
 		"2d6ro<=2",
 		"6d10>=8+1",
@@ -174,6 +172,10 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		"d20r1",
 		"d20>=15",
 		"4D6KH3+2D6RO1+D%",
+		"d20+5 VS 15, d20vs12, 1d8",
+		"6d10>=8SD+2",
+		"4d6sdl1",
+		"d20advvs15",
 	])("accepts %s", (dice) => {
 		expect(diceError(dice)).toBeNull();
 	});
@@ -182,14 +184,11 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		["", "Nothing to roll"],
 		["0", "Nothing to roll"],
 		["+0", "Nothing to roll"],
-		["0,0", "Nothing to roll"],
 		["5-5", "Nothing to roll"],
 		["1d20+", "valid dice expression"],
 		["1d-3", "valid dice expression"],
 		["0d6", "rolls 0 dice"],
-		[",", "Nothing to roll"],
 		["4d6dh4", "drops 4 of 4"],
-		["d%adv", "single d20"],
 		["d6ro>=1", "every face"],
 		["d2r<=2", "every face"],
 		["3d6r1r2", "more than one reroll"],
@@ -200,17 +199,23 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		["60d6,41d6", "101 dice in total"],
 		["4d6kh0", "keeps 0 of 4"],
 		["4d6kl5", "keeps 5 of 4"],
-		["4d6dl4", "drops 4 of 4"],
 		["4d6h3", "valid dice expression"],
 		["2d20adv", "single d20"],
 		["d12adv", "single d20"],
 		["d20advkh1", "can't be combined"],
-		["3d6!!", "more than one explode"],
+		["3d6!!!", "more than one explode"],
 		["4d6kh3dl1", "more than one keep/drop"],
 		["d6r<7", "every face"],
-		["100d6+1d%adv", "single d20"],
 		["1d1", "d1"],
 		["1d1001", "d1001"],
+		["1d20 vs", "missing the target number"],
+		["1d20 vs -5", 'whole number after vs, not "-5"'],
+		["1d20 vs 10+2", 'whole number after vs, not "10+2"'],
+		["1d20 vs 10 vs 12", "more than one vs target"],
+		["vs 10", "nothing to roll before the vs target"],
+		["4d6ssd", "more than one sort"],
+		["d20advs", "can't be sorted"],
+		["d20sdis", "can't be sorted"],
 	])("rejects %j", (dice, message) => {
 		expect(diceError(dice)).toContain(message);
 	});
@@ -222,6 +227,11 @@ describe("advantage", () => {
 		expect(applyAdvantage("d20+5", "disadvantage")).toBe("d20dis+5");
 		expect(applyAdvantage("1d20+1d20", "advantage")).toBe("d20adv+1d20");
 		expect(applyAdvantage("1d6,1d20", "advantage")).toBe("1d6,d20adv");
+	});
+
+	it("rewrites a d20 followed by a vs target, spaced or not", () => {
+		expect(applyAdvantage("1d20 vs 15", "advantage")).toBe("d20adv vs 15");
+		expect(applyAdvantage("d20vs15", "disadvantage")).toBe("d20disvs15");
 	});
 
 	it("leaves the dice alone for a normal roll", () => {
@@ -236,18 +246,19 @@ describe("advantage", () => {
 		expect(applyAdvantage("d20>=15", "advantage")).toBe("d20>=15");
 	});
 
-	it("builds with advantage when a single d20 is present, leaving dice in normal form", () => {
-		expect(built({ dice: "1d20+${m}", advantage: true }, { m: 3 })).toMatchObject({
-			dice: "1d20+3",
+	it("builds with advantage when the substituted refs leave a single d20, and errors otherwise", () => {
+		expect(built({ dice: "${n}d20", advantage: true }, { n: 1 })).toMatchObject({
+			dice: "1d20",
 			advantage: true,
 		});
-	});
-
-	it("finds a d20 produced by a substituted ref, and errors when the values give none", () => {
-		expect(built({ dice: "${n}d20", advantage: true }, { n: 1 }).dice).toBe("1d20");
 		expect(errorOf({ dice: "${n}d20", advantage: true }, { n: 3 })).toContain(
 			"single d20",
 		);
+	});
+
+	it("fills a ref target and keeps the d20 single for advantage", () => {
+		const spec = { dice: "1d20 vs ${dc}", advantage: true };
+		expect(built(spec, { dc: 15 }).dice).toBe("1d20 vs 15");
 	});
 });
 

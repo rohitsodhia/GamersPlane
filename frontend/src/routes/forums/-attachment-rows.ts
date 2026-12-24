@@ -1,3 +1,17 @@
+import {
+	PBTA_DEFAULTS,
+	type PbtaFields,
+	pbtaFieldErrors,
+	pbtaOptions,
+	pbtaRollString,
+} from "#/components/dice/pbta-roll";
+import {
+	TOR_DEFAULTS,
+	type TorFields,
+	torErrorMessage,
+	torFieldErrors,
+	torOptions,
+} from "#/components/dice/tor-roll";
 import { uuid } from "#/lib/uuid";
 import type { DiceSystem, FengShuiRollType } from "#/queries/dice";
 import type { DrawableDeck, ForumPermission } from "#/queries/forums";
@@ -10,17 +24,19 @@ import type { ThreadOptions } from "#/queries/threads";
 
 // Form state for the rolls and draws a post adds. Numbers stay strings while
 // typing; `buildAttachmentPayload` turns them into the API's shape.
-export type RollRow = {
-	key: string;
-	system: DiceSystem;
-	roll: string;
-	reason: string;
-	modifier: string;
-	rollType: FengShuiRollType;
-	hideReason: boolean;
-	hideDice: boolean;
-	hideResult: boolean;
-};
+export type RollRow = PbtaFields &
+	TorFields & {
+		key: string;
+		system: DiceSystem;
+		// For The One Ring, the number of Success dice; for PbtA, the modifier.
+		roll: string;
+		reason: string;
+		modifier: string;
+		rollType: FengShuiRollType;
+		hideReason: boolean;
+		hideDice: boolean;
+		hideResult: boolean;
+	};
 
 export type DrawRow = {
 	key: string;
@@ -40,6 +56,8 @@ export const emptyAttachments: Attachments = { rolls: [], draws: [] };
 
 export function newRollRow(system: DiceSystem = "basic"): RollRow {
 	return {
+		...PBTA_DEFAULTS,
+		...TOR_DEFAULTS,
 		key: uuid(),
 		system,
 		roll: "",
@@ -147,7 +165,13 @@ export function attachmentErrors(
 	const errors: RowErrors = {};
 	if (access.rolls) {
 		for (const row of attachments.rolls) {
-			if (!row.roll.trim())
+			if (row.system === "tor") {
+				const message = torErrorMessage(torFieldErrors(row));
+				if (message) errors[row.key] = message;
+			} else if (row.system === "pbta") {
+				const message = pbtaFieldErrors(row).roll;
+				if (message) errors[row.key] = message;
+			} else if (!row.roll.trim())
 				errors[row.key] =
 					row.system === "starwarsffg"
 						? "Add at least one die."
@@ -175,13 +199,15 @@ export function buildAttachmentPayload(
 ): { rolls: NewRollInput[]; draws: NewDrawInput[] } {
 	const rolls = access.rolls
 		? attachments.rolls.map((row): NewRollInput => {
-				const options: NewRollInput["options"] = {};
+				const options: NewRollInput["options"] =
+					row.system === "tor" ? torOptions(row) : {};
 				if (row.system === "fate")
 					options.modifier = Number.parseInt(row.modifier, 10) || 0;
 				if (row.system === "fengshui") options.roll_type = row.rollType;
+				if (row.system === "pbta") Object.assign(options, pbtaOptions(row));
 				return {
 					type: row.system,
-					roll: row.roll.trim(),
+					roll: row.system === "pbta" ? pbtaRollString(row.roll) : row.roll.trim(),
 					reason: row.reason.trim(),
 					options,
 					hide_reason: row.hideReason,

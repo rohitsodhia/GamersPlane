@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { JSONContent } from "@tiptap/core";
+import type { DiceRule } from "#/components/dice/dice-rules";
 import { ApiError, apiFetch } from "#/lib/api";
 import type { CharacterType } from "#/queries/character";
 
@@ -51,10 +52,17 @@ export type GameBackgroundSettings = {
 
 export type GameBackground = GameBackgroundSettings & { url: string };
 
-export type GameAdvancedOptions = { background: GameBackground | null };
+export type { DiceRule };
+
+export type GameAdvancedOptions = {
+	background: GameBackground | null;
+	dice_rules: DiceRule[];
+};
 
 export type GameAdvancedOptionsInput = {
 	background: GameBackgroundSettings | null;
+	/** Omitted keeps the game's stored rules; `[]` clears them. */
+	dice_rules?: DiceRule[];
 };
 
 export type GameDetails = {

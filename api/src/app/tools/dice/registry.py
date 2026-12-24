@@ -2,13 +2,17 @@ from .base import Roll
 from .basic import BasicRoll
 from .fate import FateRoll
 from .feng_shui import FengShuiRoll
+from .pbta import PbtaRoll
 from .star_wars_ffg import StarWarsFFGRoll
+from .tor import TorRoll
 
 ROLL_TYPES: dict[str, type[Roll]] = {
     "basic": BasicRoll,
     "fate": FateRoll,
     "fengshui": FengShuiRoll,
+    "pbta": PbtaRoll,
     "starwarsffg": StarWarsFFGRoll,
+    "tor": TorRoll,
 }
 
 

@@ -9,6 +9,7 @@ import {
 } from "#/lib/game-background";
 import type { BackgroundPosition, BackgroundSize } from "#/queries/game";
 import styles from "./-advanced-options.module.css";
+import sectionStyles from "./-form-section.module.css";
 import { type BackgroundDraft, imageWillExist } from "./-game-save";
 
 type Option<T extends string> = { id: T; label: string };
@@ -50,9 +51,6 @@ const SIZE_DESCRIPTIONS: Record<BackgroundSize, string> = {
 // 	{ id: "repeat-y", label: "Repeat vertically" },
 // ];
 
-// Shortcuts are not offered: the old site scraped them from spoiler markup that
-// tiptap posts no longer have, so they need a new backing source. The three
-// checkboxes are local placeholders and are never sent.
 export function AdvancedOptions({
 	background,
 	onBackgroundChange,
@@ -62,8 +60,6 @@ export function AdvancedOptions({
 	onBackgroundChange: (background: BackgroundDraft) => void;
 	existingUrl: string | null;
 }) {
-	const [gmExcludeNpcs, setGmExcludeNpcs] = useState(false);
-	const [gmExcludePcs, setGmExcludePcs] = useState(false);
 	const [fileError, setFileError] = useState<string | null>(null);
 	const [stagedUrl, setStagedUrl] = useState<string | null>(null);
 
@@ -105,49 +101,13 @@ export function AdvancedOptions({
 	}
 
 	return (
-		<details className={styles["advanced-options"]} open={startsOpen}>
-			<summary>Advanced rules definitions</summary>
+		<details
+			className={clsx(sectionStyles["section"], styles["advanced-options"])}
+			open={startsOpen}
+		>
+			<summary>Background</summary>
 			<div className={clsx("grid-layout", styles["content"])}>
-				<p className="explanation full-width">
-					See the{" "}
-					<a href="/forums/thread/22053/" target="guidesForum">
-						guides forum
-					</a>{" "}
-					for help configuring these rules.
-				</p>
-
-				<p className="explanation full-width">
-					Community dice-rule and GM-sheet shortcuts aren't available yet — the old
-					version scraped them live from forum threads 22053 and 23143, which relied on
-					a spoiler markup pattern the rebuilt forums no longer produce. These need a
-					real data source before they can be listed here again.
-				</p>
-
-				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-gm-exclude-npcs" className="center-vertically">
-						GM - exclude NPC sheets:
-					</label>
-					<Checkbox
-						id="adr-gm-exclude-npcs"
-						name="gm_exclude_npcs"
-						checked={gmExcludeNpcs}
-						onChange={setGmExcludeNpcs}
-					/>
-				</div>
-				<div className={styles["checked-row"]}>
-					<label htmlFor="adr-gm-exclude-pcs" className="center-vertically">
-						GM - exclude PC sheets:
-					</label>
-					<Checkbox
-						id="adr-gm-exclude-pcs"
-						name="gm_exclude_pcs"
-						checked={gmExcludePcs}
-						onChange={setGmExcludePcs}
-					/>
-				</div>
-
 				<div className={styles["background"]}>
-					<h3 className="full-width">Background</h3>
 					<p className="explanation full-width">
 						The background shows behind the page content.
 					</p>
