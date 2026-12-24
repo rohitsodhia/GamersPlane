@@ -1,6 +1,6 @@
 """Render or send every outgoing email with sample data, for design review.
 
-The database isn't touched. To write HTML files, from `api/`:
+The database isn't touched. To write HTML and plain-text files, from `api/`:
 
     uv run python -m app.helpers.preview_emails [--out-dir DIR]
 
@@ -287,6 +287,7 @@ def build_emails() -> list[PreviewEmail]:
 
 def render_previews(out_dir: Path) -> list[PreviewEmail]:
     from app.helpers.email import get_template
+    from app.helpers.html_to_text import html_to_text
 
     out_dir.mkdir(parents=True, exist_ok=True)
     emails = build_emails()
@@ -294,9 +295,12 @@ def render_previews(out_dir: Path) -> list[PreviewEmail]:
     for email in emails:
         content = get_template(email.template, **email.context)
         (out_dir / f"{email.name}.html").write_text(content, encoding="utf-8")
+        (out_dir / f"{email.name}.txt").write_text(
+            html_to_text(content), encoding="utf-8"
+        )
         rows.append(
-            f'<li><a href="{email.name}.html">{email.name}</a>: '
-            f"{escape(email.subject)}</li>"
+            f'<li><a href="{email.name}.html">{email.name}</a> '
+            f'(<a href="{email.name}.txt">text</a>): {escape(email.subject)}</li>'
         )
     index = (
         '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'

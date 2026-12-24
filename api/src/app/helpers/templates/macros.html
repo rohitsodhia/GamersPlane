@@ -26,6 +26,6 @@
 {%- endmacro %}
 
 {% macro url_fallback(url, ignore_line) -%}
-<p style="margin:0 0 16px;font-size:13px;line-height:20px;color:#666666;">If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all;">{{ link(url, url) }}</span></p>
+<p data-text="omit" style="margin:0 0 16px;font-size:13px;line-height:20px;color:#666666;">If the button doesn't work, copy this address into your browser:<br><span style="word-break:break-all;">{{ link(url, url) }}</span></p>
 <p style="margin:0 0 16px;font-size:13px;line-height:20px;color:#666666;">{{ ignore_line }}</p>
 {%- endmacro %}

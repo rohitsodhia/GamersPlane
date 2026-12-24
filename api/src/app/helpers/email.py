@@ -8,6 +8,7 @@ import aiosmtplib
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.configs import configs
+from app.helpers.html_to_text import html_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ def _build_message(
 ) -> EmailMessage:
     email = EmailMessage()
     email["From"] = Address(
-        display_name="No Reply (Gamers' Plane)",
+        display_name="Gamers' Plane",
         username="no-reply",
         domain=configs.EMAIL_DOMAIN,
     )
@@ -66,7 +67,8 @@ def _build_message(
         email["Reply-To"] = reply_to
     email["Date"] = formatdate(localtime=False)
     email["Message-ID"] = make_msgid(domain=configs.EMAIL_DOMAIN)
-    email.set_content(content, subtype="html")
+    email.set_content(html_to_text(content))
+    email.add_alternative(content, subtype="html")
     return email
 
 

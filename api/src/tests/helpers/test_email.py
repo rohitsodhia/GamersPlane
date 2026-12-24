@@ -55,7 +55,12 @@ class TestSendEmail:
         assert message["From"].addresses[0].addr_spec == "no-reply@example.test"
         assert message["Date"]
         assert message["Message-ID"].endswith("@example.test>")
-        assert message.get_content_type() == "text/html"
+        assert message.get_content_type() == "multipart/alternative"
+        text, html = message.iter_parts()
+        assert text.get_content_type() == "text/plain"
+        assert text.get_content() == "body\n"
+        assert html.get_content_type() == "text/html"
+        assert html.get_content() == "<p>body</p>\n"
         assert message["Reply-To"] is None
 
     async def test_passes_smtp_settings_with_credentials(self, monkeypatch, smtp_calls):
