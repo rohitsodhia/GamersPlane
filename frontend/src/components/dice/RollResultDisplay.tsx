@@ -1,6 +1,11 @@
 import clsx from "clsx";
 import { Fragment, type ReactNode } from "react";
 import { targetOutcome } from "#/components/dice/basic-outcome";
+import {
+	type DiceRule,
+	type DieEffects,
+	dieEffects,
+} from "#/components/dice/dice-rules";
 import FateDie from "#/components/dice/FateDie";
 import { pbtaOutcome } from "#/components/dice/pbta-roll";
 import StarWarsFFGDie from "#/components/dice/StarWarsFFGDie";
@@ -35,7 +40,76 @@ function SuccessMark() {
 	);
 }
 
-function BasicTermValues({ term }: { term: BasicDiceTerm }) {
+function ruleColorClass(effects: DieEffects | null) {
+	return effects?.color && styles[`rule-${effects.color}`];
+}
+
+function DieValue({ value, effects }: { value: number; effects: DieEffects | null }) {
+	if (!effects) return value;
+	const { bold, underline, invert, replaceText } = effects;
+	return (
+		<span
+			className={clsx(
+				ruleColorClass(effects),
+				bold && styles["rule-bold"],
+				underline && styles["rule-underline"],
+				invert && styles["rule-invert"],
+			)}
+			title={replaceText ? String(value) : undefined}
+		>
+			{replaceText ? (
+				<>
+					{replaceText}
+					<span className="visually-hidden"> (rolled {value})</span>
+				</>
+			) : (
+				value
+			)}
+		</span>
+	);
+}
+
+// The non-breaking space keeps the text on the same line as its die.
+function appended(effects: DieEffects | null) {
+	return effects?.appendText && `\u00a0${effects.appendText}`;
+}
+
+/** One die as the rules show it, for previewing a rule. */
+export function RuledDie({
+	value,
+	effects,
+}: {
+	value: number;
+	effects: DieEffects | null;
+}) {
+	return (
+		<span>
+			<DieValue value={value} effects={effects} />
+			{appended(effects)}
+		</span>
+	);
+}
+
+/** Effects per die (per chain link when exploded); dropped dice get none. */
+function termEffects(
+	term: BasicDiceTerm,
+	rules: DiceRule[],
+	reason: string | null,
+): (DieEffects | null)[][] {
+	return term.rolls.map((value, index) =>
+		term.dropped.includes(index)
+			? []
+			: [value].flat().map((n) => dieEffects(rules, term.sides, n, reason)),
+	);
+}
+
+function BasicTermValues({
+	term,
+	effects,
+}: {
+	term: BasicDiceTerm;
+	effects: (DieEffects | null)[][];
+}) {
 	const items = term.rolls.map((value, index) => {
 		const dropped = term.dropped.includes(index);
 		const hit = term.hits.includes(index);
@@ -43,47 +117,59 @@ function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 		const chainHits = term.chain_hits?.[index] ?? [];
 		// The successes are marked inside the brackets instead of on the whole chain.
 		const markedInChain = chainHits.length > 0;
+		const single = Array.isArray(value) ? null : (effects[index][0] ?? null);
 		return (
-			<span
-				// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
-				key={index}
-				className={clsx(
-					dropped && styles["dropped"],
-					hit && !markedInChain && styles["hit"],
-				)}
-			>
-				{replaced.map((old, replacedIndex) => (
-					// biome-ignore lint/suspicious/noArrayIndexKey: replaced values are positional
-					<span key={replacedIndex}>
-						<span className={styles["replaced"]}>{old}</span>
-						<span className="visually-hidden"> (rerolled) </span>{" "}
-					</span>
-				))}
-				{Array.isArray(value) ? (
-					<>
-						{/* Screen readers often skip brackets. */}
-						<span className="visually-hidden">exploded: </span>[
-						{value.map((link, position) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: chain values are positional
-							<Fragment key={position}>
-								{position > 0 && ", "}
-								{chainHits.includes(position) ? (
-									<span className={styles["hit"]}>
-										{link}
-										<SuccessMark />
-									</span>
-								) : (
-									link
-								)}
-							</Fragment>
-						))}
-						]
-					</>
-				) : (
-					value
-				)}
-				{hit && !markedInChain && <SuccessMark />}
-			</span>
+			// biome-ignore lint/suspicious/noArrayIndexKey: rolls are positional, not unique
+			<Fragment key={index}>
+				<span
+					className={clsx(
+						dropped && styles["dropped"],
+						hit && !markedInChain && styles["hit"],
+						// So the check mark takes the rule's color too.
+						hit && ruleColorClass(single),
+					)}
+				>
+					{replaced.map((old, replacedIndex) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: replaced values are positional
+						<span key={replacedIndex}>
+							<span className={styles["replaced"]}>{old}</span>
+							<span className="visually-hidden"> (rerolled) </span>{" "}
+						</span>
+					))}
+					{Array.isArray(value) ? (
+						<>
+							{/* Screen readers often skip brackets. */}
+							<span className="visually-hidden">exploded: </span>[
+							{value.map((link, position) => {
+								const linkEffects = effects[index][position] ?? null;
+								const die = <DieValue value={link} effects={linkEffects} />;
+								return (
+									// biome-ignore lint/suspicious/noArrayIndexKey: chain values are positional
+									<Fragment key={position}>
+										{position > 0 && ", "}
+										{chainHits.includes(position) ? (
+											<span
+												className={clsx(styles["hit"], ruleColorClass(linkEffects))}
+											>
+												{die}
+												<SuccessMark />
+											</span>
+										) : (
+											die
+										)}
+										{appended(linkEffects)}
+									</Fragment>
+								);
+							})}
+							]
+						</>
+					) : (
+						<DieValue value={value} effects={single} />
+					)}
+					{hit && !markedInChain && <SuccessMark />}
+				</span>
+				{appended(single)}
+			</Fragment>
 		);
 	});
 
@@ -99,9 +185,13 @@ function BasicTermValues({ term }: { term: BasicDiceTerm }) {
 function BasicRollDisplay({
 	result,
 	compact,
+	rules,
+	reason,
 }: {
 	result: BasicRollResult;
 	compact: boolean;
+	rules: DiceRule[];
+	reason: string | null;
 }) {
 	const multipleGroups = result.groups.length > 1;
 
@@ -122,6 +212,10 @@ function BasicRollDisplay({
 					group.modifier === 0;
 				const outcome =
 					group.target != null ? targetOutcome(group.total, group.target) : null;
+				const effects = group.terms.map((term) => termEffects(term, rules, reason));
+				// A success count isn't a plain total, so it always shows.
+				const hideTotal =
+					!onlySuccesses && effects.flat(2).some((die) => die?.hideTotal);
 
 				return (
 					// biome-ignore lint/suspicious/noArrayIndexKey: groups are positional and can repeat
@@ -134,7 +228,7 @@ function BasicRollDisplay({
 								{term.advantage && (
 									<span className={styles["term-label"]}>d20 {term.advantage} </span>
 								)}
-								(<BasicTermValues term={term} />)
+								(<BasicTermValues term={term} effects={effects[termIndex]} />)
 								{term.successes != null && !onlySuccesses && (
 									<span className={styles["term-label"]}>
 										{" "}
@@ -154,9 +248,9 @@ function BasicRollDisplay({
 								Successes ={" "}
 							</>
 						) : (
-							" = "
+							!hideTotal && " = "
 						)}
-						<span className={styles["roll-total"]}>{group.total}</span>
+						{!hideTotal && <span className={styles["roll-total"]}>{group.total}</span>}
 						{outcome && (
 							<>
 								{" · "}
@@ -401,14 +495,27 @@ function RollResultDisplay({
 	system,
 	result,
 	compact = false,
+	rules = [],
+	reason = null,
 }: {
 	system: DiceSystem;
 	result: RollDiceResult;
 	compact?: boolean;
+	/** The game's dice rules; only basic rolls use them. */
+	rules?: DiceRule[];
+	/** The roll's reason, for rules limited to one. */
+	reason?: string | null;
 }) {
 	switch (system) {
 		case "basic":
-			return <BasicRollDisplay result={result as BasicRollResult} compact={compact} />;
+			return (
+				<BasicRollDisplay
+					result={result as BasicRollResult}
+					compact={compact}
+					rules={rules}
+					reason={reason}
+				/>
+			);
 		case "fate":
 			return <FateRollDisplay result={result as FateRollResult} compact={compact} />;
 		case "fengshui":

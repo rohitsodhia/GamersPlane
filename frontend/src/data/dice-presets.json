@@ -1,0 +1,31 @@
+[
+	{
+		"name": "d20 criticals",
+		"rules": [
+			{ "die": "d20", "face": "20", "style": "success bold" },
+			{ "die": "d20", "face": "1", "style": "fail bold" }
+		]
+	},
+	{
+		"name": "d6 pool",
+		"rules": [
+			{ "die": "d6", "face": "6", "style": "success bold" },
+			{ "die": "d6", "face": "4-5", "style": "info bold" },
+			{ "die": "d6", "face": "1-3", "style": "fail bold" }
+		]
+	},
+	{
+		"name": "d10 pool",
+		"rules": [
+			{ "die": "d10", "face": "6-10", "style": "success bold" },
+			{ "die": "d10", "face": "1", "style": "fail bold" }
+		]
+	},
+	{
+		"name": "d20 roll-under",
+		"rules": [
+			{ "die": "d20", "face": "1", "style": "success bold" },
+			{ "die": "d20", "face": "20", "style": "fail bold" }
+		]
+	}
+]

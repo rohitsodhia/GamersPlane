@@ -1,0 +1,98 @@
+.dice-rules {
+	summary {
+		cursor: pointer;
+		font-weight: bold;
+	}
+
+	.content {
+		margin-top: 0.75em;
+		/* The form's grid bolds its containers' first child, which this is inside. */
+		font-weight: normal;
+		text-align: left;
+
+		label {
+			margin: 0;
+			text-align: left;
+		}
+
+		:global(.error) {
+			display: block;
+			margin: 0.5em 0 0;
+		}
+
+		input[type="text"] {
+			width: 100%;
+		}
+	}
+
+	.rules {
+		list-style: none;
+		margin: 0.75em 0;
+		padding: 0;
+		display: grid;
+		gap: 0.75em;
+	}
+
+	.rule {
+		min-width: 0;
+		margin: 0;
+		padding: 0.75em;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius);
+	}
+
+	.fields {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75em;
+
+		label {
+			display: block;
+			margin-bottom: 0.5em;
+			font-size: var(--font-size-sm);
+		}
+	}
+
+	.field-die,
+	.field-face {
+		width: 6em;
+	}
+
+	.field-reason,
+	.field-append_text,
+	.field-replace_text {
+		flex: 1 1 10em;
+	}
+
+	.flags,
+	.footer,
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5em 1.25em;
+	}
+
+	.flags {
+		margin-top: 0.75em;
+	}
+
+	.flag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4em;
+	}
+
+	.footer {
+		margin-top: 0.75em;
+		justify-content: space-between;
+	}
+
+	.sample {
+		margin: 0;
+	}
+
+	.preset-trigger {
+		cursor: pointer;
+	}
+}

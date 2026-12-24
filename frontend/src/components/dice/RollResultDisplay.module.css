@@ -75,6 +75,38 @@
 	color: light-dark(#1b6e2a, #6fd883);
 }
 
+/* Game dice rules. These follow .hit so a rule's color replaces its green. */
+.rule-success {
+	--rule-color: var(--gp-success-green);
+	color: var(--rule-color);
+}
+
+.rule-fail {
+	--rule-color: var(--gp-red-text);
+	color: var(--rule-color);
+}
+
+.rule-info {
+	--rule-color: var(--gp-light-blue);
+	color: var(--rule-color);
+}
+
+.rule-bold {
+	font-weight: bold;
+}
+
+.rule-underline {
+	text-decoration: underline;
+}
+
+.rule-invert {
+	padding: 0 0.25em;
+	border-radius: var(--radius);
+	background: var(--rule-color, var(--text));
+	/* Darker than --bg in dark mode, which is too faint on the green and red. */
+	color: light-dark(#fff, #111);
+}
+
 .term-label {
 	font-style: italic;
 }

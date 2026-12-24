@@ -6,6 +6,12 @@ import clsx from "clsx";
 import { type CSSProperties, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { ComboBox } from "#/components/ComboBox";
+import {
+	type DiceRuleDraft,
+	draftsError,
+	draftsToRules,
+	toDraft,
+} from "#/components/dice/dice-rule-draft";
 import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
@@ -22,10 +28,13 @@ import {
 } from "#/queries/game";
 import { type BasicSystem, systemsQueryOptions } from "#/queries/systems";
 import { AdvancedOptions } from "./-advanced-options";
+import { DiceRules } from "./-dice-rules";
 import styles from "./-game-form.module.css";
 import {
+	apiErrorText,
 	type BackgroundDraft,
 	errorMessage,
+	isDiceRuleError,
 	saveGameWithBackground,
 } from "./-game-save";
 
@@ -48,12 +57,21 @@ export function GameForm({
 	const queryClient = useQueryClient();
 	const { data: systems } = useSuspenseQuery(systemsQueryOptions({ basic: true }));
 	const existingBackground = game?.advanced_options?.background ?? null;
+	const existingRules = game?.advanced_options?.dice_rules ?? [];
+	const [diceRulesOpen, setDiceRulesOpen] = useState(existingRules.length > 0);
+	const [showDiceErrors, setShowDiceErrors] = useState(false);
 	const mutation = useMutation({
-		mutationFn: (args: { data: NewGameInput; draft: BackgroundDraft }) =>
+		mutationFn: (args: {
+			data: NewGameInput;
+			draft: BackgroundDraft;
+			diceRules: DiceRuleDraft[];
+		}) =>
 			saveGameWithBackground({
 				gameId: game?.id,
 				hasExistingImage: existingBackground !== null,
 				draft: args.draft,
+				diceRules: draftsToRules(args.diceRules),
+				hadDiceRules: existingRules.length > 0,
 				ops: {
 					create: (advanced) =>
 						createGame({ ...args.data, advanced_options: advanced }),
@@ -95,12 +113,19 @@ export function GameForm({
 						}
 					: DEFAULT_BACKGROUND_SETTINGS,
 			} as BackgroundDraft,
+			diceRules: existingRules.map((rule, index) => toDraft(rule, `saved-${index}`)),
+		},
+		onSubmitInvalid: ({ value }) => {
+			if (!draftsError(value.diceRules)) return;
+			setShowDiceErrors(true);
+			setDiceRulesOpen(true);
 		},
 		onSubmit: async ({ value }) => {
 			setApiErrors([]);
 			try {
 				const result = await mutation.mutateAsync({
 					draft: value.background,
+					diceRules: value.diceRules,
 					data: {
 						title: value.title,
 						system_id: value.systemId,
@@ -135,9 +160,11 @@ export function GameForm({
 			} catch (exception) {
 				setApiErrors(
 					exception instanceof ApiError
-						? exception.errors.map((e) => e.detail)
+						? exception.errors.map(apiErrorText)
 						: [errorMessage(exception)],
 				);
+				if (exception instanceof ApiError && exception.errors.some(isDiceRuleError))
+					setDiceRulesOpen(true);
 			} finally {
 				queryClient.invalidateQueries({ queryKey: ["game"] });
 				queryClient.invalidateQueries({ queryKey: ["games"] });
@@ -487,9 +514,39 @@ export function GameForm({
 						</form.Field>
 					</div>
 
-					<form.Subscribe selector={(state) => state.canSubmit}>
-						{(canSubmit) => (
+					<div className="is-container">
+						<form.Field
+							name="diceRules"
+							validators={{
+								onSubmit: ({ value }) => draftsError(value),
+							}}
+						>
+							{(field) => (
+								<DiceRules
+									rules={field.state.value}
+									onChange={(value) => field.handleChange(value)}
+									open={diceRulesOpen}
+									onOpenChange={setDiceRulesOpen}
+									showErrors={showDiceErrors}
+								/>
+							)}
+						</form.Field>
+					</div>
+
+					<form.Subscribe
+						selector={(state) =>
+							[state.canSubmit, state.fieldMeta.diceRules?.errors[0]] as const
+						}
+					>
+						{([canSubmit, diceError]) => (
 							<div className="is-container">
+								{diceError && (
+									<div>
+										<div className="error" role="alert">
+											{diceError}
+										</div>
+									</div>
+								)}
 								<button
 									type="submit"
 									className="skew-btn"

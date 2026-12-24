@@ -6,21 +6,21 @@ What v1's per-game dice rules did, and what v2 still has to decide. "Games" is o
 
 | # | Option | Games | Example | What a rule needs |
 |---|---|---|---|---|
-| D1 | Color a die face | 393 | d20: 20 green, 1 red | die, faces, color |
-| D2 | Text or symbol on a face | about 50–100 | Hit location: 6 shows "Head Hit!" | D1, plus text |
-| D3 | Apply only when the reason says something | 53 or more | Only rolls with "Resource" in the reason | a reason filter |
 | D4 | Matching dice | 40 | Highlight pairs | its own condition type |
 | D5 | Last die | 24 | Treat the last die differently | its own condition type |
 | D6 | d100 doubles | about 15 | 11, 22, 33 | its own condition type |
 | D7 | Text or color by total | about 45 | 2d10 bands, critical miss tables | conditions on totals (so far, left out of rules) |
-| D8 | Hide the total | 83 | Dice pools | a display setting |
+| D8 | Hide the total | 83 | Dice pools | a display setting (a game rule's "hide total" already covers hiding it by die face) |
 
-312 games need only D1 beyond what is already covered, and 28 need no rules at all. The counts don't separate out The One Ring rules, which its roller now replaces.
+312 games need only D1 beyond the other covered rows, and 28 need no rules at all. The counts don't separate out The One Ring rules, which its roller now replaces.
 
 ## Already covered
 
 | v1 rule | Games | Now handled by |
 |---|---|---|
+| D1: color a die face | 393 | Game dice rules: a die, a face, and a style |
+| D2: text or symbol on a face | about 50–100 | Game dice rules: append text or replace text |
+| D3: apply only when the reason says something | 53 or more | Game dice rules: a rule's reason |
 | DC or AC read from the reason | 100 | `1d20+5 vs 15` |
 | Counting successes | 42 | `10d10>=8` |
 | 2d6 result bands | 31 | PbtA roller |

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "#/lib/api";
 import { DEFAULT_BACKGROUND_SETTINGS } from "#/lib/game-background";
 import {
+	apiErrorText,
 	type BackgroundDraft,
 	errorMessage,
 	saveGameWithBackground,
@@ -104,6 +105,59 @@ describe("saveGameWithBackground, editing", () => {
 	});
 });
 
+const diceRules = [
+	{
+		die: "d20",
+		face: "20",
+		style: "bold",
+		reason: null,
+		append_text: null,
+		replace_text: null,
+		hide_total: false,
+	},
+];
+
+describe("saveGameWithBackground, dice rules", () => {
+	const edit = { gameId: 3, hasExistingImage: false, draft: draft() };
+
+	it("sends rules on edit without a background", async () => {
+		const { ops } = makeOps();
+		await saveGameWithBackground({ ...edit, diceRules, ops });
+		expect(ops.update).toHaveBeenCalledWith(3, {
+			background: null,
+			dice_rules: diceRules,
+		});
+	});
+
+	it("sends an empty list when every stored rule was removed", async () => {
+		const { ops } = makeOps();
+		await saveGameWithBackground({
+			...edit,
+			diceRules: [],
+			hadDiceRules: true,
+			ops,
+		});
+		expect(ops.update).toHaveBeenCalledWith(3, {
+			background: null,
+			dice_rules: [],
+		});
+	});
+});
+
+describe("apiErrorText", () => {
+	it.each([
+		["advanced_options.dice_rules.0.die", "Dice rule 1 (die): Bad."],
+		["advanced_options.dice_rules.2.append_text", "Dice rule 3 (append text): Bad."],
+		["advanced_options.dice_rules.1", "Dice rule 2: Bad."],
+		["advanced_options.dice_rules", "Dice rules: Bad."],
+		["title", "Bad."],
+	])("reads %s", (field, expected) => {
+		expect(apiErrorText({ field, code: "validation_error", detail: "Bad." })).toBe(
+			expected,
+		);
+	});
+});
+
 describe("errorMessage", () => {
 	it("joins an ApiError's details with a space", () => {
 		const error = new ApiError(400, [
@@ -142,9 +196,15 @@ describe("saveGameWithBackground, creating", () => {
 			gameId: undefined,
 			hasExistingImage: false,
 			draft: draft({ file }),
+			diceRules,
 			ops,
 		});
 		expect(calls).toEqual(["create", "upload", "update"]);
+		// The rules go in the create, so a failed upload can't lose them.
+		expect(ops.create).toHaveBeenCalledWith({
+			background: null,
+			dice_rules: diceRules,
+		});
 		expect(ops.update).toHaveBeenCalledWith(7, {
 			background: DEFAULT_BACKGROUND_SETTINGS,
 		});

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { BasicDiceTerm, BasicRollResult, TorRollResult } from "#/queries/dice";
+import type { DiceRule } from "./dice-rules";
 import RollResultDisplay from "./RollResultDisplay";
 
 const term = (overrides: Partial<BasicDiceTerm>): BasicDiceTerm => ({
@@ -298,6 +299,120 @@ describe("basic roll display", () => {
 		expect(counted).toHaveTextContent(/Successes = 2 · Failed$/);
 		expect(screen.getByText("Success").className).toContain("outcome-green");
 		expect(screen.getAllByText("Failed")[0]?.className).toContain("outcome-red");
+	});
+});
+
+describe("basic roll display with dice rules", () => {
+	const rule = (overrides: Partial<DiceRule>): DiceRule => ({
+		die: "d6",
+		face: "6",
+		style: null,
+		reason: null,
+		append_text: null,
+		replace_text: null,
+		hide_total: false,
+		...overrides,
+	});
+	const showRuled = (rules: DiceRule[], groups: BasicRollResult["groups"]) =>
+		render(
+			<RollResultDisplay system="basic" result={{ total: 0, groups }} rules={rules} />,
+		);
+	const group = (
+		total: number,
+		dice: Partial<BasicDiceTerm>,
+		extra: Partial<BasicRollResult["groups"][number]> = {},
+	) => ({
+		expression: "d6",
+		terms: [term({ rerolled: [], ...dice })],
+		modifier: 0,
+		total,
+		...extra,
+	});
+
+	it("skips dropped dice and the values a reroll replaced", () => {
+		const { container } = showRuled(
+			[rule({ append_text: "Head" })],
+			[
+				group(9, {
+					rolls: [6, 3, 6],
+					rerolled: [[], [6], []],
+					dropped: [0],
+				}),
+			],
+		);
+
+		expect(container).toHaveTextContent("(6, 6 (rerolled) 3, 6 Head) = 9");
+	});
+
+	it("checks every die of an exploded chain", () => {
+		const { container } = showRuled(
+			[rule({ append_text: "Head" })],
+			[group(14, { rolls: [[6, 6, 2]], rerolled: [[]], explode: true })],
+		);
+
+		expect(container).toHaveTextContent("[6 Head, 6 Head, 2]) = 14");
+	});
+
+	it("shows the replacement in place of the number but keeps the number available", () => {
+		showRuled(
+			[rule({ replace_text: "Boom", style: "fail bold underline invert" })],
+			[group(6, { rolls: [6], rerolled: [[]] })],
+		);
+
+		const die = screen.getByTitle("6");
+		expect(die).toHaveTextContent(/^Boom \(rolled 6\)$/);
+		expect(screen.getByText("(rolled 6)").className).toContain("visually-hidden");
+		for (const name of ["fail", "bold", "underline", "invert"]) {
+			expect(die.className).toContain(`rule-${name}`);
+		}
+	});
+
+	it("colors a success-target hit and its check mark with the rule's color", () => {
+		showRuled(
+			[rule({ style: "info" })],
+			[group(1, { rolls: [6], rerolled: [[]], hits: [0], successes: 1 })],
+		);
+
+		const die = screen.getByText("6");
+		expect(die.parentElement?.className).toContain("rule-info");
+		expect(die.parentElement).toHaveTextContent("6\u2713");
+	});
+
+	it("colors a successful chain link with the rule's color", () => {
+		showRuled(
+			[rule({ style: "info" })],
+			[
+				group(1, {
+					rolls: [[6, 2]],
+					rerolled: [[]],
+					explode: true,
+					hits: [0],
+					chain_hits: [[0]],
+					successes: 1,
+				}),
+			],
+		);
+
+		expect(screen.getByText("6").parentElement?.className).toContain("rule-info");
+	});
+
+	it("hides only the matched group's total, keeping success counts and vs outcomes", () => {
+		const { container } = showRuled(
+			[rule({ hide_total: true })],
+			[
+				group(8, { rolls: [6] }, { modifier: 2 }),
+				group(5, { rolls: [5] }),
+				group(1, { rolls: [6], hits: [0], successes: 1 }),
+				group(6, { rolls: [6] }, { target: 4 }),
+			],
+		);
+
+		const [matched, unmatched, counted, versus] =
+			container.querySelectorAll("p:not([class])");
+		expect(matched).toHaveTextContent(/\(6\) \+ 2$/);
+		expect(unmatched).toHaveTextContent(/= 5$/);
+		expect(counted).toHaveTextContent(/Successes = 1$/);
+		expect(versus).toHaveTextContent(/\(6\) · Success$/);
 	});
 });
 

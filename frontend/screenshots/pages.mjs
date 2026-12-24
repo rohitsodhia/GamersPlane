@@ -154,6 +154,18 @@ export const pages = [
 		auth: "in",
 	},
 	{ name: "game-new", path: "/games/new", auth: "in" },
+	{
+		// The dice rules editor with a preset's rules added. Nothing is saved.
+		name: "game-new-dice-rules",
+		path: "/games/new",
+		auth: "in",
+		steps: async (page) => {
+			await page.getByText("Dice rules", { exact: true }).click();
+			await page.getByRole("button", { name: "Add preset" }).click();
+			await page.getByRole("menuitem", { name: "d6 pool" }).click();
+			await page.waitForTimeout(300);
+		},
+	},
 	{ name: "game-details", path: "/games/1", auth: "in" },
 	{ name: "game-npcs", path: "/games/1/npcs", auth: "in" },
 	{ name: "gamers", path: "/gamers?inactive=true", auth: "in" },

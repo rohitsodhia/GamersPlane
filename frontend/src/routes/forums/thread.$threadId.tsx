@@ -19,6 +19,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { ActionsMenu, type MenuAction } from "#/components/ActionsMenu";
 import { ConfirmDialog } from "#/components/ConfirmDialog";
+import type { DiceRule } from "#/components/dice/dice-rules";
 import Editor, {
 	emptyContent,
 	isContentEmpty,
@@ -51,6 +52,7 @@ import {
 	forumCharactersQueryOptions,
 	forumDecksQueryOptions,
 } from "#/queries/forums";
+import { gameDetailsQueryOptions } from "#/queries/game";
 import { meFullQueryOptions, type PostSide } from "#/queries/me";
 import {
 	createPost,
@@ -213,8 +215,11 @@ function PostItem({
 	onDelete,
 	onMarkUnread,
 	poll,
+	diceRules,
 }: {
 	post: Post;
+	// The game's dice rules, for a thread in a game forum.
+	diceRules?: DiceRule[];
 	// The thread's poll, for a first post whose body marks where it goes.
 	poll?: ReactNode;
 	sideClass: string;
@@ -350,7 +355,7 @@ function PostItem({
 						author={post.author.username}
 						poll={poll}
 					/>
-					<PostRollList rolls={post.rolls} />
+					<PostRollList rolls={post.rolls} diceRules={diceRules} />
 					<PostDrawList
 						postId={post.id}
 						threadId={threadId}
@@ -401,6 +406,12 @@ function RouteComponent() {
 		forumBreadcrumbsQueryOptions(thread.forum_id),
 	);
 	useGameBarGame(breadcrumbs.game_id);
+	// Not suspense: a viewer who can't load the game still gets the thread.
+	const { data: game } = useQuery({
+		...gameDetailsQueryOptions(breadcrumbs.game_id ?? 0),
+		enabled: breadcrumbs.game_id !== null,
+	});
+	const diceRules = game?.advanced_options?.dice_rules;
 	// `basePage` is where the view started (the URL's page or the paginator's pick);
 	// `range` is the pages loaded around it, and `viewPage` the one being read.
 	const [basePage, setBasePage] = useState(searchPage ?? 1);
@@ -850,6 +861,7 @@ function RouteComponent() {
 										threadId={threadId}
 										page={entry.page}
 										isFirstPost={post.id === thread.first_post_id}
+										diceRules={diceRules}
 										canWrite={userCanWrite}
 										canEdit={canChangePost(
 											thread,
