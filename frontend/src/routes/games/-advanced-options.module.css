@@ -6,14 +6,8 @@
 		align-items: start;
 
 		/* The grid's gap handles the spacing. */
-		h3,
 		p {
 			margin: 0;
-		}
-
-		/* A subheading, so it doesn't read as another section. */
-		h3 {
-			font-size: 1em;
 		}
 	}
 

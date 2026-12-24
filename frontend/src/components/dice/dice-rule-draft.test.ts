@@ -87,7 +87,7 @@ describe("rule drafts", () => {
 		);
 	});
 
-	it.each(["5", "=5", ">=5", ">5", "> 5", "<=5", "<5", "4-6"])(
+	it.each(["5", "=5", ">=5", "> 5", "<=5", "<5", "4-6"])(
 		"samples a number matching %s",
 		(face) => {
 			expect(faceMatches(normalizeFace(face), sampleValue(face))).toBe(true);

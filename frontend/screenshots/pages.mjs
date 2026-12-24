@@ -163,7 +163,7 @@ export const pages = [
 			await page.getByText("Dice rules", { exact: true }).click();
 			await page.getByRole("button", { name: "Add preset" }).click();
 			await page.getByRole("menuitem", { name: "d6 pool" }).click();
-			await page.getByText("Advanced rules definitions").click();
+			await page.getByText("Background", { exact: true }).click();
 			await page.waitForTimeout(300);
 		},
 	},

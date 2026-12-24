@@ -51,9 +51,6 @@ const SIZE_DESCRIPTIONS: Record<BackgroundSize, string> = {
 // 	{ id: "repeat-y", label: "Repeat vertically" },
 // ];
 
-// Shortcuts are not offered: the old site scraped them from spoiler markup that
-// tiptap posts no longer have, so they need a new backing source. The three
-// checkboxes are local placeholders and are never sent.
 export function AdvancedOptions({
 	background,
 	onBackgroundChange,
@@ -63,8 +60,6 @@ export function AdvancedOptions({
 	onBackgroundChange: (background: BackgroundDraft) => void;
 	existingUrl: string | null;
 }) {
-	const [gmExcludeNpcs, setGmExcludeNpcs] = useState(false);
-	const [gmExcludePcs, setGmExcludePcs] = useState(false);
 	const [fileError, setFileError] = useState<string | null>(null);
 	const [stagedUrl, setStagedUrl] = useState<string | null>(null);
 
@@ -110,10 +105,9 @@ export function AdvancedOptions({
 			className={clsx(sectionStyles["section"], styles["advanced-options"])}
 			open={startsOpen}
 		>
-			<summary>Advanced rules definitions</summary>
+			<summary>Background</summary>
 			<div className={clsx("grid-layout", styles["content"])}>
 				<div className={styles["background"]}>
-					<h3 className="full-width">Background</h3>
 					<p className="explanation full-width">
 						The background shows behind the page content.
 					</p>

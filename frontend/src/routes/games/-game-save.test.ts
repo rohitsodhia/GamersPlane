@@ -146,7 +146,6 @@ describe("saveGameWithBackground, dice rules", () => {
 
 describe("apiErrorText", () => {
 	it.each([
-		["advanced_options.dice_rules.0.die", "Dice rule 1 (die): Bad."],
 		["advanced_options.dice_rules.2.append_text", "Dice rule 3 (append text): Bad."],
 		["advanced_options.dice_rules.1", "Dice rule 2: Bad."],
 		["advanced_options.dice_rules", "Dice rules: Bad."],

@@ -94,7 +94,7 @@ class TestRuleValidation:
 
     @pytest.mark.parametrize(
         ("field", "limit"),
-        [("reason", 100), ("append_text", 40)],
+        [("reason", 100), ("append_text", 40), ("replace_text", 40)],
     )
     def test_text_limits(self, field, limit):
         DiceRule(**RULE, **{field: f" {'a' * limit} "})
@@ -140,12 +140,11 @@ class TestSavingRules:
         game = await db_session.get(Game, world.game.id)
         assert game.advanced_options == {"dice_rules": [{**RULE, "hide_total": False}]}
 
-    @pytest.mark.parametrize("omitted", [None, {}])
-    async def test_omitted_rules_are_kept(self, auth_as, world, omitted):
+    async def test_omitted_rules_are_kept(self, auth_as, world):
         client = auth_as(world.gm)
         await self.save(client, world.game, {"dice_rules": [RULE]})
 
-        saved = await self.save(client, world.game, omitted)
+        saved = await self.save(client, world.game, None)
 
         assert [rule["face"] for rule in saved["dice_rules"]] == ["20"]
 

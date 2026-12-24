@@ -1,11 +1,9 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type DiceRuleDraft, toDraft } from "#/components/dice/dice-rule-draft";
 import { DiceRules } from "./-dice-rules";
-
-afterEach(cleanup);
 
 function Harness({ initial }: { initial: DiceRuleDraft[] }) {
 	const [rules, setRules] = useState(initial);
