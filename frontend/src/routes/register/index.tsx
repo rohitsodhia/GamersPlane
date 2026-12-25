@@ -27,6 +27,9 @@ function validateUsername(value: string) {
 		return `Username must be at least ${USERNAME_MIN} characters.`;
 	if (value.length > USERNAME_MAX)
 		return `Username must be ${USERNAME_MAX} characters or fewer.`;
+	// Mirrors the API's rule in auth/schemas.py
+	if (!/^[A-Za-z0-9][A-Za-z0-9_.]*$/.test(value))
+		return "Usernames must start with a letter or number, and can only use letters, numbers, underscores, and periods.";
 	return undefined;
 }
 
@@ -125,14 +128,19 @@ function Register() {
 									autoComplete="username"
 									className={field.state.meta.isValid ? "" : "field-invalid"}
 								/>
-								<p
-									className={clsx(
-										styles["field-message"],
-										field.state.meta.errors.length ? styles["field-error"] : "",
-									)}
-								>
-									Username must be between {USERNAME_MIN} and {USERNAME_MAX} characters.
-								</p>
+								{field.state.meta.errors.length ? (
+									<p
+										className={clsx(styles["field-message"], styles["field-error"])}
+										role="alert"
+									>
+										{field.state.meta.errors[0]}
+									</p>
+								) : (
+									<p className={styles["field-message"]}>
+										{USERNAME_MIN} to {USERNAME_MAX} letters, numbers, underscores, or
+										periods, starting with a letter or number.
+									</p>
+								)}
 							</div>
 						</>
 					)}
