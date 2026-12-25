@@ -3,7 +3,9 @@ import pytest
 from app.configs import configs
 from app.games import functions as game_functions
 from app.games.functions import (
+    ACTIVITY_TEMPLATE,
     GM_PREFERENCE_LABEL,
+    INVITE_TEMPLATE,
     PLAYER_PREFERENCE_LABEL,
     send_game_activity_email,
     send_new_game_email,
@@ -95,6 +97,56 @@ class TestGameInviteTemplate:
         assert "&lt;b&gt;Rock &amp; Roll&lt;/b&gt;" in html
         assert "A&amp;&lt;B&gt;" in html
         assert "&amp;amp;" not in html
+
+
+def _unsubscribe_href(unsubscribe: str) -> str:
+    return (
+        f'href="{configs.HOST_NAME}/profile'
+        f'?unsubscribe={unsubscribe}#{unsubscribe}-email"'
+    )
+
+
+class TestUnsubscribe:
+    @pytest.mark.parametrize(
+        ("label", "template", "expected"),
+        [
+            (GM_PREFERENCE_LABEL, ACTIVITY_TEMPLATE, "gm"),
+            (PLAYER_PREFERENCE_LABEL, ACTIVITY_TEMPLATE, "game"),
+            (PLAYER_PREFERENCE_LABEL, INVITE_TEMPLATE, "game"),
+        ],
+    )
+    async def test_activity_and_invite_follow_the_preference(
+        self, sent, label, template, expected
+    ):
+        await send_game_activity_email(
+            ["a@example.com"],
+            game_id=1,
+            title="Game",
+            system_id="dnd5e",
+            system_name="Sys",
+            subject="Hello",
+            headline="Headline",
+            preference_label=label,
+            template=template,
+        )
+
+        assert sent[0]["unsubscribe"] == expected
+        assert _unsubscribe_href(expected) in sent[0]["content"]
+
+    async def test_new_game(self, sent):
+        await send_new_game_email(
+            ["a@example.com"],
+            game_id=1,
+            title="Game",
+            num_players=4,
+            system_id="dnd5e",
+            system_name="Sys",
+            gm_id=2,
+            gm_username="gm",
+        )
+
+        assert sent[0]["unsubscribe"] == "newGame"
+        assert _unsubscribe_href("newGame") in sent[0]["content"]
 
 
 class TestEmailTitles:

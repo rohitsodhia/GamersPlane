@@ -29,6 +29,8 @@ class TestSendContact:
         assert "pat@example.org" in content
         assert "patty" in content
         assert "I have thoughts." in content
+        assert "unsubscribe" not in sent.await_args.kwargs
+        assert "?unsubscribe=" not in content
 
     async def test_reply_to_is_visitor(self, client, sent):
         await client.post("/contact", json=body(name="Pat, Jr."))

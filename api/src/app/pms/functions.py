@@ -4,7 +4,7 @@ from fastapi import BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configs import configs
-from app.helpers.email import get_template, send_email
+from app.helpers.email import Unsubscribe, get_template, send_email
 from app.helpers.prose import prose_snippet
 from app.models import PM, UserMeta
 from app.pms import schemas
@@ -64,8 +64,14 @@ async def send_pm_email(
         preview=preview,
         headline="New message",
         preference_label=PM_PREFERENCE_LABEL,
+        unsubscribe=Unsubscribe.PM,
     )
-    await send_email(recipient_email, f"New message from {sender_username}", content)
+    await send_email(
+        recipient_email,
+        f"New message from {sender_username}",
+        content,
+        unsubscribe=Unsubscribe.PM,
+    )
 
 
 async def queue_pm_email(

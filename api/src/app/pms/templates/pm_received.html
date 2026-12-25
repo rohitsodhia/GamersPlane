@@ -15,4 +15,4 @@
 <p style="margin:0 0 16px;font-size:13px;line-height:20px;color:#666666;">You can't reply to a PM by email. To respond, open the message on Gamers' Plane.</p>
 {% endblock %}
 
-{% block footer_why %}You're receiving this because "{{ preference_label }}" is on. Change it in your {{ ui.link(site_domain ~ '/profile', 'profile settings', '#fff') }}.{% endblock %}
+{% block footer_why %}You're receiving this because "{{ preference_label }}" is on. Change it in your {{ ui.link(site_domain ~ '/profile', 'profile settings', '#fff') }}.{{ ui.unsubscribe_link(unsubscribe_url) }}{% endblock %}

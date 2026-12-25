@@ -58,6 +58,8 @@ class TestPMEmailTemplate:
         assert f'href="{configs.HOST_NAME}/pms/7"' in html
         assert f'href="{configs.HOST_NAME}/profile"' in html
         assert f'because "{PM_PREFERENCE_LABEL}" is on' in html
+        assert mail["unsubscribe"] == "pm"
+        assert f'href="{configs.HOST_NAME}/profile?unsubscribe=pm#pm-email"' in html
 
     async def test_user_input_escaped_once(self, sent):
         mail = await _send(

@@ -1,11 +1,13 @@
 import logging
+import re
 
 import aiosmtplib
 import pytest
+from aiosmtplib.email import flatten_message
 
 from app.configs import configs
 from app.helpers import email as email_module
-from app.helpers.email import get_template, send_email
+from app.helpers.email import Unsubscribe, get_template, send_email
 
 
 @pytest.fixture(autouse=True)
@@ -62,6 +64,30 @@ class TestSendEmail:
         assert html.get_content_type() == "text/html"
         assert html.get_content() == "<p>body</p>\n"
         assert message["Reply-To"] is None
+        assert message["List-Unsubscribe"] is None
+
+    async def test_unsubscribe_header_survives_serializing(
+        self, monkeypatch, smtp_calls
+    ):
+        monkeypatch.setattr(configs, "EMAIL_ENABLED", True)
+        monkeypatch.setattr(configs, "HOST_NAME", "https://v2.gamersplane.com")
+
+        await send_email(
+            "a@example.com",
+            "Hello subj",
+            "<p>body</p>",
+            unsubscribe=Unsubscribe.NEW_GAME,
+        )
+
+        raw = flatten_message(smtp_calls[0][0])
+        headers = raw.split(b"\r\n\r\n")[0]
+        # The URL may move to a continuation line, but must not be split or encoded
+        assert re.search(
+            rb"^List-Unsubscribe:\s+<https://v2\.gamersplane\.com/profile"
+            rb"\?unsubscribe=newGame#newGame-email>\r$",
+            headers,
+            re.MULTILINE,
+        )
 
     async def test_passes_smtp_settings_with_credentials(self, monkeypatch, smtp_calls):
         monkeypatch.setattr(configs, "EMAIL_ENABLED", True)

@@ -13,7 +13,7 @@ from app.games import schemas
 from app.helpers.prose import prose_to_text, summarize
 from app.middleware import Principal
 from app.models import Deck, Game, Player, UserMeta
-from app.helpers.email import get_template, send_email
+from app.helpers.email import Unsubscribe, get_template, send_email
 from app.repositories import (
     DeckRepository,
     GameRepository,
@@ -52,6 +52,7 @@ async def send_new_game_email(
         has_logo=has_logo,
         gm_id=gm_id,
         gm_username=gm_username,
+        unsubscribe=Unsubscribe.NEW_GAME,
     )
     await send_email(
         configs.CONTACT_EMAIL,
@@ -59,11 +60,16 @@ async def send_new_game_email(
         content,
         bcc=recipients,
         mass=True,
+        unsubscribe=Unsubscribe.NEW_GAME,
     )
 
 
 GM_PREFERENCE_LABEL = "Receive GM emails?"
 PLAYER_PREFERENCE_LABEL = "Receive game emails?"
+UNSUBSCRIBE_BY_PREFERENCE = {
+    GM_PREFERENCE_LABEL: Unsubscribe.GM,
+    PLAYER_PREFERENCE_LABEL: Unsubscribe.GAME,
+}
 ACTIVITY_TEMPLATE = "games/templates/game_activity.html"
 INVITE_TEMPLATE = "games/templates/game_invite.html"
 
@@ -88,6 +94,7 @@ async def send_game_activity_email(
     request's DB session is gone. ``message`` is plain text; the template
     escapes it. ``inviter_username`` is only used by the invite template."""
     title = title.replace("<br>", " ")
+    unsubscribe = UNSUBSCRIBE_BY_PREFERENCE[preference_label]
     content = get_template(
         template,
         game_id=game_id,
@@ -99,9 +106,12 @@ async def send_game_activity_email(
         message=message,
         preference_label=preference_label,
         inviter_username=inviter_username,
+        unsubscribe=unsubscribe,
     )
     for recipient in recipients:
-        await send_email(recipient, f"[{title}] {subject}", content)
+        await send_email(
+            recipient, f"[{title}] {subject}", content, unsubscribe=unsubscribe
+        )
 
 
 async def _queue_game_activity_email(

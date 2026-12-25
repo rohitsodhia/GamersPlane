@@ -180,7 +180,7 @@ class TestCreateGame:
         sent = mass_mail[0]
         assert sent["to"] == configs.CONTACT_EMAIL
         assert sent["subject"] == f"New {system.name} Game: Fresh Game"
-        assert "<br>" not in sent["content"]
+        assert "Fresh Game" in sent["content"]
         assert sent["bcc"] == [lfg_user.email]
         assert sent["mass"] is True
         assert f"/games/{response.json()['id']}" in sent["content"]

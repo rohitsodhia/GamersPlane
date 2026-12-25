@@ -20,9 +20,13 @@ import os
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import aiosmtplib
 from dotenv import dotenv_values, find_dotenv
+
+if TYPE_CHECKING:
+    from app.helpers.email import Unsubscribe
 
 
 @dataclass(frozen=True)
@@ -31,6 +35,7 @@ class PreviewEmail:
     subject: str
     template: str
     context: dict
+    unsubscribe: "Unsubscribe | None" = None
 
 
 def _load_local_env() -> None:
@@ -45,6 +50,7 @@ def _load_local_env() -> None:
 def build_emails() -> list[PreviewEmail]:
     """Subjects and contexts mirror the send sites in each domain's code."""
     from app.configs import configs
+    from app.helpers.email import Unsubscribe
 
     token = "3f9c2a7e5b1d4c8e9a6f0b2d7c4e1a95"
     reset_link = f"{configs.HOST_NAME}/reset-password?token={token}"
@@ -123,6 +129,7 @@ def build_emails() -> list[PreviewEmail]:
                 "forum_title": forum_title,
                 "post_id": 90417,
             },
+            Unsubscribe.FORUM,
         )
 
     emails += [
@@ -185,6 +192,7 @@ def build_emails() -> list[PreviewEmail]:
         title: str,
         message: str,
         preference_label: str,
+        unsubscribe: Unsubscribe,
     ) -> PreviewEmail:
         return PreviewEmail(
             name,
@@ -199,6 +207,7 @@ def build_emails() -> list[PreviewEmail]:
                 "preference_label": preference_label,
                 "inviter_username": "",
             },
+            unsubscribe,
         )
 
     emails += [
@@ -208,6 +217,7 @@ def build_emails() -> list[PreviewEmail]:
             title=long_title,
             message="DiceGoblin has applied to join this game.",
             preference_label="Receive GM emails?",
+            unsubscribe=Unsubscribe.GM,
         ),
         activity(
             "game_activity_former",
@@ -215,6 +225,7 @@ def build_emails() -> list[PreviewEmail]:
             title="Curse of the Amber Coast",
             message="MorganR removed you as a GM of this game.",
             preference_label="Receive game emails?",
+            unsubscribe=Unsubscribe.GAME,
         ),
     ]
 
@@ -233,6 +244,7 @@ def build_emails() -> list[PreviewEmail]:
                     "preference_label": "Receive game emails?",
                     "inviter_username": "MorganR",
                 },
+                Unsubscribe.GAME,
             )
         )
 
@@ -253,6 +265,7 @@ def build_emails() -> list[PreviewEmail]:
                     "gm_id": 312,
                     "gm_username": "MorganR",
                 },
+                Unsubscribe.NEW_GAME,
             )
         )
 
@@ -279,6 +292,7 @@ def build_emails() -> list[PreviewEmail]:
                     "headline": "New message",
                     "preference_label": "Receive PM emails?",
                 },
+                Unsubscribe.PM,
             )
         )
 
@@ -293,7 +307,9 @@ def render_previews(out_dir: Path) -> list[PreviewEmail]:
     emails = build_emails()
     rows = []
     for email in emails:
-        content = get_template(email.template, **email.context)
+        content = get_template(
+            email.template, unsubscribe=email.unsubscribe, **email.context
+        )
         (out_dir / f"{email.name}.html").write_text(content, encoding="utf-8")
         (out_dir / f"{email.name}.txt").write_text(
             html_to_text(content), encoding="utf-8"
@@ -322,8 +338,17 @@ async def send_previews(to: str) -> int:
 
     emails = build_emails()
     for email in emails:
-        content = get_template(email.template, **email.context)
-        message = _build_message(to, email.subject, content, reply_to=None, bcc=None)
+        content = get_template(
+            email.template, unsubscribe=email.unsubscribe, **email.context
+        )
+        message = _build_message(
+            to,
+            email.subject,
+            content,
+            reply_to=None,
+            bcc=None,
+            unsubscribe=email.unsubscribe,
+        )
         await aiosmtplib.send(message, **smtp_settings())
         print(f"Sent {email.name}: {email.subject}")
         # Mail providers cap the send rate, SES sandbox at one a second

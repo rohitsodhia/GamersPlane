@@ -13,4 +13,4 @@
 {{ ui.button(game_link, "View the game") }}
 {% endblock %}
 
-{% block footer_why %}You're receiving this because "Receive new game emails?" is on. Change it in your {{ ui.link(site_domain ~ '/profile', 'profile settings', '#fff') }}.{% endblock %}
+{% block footer_why %}You're receiving this because "Receive new game emails?" is on. Change it in your {{ ui.link(site_domain ~ '/profile', 'profile settings', '#fff') }}.{{ ui.unsubscribe_link(unsubscribe_url) }}{% endblock %}

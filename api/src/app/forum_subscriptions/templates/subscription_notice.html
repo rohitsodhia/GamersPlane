@@ -30,4 +30,4 @@
 {% endif %}
 {% endblock %}
 
-{% block footer_why %}You're receiving this because you're subscribed to {% if kind == 'thread' %}this thread{% else %}this forum{% endif %}. To unsubscribe, or to change how often you're emailed, head to your {{ ui.link(site_domain ~ '/forums/subscriptions', 'subscriptions', '#fff') }}.{% endblock %}
+{% block footer_why %}You're receiving this because you're subscribed to {% if kind == 'thread' %}this thread{% else %}this forum{% endif %}. To unsubscribe, or to change how often you're emailed, head to your {{ ui.link(site_domain ~ '/forums/subscriptions', 'subscriptions', '#fff') }}.{{ ui.unsubscribe_link(unsubscribe_url) }}{% endblock %}

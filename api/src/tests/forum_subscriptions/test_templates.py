@@ -103,6 +103,15 @@ class TestCommon:
         assert f'href="{configs.HOST_NAME}/forums/subscriptions"' in email["content"]
         assert wording in email["content"]
 
+    async def test_can_be_turned_off(self, sent):
+        email = await render(sent)
+
+        assert email["unsubscribe"] == "forum"
+        assert (
+            f'href="{configs.HOST_NAME}/profile?unsubscribe=forum#forum-email"'
+            in email["content"]
+        )
+
     async def test_titles_are_escaped_once_and_newlines_flattened(self, sent):
         email = await render(sent, thread_title=THREAD_TITLE, forum_title="<b>Hi</b>")
 
