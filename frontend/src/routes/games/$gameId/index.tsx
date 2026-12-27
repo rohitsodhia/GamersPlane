@@ -51,11 +51,13 @@ import {
 	toggleRetireGame,
 } from "#/queries/game";
 import { meNotificationsQueryOptions, meQueryOptions } from "#/queries/me";
-import { type BasicSystem, systemsQueryOptions } from "#/queries/systems";
+import { systemsQueryOptions } from "#/queries/systems";
 import { searchUserByUsername } from "#/queries/users";
 import { useAuthStore } from "#/stores/auth";
 import { useGameBarGame } from "#/stores/game-bar";
 import DeckFormPopover from "./-deck-form-popover";
+import { DetailRow, systemName } from "./-details";
+import PrivateGamePage from "./-private-game";
 import styles from "./index.module.css";
 
 export const Route = createFileRoute("/games/$gameId/")({
@@ -79,10 +81,6 @@ export const Route = createFileRoute("/games/$gameId/")({
 	head: ({ loaderData }) => pageHead(loaderData?.title, loaderData?.description),
 	component: RouteComponent,
 });
-
-function systemName(systems: BasicSystem[], id: string) {
-	return systems.find((system) => system.id === id)?.name ?? id;
-}
 
 type RightPanel =
 	| "closed"
@@ -119,6 +117,19 @@ function getRightPanel(args: {
 
 function RouteComponent() {
 	const { gameId } = Route.useParams();
+	const { data: game } = useSuspenseQuery(gameDetailsQueryOptions(gameId));
+	const { data: systems } = useSuspenseQuery(systemsQueryOptions({ basic: true }));
+	const token = useAuthStore((state) => state.token);
+	const { data: me } = useQuery({ ...meQueryOptions, enabled: !!token });
+
+	return game.can_view ? (
+		<GameDetailsPage gameId={gameId} />
+	) : (
+		<PrivateGamePage game={game} systems={systems} loggedIn={!!me} />
+	);
+}
+
+function GameDetailsPage({ gameId }: { gameId: number }) {
 	const queryClient = useQueryClient();
 	// The header bell is derived from game state, so refresh it after any change
 	// to applicants, invites, characters, or the game's retired flag.
@@ -241,7 +252,13 @@ function RouteComponent() {
 		mutationFn: (userId: number) => deletePlayer(gameId, userId),
 		onSuccess: (_data, userId) => {
 			setPlayers((prev) => prev.filter((player) => player.id !== userId));
-			if (userId === me?.id) setViewerPlayerState(null);
+			if (userId === me?.id) {
+				setViewerPlayerState(null);
+				// Leaving a private game takes away the right to see this page.
+				queryClient.invalidateQueries({
+					queryKey: gameDetailsQueryOptions(gameId).queryKey,
+				});
+			}
 			refreshNotifications();
 		},
 		onError: () => setDeletePlayerError("Failed to remove player"),
@@ -1489,23 +1506,6 @@ function RouteComponent() {
 					</div>
 				</div>
 			</div>
-		</div>
-	);
-}
-
-function DetailRow({
-	label,
-	children,
-	className,
-}: {
-	label: string;
-	children: React.ReactNode;
-	className?: string;
-}) {
-	return (
-		<div className={className}>
-			<div>{label}</div>
-			<div>{children}</div>
 		</div>
 	);
 }

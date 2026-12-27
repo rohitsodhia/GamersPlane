@@ -194,6 +194,8 @@ class PlayerData(SchemaBase):
 
 class GetGameResponse(SchemaBase):
     id: int
+    # False leaves out everything but the game's basic facts.
+    can_view: bool
     title: str
     system: str
     allowed_char_sheets: list[str]
