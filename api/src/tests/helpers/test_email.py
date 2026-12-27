@@ -55,6 +55,7 @@ class TestSendEmail:
         assert message["To"] == "a@example.com"
         assert message["Subject"] == "Hello subj"
         assert message["From"].addresses[0].addr_spec == "no-reply@example.test"
+        assert message["From"].addresses[0].display_name == "Gamers' Plane"
         assert message["Date"]
         assert message["Message-ID"].endswith("@example.test>")
         assert message.get_content_type() == "multipart/alternative"

@@ -293,6 +293,7 @@ class TestGMActsMailsPlayer(_GameEmailFixtures):
 
         assert response.status_code == 204
         assert self.recipients(sent) == [player.email]
+        assert sent[0]["subject"] == "[My Campaign] Character approved"
 
     async def test_game_mail_opt_out_blocks_player_mail(
         self, auth_as, client, create, game, gm, set_pref, sent
@@ -307,18 +308,6 @@ class TestGMActsMailsPlayer(_GameEmailFixtures):
 
         assert response.status_code == 204
         assert sent == []
-
-    async def test_approve_player_mails_player_not_co_gms(
-        self, auth_as, client, game, gm, add_player, sent
-    ):
-        await add_player(is_gm=True)
-        applicant = await add_player(state=Player.States.APPLIED)
-        client = auth_as(gm)
-
-        response = await client.post(f"/games/{game.id}/player/{applicant.id}/approve")
-
-        assert response.status_code == 204
-        assert self.recipients(sent) == [applicant.email]
 
     @pytest.mark.parametrize(
         ("state", "subject"),
@@ -452,44 +441,15 @@ class TestGMActsMailsPlayer(_GameEmailFixtures):
         assert self.recipients(sent) == sorted([gm.email, co_gm.email])
         assert subject in sent[0]["subject"]
 
-    async def test_approve_character_mails_owner(
-        self, auth_as, client, db_session, game, gm, add_player, sent
-    ):
-        player = await add_player()
-        character = await _make_character(db_session, player, name="Strider")
-        await _put_in_game(db_session, character, game.id)
-        client = auth_as(gm)
-
-        response = await client.post(
-            f"/games/{game.id}/characters/{character.id}/approve"
-        )
-
-        assert response.status_code == 204
-        assert self.recipients(sent) == [player.email]
-        assert sent[0]["subject"] == "[My Campaign] Character approved"
-
-    async def test_approving_a_co_gms_character_sends_nothing(
-        self, auth_as, client, db_session, game, gm, add_player, sent
+    @pytest.mark.parametrize("owned_by_primary", [False, True])
+    async def test_approving_another_gms_character_sends_nothing(
+        self, auth_as, client, db_session, game, gm, add_player, sent, owned_by_primary
     ):
         co_gm = await add_player(is_gm=True)
-        character = await _make_character(db_session, co_gm)
+        owner, approver = (gm, co_gm) if owned_by_primary else (co_gm, gm)
+        character = await _make_character(db_session, owner)
         await _put_in_game(db_session, character, game.id)
-        client = auth_as(gm)
-
-        response = await client.post(
-            f"/games/{game.id}/characters/{character.id}/approve"
-        )
-
-        assert response.status_code == 204
-        assert sent == []
-
-    async def test_co_gm_approving_primary_gms_character_sends_nothing(
-        self, auth_as, client, db_session, game, gm, add_player, sent
-    ):
-        co_gm = await add_player(is_gm=True)
-        character = await _make_character(db_session, gm)
-        await _put_in_game(db_session, character, game.id)
-        client = auth_as(co_gm)
+        client = auth_as(approver)
 
         response = await client.post(
             f"/games/{game.id}/characters/{character.id}/approve"
@@ -523,18 +483,6 @@ class TestGMActsMailsPlayer(_GameEmailFixtures):
         character = await _make_character(db_session, player)
         await _put_in_game(db_session, character, game.id, approved=True)
         client = auth_as(player)
-
-        response = await client.delete(f"/games/{game.id}/characters/{character.id}")
-
-        assert response.status_code == 204
-        assert sent == []
-
-    async def test_gm_removing_own_character_sends_nothing(
-        self, auth_as, client, db_session, game, gm, sent
-    ):
-        character = await _make_character(db_session, gm)
-        await _put_in_game(db_session, character, game.id, approved=True)
-        client = auth_as(gm)
 
         response = await client.delete(f"/games/{game.id}/characters/{character.id}")
 

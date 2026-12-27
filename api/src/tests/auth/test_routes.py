@@ -310,15 +310,20 @@ class TestResendActivation:
         assert token is not None
         [(to, content, kwargs)] = sent_emails
         assert to == user.email
+        assert f", {user.username}!" in content
+        assert f"/activate?token={token.token}" in content
         assert "unsubscribe" not in kwargs
         assert "?unsubscribe=" not in content
 
-    async def test_resend_activation_for_unknown_email_still_succeeds(self, client):
+    async def test_resend_activation_for_unknown_email_still_succeeds(
+        self, client, sent_emails
+    ):
         response = await client.post(
             "/auth/resendActivation", json={"email": "nobody@example.com"}
         )
 
         assert response.status_code == 200
+        assert sent_emails == []
         assert response.json() == {"success": True}
 
 

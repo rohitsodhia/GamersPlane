@@ -64,6 +64,7 @@ class TestNewContentVariant:
             in (email["content"])
         )
         assert "Alice" not in email["content"]
+        assert email["subject"] == 'New activity in the thread "Dragon Hunt"'
 
     async def test_forum_wording_has_no_poster_name(self, sent):
         email = await render(sent, mode="new content", kind="forum")
@@ -72,6 +73,7 @@ class TestNewContentVariant:
         assert f'href="{configs.HOST_NAME}/forums/3">Tavern</a>' in email["content"]
         assert "Alice" not in email["content"]
         assert "New thread:" not in email["content"]
+        assert email["subject"] == "New activity in the Tavern forum"
 
     async def test_forum_wording_for_a_new_thread_links_the_thread(self, sent):
         email = await render(
@@ -83,13 +85,6 @@ class TestNewContentVariant:
             f'href="{configs.HOST_NAME}/forums/thread/7">Dragon Hunt</a>'
             in (email["content"])
         )
-
-    async def test_subjects_differ_by_subscription_kind(self, sent):
-        thread_email = await render(sent, mode="new content", kind="thread")
-        forum_email = await render(sent, mode="new content", kind="forum")
-
-        assert thread_email["subject"] == 'New activity in the thread "Dragon Hunt"'
-        assert forum_email["subject"] == "New activity in the Tavern forum"
 
 
 class TestCommon:

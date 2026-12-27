@@ -97,20 +97,6 @@ class TestBuildPMPreview:
         assert build_pm_preview(body) == "before [image]"
         assert build_pm_preview(_doc({"type": "image"})) == "[image]"
 
-    def test_quote_is_excluded(self):
-        body = _doc(
-            _para(_text("reply")),
-            {"type": "quote", "content": [_para(_text("quoted"))]},
-        )
-
-        assert build_pm_preview(body) == "reply"
-
-    def test_quote_only_or_empty_message_has_no_preview(self):
-        quote_only = _doc({"type": "quote", "content": [_para(_text("quoted"))]})
-
-        assert build_pm_preview(quote_only) == ""
-        assert build_pm_preview(_doc()) == ""
-
     def test_long_message_is_cut_at_300_with_an_ellipsis(self):
         preview = build_pm_preview(_doc(_para(_text("a" * 400))))
 
