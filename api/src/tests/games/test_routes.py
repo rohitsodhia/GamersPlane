@@ -272,6 +272,7 @@ class TestGetGame:
         assert body["root_forum_id"] == game.root_forum_id
         assert body["status"] == "open"
         assert body["public"] is True
+        assert body["can_view"] is True
         assert body["recruitment_thread_id"] is None
         assert body["advanced_options"] is None
         assert body["retired"] is None
@@ -578,6 +579,127 @@ class _GameFixtures:
             return game
 
         return _make_game
+
+
+class TestGetPrivateGame(_GameFixtures):
+    @pytest.fixture
+    async def gm(self, create):
+        return await create(ActivatedUserFactory)
+
+    @pytest.fixture
+    async def game(self, db_session, gm, system):
+        return await GameRepository(db_session, principal=gm).create(
+            "My Campaign",
+            system.id,
+            [system.id],
+            gm.id,
+            "3/w",
+            4,
+            1,
+            {
+                "type": "doc",
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [{"type": "text", "text": "Secret"}],
+                    }
+                ],
+            },
+            {"info": "roll for stats"},
+            False,
+            12,
+            {"dice_rules": [{"die": "d20", "face": "20", "style": "success"}]},
+        )
+
+    def assert_limited(self, body, game, gm):
+        assert body["can_view"] is False
+        assert body["title"] == game.title
+        assert body["system"] == game.system_id
+        assert body["gm"] == {"id": gm.id, "username": gm.username}
+        assert body["created"] is not None
+        assert body["description"] is None
+        assert body["summary"] == (
+            f"A {game.system.name} play-by-post game run by {gm.username}"
+            " on Gamers' Plane."
+        )
+        assert body["recruitment_thread_id"] is None
+        assert body["char_gen_info"] is None
+        assert body["advanced_options"] is None
+        assert body["allowed_char_sheets"] == []
+        assert body["players"] == []
+
+    async def test_guest_gets_only_basic_facts(self, client, game, gm):
+        response = await client.get(f"/games/{game.id}")
+
+        assert response.status_code == 200
+        self.assert_limited(response.json(), game, gm)
+
+    async def test_outsider_gets_only_basic_facts(self, authed_client, game, gm):
+        client, _ = authed_client
+
+        response = await client.get(f"/games/{game.id}")
+
+        assert response.status_code == 200
+        self.assert_limited(response.json(), game, gm)
+
+    @pytest.mark.parametrize(
+        "state",
+        [Player.States.ACCEPTED, Player.States.INVITED, Player.States.APPLIED],
+    )
+    async def test_anyone_with_a_player_row_sees_everything(
+        self, auth_as, client, db_session, create, game, gm, state
+    ):
+        user = await create(ActivatedUserFactory)
+        await PlayerRepository(db_session, principal=gm).attach_player_to_game(
+            game.id, user.id, state=state
+        )
+
+        response = await auth_as(user).get(f"/games/{game.id}")
+
+        body = response.json()
+        assert body["can_view"] is True
+        assert body["description"] == game.description
+
+    async def test_non_player_who_can_read_the_forum_sees_everything(
+        self, auth_as, client, db_session, create, game
+    ):
+        user = await create(ActivatedUserFactory)
+        role = RoleFactory.build()
+        db_session.add(role)
+        role.grant(
+            Verbs.FORUM_READ,
+            scope_type=RolePermission.ScopeTypes.FORUM,
+            scope_id=game.root_forum_id,
+            effect=RolePermission.Effects.ALLOW,
+        )
+        role.users.append(user)
+        await db_session.flush()
+
+        response = await auth_as(user).get(f"/games/{game.id}")
+
+        body = response.json()
+        assert body["can_view"] is True
+        assert body["description"] == game.description
+
+    @pytest.mark.parametrize("path", ["decks", "decks/1"])
+    async def test_outsider_cannot_read_decks(self, authed_client, game, path):
+        client, _ = authed_client
+
+        response = await client.get(f"/games/{game.id}/{path}")
+
+        assert response.status_code == 403
+
+    async def test_player_can_read_decks(
+        self, auth_as, client, db_session, create, game, gm
+    ):
+        user = await create(ActivatedUserFactory)
+        await PlayerRepository(db_session, principal=gm).attach_player_to_game(
+            game.id, user.id, state=Player.States.ACCEPTED
+        )
+
+        response = await auth_as(user).get(f"/games/{game.id}/decks")
+
+        assert response.status_code == 200
 
 
 class TestGetGames(_GameFixtures):

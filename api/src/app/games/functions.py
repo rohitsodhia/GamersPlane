@@ -318,15 +318,31 @@ def get_background(options: dict | None) -> schemas.BackgroundOptions | None:
         return None
 
 
-def game_summary(game: Game) -> str:
-    return (
-        summarize(
-            prose_to_text(game.description, spoiler_placeholder="[spoiler]")
-            if game.description
-            else ""
-        )
-        or f"A {game.system.name} play-by-post game run by {game.gm.username} on Gamers' Plane."
+async def can_view_game(
+    db_session: AsyncSession,
+    principal: Principal,
+    game: Game,
+    player: Player | None,
+) -> bool:
+    """Whether the principal may see more of the game than its basic facts.
+    ``player`` is the principal's row in it, whatever its state."""
+    if game.public or player is not None:
+        return True
+    return game.root_forum_id in await filter_readable_forum_ids(
+        db_session, principal, [game.root_forum_id]
     )
+
+
+def generic_game_summary(game: Game) -> str:
+    return f"A {game.system.name} play-by-post game run by {game.gm.username} on Gamers' Plane."
+
+
+def game_summary(game: Game) -> str:
+    return summarize(
+        prose_to_text(game.description, spoiler_placeholder="[spoiler]")
+        if game.description
+        else ""
+    ) or generic_game_summary(game)
 
 
 def build_background_data(

@@ -25,7 +25,9 @@ from app.games.functions import (
     background_path,
     build_advanced_options_data,
     build_background_data,
+    can_view_game,
     game_summary,
+    generic_game_summary,
     get_background,
     get_deck_or_404,
     get_game_or_404,
@@ -302,13 +304,7 @@ async def get_game(game_id: int, db_session: DBSessionDependency, principal: Pri
     game_repository = GameRepository(db_session, principal=principal)
     game = await get_game_or_404(game_repository, game_id)
 
-    is_gm = principal is not None and principal.id == game.gm_id
-
     player_repository = PlayerRepository(db_session, principal=principal)
-    all_players = await player_repository.get_players_for_game(
-        game_id, only_accepted=not is_gm
-    )
-
     viewer_player = None
     viewer_state = None
     if principal is not None:
@@ -316,6 +312,50 @@ async def get_game(game_id: int, db_session: DBSessionDependency, principal: Pri
         if viewer_player is not None:
             viewer_state = viewer_player.state.value
     viewer_is_gm = viewer_player is not None and viewer_player.is_gm
+
+    favorited = False
+    if principal is not None:
+        favorites_repository = FavoritesRepository(db_session, principal)
+        favorited = await favorites_repository.get_game_favorite_status(game_id)
+
+    basic_data = {
+        "id": game.id,
+        "title": game.title,
+        "system": game.system_id,
+        "gm": schemas.UserData(id=game.gm.id, username=game.gm.username),
+        "created": game.created,
+        "end": game.end,
+        "post_frequency": schemas.PostFrequencyData(
+            times_per=game.post_frequency.times_per,
+            per_period=game.post_frequency.per_period,
+        ),
+        "num_players": game.num_players,
+        "chars_per_player": game.chars_per_player,
+        "root_forum_id": game.root_forum_id,
+        "status": game.status.name.lower(),
+        "public": game.public,
+        "retired": game.retired,
+        "viewer_state": viewer_state,
+        "favorited": favorited,
+    }
+
+    if not await can_view_game(db_session, principal, game, viewer_player):
+        return schemas.GetGameResponse(
+            **basic_data,
+            can_view=False,
+            allowed_char_sheets=[],
+            description=None,
+            summary=generic_game_summary(game),
+            char_gen_info=None,
+            recruitment_thread_id=None,
+            advanced_options=None,
+            players=[],
+        )
+
+    is_gm = principal is not None and principal.id == game.gm_id
+    all_players = await player_repository.get_players_for_game(
+        game_id, only_accepted=not is_gm
+    )
 
     # Pending submissions are only shown to the GMs and the character's owner.
     character_repository = CharacterRepository(db_session, principal=principal)
@@ -351,37 +391,16 @@ async def get_game(game_id: int, db_session: DBSessionDependency, principal: Pri
         for player in all_players
     ]
 
-    favorited = False
-    if principal is not None:
-        favorites_repository = FavoritesRepository(db_session, principal)
-        favorited = await favorites_repository.get_game_favorite_status(game_id)
-
     return schemas.GetGameResponse(
-        id=game.id,
-        title=game.title,
-        system=game.system_id,
+        **basic_data,
+        can_view=True,
         allowed_char_sheets=[system.id for system in game.allowed_char_sheets],
-        gm=schemas.UserData(id=game.gm.id, username=game.gm.username),
-        created=game.created,
-        end=game.end,
-        post_frequency=schemas.PostFrequencyData(
-            times_per=game.post_frequency.times_per,
-            per_period=game.post_frequency.per_period,
-        ),
-        num_players=game.num_players,
-        chars_per_player=game.chars_per_player,
         description=game.description,
         summary=game_summary(game),
         char_gen_info=game.char_gen_info,
-        root_forum_id=game.root_forum_id,
-        status=game.status.name.lower(),
-        public=game.public,
         recruitment_thread_id=game.recruitment_thread_id,
         advanced_options=build_advanced_options_data(game.advanced_options),
-        retired=game.retired,
         players=players,
-        viewer_state=viewer_state,
-        favorited=favorited,
     )
 
 
@@ -1217,14 +1236,25 @@ def _deck_to_data(deck: Deck) -> schemas.DeckData:
     )
 
 
+async def _require_viewable_game(
+    db_session: DBSessionDependency, principal: Principal, game_id: int
+) -> None:
+    game_repository = GameRepository(db_session, principal=principal)
+    game = await get_game_or_404(game_repository, game_id)
+    player = await PlayerRepository(db_session, principal=principal).get_player(
+        game_id, principal.id
+    )
+    if not await can_view_game(db_session, principal, game, player):
+        raise ForbiddenException("This game is private")
+
+
 @games.get("/{game_id}/decks", response_model=schemas.GetDecksResponse)
 async def get_decks(
     game_id: int,
     db_session: DBSessionDependency,
     principal: Principal,
 ):
-    game_repository = GameRepository(db_session, principal=principal)
-    await require_game_exists(game_repository, game_id)
+    await _require_viewable_game(db_session, principal, game_id)
 
     deck_repository = DeckRepository(db_session, principal=principal)
     decks = await deck_repository.get_all_for_game(game_id)
@@ -1239,8 +1269,7 @@ async def get_deck(
     db_session: DBSessionDependency,
     principal: Principal,
 ):
-    game_repository = GameRepository(db_session, principal=principal)
-    await require_game_exists(game_repository, game_id)
+    await _require_viewable_game(db_session, principal, game_id)
 
     deck_repository = DeckRepository(db_session, principal=principal)
     deck = await get_deck_or_404(deck_repository, game_id, deck_id)

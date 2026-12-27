@@ -67,6 +67,8 @@ export type GameAdvancedOptionsInput = {
 
 export type GameDetails = {
 	id: number;
+	// False for a private game the viewer is outside of: only its basic facts.
+	can_view: boolean;
 	title: string;
 	system: string;
 	allowed_char_sheets: string[];
