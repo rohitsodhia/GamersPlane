@@ -12,6 +12,9 @@ container, from the repo root:
 
     ./compose.sh -e staging exec api \\
         python -m app.helpers.preview_emails --send-to you@example.com
+
+Add `--only NAME` (such as `activation`) to mail a single one. An unknown name
+prints the list.
 """
 
 import argparse
@@ -327,8 +330,8 @@ def render_previews(out_dir: Path) -> list[PreviewEmail]:
     return emails
 
 
-async def send_previews(to: str) -> int:
-    """Mail every sample email to ``to`` and no one else. SMTP errors are raised,
+async def send_previews(to: str, only: str | None = None) -> int:
+    """Mail the sample emails to ``to`` and no one else. SMTP errors are raised,
     unlike ``send_email``, which only logs them."""
     from app.configs import configs
     from app.helpers.email import _build_message, get_template, smtp_settings
@@ -337,6 +340,11 @@ async def send_previews(to: str) -> int:
         raise SystemExit("EMAIL_ENABLED is off; nothing sent.")
 
     emails = build_emails()
+    if only:
+        names = [email.name for email in emails]
+        if only not in names:
+            raise SystemExit(f"No email named {only!r}. Names: {', '.join(names)}")
+        emails = [email for email in emails if email.name == only]
     for email in emails:
         content = get_template(
             email.template, unsubscribe=email.unsubscribe, **email.context
@@ -362,11 +370,16 @@ def main() -> None:
     parser.add_argument(
         "--send-to", metavar="ADDRESS", help="mail the samples instead of writing files"
     )
+    parser.add_argument(
+        "--only", metavar="NAME", help="with --send-to, mail just this sample"
+    )
     args = parser.parse_args()
+    if args.only and not args.send_to:
+        parser.error("--only needs --send-to")
 
     _load_local_env()
     if args.send_to:
-        count = asyncio.run(send_previews(args.send_to))
+        count = asyncio.run(send_previews(args.send_to, args.only))
         print(f"Sent {count} emails to {args.send_to}")
         return
     emails = render_previews(args.out_dir)
