@@ -13,7 +13,7 @@ from app.games import schemas
 from app.helpers.prose import prose_to_text, summarize
 from app.middleware import Principal
 from app.models import Deck, Game, Player, UserMeta
-from app.helpers.email import get_template, send_email
+from app.helpers.email import Unsubscribe, get_template, send_email
 from app.repositories import (
     DeckRepository,
     GameRepository,
@@ -52,6 +52,7 @@ async def send_new_game_email(
         has_logo=has_logo,
         gm_id=gm_id,
         gm_username=gm_username,
+        unsubscribe=Unsubscribe.NEW_GAME,
     )
     await send_email(
         configs.CONTACT_EMAIL,
@@ -59,11 +60,16 @@ async def send_new_game_email(
         content,
         bcc=recipients,
         mass=True,
+        unsubscribe=Unsubscribe.NEW_GAME,
     )
 
 
 GM_PREFERENCE_LABEL = "Receive GM emails?"
 PLAYER_PREFERENCE_LABEL = "Receive game emails?"
+UNSUBSCRIBE_BY_PREFERENCE = {
+    GM_PREFERENCE_LABEL: Unsubscribe.GM,
+    PLAYER_PREFERENCE_LABEL: Unsubscribe.GAME,
+}
 ACTIVITY_TEMPLATE = "games/templates/game_activity.html"
 INVITE_TEMPLATE = "games/templates/game_invite.html"
 
@@ -80,17 +86,15 @@ async def send_game_activity_email(
     message: str = "",
     preference_label: str,
     template: str = ACTIVITY_TEMPLATE,
-    intro: str = "member",
     inviter_username: str = "",
     has_logo: bool = False,
 ) -> None:
     """Mail each recipient (one message apiece) about something that happened in a
     game. Takes plain values only: it runs as a background task, after the
     request's DB session is gone. ``message`` is plain text; the template
-    escapes it. ``intro`` picks the activity template's opening sentence:
-    "member" for someone in the game, "former" for someone who isn't (or
-    is no longer). ``inviter_username`` is only used by the invite template."""
+    escapes it. ``inviter_username`` is only used by the invite template."""
     title = title.replace("<br>", " ")
+    unsubscribe = UNSUBSCRIBE_BY_PREFERENCE[preference_label]
     content = get_template(
         template,
         game_id=game_id,
@@ -101,11 +105,13 @@ async def send_game_activity_email(
         headline=headline,
         message=message,
         preference_label=preference_label,
-        intro=intro,
         inviter_username=inviter_username,
+        unsubscribe=unsubscribe,
     )
     for recipient in recipients:
-        await send_email(recipient, f"[{title}] {subject}", content)
+        await send_email(
+            recipient, f"[{title}] {subject}", content, unsubscribe=unsubscribe
+        )
 
 
 async def _queue_game_activity_email(
@@ -119,7 +125,6 @@ async def _queue_game_activity_email(
     message: str = "",
     preference_label: str,
     template: str = ACTIVITY_TEMPLATE,
-    intro: str = "member",
     inviter_username: str = "",
 ) -> None:
     if not recipients:
@@ -138,7 +143,6 @@ async def _queue_game_activity_email(
         message=message,
         preference_label=preference_label,
         template=template,
-        intro=intro,
         inviter_username=inviter_username,
     )
 
@@ -198,13 +202,11 @@ async def queue_player_email(
     message: str = "",
     to_gms: bool = False,
     template: str = ACTIVITY_TEMPLATE,
-    intro: str = "member",
     inviter_username: str = "",
 ) -> None:
     """Tell one player what the acting GM (``principal``) did, honoring their
     gameMail preference. Never mails the actor. A player who is themselves a GM
-    is skipped unless ``to_gms`` is set (being made, or removed as, a GM).
-    Pass ``intro="former"`` when the recipient isn't in the game."""
+    is skipped unless ``to_gms`` is set (being made, or removed as, a GM)."""
     if user_id == principal.id:
         return
     if not configs.EMAIL_ENABLED:
@@ -235,7 +237,6 @@ async def queue_player_email(
         message=message,
         preference_label=PLAYER_PREFERENCE_LABEL,
         template=template,
-        intro=intro,
         inviter_username=inviter_username,
     )
 

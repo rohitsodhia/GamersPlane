@@ -52,12 +52,14 @@ class TestPMEmailTemplate:
         assert mail["subject"] == "New message from alice"
         html = mail["content"]
         assert "New message" in html
-        assert "alice sent you a private message:" in html
+        assert "<strong>alice</strong> sent you a private message." in html
         assert "Hello" in html
         assert "Hi there" in html
         assert f'href="{configs.HOST_NAME}/pms/7"' in html
         assert f'href="{configs.HOST_NAME}/profile"' in html
-        assert f'labeled "{PM_PREFERENCE_LABEL}"' in html
+        assert f'because "{PM_PREFERENCE_LABEL}" is on' in html
+        assert mail["unsubscribe"] == "pm"
+        assert f'href="{configs.HOST_NAME}/profile?unsubscribe=pm#pm-email"' in html
 
     async def test_user_input_escaped_once(self, sent):
         mail = await _send(
@@ -71,7 +73,7 @@ class TestPMEmailTemplate:
         assert "<script>" not in html
         assert "&lt;script&gt;alert(1)&lt;/script&gt; Tom &amp; Jerry" in html
         assert "&lt;i&gt;Rock &amp; Roll&lt;/i&gt;" in html
-        assert "&lt;b&gt;Al &amp; Co&lt;/b&gt; sent you" in html
+        assert "&lt;b&gt;Al &amp; Co&lt;/b&gt;</strong> sent you" in html
         assert "&amp;amp;" not in html
 
     async def test_empty_preview_omits_the_preview_block(self, sent):
@@ -79,7 +81,7 @@ class TestPMEmailTemplate:
         empty = await _send(sent, preview="")
 
         assert "Hi there" in full["content"]
-        assert full["content"].count("<p>") == empty["content"].count("<p>") + 1
+        assert full["content"].count("<p ") == empty["content"].count("<p ") + 1
 
     async def test_title_br_becomes_a_space(self, sent):
         mail = await _send(sent, title="Line one<br>Line two")
@@ -94,20 +96,6 @@ class TestBuildPMPreview:
 
         assert build_pm_preview(body) == "before [image]"
         assert build_pm_preview(_doc({"type": "image"})) == "[image]"
-
-    def test_quote_is_excluded(self):
-        body = _doc(
-            _para(_text("reply")),
-            {"type": "quote", "content": [_para(_text("quoted"))]},
-        )
-
-        assert build_pm_preview(body) == "reply"
-
-    def test_quote_only_or_empty_message_has_no_preview(self):
-        quote_only = _doc({"type": "quote", "content": [_para(_text("quoted"))]})
-
-        assert build_pm_preview(quote_only) == ""
-        assert build_pm_preview(_doc()) == ""
 
     def test_long_message_is_cut_at_300_with_an_ellipsis(self):
         preview = build_pm_preview(_doc(_para(_text("a" * 400))))

@@ -82,6 +82,7 @@ async def activate_account(db_session: AsyncSession, token: str) -> bool:
 async def send_activation_email(db_session: AsyncSession, user: User) -> None:
     email_content = get_template(
         "auth/templates/activation.html",
+        username=user.username,
         activation_link=await get_activation_link(db_session, user),
     )
     await send_email(user.email, "Activate your Gamers' Plane account!", email_content)

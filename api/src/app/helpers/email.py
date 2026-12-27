@@ -2,12 +2,14 @@ import logging
 from email.headerregistry import Address
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
+from enum import StrEnum
 from pathlib import Path
 
 import aiosmtplib
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.configs import configs
+from app.helpers.html_to_text import html_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -19,11 +21,31 @@ _env = Environment(
 )
 
 
-def get_template(template_path: str, **kwargs) -> str:
+class Unsubscribe(StrEnum):
+    """An email type the recipient can turn off. The values are read by the
+    profile page, as ``?unsubscribe=`` and in the setting's anchor id."""
+
+    PM = "pm"
+    NEW_GAME = "newGame"
+    GM = "gm"
+    GAME = "game"
+    FORUM = "forum"
+
+
+def unsubscribe_url(unsubscribe: Unsubscribe) -> str:
+    return f"{configs.HOST_NAME}/profile?unsubscribe={unsubscribe}#{unsubscribe}-email"
+
+
+def get_template(
+    template_path: str, *, unsubscribe: Unsubscribe | None = None, **kwargs
+) -> str:
     template = _env.get_template(template_path)
 
     output = template.render(
-        site_domain=configs.HOST_NAME, logos_root=configs.LOGOS_ROOT, **kwargs
+        site_domain=configs.HOST_NAME,
+        logos_root=configs.LOGOS_ROOT,
+        unsubscribe_url=unsubscribe_url(unsubscribe) if unsubscribe else None,
+        **kwargs,
     )
     return output
 
@@ -50,10 +72,11 @@ def _build_message(
     content: str,
     reply_to: str | None,
     bcc: list[str] | None,
+    unsubscribe: Unsubscribe | None = None,
 ) -> EmailMessage:
     email = EmailMessage()
     email["From"] = Address(
-        display_name="No Reply (Gamers' Plane)",
+        display_name="Gamers' Plane",
         username="no-reply",
         domain=configs.EMAIL_DOMAIN,
     )
@@ -64,9 +87,14 @@ def _build_message(
     email["Subject"] = subject
     if reply_to:
         email["Reply-To"] = reply_to
+    if unsubscribe:
+        # Past 77 characters Python encodes a URL as =?utf-8?q?...?=, which mail
+        # clients can't follow
+        email["List-Unsubscribe"] = f"<{unsubscribe_url(unsubscribe)}>"
     email["Date"] = formatdate(localtime=False)
     email["Message-ID"] = make_msgid(domain=configs.EMAIL_DOMAIN)
-    email.set_content(content, subtype="html")
+    email.set_content(html_to_text(content))
+    email.add_alternative(content, subtype="html")
     return email
 
 
@@ -78,6 +106,7 @@ async def send_email(
     reply_to: str | None = None,
     bcc: list[str] | None = None,
     mass: bool = False,
+    unsubscribe: Unsubscribe | None = None,
 ) -> None:
     """Send an HTML email. Failures are logged and swallowed, never raised.
 
@@ -102,7 +131,7 @@ async def send_email(
         else [None]
     )
     for batch in batches:
-        email = _build_message(to, subject, content, reply_to, batch)
+        email = _build_message(to, subject, content, reply_to, batch, unsubscribe)
         try:
             await aiosmtplib.send(email, **smtp_settings())
         except (aiosmtplib.SMTPException, OSError):

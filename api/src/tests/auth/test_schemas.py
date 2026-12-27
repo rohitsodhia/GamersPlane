@@ -22,6 +22,8 @@ class TestUsernamePattern:
             "abcd",
             "a___",
             "Name_1",
+            "1abc",
+            "a.b.c",
             "a" * 24,
         ],
     )
@@ -31,11 +33,11 @@ class TestUsernamePattern:
     @pytest.mark.parametrize(
         "username",
         [
-            "1abc",
             "_abc",
-            "a",
+            ".abc",
             "abc",
             "ab-cd",
+            "abcdé",
             "a" * 25,
         ],
     )

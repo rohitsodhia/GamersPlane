@@ -9,7 +9,7 @@ from app.configs import configs
 from app.forums.functions import filter_readable_forum_ids
 from app.forums.permissions import ForumPermissions, Verbs
 from app.forum_subscriptions import schemas
-from app.helpers.email import get_template, send_email
+from app.helpers.email import Unsubscribe, get_template, send_email
 from app.models import Forum, Post, Thread, User
 from app.repositories import ForumRepository, ForumSubscriptionRepository
 from app.repositories.forum_repository import SITE_ROOT_FORUM_ID
@@ -132,8 +132,16 @@ async def send_subscription_email(
         forum_id=forum_id,
         forum_title=forum_title,
         post_id=post_id,
+        unsubscribe=Unsubscribe.FORUM,
     )
-    await send_email(configs.CONTACT_EMAIL, subject, content, bcc=emails, mass=True)
+    await send_email(
+        configs.CONTACT_EMAIL,
+        subject,
+        content,
+        bcc=emails,
+        mass=True,
+        unsubscribe=Unsubscribe.FORUM,
+    )
 
 
 async def queue_subscription_emails(

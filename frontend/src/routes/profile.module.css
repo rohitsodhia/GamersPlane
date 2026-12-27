@@ -43,8 +43,10 @@
 	}
 }
 
-/* Clear the fixed header when the Browse Games link jumps here. */
-:global(#new-game-notifications) {
+/* Clear the fixed header when the Browse Games link or an email's unsubscribe
+link jumps here. */
+:global(#new-game-notifications),
+.email-setting {
 	scroll-margin-top: calc(var(--header-height) + 1em);
 }
 

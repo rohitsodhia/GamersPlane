@@ -291,7 +291,7 @@ class TestRegisterTurnstile:
 
 class TestResendActivation:
     async def test_resend_activation_for_existing_user(
-        self, client, create, db_session
+        self, client, create, db_session, sent_emails
     ):
         user = await create(UserFactory)
 
@@ -308,13 +308,22 @@ class TestResendActivation:
             )
         )
         assert token is not None
+        [(to, content, kwargs)] = sent_emails
+        assert to == user.email
+        assert f", {user.username}!" in content
+        assert f"/activate?token={token.token}" in content
+        assert "unsubscribe" not in kwargs
+        assert "?unsubscribe=" not in content
 
-    async def test_resend_activation_for_unknown_email_still_succeeds(self, client):
+    async def test_resend_activation_for_unknown_email_still_succeeds(
+        self, client, sent_emails
+    ):
         response = await client.post(
             "/auth/resendActivation", json={"email": "nobody@example.com"}
         )
 
         assert response.status_code == 200
+        assert sent_emails == []
         assert response.json() == {"success": True}
 
 
@@ -342,7 +351,7 @@ def sent_emails(monkeypatch):
     sent = []
 
     async def fake_send_email(to, subject, content, **kwargs):
-        sent.append((to, content))
+        sent.append((to, content, kwargs))
 
     monkeypatch.setattr("app.auth.functions.send_email", fake_send_email)
     return sent
@@ -370,6 +379,8 @@ class TestGeneratePasswordReset:
         assert len(sent_emails) == 1
         assert sent_emails[0][0] == user.email
         assert f"/reset-password?token={token.token}" in sent_emails[0][1]
+        assert "unsubscribe" not in sent_emails[0][2]
+        assert "?unsubscribe=" not in sent_emails[0][1]
 
     async def test_unknown_email_looks_identical_and_sends_nothing(
         self, client, db_session, sent_emails

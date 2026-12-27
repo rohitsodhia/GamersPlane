@@ -1,6 +1,8 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { FadeOut } from "#/components/FadeOut";
 import { FilterableListBox } from "#/components/FilterableListBox";
 import { Select } from "#/components/Select";
@@ -26,8 +28,26 @@ import {
 import { type BasicSystem, systemsQueryOptions } from "#/queries/systems";
 import styles from "./profile.module.css";
 
+// What each email's unsubscribe link turns off. The keys match the API's
+// `Unsubscribe` values, and `<key>-email` is the setting's anchor id.
+const UNSUBSCRIBE_SETTINGS = {
+	pm: ["pmMail", false],
+	newGame: ["newGameMail", false],
+	gm: ["gmMail", false],
+	game: ["gameMail", false],
+	forum: ["forumSubType", "none"],
+} as const;
+
+type Unsubscribe = keyof typeof UNSUBSCRIBE_SETTINGS;
+
 export const Route = createFileRoute("/profile")({
 	head: () => pageTitle("Profile"),
+	validateSearch: z.object({
+		unsubscribe: z
+			.enum(["pm", "newGame", "gm", "game", "forum"])
+			.optional()
+			.catch(undefined),
+	}),
 	beforeLoad: requireAuth,
 	loader: ({ context, location }) =>
 		redirectToLoginOnAuthFailure(
@@ -101,9 +121,56 @@ function RouteComponent() {
 
 			await refreshMe(queryClient);
 
+			setUnsubscribed(null);
 			flashProfileSaved();
 		},
 	});
+
+	const { unsubscribe } = Route.useSearch();
+	const navigate = Route.useNavigate();
+	const [unsubscribed, setUnsubscribed] = useState<{
+		type: Unsubscribe;
+		failed: boolean;
+	} | null>(null);
+	const handledUnsubscribe = useRef<Unsubscribe>(undefined);
+
+	useEffect(() => {
+		// The ref stops a second run of the effect from sending the request again
+		if (handledUnsubscribe.current === unsubscribe) return;
+		handledUnsubscribe.current = unsubscribe;
+		if (!unsubscribe) return;
+
+		const turnOff = async () => {
+			const [setting, off] = UNSUBSCRIBE_SETTINGS[unsubscribe];
+			try {
+				await updateUserSettings({ [setting]: off });
+				await refreshMe(queryClient);
+				// A form the user has already touched ignores new default values, and
+				// saving it would turn the emails back on
+				profileSettingsForm.setFieldValue(setting, off, { dontUpdateMeta: true });
+				setUnsubscribed({ type: unsubscribe, failed: false });
+			} catch {
+				setUnsubscribed({ type: unsubscribe, failed: true });
+			}
+			navigate({ search: {}, hash: true, replace: true, resetScroll: false });
+		};
+
+		document.getElementById(`${unsubscribe}-email`)?.scrollIntoView();
+		turnOff();
+	}, [unsubscribe, queryClient, navigate, profileSettingsForm]);
+
+	const unsubscribeNotice = (type: Unsubscribe) => {
+		if (unsubscribed?.type !== type) return null;
+		return unsubscribed.failed ? (
+			<div className="error" role="alert">
+				We couldn't turn these emails off. Change the setting here and press Save.
+			</div>
+		) : (
+			<span className={styles["save-indicator"]} role="status">
+				Turned off
+			</span>
+		);
+	};
 
 	const securityForm = useForm({
 		defaultValues: {
@@ -268,7 +335,9 @@ function RouteComponent() {
 				<profileSettingsForm.Field name="pmMail">
 					{(field) => (
 						<div>
-							<div>Receive PM emails?</div>
+							<div id="pm-email" className={styles["email-setting"]}>
+								Receive PM emails?
+							</div>
 							<div>
 								<input
 									id="edit-settings_pm-mail-yes"
@@ -286,6 +355,7 @@ function RouteComponent() {
 									onChange={() => field.handleChange(false)}
 								/>
 								<label htmlFor="edit-settings_pm-mail-no">No</label>
+								{unsubscribeNotice("pm")}
 							</div>
 						</div>
 					)}
@@ -294,7 +364,9 @@ function RouteComponent() {
 				<profileSettingsForm.Field name="gmMail">
 					{(field) => (
 						<div>
-							<div>Receive GM emails?</div>
+							<div id="gm-email" className={styles["email-setting"]}>
+								Receive GM emails?
+							</div>
 							<div>
 								<input
 									id="edit-settings_gm-mail-yes"
@@ -312,6 +384,7 @@ function RouteComponent() {
 									onChange={() => field.handleChange(false)}
 								/>
 								<label htmlFor="edit-settings_gm-mail-no">No</label>
+								{unsubscribeNotice("gm")}
 							</div>
 						</div>
 					)}
@@ -320,7 +393,9 @@ function RouteComponent() {
 				<profileSettingsForm.Field name="gameMail">
 					{(field) => (
 						<div>
-							<div>Receive game emails?</div>
+							<div id="game-email" className={styles["email-setting"]}>
+								Receive game emails?
+							</div>
 							<div>
 								<input
 									id="edit-settings_game-mail-yes"
@@ -338,6 +413,7 @@ function RouteComponent() {
 									onChange={() => field.handleChange(false)}
 								/>
 								<label htmlFor="edit-settings_game-mail-no">No</label>
+								{unsubscribeNotice("game")}
 							</div>
 						</div>
 					)}
@@ -346,8 +422,10 @@ function RouteComponent() {
 				<profileSettingsForm.Field name="forumSubType">
 					{(field) => (
 						<div>
-							<div id="edit-settings_forum-sub-type-label">
-								Forum subscription emails
+							<div id="forum-email" className={styles["email-setting"]}>
+								<span id="edit-settings_forum-sub-type-label">
+									Forum subscription emails
+								</span>
 							</div>
 							<div>
 								<Select
@@ -360,6 +438,7 @@ function RouteComponent() {
 									selectedId={field.state.value}
 									onChange={(id) => field.handleChange(id as ForumSubType)}
 								/>
+								{unsubscribeNotice("forum")}
 								<div className="explanation">
 									{
 										FORUM_SUB_TYPE_OPTIONS.find(
@@ -485,7 +564,9 @@ function RouteComponent() {
 				<profileSettingsForm.Field name="newGameMail">
 					{(field) => (
 						<div>
-							<div>Receive new game emails?</div>
+							<div id="newGame-email" className={styles["email-setting"]}>
+								Receive new game emails?
+							</div>
 							<div>
 								<input
 									id="edit-settings_new-game-mail-yes"
@@ -503,6 +584,7 @@ function RouteComponent() {
 									onChange={() => field.handleChange(false)}
 								/>
 								<label htmlFor="edit-settings_new-game-mail-no">No</label>
+								{unsubscribeNotice("newGame")}
 							</div>
 						</div>
 					)}
