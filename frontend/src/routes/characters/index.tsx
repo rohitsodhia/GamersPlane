@@ -34,11 +34,11 @@ import {
 	toggleCharacterFavorite,
 	toggleCharacterLibrary,
 } from "#/queries/character";
-import {
-	myCharacterSheetSystemsQueryOptions,
-	myCharacterSheetsQueryOptions,
-} from "#/queries/characterSheet";
 import { meQueryOptions } from "#/queries/me";
+import {
+	mySheetTemplateSystemsQueryOptions,
+	mySheetTemplatesQueryOptions,
+} from "#/queries/sheetTemplate";
 import { systemsQueryOptions } from "#/queries/systems";
 import styles from "./list-page.module.css";
 
@@ -58,7 +58,7 @@ export const Route = createFileRoute("/characters/")({
 		// The systems list feeds ListFilters' system filter.
 		return redirectToLoginOnAuthFailure(
 			Promise.all([
-				context.queryClient.ensureQueryData(myCharacterSheetSystemsQueryOptions),
+				context.queryClient.ensureQueryData(mySheetTemplateSystemsQueryOptions),
 				context.queryClient.ensureQueryData(systemsQueryOptions({ basic: true })),
 			]),
 			location,
@@ -75,23 +75,23 @@ const TYPE_OPTIONS: { id: CharacterType; name: string }[] = [
 function RouteComponent() {
 	const hbMarginedH1 = useHbMargined<HTMLHeadingElement>();
 	const hbMarginedH2 = useHbMargined<HTMLHeadingElement>();
-	const { data: systems } = useSuspenseQuery(myCharacterSheetSystemsQueryOptions);
+	const { data: systems } = useSuspenseQuery(mySheetTemplateSystemsQueryOptions);
 	const { data: me } = useQuery(meQueryOptions);
 
 	const [selectedSystem, setSelectedSystem] = useState<string | null>(null);
-	const sheetsQuery = useQuery({
-		...myCharacterSheetsQueryOptions(selectedSystem ?? ""),
+	const templatesQuery = useQuery({
+		...mySheetTemplatesQueryOptions(selectedSystem ?? ""),
 		enabled: selectedSystem !== null,
 	});
-	const sheets = selectedSystem === null ? [] : (sheetsQuery.data ?? []);
-	const sheetsEmptyState =
+	const templates = selectedSystem === null ? [] : (templatesQuery.data ?? []);
+	const templatesEmptyState =
 		selectedSystem === null
 			? "Pick a system first"
-			: sheetsQuery.isError
-				? "Couldn't load sheets"
-				: sheetsQuery.isPending
+			: templatesQuery.isError
+				? "Couldn't load templates"
+				: templatesQuery.isPending
 					? "Loading…"
-					: "No sheets";
+					: "No templates";
 	const [apiErrors, setApiErrors] = useState<string[]>([]);
 	const [createdId, setCreatedId] = useState<number | null>(null);
 
@@ -108,7 +108,7 @@ function RouteComponent() {
 	const form = useForm({
 		defaultValues: {
 			label: "",
-			characterSheetId: "",
+			sheetTemplateId: "",
 			type: "pc" as CharacterType,
 		},
 		onSubmit: async ({ value }) => {
@@ -117,7 +117,7 @@ function RouteComponent() {
 			try {
 				const result = await mutation.mutateAsync({
 					label: value.label,
-					character_sheet_id: Number(value.characterSheetId),
+					sheet_template_id: Number(value.sheetTemplateId),
 					type: value.type,
 				});
 				navigate({
@@ -134,10 +134,10 @@ function RouteComponent() {
 
 	const handleSystemChange = (systemId: string | null) => {
 		setSelectedSystem(systemId);
-		// A sheet is in exactly one system, so any system change drops the picked
-		// sheet. Skip touched/validate so the "pick a sheet" error doesn't fire before
+		// A template is in exactly one system, so any system change drops the picked
+		// template. Skip touched/validate so the "pick a template" error doesn't fire before
 		// the user acts; it still surfaces on submit.
-		form.setFieldValue("characterSheetId", "", {
+		form.setFieldValue("sheetTemplateId", "", {
 			dontUpdateMeta: true,
 			dontValidate: true,
 		});
@@ -259,44 +259,51 @@ function RouteComponent() {
 					</div>
 
 					<form.Field
-						name="characterSheetId"
+						name="sheetTemplateId"
 						validators={{
-							onChange: ({ value }) => (value ? undefined : "You must pick a sheet."),
-							onSubmit: ({ value }) => (value ? undefined : "You must pick a sheet."),
+							onChange: ({ value }) =>
+								value ? undefined : "You must pick a template.",
+							onSubmit: ({ value }) =>
+								value ? undefined : "You must pick a template.",
 						}}
 					>
 						{(field) => (
 							<div>
-								<label htmlFor="sheet-filter" className="center-vertically">
-									Sheets
+								<label htmlFor="template-filter" className="center-vertically">
+									Templates
 								</label>
 								<div>
 									<FilterableListBox
-										id="sheet-filter"
-										label="Sheets"
+										id="template-filter"
+										label="Templates"
 										hideLabel
-										placeholder="Filter sheets"
-										items={sheets}
-										getId={(sheet) => String(sheet.id)}
-										getLabel={(sheet) => sheet.name}
-										// Favorited sheets from other creators sit among your own.
-										getClassName={(sheet) =>
-											me !== undefined && sheet.creator.id !== me.id
-												? styles["others-sheet"]
+										placeholder="Filter templates"
+										items={templates}
+										getId={(template) => String(template.id)}
+										getLabel={(template) => template.name}
+										// Favorited templates from other creators sit among your own.
+										getClassName={(template) =>
+											me !== undefined && template.creator.id !== me.id
+												? styles["others-template"]
 												: undefined
 										}
-										getSuffix={(sheet) => (sheet.favorited ? <FavoriteStar /> : null)}
+										getSuffix={(template) =>
+											template.favorited ? <FavoriteStar /> : null
+										}
 										selectedId={field.state.value || null}
 										onChange={(id) => field.handleChange(id ?? "")}
-										emptyState={sheetsEmptyState}
+										emptyState={templatesEmptyState}
 										isDisabled={selectedSystem === null}
 										maxVisibleItems={5}
 									/>
 									{field.state.meta.errors[0] && (
 										<div className="error">{field.state.meta.errors[0]}</div>
 									)}
-									<Link to="/characters/sheets" className={styles["more-sheets-link"]}>
-										Search for more characters sheets
+									<Link
+										to="/characters/sheet-templates"
+										className={styles["more-templates-link"]}
+									>
+										Search for more templates
 									</Link>
 								</div>
 							</div>
@@ -428,7 +435,7 @@ function CharacterList() {
 								<div className={styles["char-type"]}>
 									{character.type.toLocaleUpperCase()}
 								</div>
-								<div>{character.character_sheet.system.name}</div>
+								<div>{character.sheet_template.system.name}</div>
 								{favoritedOnly ? (
 									<div className={rowLinksClassName}>
 										<button

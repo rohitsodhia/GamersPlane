@@ -49,7 +49,7 @@ const game = (overrides: Partial<GameDetails> = {}): GameDetails =>
 		...overrides,
 	}) as GameDetails;
 
-vi.mock("#/routes/characters/sheets/-components/SheetRenderer", () => ({
+vi.mock("#/routes/characters/sheet-templates/-components/SheetRenderer", () => ({
 	SheetRenderer: () => <div>sheet body</div>,
 }));
 

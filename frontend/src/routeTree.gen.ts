@@ -58,12 +58,12 @@ import { Route as AcpSystemsSystemIdRouteImport } from './routes/acp/systems.$sy
 import { Route as AcpSystemsNewRouteImport } from './routes/acp/systems.new'
 import { Route as AcpUsersUserIdRouteImport } from './routes/acp/users_.$userId'
 import { Route as CharactersCharacterIdIndexRouteImport } from './routes/characters/$characterId/index'
-import { Route as CharactersCharacterIdChangeSheetRouteImport } from './routes/characters/$characterId/change-sheet'
+import { Route as CharactersCharacterIdChangeTemplateRouteImport } from './routes/characters/$characterId/change-template'
 import { Route as CharactersCharacterIdEditRouteImport } from './routes/characters/$characterId/edit'
 import { Route as CharactersCharacterIdSheetPreviewRouteImport } from './routes/characters/$characterId/sheet-preview'
-import { Route as CharactersSheetsIndexRouteImport } from './routes/characters/sheets/index'
-import { Route as CharactersSheetsDocsRouteImport } from './routes/characters/sheets/docs'
-import { Route as CharactersSheetsLibraryRouteImport } from './routes/characters/sheets/library'
+import { Route as CharactersSheetTemplatesIndexRouteImport } from './routes/characters/sheet-templates/index'
+import { Route as CharactersSheetTemplatesDocsRouteImport } from './routes/characters/sheet-templates/docs'
+import { Route as CharactersSheetTemplatesLibraryRouteImport } from './routes/characters/sheet-templates/library'
 import { Route as ForumsEditPostPostIdRouteImport } from './routes/forums/edit-post.$postId'
 import { Route as ForumsNewThreadForumIdRouteImport } from './routes/forums/new-thread.$forumId'
 import { Route as ForumsThreadThreadIdRouteImport } from './routes/forums/thread.$threadId'
@@ -77,8 +77,8 @@ import { Route as AcpForumsForumIdPermissionsRouteImport } from './routes/acp/fo
 import { Route as AcpForumsForumIdRolesRouteImport } from './routes/acp/forums/$forumId.roles'
 import { Route as AcpForumsForumIdSubforumsRouteImport } from './routes/acp/forums/$forumId.subforums'
 import { Route as AcpReportsTargetTypeTargetIdRouteImport } from './routes/acp/reports.$targetType.$targetId'
-import { Route as CharactersSheetsSheetIdIndexRouteImport } from './routes/characters/sheets/$sheetId/index'
-import { Route as CharactersSheetsSheetIdChangelogRouteImport } from './routes/characters/sheets/$sheetId/changelog'
+import { Route as CharactersSheetTemplatesTemplateIdIndexRouteImport } from './routes/characters/sheet-templates/$templateId/index'
+import { Route as CharactersSheetTemplatesTemplateIdChangelogRouteImport } from './routes/characters/sheet-templates/$templateId/changelog'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -327,10 +327,10 @@ const CharactersCharacterIdIndexRoute =
     path: '/characters/$characterId/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const CharactersCharacterIdChangeSheetRoute =
-  CharactersCharacterIdChangeSheetRouteImport.update({
-    id: '/characters/$characterId/change-sheet',
-    path: '/characters/$characterId/change-sheet',
+const CharactersCharacterIdChangeTemplateRoute =
+  CharactersCharacterIdChangeTemplateRouteImport.update({
+    id: '/characters/$characterId/change-template',
+    path: '/characters/$characterId/change-template',
     getParentRoute: () => rootRouteImport,
   } as any)
 const CharactersCharacterIdEditRoute =
@@ -345,21 +345,24 @@ const CharactersCharacterIdSheetPreviewRoute =
     path: '/characters/$characterId/sheet-preview',
     getParentRoute: () => rootRouteImport,
   } as any)
-const CharactersSheetsIndexRoute = CharactersSheetsIndexRouteImport.update({
-  id: '/characters/sheets/',
-  path: '/characters/sheets/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CharactersSheetsDocsRoute = CharactersSheetsDocsRouteImport.update({
-  id: '/characters/sheets/docs',
-  path: '/characters/sheets/docs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CharactersSheetsLibraryRoute = CharactersSheetsLibraryRouteImport.update({
-  id: '/characters/sheets/library',
-  path: '/characters/sheets/library',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const CharactersSheetTemplatesIndexRoute =
+  CharactersSheetTemplatesIndexRouteImport.update({
+    id: '/characters/sheet-templates/',
+    path: '/characters/sheet-templates/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CharactersSheetTemplatesDocsRoute =
+  CharactersSheetTemplatesDocsRouteImport.update({
+    id: '/characters/sheet-templates/docs',
+    path: '/characters/sheet-templates/docs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CharactersSheetTemplatesLibraryRoute =
+  CharactersSheetTemplatesLibraryRouteImport.update({
+    id: '/characters/sheet-templates/library',
+    path: '/characters/sheet-templates/library',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ForumsEditPostPostIdRoute = ForumsEditPostPostIdRouteImport.update({
   id: '/forums/edit-post/$postId',
   path: '/forums/edit-post/$postId',
@@ -428,16 +431,16 @@ const AcpReportsTargetTypeTargetIdRoute =
     path: '/reports/$targetType/$targetId',
     getParentRoute: () => AcpRouteRoute,
   } as any)
-const CharactersSheetsSheetIdIndexRoute =
-  CharactersSheetsSheetIdIndexRouteImport.update({
-    id: '/characters/sheets/$sheetId/',
-    path: '/characters/sheets/$sheetId/',
+const CharactersSheetTemplatesTemplateIdIndexRoute =
+  CharactersSheetTemplatesTemplateIdIndexRouteImport.update({
+    id: '/characters/sheet-templates/$templateId/',
+    path: '/characters/sheet-templates/$templateId/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const CharactersSheetsSheetIdChangelogRoute =
-  CharactersSheetsSheetIdChangelogRouteImport.update({
-    id: '/characters/sheets/$sheetId/changelog',
-    path: '/characters/sheets/$sheetId/changelog',
+const CharactersSheetTemplatesTemplateIdChangelogRoute =
+  CharactersSheetTemplatesTemplateIdChangelogRouteImport.update({
+    id: '/characters/sheet-templates/$templateId/changelog',
+    path: '/characters/sheet-templates/$templateId/changelog',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -487,11 +490,11 @@ export interface FileRoutesByFullPath {
   '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
   '/acp/systems/new': typeof AcpSystemsNewRoute
   '/acp/users/$userId': typeof AcpUsersUserIdRoute
-  '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
+  '/characters/$characterId/change-template': typeof CharactersCharacterIdChangeTemplateRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
-  '/characters/sheets/docs': typeof CharactersSheetsDocsRoute
-  '/characters/sheets/library': typeof CharactersSheetsLibraryRoute
+  '/characters/sheet-templates/docs': typeof CharactersSheetTemplatesDocsRoute
+  '/characters/sheet-templates/library': typeof CharactersSheetTemplatesLibraryRoute
   '/forums/edit-post/$postId': typeof ForumsEditPostPostIdRoute
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
@@ -501,7 +504,7 @@ export interface FileRoutesByFullPath {
   '/acp/reports/': typeof AcpReportsIndexRoute
   '/acp/systems/': typeof AcpSystemsIndexRoute
   '/characters/$characterId/': typeof CharactersCharacterIdIndexRoute
-  '/characters/sheets/': typeof CharactersSheetsIndexRoute
+  '/characters/sheet-templates/': typeof CharactersSheetTemplatesIndexRoute
   '/games/$gameId/': typeof GamesGameIdIndexRoute
   '/games/list/': typeof GamesListIndexRoute
   '/acp/forums/$forumId/details': typeof AcpForumsForumIdDetailsRoute
@@ -509,9 +512,9 @@ export interface FileRoutesByFullPath {
   '/acp/forums/$forumId/roles': typeof AcpForumsForumIdRolesRoute
   '/acp/forums/$forumId/subforums': typeof AcpForumsForumIdSubforumsRoute
   '/acp/reports/$targetType/$targetId': typeof AcpReportsTargetTypeTargetIdRoute
-  '/characters/sheets/$sheetId/changelog': typeof CharactersSheetsSheetIdChangelogRoute
+  '/characters/sheet-templates/$templateId/changelog': typeof CharactersSheetTemplatesTemplateIdChangelogRoute
   '/acp/forums/$forumId/': typeof AcpForumsForumIdIndexRoute
-  '/characters/sheets/$sheetId/': typeof CharactersSheetsSheetIdIndexRoute
+  '/characters/sheet-templates/$templateId/': typeof CharactersSheetTemplatesTemplateIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -556,11 +559,11 @@ export interface FileRoutesByTo {
   '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
   '/acp/systems/new': typeof AcpSystemsNewRoute
   '/acp/users/$userId': typeof AcpUsersUserIdRoute
-  '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
+  '/characters/$characterId/change-template': typeof CharactersCharacterIdChangeTemplateRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
-  '/characters/sheets/docs': typeof CharactersSheetsDocsRoute
-  '/characters/sheets/library': typeof CharactersSheetsLibraryRoute
+  '/characters/sheet-templates/docs': typeof CharactersSheetTemplatesDocsRoute
+  '/characters/sheet-templates/library': typeof CharactersSheetTemplatesLibraryRoute
   '/forums/edit-post/$postId': typeof ForumsEditPostPostIdRoute
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
@@ -570,7 +573,7 @@ export interface FileRoutesByTo {
   '/acp/reports': typeof AcpReportsIndexRoute
   '/acp/systems': typeof AcpSystemsIndexRoute
   '/characters/$characterId': typeof CharactersCharacterIdIndexRoute
-  '/characters/sheets': typeof CharactersSheetsIndexRoute
+  '/characters/sheet-templates': typeof CharactersSheetTemplatesIndexRoute
   '/games/$gameId': typeof GamesGameIdIndexRoute
   '/games/list': typeof GamesListIndexRoute
   '/acp/forums/$forumId/details': typeof AcpForumsForumIdDetailsRoute
@@ -578,9 +581,9 @@ export interface FileRoutesByTo {
   '/acp/forums/$forumId/roles': typeof AcpForumsForumIdRolesRoute
   '/acp/forums/$forumId/subforums': typeof AcpForumsForumIdSubforumsRoute
   '/acp/reports/$targetType/$targetId': typeof AcpReportsTargetTypeTargetIdRoute
-  '/characters/sheets/$sheetId/changelog': typeof CharactersSheetsSheetIdChangelogRoute
+  '/characters/sheet-templates/$templateId/changelog': typeof CharactersSheetTemplatesTemplateIdChangelogRoute
   '/acp/forums/$forumId': typeof AcpForumsForumIdIndexRoute
-  '/characters/sheets/$sheetId': typeof CharactersSheetsSheetIdIndexRoute
+  '/characters/sheet-templates/$templateId': typeof CharactersSheetTemplatesTemplateIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -629,11 +632,11 @@ export interface FileRoutesById {
   '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
   '/acp/systems/new': typeof AcpSystemsNewRoute
   '/acp/users_/$userId': typeof AcpUsersUserIdRoute
-  '/characters/$characterId/change-sheet': typeof CharactersCharacterIdChangeSheetRoute
+  '/characters/$characterId/change-template': typeof CharactersCharacterIdChangeTemplateRoute
   '/characters/$characterId/edit': typeof CharactersCharacterIdEditRoute
   '/characters/$characterId/sheet-preview': typeof CharactersCharacterIdSheetPreviewRoute
-  '/characters/sheets/docs': typeof CharactersSheetsDocsRoute
-  '/characters/sheets/library': typeof CharactersSheetsLibraryRoute
+  '/characters/sheet-templates/docs': typeof CharactersSheetTemplatesDocsRoute
+  '/characters/sheet-templates/library': typeof CharactersSheetTemplatesLibraryRoute
   '/forums/edit-post/$postId': typeof ForumsEditPostPostIdRoute
   '/forums/new-thread/$forumId': typeof ForumsNewThreadForumIdRoute
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
@@ -643,7 +646,7 @@ export interface FileRoutesById {
   '/acp/reports/': typeof AcpReportsIndexRoute
   '/acp/systems/': typeof AcpSystemsIndexRoute
   '/characters/$characterId/': typeof CharactersCharacterIdIndexRoute
-  '/characters/sheets/': typeof CharactersSheetsIndexRoute
+  '/characters/sheet-templates/': typeof CharactersSheetTemplatesIndexRoute
   '/games/$gameId/': typeof GamesGameIdIndexRoute
   '/games/list/': typeof GamesListIndexRoute
   '/acp/forums/$forumId/details': typeof AcpForumsForumIdDetailsRoute
@@ -651,9 +654,9 @@ export interface FileRoutesById {
   '/acp/forums/$forumId/roles': typeof AcpForumsForumIdRolesRoute
   '/acp/forums/$forumId/subforums': typeof AcpForumsForumIdSubforumsRoute
   '/acp/reports/$targetType/$targetId': typeof AcpReportsTargetTypeTargetIdRoute
-  '/characters/sheets/$sheetId/changelog': typeof CharactersSheetsSheetIdChangelogRoute
+  '/characters/sheet-templates/$templateId/changelog': typeof CharactersSheetTemplatesTemplateIdChangelogRoute
   '/acp/forums/$forumId/': typeof AcpForumsForumIdIndexRoute
-  '/characters/sheets/$sheetId/': typeof CharactersSheetsSheetIdIndexRoute
+  '/characters/sheet-templates/$templateId/': typeof CharactersSheetTemplatesTemplateIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -703,11 +706,11 @@ export interface FileRouteTypes {
     | '/acp/systems/$systemId'
     | '/acp/systems/new'
     | '/acp/users/$userId'
-    | '/characters/$characterId/change-sheet'
+    | '/characters/$characterId/change-template'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
-    | '/characters/sheets/docs'
-    | '/characters/sheets/library'
+    | '/characters/sheet-templates/docs'
+    | '/characters/sheet-templates/library'
     | '/forums/edit-post/$postId'
     | '/forums/new-thread/$forumId'
     | '/forums/thread/$threadId'
@@ -717,7 +720,7 @@ export interface FileRouteTypes {
     | '/acp/reports/'
     | '/acp/systems/'
     | '/characters/$characterId/'
-    | '/characters/sheets/'
+    | '/characters/sheet-templates/'
     | '/games/$gameId/'
     | '/games/list/'
     | '/acp/forums/$forumId/details'
@@ -725,9 +728,9 @@ export interface FileRouteTypes {
     | '/acp/forums/$forumId/roles'
     | '/acp/forums/$forumId/subforums'
     | '/acp/reports/$targetType/$targetId'
-    | '/characters/sheets/$sheetId/changelog'
+    | '/characters/sheet-templates/$templateId/changelog'
     | '/acp/forums/$forumId/'
-    | '/characters/sheets/$sheetId/'
+    | '/characters/sheet-templates/$templateId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -772,11 +775,11 @@ export interface FileRouteTypes {
     | '/acp/systems/$systemId'
     | '/acp/systems/new'
     | '/acp/users/$userId'
-    | '/characters/$characterId/change-sheet'
+    | '/characters/$characterId/change-template'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
-    | '/characters/sheets/docs'
-    | '/characters/sheets/library'
+    | '/characters/sheet-templates/docs'
+    | '/characters/sheet-templates/library'
     | '/forums/edit-post/$postId'
     | '/forums/new-thread/$forumId'
     | '/forums/thread/$threadId'
@@ -786,7 +789,7 @@ export interface FileRouteTypes {
     | '/acp/reports'
     | '/acp/systems'
     | '/characters/$characterId'
-    | '/characters/sheets'
+    | '/characters/sheet-templates'
     | '/games/$gameId'
     | '/games/list'
     | '/acp/forums/$forumId/details'
@@ -794,9 +797,9 @@ export interface FileRouteTypes {
     | '/acp/forums/$forumId/roles'
     | '/acp/forums/$forumId/subforums'
     | '/acp/reports/$targetType/$targetId'
-    | '/characters/sheets/$sheetId/changelog'
+    | '/characters/sheet-templates/$templateId/changelog'
     | '/acp/forums/$forumId'
-    | '/characters/sheets/$sheetId'
+    | '/characters/sheet-templates/$templateId'
   id:
     | '__root__'
     | '/'
@@ -844,11 +847,11 @@ export interface FileRouteTypes {
     | '/acp/systems/$systemId'
     | '/acp/systems/new'
     | '/acp/users_/$userId'
-    | '/characters/$characterId/change-sheet'
+    | '/characters/$characterId/change-template'
     | '/characters/$characterId/edit'
     | '/characters/$characterId/sheet-preview'
-    | '/characters/sheets/docs'
-    | '/characters/sheets/library'
+    | '/characters/sheet-templates/docs'
+    | '/characters/sheet-templates/library'
     | '/forums/edit-post/$postId'
     | '/forums/new-thread/$forumId'
     | '/forums/thread/$threadId'
@@ -858,7 +861,7 @@ export interface FileRouteTypes {
     | '/acp/reports/'
     | '/acp/systems/'
     | '/characters/$characterId/'
-    | '/characters/sheets/'
+    | '/characters/sheet-templates/'
     | '/games/$gameId/'
     | '/games/list/'
     | '/acp/forums/$forumId/details'
@@ -866,9 +869,9 @@ export interface FileRouteTypes {
     | '/acp/forums/$forumId/roles'
     | '/acp/forums/$forumId/subforums'
     | '/acp/reports/$targetType/$targetId'
-    | '/characters/sheets/$sheetId/changelog'
+    | '/characters/sheet-templates/$templateId/changelog'
     | '/acp/forums/$forumId/'
-    | '/characters/sheets/$sheetId/'
+    | '/characters/sheet-templates/$templateId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -907,21 +910,21 @@ export interface RootRouteChildren {
   GamesIndexRoute: typeof GamesIndexRoute
   PmsIndexRoute: typeof PmsIndexRoute
   RegisterIndexRoute: typeof RegisterIndexRoute
-  CharactersCharacterIdChangeSheetRoute: typeof CharactersCharacterIdChangeSheetRoute
+  CharactersCharacterIdChangeTemplateRoute: typeof CharactersCharacterIdChangeTemplateRoute
   CharactersCharacterIdEditRoute: typeof CharactersCharacterIdEditRoute
   CharactersCharacterIdSheetPreviewRoute: typeof CharactersCharacterIdSheetPreviewRoute
-  CharactersSheetsDocsRoute: typeof CharactersSheetsDocsRoute
-  CharactersSheetsLibraryRoute: typeof CharactersSheetsLibraryRoute
+  CharactersSheetTemplatesDocsRoute: typeof CharactersSheetTemplatesDocsRoute
+  CharactersSheetTemplatesLibraryRoute: typeof CharactersSheetTemplatesLibraryRoute
   ForumsEditPostPostIdRoute: typeof ForumsEditPostPostIdRoute
   ForumsNewThreadForumIdRoute: typeof ForumsNewThreadForumIdRoute
   ForumsThreadThreadIdRoute: typeof ForumsThreadThreadIdRoute
   GamesGameIdEditRoute: typeof GamesGameIdEditRoute
   GamesGameIdNpcsRoute: typeof GamesGameIdNpcsRoute
   CharactersCharacterIdIndexRoute: typeof CharactersCharacterIdIndexRoute
-  CharactersSheetsIndexRoute: typeof CharactersSheetsIndexRoute
+  CharactersSheetTemplatesIndexRoute: typeof CharactersSheetTemplatesIndexRoute
   GamesGameIdIndexRoute: typeof GamesGameIdIndexRoute
-  CharactersSheetsSheetIdChangelogRoute: typeof CharactersSheetsSheetIdChangelogRoute
-  CharactersSheetsSheetIdIndexRoute: typeof CharactersSheetsSheetIdIndexRoute
+  CharactersSheetTemplatesTemplateIdChangelogRoute: typeof CharactersSheetTemplatesTemplateIdChangelogRoute
+  CharactersSheetTemplatesTemplateIdIndexRoute: typeof CharactersSheetTemplatesTemplateIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1269,11 +1272,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CharactersCharacterIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/characters/$characterId/change-sheet': {
-      id: '/characters/$characterId/change-sheet'
-      path: '/characters/$characterId/change-sheet'
-      fullPath: '/characters/$characterId/change-sheet'
-      preLoaderRoute: typeof CharactersCharacterIdChangeSheetRouteImport
+    '/characters/$characterId/change-template': {
+      id: '/characters/$characterId/change-template'
+      path: '/characters/$characterId/change-template'
+      fullPath: '/characters/$characterId/change-template'
+      preLoaderRoute: typeof CharactersCharacterIdChangeTemplateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/characters/$characterId/edit': {
@@ -1290,25 +1293,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CharactersCharacterIdSheetPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/characters/sheets/': {
-      id: '/characters/sheets/'
-      path: '/characters/sheets'
-      fullPath: '/characters/sheets/'
-      preLoaderRoute: typeof CharactersSheetsIndexRouteImport
+    '/characters/sheet-templates/': {
+      id: '/characters/sheet-templates/'
+      path: '/characters/sheet-templates'
+      fullPath: '/characters/sheet-templates/'
+      preLoaderRoute: typeof CharactersSheetTemplatesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/characters/sheets/docs': {
-      id: '/characters/sheets/docs'
-      path: '/characters/sheets/docs'
-      fullPath: '/characters/sheets/docs'
-      preLoaderRoute: typeof CharactersSheetsDocsRouteImport
+    '/characters/sheet-templates/docs': {
+      id: '/characters/sheet-templates/docs'
+      path: '/characters/sheet-templates/docs'
+      fullPath: '/characters/sheet-templates/docs'
+      preLoaderRoute: typeof CharactersSheetTemplatesDocsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/characters/sheets/library': {
-      id: '/characters/sheets/library'
-      path: '/characters/sheets/library'
-      fullPath: '/characters/sheets/library'
-      preLoaderRoute: typeof CharactersSheetsLibraryRouteImport
+    '/characters/sheet-templates/library': {
+      id: '/characters/sheet-templates/library'
+      path: '/characters/sheet-templates/library'
+      fullPath: '/characters/sheet-templates/library'
+      preLoaderRoute: typeof CharactersSheetTemplatesLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forums/edit-post/$postId': {
@@ -1402,18 +1405,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcpReportsTargetTypeTargetIdRouteImport
       parentRoute: typeof AcpRouteRoute
     }
-    '/characters/sheets/$sheetId/': {
-      id: '/characters/sheets/$sheetId/'
-      path: '/characters/sheets/$sheetId'
-      fullPath: '/characters/sheets/$sheetId/'
-      preLoaderRoute: typeof CharactersSheetsSheetIdIndexRouteImport
+    '/characters/sheet-templates/$templateId/': {
+      id: '/characters/sheet-templates/$templateId/'
+      path: '/characters/sheet-templates/$templateId'
+      fullPath: '/characters/sheet-templates/$templateId/'
+      preLoaderRoute: typeof CharactersSheetTemplatesTemplateIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/characters/sheets/$sheetId/changelog': {
-      id: '/characters/sheets/$sheetId/changelog'
-      path: '/characters/sheets/$sheetId/changelog'
-      fullPath: '/characters/sheets/$sheetId/changelog'
-      preLoaderRoute: typeof CharactersSheetsSheetIdChangelogRouteImport
+    '/characters/sheet-templates/$templateId/changelog': {
+      id: '/characters/sheet-templates/$templateId/changelog'
+      path: '/characters/sheet-templates/$templateId/changelog'
+      fullPath: '/characters/sheet-templates/$templateId/changelog'
+      preLoaderRoute: typeof CharactersSheetTemplatesTemplateIdChangelogRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -1524,22 +1527,25 @@ const rootRouteChildren: RootRouteChildren = {
   GamesIndexRoute: GamesIndexRoute,
   PmsIndexRoute: PmsIndexRoute,
   RegisterIndexRoute: RegisterIndexRoute,
-  CharactersCharacterIdChangeSheetRoute: CharactersCharacterIdChangeSheetRoute,
+  CharactersCharacterIdChangeTemplateRoute:
+    CharactersCharacterIdChangeTemplateRoute,
   CharactersCharacterIdEditRoute: CharactersCharacterIdEditRoute,
   CharactersCharacterIdSheetPreviewRoute:
     CharactersCharacterIdSheetPreviewRoute,
-  CharactersSheetsDocsRoute: CharactersSheetsDocsRoute,
-  CharactersSheetsLibraryRoute: CharactersSheetsLibraryRoute,
+  CharactersSheetTemplatesDocsRoute: CharactersSheetTemplatesDocsRoute,
+  CharactersSheetTemplatesLibraryRoute: CharactersSheetTemplatesLibraryRoute,
   ForumsEditPostPostIdRoute: ForumsEditPostPostIdRoute,
   ForumsNewThreadForumIdRoute: ForumsNewThreadForumIdRoute,
   ForumsThreadThreadIdRoute: ForumsThreadThreadIdRoute,
   GamesGameIdEditRoute: GamesGameIdEditRoute,
   GamesGameIdNpcsRoute: GamesGameIdNpcsRoute,
   CharactersCharacterIdIndexRoute: CharactersCharacterIdIndexRoute,
-  CharactersSheetsIndexRoute: CharactersSheetsIndexRoute,
+  CharactersSheetTemplatesIndexRoute: CharactersSheetTemplatesIndexRoute,
   GamesGameIdIndexRoute: GamesGameIdIndexRoute,
-  CharactersSheetsSheetIdChangelogRoute: CharactersSheetsSheetIdChangelogRoute,
-  CharactersSheetsSheetIdIndexRoute: CharactersSheetsSheetIdIndexRoute,
+  CharactersSheetTemplatesTemplateIdChangelogRoute:
+    CharactersSheetTemplatesTemplateIdChangelogRoute,
+  CharactersSheetTemplatesTemplateIdIndexRoute:
+    CharactersSheetTemplatesTemplateIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

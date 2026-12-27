@@ -61,7 +61,7 @@ class GameRepository:
             .options(
                 selectinload(Game.gm),
                 selectinload(Game.system),
-                selectinload(Game.allowed_char_sheets),
+                selectinload(Game.allowed_systems),
             )
         )
 
@@ -234,7 +234,7 @@ class GameRepository:
         self,
         title: str,
         system_id: str,
-        allowed_char_sheets: list[str],
+        allowed_systems: list[str],
         gm_id: int,
         post_frequency: str,
         num_players: int,
@@ -245,8 +245,8 @@ class GameRepository:
         recruitment_thread_id: int | None,
         advanced_options: dict | None,
     ) -> Game:
-        char_sheets = await self.db_session.scalars(
-            select(System).where(System.id.in_(allowed_char_sheets))
+        systems = await self.db_session.scalars(
+            select(System).where(System.id.in_(allowed_systems))
         )
 
         forum_repository = ForumRepository(self.db_session, principal=self.principal)
@@ -279,7 +279,7 @@ class GameRepository:
         game = Game(
             title=title,
             system_id=system_id,
-            allowed_char_sheets=list(char_sheets),
+            allowed_systems=list(systems),
             gm_id=gm_id,
             num_players=num_players,
             chars_per_player=chars_per_player,

@@ -136,7 +136,7 @@ These were corrections the user made in practice.
 - For an optional route param that is coerced and read in more than one place, use the route-level `params.parse` (e.g. `{-$forumId}` → `Number(params.forumId ?? 0)`); a value read once may be coerced inline.
 - Prose rendering is sanitized (`components/tiptap/sanitize-html.ts`): a new node that renders inline `style`, a new iframe host, or a new URL scheme must be added there or it is silently stripped.
 - When referencing an imported CSS module class, always use bracket notation (`styles["results"]`), even for a single-word name that would also work as `styles.results`.
-- Sheet CSS: `char-sheet.css` is global and holds only author-facing `char-sheet--*` rules (the renderer prefixes every sheet `class` token with `char-sheet--`, so only these are reachable from JSON); all internal styling is in `char-sheet.module.css`. Move a rule to the global file only to make it authorable. Demo-shaped hooks belong in the sheet's schema JSON.
+- Sheet CSS: `char-sheet.css` is global and holds only author-facing `char-sheet--*` rules (the renderer prefixes every sheet `class` token with `char-sheet--`, so only these are reachable from JSON); all internal styling is in `char-sheet.module.css`. Move a rule to the global file only to make it authorable. Demo-shaped hooks belong in the template's schema JSON.
 
 ## API Architecture
 
@@ -161,4 +161,6 @@ The React Compiler is enabled via Babel plugin (`babel-plugin-react-compiler`) �
 
 ### Character sheet builder
 
-The JSON-driven character sheet renderer lives in `src/routes/characters/sheets/-components/`. It is documented for sheet authors in `frontend/src/routes/characters/sheets/-docs/SHEET_AUTHORING.md`, which the site renders publicly at `/characters/sheets/docs` (there is no separate plain-text copy). Whenever you change the sheet builder in a way that affects authoring — a new/removed/renamed element type or key, changed formula operators or coercion, changes to the `styles`/`class`/`columns` allowlists or the `char-sheet-*` CSS vocabulary, or changed value-document/scope behavior — update that doc in the same change.
+A character sheet template is what an author builds, versions, and publishes (`sheet_template` in code); a character sheet is the filled-in one belonging to a character, including how it renders.
+
+The JSON-driven character sheet renderer lives in `src/routes/characters/sheet-templates/-components/`. It is documented for template authors in `frontend/src/routes/characters/sheet-templates/-docs/TEMPLATE_AUTHORING.md`, which the site renders publicly at `/characters/sheet-templates/docs` (there is no separate plain-text copy). Whenever you change the sheet builder in a way that affects authoring — a new/removed/renamed element type or key, changed formula operators or coercion, changes to the `styles`/`class`/`columns` allowlists or the `char-sheet-*` CSS vocabulary, or changed value-document/scope behavior — update that doc in the same change.

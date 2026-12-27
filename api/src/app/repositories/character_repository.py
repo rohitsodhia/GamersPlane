@@ -5,11 +5,6 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, undefer
 
-from app.character_sheets.character_values import (
-    character_name,
-    set_live_value,
-    validate_character_values,
-)
 from app.characters.schemas import MAX_VALUES_SIZE
 from app.configs import configs
 from app.exceptions import ValidationError
@@ -17,10 +12,15 @@ from app.models import (
     Character,
     CharacterAvatar,
     CharacterFavorite,
-    CharacterSheet,
-    CharacterSheetVersion,
+    SheetTemplate,
+    SheetTemplateVersion,
     System,
     User,
+)
+from app.sheet_templates.character_values import (
+    character_name,
+    set_live_value,
+    validate_character_values,
 )
 
 
@@ -31,15 +31,15 @@ class CharacterRepository:
 
     async def create(
         self,
-        character_sheet_id: int,
-        character_sheet_version_id: int,
+        sheet_template_id: int,
+        sheet_template_version_id: int,
         label: str,
         type: Character.Type = Character.Type.PC,
     ) -> Character:
         character = Character(
             user_id=self.principal.id,
-            character_sheet_id=character_sheet_id,
-            character_sheet_version_id=character_sheet_version_id,
+            sheet_template_id=sheet_template_id,
+            sheet_template_version_id=sheet_template_version_id,
             label=label,
             type=type,
         )
@@ -61,11 +61,11 @@ class CharacterRepository:
             character.type = type
         if values is not None:
             validate_character_values(
-                values, character.character_sheet_version.layout, character.values
+                values, character.sheet_template_version.layout, character.values
             )
             character.values = values
             character.name = character_name(
-                values, character.character_sheet_version.layout
+                values, character.sheet_template_version.layout
             )
         await self.db_session.flush()
 
@@ -78,7 +78,7 @@ class CharacterRepository:
         character's values as they are. Raises ``ValidationError`` unless `path`
         names a live field of the pinned layout (see ``set_live_value`` in
         ``character_values``)."""
-        layout = character.character_sheet_version.layout
+        layout = character.sheet_template_version.layout
         values = set_live_value(character.values, layout, path, value)
         if len(json.dumps(values)) > MAX_VALUES_SIZE:
             raise ValidationError(
@@ -91,18 +91,18 @@ class CharacterRepository:
 
         return character
 
-    async def move_sheet(
+    async def move_template(
         self,
         character: Character,
-        char_sheet: CharacterSheet,
-        version: CharacterSheetVersion,
+        sheet_template: SheetTemplate,
+        version: SheetTemplateVersion,
     ) -> Character:
-        """Pin the character to `version` of `char_sheet`. Values are kept as
+        """Pin the character to `version` of `sheet_template`. Values are kept as
         they are: ones for fields the new version doesn't have stay stored as
         orphans."""
-        character.character_sheet = char_sheet
-        character.character_sheet_version = version
-        # Another sheet's `name` field has a different id.
+        character.sheet_template = sheet_template
+        character.sheet_template_version = version
+        # Another template's `name` field has a different id.
         character.name = character_name(character.values, version.layout)
         await self.db_session.flush()
 
@@ -212,40 +212,40 @@ class CharacterRepository:
         query = (
             select(Character)
             .where(Character.id == id)
-            # The sheet loads even once it's deleted (see `_list_query`).
+            # The template loads even once it's deleted (see `_list_query`).
             .where(Character.deleted.is_(None))
             .execution_options(skip_filter=True)
             .options(
-                selectinload(Character.character_sheet).options(
+                selectinload(Character.sheet_template).options(
                     # `meta` backs the creator's avatar.
-                    selectinload(CharacterSheet.creator).selectinload(User.meta),
-                    selectinload(CharacterSheet.system),
+                    selectinload(SheetTemplate.creator).selectinload(User.meta),
+                    selectinload(SheetTemplate.system),
                 ),
-                selectinload(Character.character_sheet_version).options(
-                    undefer(CharacterSheetVersion.layout)
+                selectinload(Character.sheet_template_version).options(
+                    undefer(SheetTemplateVersion.layout)
                 ),
                 selectinload(Character.avatars),
             )
         )
         return await self.db_session.scalar(query)
 
-    async def has_character_on_sheet(self, char_sheet_id: int) -> bool:
-        """Whether the principal has a character using the sheet, whichever
+    async def has_character_on_template(self, template_id: int) -> bool:
+        """Whether the principal has a character using the template, whichever
         version it's pinned to."""
         query = (
             select(Character.id)
             .where(Character.user_id == self.principal.id)
-            .where(Character.character_sheet_id == char_sheet_id)
+            .where(Character.sheet_template_id == template_id)
             .limit(1)
         )
         return await self.db_session.scalar(query) is not None
 
     async def get_on_version(self, version_id: int) -> list[Character]:
-        """The principal's characters pinned to a sheet version, by label."""
+        """The principal's characters pinned to a template version, by label."""
         query = (
             select(Character)
             .where(Character.user_id == self.principal.id)
-            .where(Character.character_sheet_version_id == version_id)
+            .where(Character.sheet_template_version_id == version_id)
             .order_by(Character.label.asc())
         )
         return list(await self.db_session.scalars(query))
@@ -259,8 +259,8 @@ class CharacterRepository:
             .where(Character.deleted.is_(None))
             .execution_options(skip_filter=True)
             .options(
-                selectinload(Character.character_sheet),
-                selectinload(Character.character_sheet_version),
+                selectinload(Character.sheet_template),
+                selectinload(Character.sheet_template_version),
             )
         )
         return list(await self.db_session.scalars(query))
@@ -284,21 +284,21 @@ class CharacterRepository:
                 ),
             )
             ownership = or_(ownership, favorited_in_library)
-        # A deleted sheet still describes its characters (they keep its system),
+        # A deleted template still describes its characters (they keep its system),
         # so the soft-delete filter is skipped (`skip_filter` at execution) and
         # deleted characters are filtered here instead.
         query = (
             select(Character)
             .where(ownership)
             .where(Character.deleted.is_(None))
-            .join(Character.character_sheet)
+            .join(Character.sheet_template)
         )
         if search:
             query = query.where(Character.label.ilike(f"%{search}%"))
         if type:
             query = query.where(Character.type == type)
         if system_ids:
-            query = query.where(CharacterSheet.system_id.in_(system_ids))
+            query = query.where(SheetTemplate.system_id.in_(system_ids))
         if in_game is not None:
             query = query.where(
                 Character.game_id.is_not(None)
@@ -328,11 +328,11 @@ class CharacterRepository:
                     CharacterFavorite.user_id == self.principal.id,
                 ),
             )
-            .join(CharacterSheet.system)
+            .join(SheetTemplate.system)
             .order_by(favorited.desc(), System.sort_name.asc(), Character.label.asc())
             .options(
-                selectinload(Character.character_sheet).selectinload(
-                    CharacterSheet.system
+                selectinload(Character.sheet_template).selectinload(
+                    SheetTemplate.system
                 ),
                 selectinload(Character.user),
             )
@@ -371,14 +371,14 @@ class CharacterRepository:
             select(Character)
             .where(Character.in_library.is_(True))
             .where(Character.user_id != self.principal.id)
-            .join(Character.character_sheet)
+            .join(Character.sheet_template)
         )
         if search:
             query = query.where(Character.label.ilike(f"%{search}%"))
         if type:
             query = query.where(Character.type == type)
         if system_ids:
-            query = query.where(CharacterSheet.system_id.in_(system_ids))
+            query = query.where(SheetTemplate.system_id.in_(system_ids))
         return query
 
     async def get_library(
@@ -399,12 +399,12 @@ class CharacterRepository:
                     CharacterFavorite.user_id == self.principal.id,
                 ),
             )
-            .join(CharacterSheet.system)
+            .join(SheetTemplate.system)
             .order_by(System.sort_name.asc(), Character.label.asc())
             .options(
                 selectinload(Character.user),
-                selectinload(Character.character_sheet).selectinload(
-                    CharacterSheet.system
+                selectinload(Character.sheet_template).selectinload(
+                    SheetTemplate.system
                 ),
             )
             .limit(limit)

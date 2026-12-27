@@ -52,7 +52,7 @@ h1:has(+ .top-links) {
 	margin-bottom: 0;
 }
 
-.sheet-details {
+.template-details {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5em 2em;

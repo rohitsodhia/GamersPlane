@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { OnRoll } from "#/routes/characters/sheets/-components/roll-context";
+import type { OnRoll } from "#/routes/characters/sheet-templates/-components/roll-context";
 import { useRollTargetStore } from "#/stores/roll-target";
 import { type Attachments, addSheetRoll } from "./-attachment-rows";
 

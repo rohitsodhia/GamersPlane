@@ -58,13 +58,13 @@ STATIC_PAGES: dict[str, tuple[str | None, str]] = {
         "Character Library",
         "Browse characters players have shared on Gamers' Plane.",
     ),
-    "/characters/sheets/library": (
-        "Character Sheet Library",
-        "Character sheets for many RPG systems, shared by the Gamers' Plane community and ready to use in your games.",
+    "/characters/sheet-templates/library": (
+        "Character Sheet Template Library",
+        "Character sheet templates for many RPG systems, shared by the Gamers' Plane community and ready to use in your games.",
     ),
-    "/characters/sheets/docs": (
-        "Character Sheet Authoring Guide",
-        "For those who want more fine control, the docs on how to build a character sheet for Gamers' Plane manually: the JSON layout, fields, formulas, and styling options.",
+    "/characters/sheet-templates/docs": (
+        "Character Sheet Template Authoring Guide",
+        "For those who want more fine control, the docs on how to build a character sheet template for Gamers' Plane manually: the JSON layout, fields, formulas, and styling options.",
     ),
     "/tools/dice": (
         "Dice Roller",

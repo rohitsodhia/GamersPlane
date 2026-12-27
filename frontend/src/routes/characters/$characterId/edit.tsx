@@ -26,16 +26,19 @@ import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	type CharacterType,
 	characterQueryOptions,
-	characterSheetMovesQueryOptions,
-	moveCharacterSheet,
+	characterTemplateMovesQueryOptions,
+	moveCharacterTemplate,
 	updateCharacter,
 } from "#/queries/character";
-import { copyCharacterSheet, restoreCharacterSheet } from "#/queries/characterSheet";
 import { meQueryOptions } from "#/queries/me";
+import { copySheetTemplate, restoreSheetTemplate } from "#/queries/sheetTemplate";
 import { useGameBarGame } from "#/stores/game-bar";
-import { SheetRenderer } from "../sheets/-components/SheetRenderer";
-import { SheetValuesProvider, useSheetStore } from "../sheets/-components/sheet-values";
-import type { SheetSchema } from "../sheets/-components/types";
+import { SheetRenderer } from "../sheet-templates/-components/SheetRenderer";
+import {
+	SheetValuesProvider,
+	useSheetStore,
+} from "../sheet-templates/-components/sheet-values";
+import type { SheetSchema } from "../sheet-templates/-components/types";
 import AvatarPopover from "./-avatar-popover";
 import styles from "./character.module.css";
 
@@ -61,7 +64,7 @@ export const Route = createFileRoute("/characters/$characterId/edit")({
 			throw redirect({ to: "/403", replace: true });
 		}
 		context.queryClient.prefetchQuery(
-			characterSheetMovesQueryOptions(params.characterId),
+			characterTemplateMovesQueryOptions(params.characterId),
 		);
 		return { title: `Edit: ${character.name ?? character.label}` };
 	},
@@ -72,7 +75,7 @@ export const Route = createFileRoute("/characters/$characterId/edit")({
 function RouteComponent() {
 	const { characterId } = Route.useParams();
 	const { data: character } = useSuspenseQuery(characterQueryOptions(characterId));
-	const { character_sheet: sheet } = character;
+	const { sheet_template: template } = character;
 	useGameBarGame(character.game_id);
 	const primaryAvatar = character.avatars.find((avatar) => avatar.is_primary);
 
@@ -82,39 +85,39 @@ function RouteComponent() {
 	const [label, setLabel] = useState(character.label);
 	const [type, setType] = useState<CharacterType>(character.type);
 
-	// Your own deleted sheet is restored rather than copied. Copying is for a
-	// sheet you can't maintain yourself: someone else's, even once they've
+	// Your own deleted template is restored rather than copied. Copying is for a
+	// template you can't maintain yourself: someone else's, even once they've
 	// deleted it (the API lets you copy it since you have a character on it).
-	const ownsSheet = sheet.creator.id === me.id;
-	const canRestoreSheet = character.sheet_deleted && ownsSheet;
-	const canCopySheet = !ownsSheet;
+	const ownsTemplate = template.creator.id === me.id;
+	const canRestoreTemplate = character.template_deleted && ownsTemplate;
+	const canCopyTemplate = !ownsTemplate;
 	const copyMutation = useMutation({
 		// The version this character is pinned to, so the copy matches it.
 		mutationFn: () =>
-			copyCharacterSheet(character.character_sheet_id, character.version_number),
+			copySheetTemplate(character.sheet_template_id, character.version_number),
 		onSuccess: () => {
-			queryClient.invalidateQueries({ queryKey: ["characterSheets"] });
+			queryClient.invalidateQueries({ queryKey: ["sheetTemplates"] });
 		},
 	});
 	const restoreMutation = useMutation({
-		mutationFn: () => restoreCharacterSheet(character.character_sheet_id),
+		mutationFn: () => restoreSheetTemplate(character.sheet_template_id),
 		onSuccess: () => {
-			queryClient.invalidateQueries({ queryKey: ["characterSheets"] });
-			queryClient.invalidateQueries({ queryKey: ["characterSheet"] });
-			// Clears `sheet_deleted`, which hides the notice and the button.
+			queryClient.invalidateQueries({ queryKey: ["sheetTemplates"] });
+			queryClient.invalidateQueries({ queryKey: ["sheetTemplate"] });
+			// Clears `template_deleted`, which hides the notice and the button.
 			queryClient.invalidateQueries({
 				queryKey: characterQueryOptions(characterId).queryKey,
 			});
 		},
 	});
-	// Copying a deleted sheet publishes the copy, so the characters on the
+	// Copying a deleted template publishes the copy, so the characters on the
 	// copied version can be offered the move to it.
 	const [declinedMoveToCopy, setDeclinedMoveToCopy] = useState(false);
 	const moveToCopyMutation = useMutation({
 		mutationFn: (copy: { id: number; characters: { id: number }[] }) =>
-			moveCharacterSheet({
+			moveCharacterTemplate({
 				character_ids: copy.characters.map((movable) => movable.id),
-				character_sheet_id: copy.id,
+				sheet_template_id: copy.id,
 				version: 1,
 			}),
 		onSuccess: () => {
@@ -122,12 +125,14 @@ function RouteComponent() {
 			queryClient.invalidateQueries({ queryKey: ["characters"] });
 		},
 	});
-	const sheetActionError =
+	const templateActionError =
 		copyMutation.error ?? restoreMutation.error ?? moveToCopyMutation.error;
 
 	// Upgrades: the current version, then every newer one, oldest first.
-	const { data: sheetMoves } = useQuery(characterSheetMovesQueryOptions(characterId));
-	const upgrades = sheetMoves?.versions ?? [];
+	const { data: templateMoves } = useQuery(
+		characterTemplateMovesQueryOptions(characterId),
+	);
+	const upgrades = templateMoves?.versions ?? [];
 	const versionOptions = [
 		{
 			id: String(character.version_number),
@@ -159,21 +164,21 @@ function RouteComponent() {
 					<Link to="/characters/$characterId" params={{ characterId }}>
 						Back to Character
 					</Link>
-					{canRestoreSheet ? (
+					{canRestoreTemplate ? (
 						<button
 							type="button"
 							onClick={() => restoreMutation.mutate()}
 							disabled={restoreMutation.isPending}
 						>
-							Restore Sheet
+							Restore Template
 						</button>
-					) : canCopySheet ? (
+					) : canCopyTemplate ? (
 						<button
 							type="button"
 							onClick={() => copyMutation.mutate()}
 							disabled={copyMutation.isPending}
 						>
-							Copy Sheet
+							Copy Template
 						</button>
 					) : null}
 				</div>
@@ -185,7 +190,7 @@ function RouteComponent() {
 				!moveToCopyMutation.isSuccess ? (
 					<div className={clsx("banner success-banner", styles["move-prompt"])}>
 						<p>
-							Sheet copied. Move{" "}
+							Template copied. Move{" "}
 							{new Intl.ListFormat("en").format(
 								copyMutation.data.characters.map((movable) => movable.label),
 							)}{" "}
@@ -213,11 +218,11 @@ function RouteComponent() {
 						{moveToCopyMutation.isSuccess
 							? "Moved to the copy."
 							: copyMutation.data.characters.length > 0
-								? "Sheet copied."
-								: "Sheet copied as a draft."}{" "}
+								? "Template copied."
+								: "Template copied as a draft."}{" "}
 						<Link
-							to="/characters/sheets/$sheetId"
-							params={{ sheetId: copyMutation.data.id }}
+							to="/characters/sheet-templates/$templateId"
+							params={{ templateId: copyMutation.data.id }}
 						>
 							Open the copy
 						</Link>
@@ -225,66 +230,69 @@ function RouteComponent() {
 				)
 			) : null}
 			{restoreMutation.isSuccess ? (
-				<p className="banner success-banner">Sheet restored.</p>
+				<p className="banner success-banner">Template restored.</p>
 			) : null}
-			{sheetActionError ? (
+			{templateActionError ? (
 				<p className="banner error-banner">
-					{sheetActionError instanceof ApiError
-						? sheetActionError.errors.map((err) => err.detail).join(" ")
+					{templateActionError instanceof ApiError
+						? templateActionError.errors.map((err) => err.detail).join(" ")
 						: "Something went wrong. Please try again."}
 				</p>
 			) : null}
 
-			{character.sheet_deleted ? (
+			{character.template_deleted ? (
 				<DismissibleBanner
 					storageKey={`deleted-sheet:${characterId}`}
 					className="warning-banner"
 				>
-					{canRestoreSheet
-						? "You deleted the sheet this character was built on. You can restore it if you would like to use it again."
-						: "The sheet this character was built on has been deleted. You can copy it if you would like to make updates."}
+					{canRestoreTemplate
+						? "You deleted the template this character was built on. You can restore it if you would like to use it again."
+						: "The template this character was built on has been deleted. You can copy it if you would like to make updates."}
 				</DismissibleBanner>
 			) : null}
 
-			{sheet.system.has_logo && (
+			{template.system.has_logo && (
 				<div className={styles["sheet-logo"]}>
 					<img
-						src={systemLogoUrl(sheet.system.id)}
-						alt={sheet.system.name}
-						title={sheet.system.name}
+						src={systemLogoUrl(template.system.id)}
+						alt={template.system.name}
+						title={template.system.name}
 					/>
 				</div>
 			)}
 
-			<div className={styles["sheet-details"]}>
+			<div className={styles["template-details"]}>
 				<div>
-					<span className={styles["detail-label"]}>Sheet</span>
+					<span className={styles["detail-label"]}>Template</span>
 					<span>
-						{character.sheet_deleted ? (
-							sheet.name
+						{character.template_deleted ? (
+							template.name
 						) : (
-							<Link to="/characters/sheets/$sheetId" params={{ sheetId: sheet.id }}>
-								{sheet.name}
+							<Link
+								to="/characters/sheet-templates/$templateId"
+								params={{ templateId: template.id }}
+							>
+								{template.name}
 							</Link>
 						)}
-						{ownsSheet ? null : (
+						{ownsTemplate ? null : (
 							<>
 								{" "}
 								by{" "}
-								<Link to="/user/$userId" params={{ userId: sheet.creator.id }}>
-									{sheet.creator.username}
+								<Link to="/user/$userId" params={{ userId: template.creator.id }}>
+									{template.creator.username}
 								</Link>
 							</>
 						)}
-						{sheetMoves && sheetMoves.copies.length > 0 ? (
+						{templateMoves && templateMoves.copies.length > 0 ? (
 							<>
 								{" "}
 								(
 								<Link
-									to="/characters/$characterId/change-sheet"
+									to="/characters/$characterId/change-template"
 									params={{ characterId }}
 								>
-									Change Sheet
+									Change Template
 								</Link>
 								)
 							</>
@@ -292,15 +300,15 @@ function RouteComponent() {
 					</span>
 				</div>
 				<div>
-					<span id="sheet-version-label" className={styles["detail-label"]}>
+					<span id="template-version-label" className={styles["detail-label"]}>
 						Version
 					</span>
 					{upgrades.length > 0 ? (
 						<>
 							<Select
-								id="sheet-version"
-								name="sheet_version"
-								ariaLabelledBy="sheet-version-label"
+								id="template-version"
+								name="template_version"
+								ariaLabelledBy="template-version-label"
 								items={versionOptions}
 								getId={(option) => option.id}
 								getLabel={(option) => option.name}
@@ -315,7 +323,7 @@ function RouteComponent() {
 									navigate({
 										to: "/characters/$characterId/sheet-preview",
 										params: { characterId },
-										search: { sheet: sheet.id, version: Number(selectedVersion) },
+										search: { template: template.id, version: Number(selectedVersion) },
 									})
 								}
 							>
@@ -443,10 +451,10 @@ function CharacterSheetForm({
 							}
 							// The values check names server-minted ids, which mean
 							// nothing to a player. It only fails when this form is
-							// out of step with the character's sheet version, so the
+							// out of step with the character's template version, so the
 							// raw detail goes to the console for bug reports.
 							console.error(err.detail);
-							return "This sheet couldn't be saved because it doesn't match the character's sheet version. Reload the page and try again; if it keeps happening, please report it.";
+							return "This sheet couldn't be saved because it doesn't match the character's template version. Reload the page and try again; if it keeps happening, please report it.";
 						}),
 					);
 				}

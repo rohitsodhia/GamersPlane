@@ -15,11 +15,11 @@ from app.models import (
 )
 from app.repositories import (
     CharacterRepository,
-    CharacterSheetRepository,
     DeckRepository,
     GameRepository,
     NPCOwner,
     QuickNPCRepository,
+    SheetTemplateRepository,
 )
 from app.repositories.game_repository import GAMES_ROOT_FORUM_ID
 from tests.factories import (
@@ -72,23 +72,23 @@ async def make_user_with(create, db_session, forum, *verbs):
 
 
 async def make_character(db_session, owner, game=None, *, name="Aria", **fields):
-    """A character owned by ``owner`` on a fresh sheet. With a ``game`` it is
+    """A character owned by ``owner`` on a fresh template. With a ``game`` it is
     approved in that game; ``fields`` override any column (``approved=False``,
     ``deleted=...``, ``in_library=True``)."""
     if await db_session.get(System, "dnd5e") is None:
         db_session.add(SystemFactory.build(id="dnd5e"))
         await db_session.flush()
-    sheets = CharacterSheetRepository(db_session, principal=owner)
-    sheet = await sheets.create(
+    templates = SheetTemplateRepository(db_session, principal=owner)
+    template = await templates.create(
         name="Fighter",
         system_id="dnd5e",
         layout={"schema_version": 1, "elements": [{"type": "header", "text": "Hi"}]},
     )
-    await sheets.publish(await sheets.get_draft(sheet.id))
-    version = await sheets.get_latest_published(sheet.id)
+    await templates.publish(await templates.get_draft(template.id))
+    version = await templates.get_latest_published(template.id)
     character = await CharacterRepository(db_session, principal=owner).create(
-        character_sheet_id=sheet.id,
-        character_sheet_version_id=version.id,
+        sheet_template_id=template.id,
+        sheet_template_version_id=version.id,
         label=name or "Unnamed",
     )
     character.name = name

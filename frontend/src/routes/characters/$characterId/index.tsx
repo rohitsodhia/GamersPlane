@@ -15,12 +15,12 @@ import { useHbMargined } from "#/lib/use-hb-margined";
 import { useLiveSave } from "#/lib/use-live-save";
 import {
 	characterQueryOptions,
-	characterSheetMovesQueryOptions,
+	characterTemplateMovesQueryOptions,
 } from "#/queries/character";
 import { meQueryOptions } from "#/queries/me";
 import { useGameBarGame } from "#/stores/game-bar";
-import { SheetRenderer } from "../sheets/-components/SheetRenderer";
-import { SheetValuesProvider } from "../sheets/-components/sheet-values";
+import { SheetRenderer } from "../sheet-templates/-components/SheetRenderer";
+import { SheetValuesProvider } from "../sheet-templates/-components/sheet-values";
 import styles from "./character.module.css";
 
 export const Route = createFileRoute("/characters/$characterId/")({
@@ -51,21 +51,21 @@ export const Route = createFileRoute("/characters/$characterId/")({
 function RouteComponent() {
 	const { characterId } = Route.useParams();
 	const { data: character } = useSuspenseQuery(characterQueryOptions(characterId));
-	const { character_sheet: sheet } = character;
+	const { sheet_template: template } = character;
 	useGameBarGame(character.game_id);
 	const onLiveSave = useLiveSave(characterId);
 
 	const { data: me } = useSuspenseQuery(meQueryOptions);
 	const isOwner = character.user_id === me.id;
-	const { data: sheetMoves } = useQuery({
-		...characterSheetMovesQueryOptions(characterId),
+	const { data: templateMoves } = useQuery({
+		...characterTemplateMovesQueryOptions(characterId),
 		enabled: isOwner,
 	});
 	// The page doesn't show the avatars themselves, so only the primary one (the one
 	// posts use) is offered for reporting.
 	const reportableAvatar =
 		character.avatars.find((avatar) => avatar.is_primary) ?? character.avatars[0];
-	const latestUpgrade = sheetMoves?.versions[0]?.number;
+	const latestUpgrade = templateMoves?.versions[0]?.number;
 
 	const hbMargined = useHbMargined<HTMLHeadingElement>();
 
@@ -94,19 +94,19 @@ function RouteComponent() {
 				</div>
 			</div>
 
-			{character.sheet_deleted ? (
+			{character.template_deleted ? (
 				<DismissibleBanner
 					storageKey={`deleted-sheet:${characterId}`}
 					className="warning-banner"
 				>
-					The sheet this character was built on has been deleted.
+					The template this character was built on has been deleted.
 				</DismissibleBanner>
 			) : null}
 			{latestUpgrade !== undefined ? (
 				// Keyed by the newest version, so publishing another brings it back.
 				<DismissibleBanner storageKey={`sheet-upgrade:${characterId}:${latestUpgrade}`}>
-					A newer version of this character's sheet is available (v{latestUpgrade}). You
-					can upgrade from the{" "}
+					A newer version of this character's template is available (v{latestUpgrade}).
+					You can upgrade from the{" "}
 					<Link to="/characters/$characterId/edit" params={{ characterId }}>
 						edit page
 					</Link>
@@ -114,12 +114,12 @@ function RouteComponent() {
 				</DismissibleBanner>
 			) : null}
 
-			{sheet.system.has_logo && (
+			{template.system.has_logo && (
 				<div className={styles["sheet-logo"]}>
 					<img
-						src={systemLogoUrl(sheet.system.id)}
-						alt={sheet.system.name}
-						title={sheet.system.name}
+						src={systemLogoUrl(template.system.id)}
+						alt={template.system.name}
+						title={template.system.name}
 					/>
 				</div>
 			)}

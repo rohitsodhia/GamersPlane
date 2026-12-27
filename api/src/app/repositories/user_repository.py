@@ -9,11 +9,11 @@ from sqlalchemy.orm import joinedload, selectinload
 from app.configs import configs
 from app.models import (
     Character,
-    CharacterSheet,
     Forum,
     Game,
     Player,
     Role,
+    SheetTemplate,
     System,
     Thread,
     User,
@@ -249,8 +249,8 @@ class UserRepository:
         rows = await self.db_session.execute(
             select(System.id, System.name, System.has_logo, func.count(Character.id))
             .select_from(Character)
-            .join(CharacterSheet, CharacterSheet.id == Character.character_sheet_id)
-            .join(System, System.id == CharacterSheet.system_id)
+            .join(SheetTemplate, SheetTemplate.id == Character.sheet_template_id)
+            .join(System, System.id == SheetTemplate.system_id)
             .where(Character.user_id == user_id)
             .group_by(System.id, System.name, System.has_logo, System.sort_name)
             .order_by(System.sort_name, System.id)

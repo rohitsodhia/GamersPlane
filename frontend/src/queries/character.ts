@@ -1,8 +1,8 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { JSONContent } from "@tiptap/core";
 import { ApiError, apiFetch } from "#/lib/api";
-import type { ScopeValues } from "#/routes/characters/sheets/-components/sheet-values";
-import type { SheetSchema } from "#/routes/characters/sheets/-components/types";
+import type { ScopeValues } from "#/routes/characters/sheet-templates/-components/sheet-values";
+import type { SheetSchema } from "#/routes/characters/sheet-templates/-components/types";
 
 export type CharacterType = "pc" | "npc";
 
@@ -22,19 +22,19 @@ export type Character = {
 	in_library: boolean;
 	/** The game the character is submitted to (approved or pending), if any. */
 	game_id: number | null;
-	character_sheet_id: number;
-	/** Still filled once the sheet is deleted; the character renders from `layout`. */
-	character_sheet: {
+	sheet_template_id: number;
+	/** Still filled once the template is deleted; the character renders from `layout`. */
+	sheet_template: {
 		id: number;
 		name: string;
 		creator: { id: number; username: string; avatar: string };
 		system: { id: string; name: string; has_logo: boolean };
 	};
-	sheet_deleted: boolean;
-	/** The sheet version this character is pinned to. */
+	template_deleted: boolean;
+	/** The template version this character is pinned to. */
 	version_id: number;
 	version_number: number;
-	/** Layout of the sheet version this character is pinned to. */
+	/** Layout of the template version this character is pinned to. */
 	layout: SheetSchema;
 	avatars: CharacterAvatar[];
 	/** Whether the viewer may change the sheet's `live` fields from the display page. */
@@ -48,13 +48,13 @@ export type CharacterListItem = {
 	type: CharacterType;
 	in_library: boolean;
 	user: { id: number; username: string };
-	character_sheet_id: number;
-	character_sheet: {
+	sheet_template_id: number;
+	sheet_template: {
 		id: number;
 		name: string;
 		system: { id: string; name: string; has_logo: boolean };
 	};
-	sheet_deleted: boolean;
+	template_deleted: boolean;
 	favorited: boolean;
 };
 
@@ -179,10 +179,10 @@ export const updateCharacterLiveValue = async (
 	return res.json();
 };
 
-export type CharacterSheetMoves = {
-	/** Upgrades: newer published versions of the character's sheet, newest first. */
+export type CharacterTemplateMoves = {
+	/** Upgrades: newer published versions of the character's template, newest first. */
 	versions: { number: number; published_at: string; changelog: JSONContent | null }[];
-	/** Changes: published copies of the character's sheet, at any depth. */
+	/** Changes: published copies of the character's template, at any depth. */
 	copies: {
 		id: number;
 		name: string;
@@ -191,11 +191,11 @@ export type CharacterSheetMoves = {
 	}[];
 };
 
-export const characterSheetMovesQueryOptions = (characterId: number) =>
+export const characterTemplateMovesQueryOptions = (characterId: number) =>
 	queryOptions({
-		queryKey: ["character", characterId, "sheetMoves"],
-		queryFn: async (): Promise<CharacterSheetMoves> => {
-			const res = await apiFetch(`/characters/${characterId}/sheet_moves`);
+		queryKey: ["character", characterId, "templateMoves"],
+		queryFn: async (): Promise<CharacterTemplateMoves> => {
+			const res = await apiFetch(`/characters/${characterId}/template_moves`);
 			if (!res.ok) {
 				const { errors } = await res.json();
 				throw new ApiError(res.status, errors);
@@ -204,27 +204,34 @@ export const characterSheetMovesQueryOptions = (characterId: number) =>
 		},
 	});
 
-export type CharacterSheetMovePreview = {
+export type CharacterTemplateMovePreview = {
 	name: string;
 	layout: SheetSchema;
 	/** Values the character has that `layout` won't show; they stay saved. */
 	hidden_values: { id: string; label: string }[];
 };
 
-export const characterSheetMovePreviewQueryOptions = (
+export const characterTemplateMovePreviewQueryOptions = (
 	characterId: number,
-	sheetId: number,
+	templateId: number,
 	version: number,
 ) =>
 	queryOptions({
-		queryKey: ["character", characterId, "sheetMoves", "preview", sheetId, version],
-		queryFn: async (): Promise<CharacterSheetMovePreview> => {
+		queryKey: [
+			"character",
+			characterId,
+			"templateMoves",
+			"preview",
+			templateId,
+			version,
+		],
+		queryFn: async (): Promise<CharacterTemplateMovePreview> => {
 			const search = new URLSearchParams({
-				character_sheet_id: String(sheetId),
+				sheet_template_id: String(templateId),
 				version: String(version),
 			});
 			const res = await apiFetch(
-				`/characters/${characterId}/sheet_moves/preview?${search}`,
+				`/characters/${characterId}/template_moves/preview?${search}`,
 			);
 			if (!res.ok) {
 				const { errors } = await res.json();
@@ -234,14 +241,14 @@ export const characterSheetMovePreviewQueryOptions = (
 		},
 	});
 
-// Upgrades (a newer version of the same sheet) or changes (a version of a copy
+// Upgrades (a newer version of the same template) or changes (a version of a copy
 // of it). Every character moves, or none do.
-export const moveCharacterSheet = async (data: {
+export const moveCharacterTemplate = async (data: {
 	character_ids: number[];
-	character_sheet_id: number;
+	sheet_template_id: number;
 	version: number;
 }): Promise<void> => {
-	const res = await apiFetch("/characters/sheet_moves", {
+	const res = await apiFetch("/characters/template_moves", {
 		method: "POST",
 		body: JSON.stringify(data),
 	});
@@ -284,7 +291,7 @@ export const deleteCharacter = async (characterId: number): Promise<void> => {
 
 export type NewCharacterInput = {
 	label: string;
-	character_sheet_id: number;
+	sheet_template_id: number;
 	type: CharacterType;
 };
 

@@ -64,18 +64,18 @@ class TestGameRepository:
         assert game.public is False
         assert game.recruitment_thread_id is None
         assert game.advanced_options == {"loot": "enabled"}
-        assert game.allowed_char_sheets == []
+        assert game.allowed_systems == []
 
-    async def test_create_attaches_allowed_char_sheets(
+    async def test_create_attaches_allowed_systems(
         self, repository, gm, system, create
     ):
-        sheet_a = await create(SystemFactory, id="sheet-a")
-        sheet_b = await create(SystemFactory, id="sheet-b")
+        allowed_a = await create(SystemFactory, id="sheet-a")
+        allowed_b = await create(SystemFactory, id="sheet-b")
 
         game = await repository.create(
             "My Campaign",
             system.id,
-            [sheet_a.id, sheet_b.id],
+            [allowed_a.id, allowed_b.id],
             gm.id,
             "1/d",
             4,
@@ -87,7 +87,7 @@ class TestGameRepository:
             None,
         )
 
-        assert {s.id for s in game.allowed_char_sheets} == {sheet_a.id, sheet_b.id}
+        assert {s.id for s in game.allowed_systems} == {allowed_a.id, allowed_b.id}
 
     async def test_create_creates_root_forum_under_games_root(
         self, repository, gm, system, games_root_forum, db_session
@@ -314,14 +314,14 @@ class TestGameRepository:
         # MissingGreenlet, so this only passes if gm was eagerly loaded.
         assert game.gm.username == gm_username
 
-    async def test_get_eager_loads_allowed_char_sheets(
+    async def test_get_eager_loads_allowed_systems(
         self, repository, gm, system, create, db_session
     ):
-        sheet = await create(SystemFactory, id="sheet-a")
+        allowed = await create(SystemFactory, id="sheet-a")
         created = await repository.create(
             "My Campaign",
             system.id,
-            [sheet.id],
+            [allowed.id],
             gm.id,
             "1/d",
             4,
@@ -333,12 +333,12 @@ class TestGameRepository:
             None,
         )
         await db_session.flush()
-        created_id, sheet_id = created.id, sheet.id
+        created_id, allowed_id = created.id, allowed.id
         db_session.expunge_all()
 
         game = await repository.get(created_id)
 
-        assert {s.id for s in game.allowed_char_sheets} == {sheet_id}
+        assert {s.id for s in game.allowed_systems} == {allowed_id}
 
     async def test_update_sets_multiple_fields(self, repository, gm, system):
         game = await repository.create(

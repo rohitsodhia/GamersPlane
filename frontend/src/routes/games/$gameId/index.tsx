@@ -449,7 +449,7 @@ function GameDetailsPage({ gameId }: { gameId: number }) {
 
 	const { data: submittableData, isError: submittableError } = useQuery({
 		...myCharactersQueryOptions({
-			systems: game.allowed_char_sheets,
+			systems: game.allowed_systems,
 			in_game: false,
 		}),
 		enabled: rightPanel === "submitCharacter" && !atCharacterLimit,
@@ -799,8 +799,8 @@ function GameDetailsPage({ gameId }: { gameId: number }) {
 					</DetailRow>
 					<DetailRow label="Game Title">{game.title}</DetailRow>
 					<DetailRow label="System">{systemName(systems, game.system)}</DetailRow>
-					<DetailRow label="Allowed Character Sheets">
-						{game.allowed_char_sheets.map((id) => systemName(systems, id)).join(", ")}
+					<DetailRow label="Allowed Character Systems">
+						{game.allowed_systems.map((id) => systemName(systems, id)).join(", ")}
 					</DetailRow>
 					<DetailRow label="Game Master">
 						<Link
@@ -1473,7 +1473,7 @@ function GameDetailsPage({ gameId }: { gameId: number }) {
 												items={submittableCharacters}
 												getId={(character) => String(character.id)}
 												getLabel={(character) =>
-													`${character.label} (${character.character_sheet.system.name})`
+													`${character.label} (${character.sheet_template.system.name})`
 												}
 												placeholder="Choose a character"
 												selectedId={
