@@ -6,18 +6,18 @@ from fastapi import APIRouter, BackgroundTasks, File, Query, UploadFile, status
 from app.characters.functions import can_view_character
 from app.configs import configs
 from app.database import DBSessionDependency
-from app.exceptions import (
-    ConflictException,
-    ForbiddenException,
-    NotFoundException,
-    ValidationError,
-)
 from app.events.functions import (
     notify_character_submitted,
     notify_game_application,
     notify_game_gm_invite,
     notify_game_gm_transfer,
     notify_game_invite,
+)
+from app.exceptions import (
+    ConflictException,
+    ForbiddenException,
+    NotFoundException,
+    ValidationError,
 )
 from app.games import schemas
 from app.games.functions import (
@@ -48,7 +48,6 @@ from app.helpers.remote_image import fetch_remote_image
 from app.middleware import Principal
 from app.models import Character, Deck, Game, Player
 from app.models.game import POST_FREQUENCY_PATTERN
-from app.repositories.game_repository import BrowseFilters
 from app.quick_npcs.functions import (
     access_scope,
     build_game_npcs,
@@ -90,6 +89,7 @@ from app.repositories import (
     SystemRepository,
     UserRepository,
 )
+from app.repositories.game_repository import BrowseFilters
 from app.repositories.player_repository import DuplicatePlayerError
 
 games = APIRouter(prefix="/games")
@@ -110,15 +110,15 @@ async def create_game(
     if system is None:
         raise NotFoundException("System not found")
 
-    char_sheets = await system_repository.get_by_ids(game_data.allowed_char_sheets)
-    if len(char_sheets) != len(set(game_data.allowed_char_sheets)):
-        raise NotFoundException("One or more allowed char sheets not found")
+    systems = await system_repository.get_by_ids(game_data.allowed_systems)
+    if len(systems) != len(set(game_data.allowed_systems)):
+        raise NotFoundException("One or more allowed systems not found")
 
     game_repository = GameRepository(db_session, principal=principal)
     game = await game_repository.create(
         game_data.title,
         game_data.system_id,
-        game_data.allowed_char_sheets,
+        game_data.allowed_systems,
         principal.id,
         game_data.post_frequency,
         game_data.num_players,
@@ -343,7 +343,7 @@ async def get_game(game_id: int, db_session: DBSessionDependency, principal: Pri
         return schemas.GetGameResponse(
             **basic_data,
             can_view=False,
-            allowed_char_sheets=[],
+            allowed_systems=[],
             description=None,
             summary=generic_game_summary(game),
             char_gen_info=None,
@@ -394,7 +394,7 @@ async def get_game(game_id: int, db_session: DBSessionDependency, principal: Pri
     return schemas.GetGameResponse(
         **basic_data,
         can_view=True,
-        allowed_char_sheets=[system.id for system in game.allowed_char_sheets],
+        allowed_systems=[system.id for system in game.allowed_systems],
         description=game.description,
         summary=game_summary(game),
         char_gen_info=game.char_gen_info,
@@ -423,10 +423,10 @@ async def update_game(
         raise NotFoundException("System not found")
 
     update_data = request_body.model_dump()
-    char_sheets = await system_repository.get_by_ids(request_body.allowed_char_sheets)
-    if len(char_sheets) != len(set(request_body.allowed_char_sheets)):
-        raise NotFoundException("One or more allowed char sheets not found")
-    update_data["allowed_char_sheets"] = list(char_sheets)
+    systems = await system_repository.get_by_ids(request_body.allowed_systems)
+    if len(systems) != len(set(request_body.allowed_systems)):
+        raise NotFoundException("One or more allowed systems not found")
+    update_data["allowed_systems"] = list(systems)
     update_data["advanced_options"] = merge_advanced_options(
         game.advanced_options, request_body.advanced_options
     )
@@ -1098,9 +1098,9 @@ async def submit_character(
         raise ForbiddenException("Character not available")
     if character.game_id is not None:
         raise ConflictException("Character is already in a game")
-    allowed_systems = {system.id for system in game.allowed_char_sheets}
-    if character.character_sheet.system_id not in allowed_systems:
-        raise ValidationError("Character sheet isn't allowed in this game")
+    allowed_system_ids = {system.id for system in game.allowed_systems}
+    if character.sheet_template.system_id not in allowed_system_ids:
+        raise ValidationError("Characters from this system aren't allowed in this game")
     if not (character.name or "").strip():
         raise ValidationError("Give your character a name before submitting it")
     # Only approved characters count toward the limit, so a player can put up

@@ -10,7 +10,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 from app.models import Character
 from app.schema_base import SchemaBase, filtered_str
 
-AllowedCharSheets = Annotated[list[str], Len(min_length=1)]
+AllowedSystems = Annotated[list[str], Len(min_length=1)]
 
 
 BACKGROUND_IMAGE_PATTERN = r"^[a-f0-9]{32}\.(jpg|png|webp)$"
@@ -143,7 +143,7 @@ class AdvancedOptionsData(SchemaBase):
 class NewGameInput(SchemaBase):
     title: str = filtered_str()
     system_id: str
-    allowed_char_sheets: AllowedCharSheets
+    allowed_systems: AllowedSystems
     post_frequency: str
     num_players: int
     chars_per_player: int
@@ -198,7 +198,7 @@ class GetGameResponse(SchemaBase):
     can_view: bool
     title: str
     system: str
-    allowed_char_sheets: list[str]
+    allowed_systems: list[str]
     gm: UserData
     created: datetime.datetime
     end: datetime.datetime | None
@@ -274,7 +274,7 @@ class SubmitCharacterInput(SchemaBase):
 class UpdateGameInput(SchemaBase):
     title: str = filtered_str()
     system_id: str
-    allowed_char_sheets: AllowedCharSheets
+    allowed_systems: AllowedSystems
     post_frequency: str
     num_players: int
     chars_per_player: int

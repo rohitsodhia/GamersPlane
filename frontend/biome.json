@@ -49,7 +49,7 @@
 	},
 	"overrides": [
 		{
-			"includes": ["**/src/routes/characters/sheets/**"],
+			"includes": ["**/src/routes/characters/sheet-templates/**"],
 			"linter": {
 				"rules": {
 					"suspicious": {

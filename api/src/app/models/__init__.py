@@ -1,9 +1,6 @@
 from .character import Character
 from .character_avatar import CharacterAvatar
 from .character_favorite import CharacterFavorite
-from .character_sheet import CharacterSheet
-from .character_sheet_favorite import CharacterSheetFavorite
-from .character_sheet_version import CharacterSheetVersion
 from .decks import Deck, DeckPermission, DeckType
 from .event import Event, EventRecipient
 from .faq import FAQ
@@ -12,7 +9,7 @@ from .forum import Forum
 from .forum_read import ForumRead
 from .forum_subscription import ForumSubscription, ForumSubscriptionNotice
 from .game import Game
-from .game_allowed_char_sheets import GameAllowedSystem
+from .game_allowed_systems import GameAllowedSystem
 from .genre import Genre
 from .npc_image import NPCImage
 from .npc_tag import NPCTag
@@ -29,6 +26,9 @@ from .quick_npc_tag import QuickNPCTag
 from .rbac import Role, RolePermission, UserRole
 from .referral_link import ReferralLink
 from .report import Report
+from .sheet_template import SheetTemplate
+from .sheet_template_favorite import SheetTemplateFavorite
+from .sheet_template_version import SheetTemplateVersion
 from .system import System
 from .system_genres import SystemGenre
 from .thread import Thread

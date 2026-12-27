@@ -20,13 +20,12 @@ from app.models import (
 )
 from app.repositories import (
     CharacterRepository,
-    CharacterSheetRepository,
     DeckRepository,
     GameRepository,
     PlayerRepository,
     ReadTrackingRepository,
+    SheetTemplateRepository,
 )
-from tests.threads.test_search_routes import add_thread
 from tests.factories import (
     ActivatedUserFactory,
     DeckTypeFactory,
@@ -35,10 +34,11 @@ from tests.factories import (
     SystemFactory,
     ThreadFactory,
 )
+from tests.threads.test_search_routes import add_thread
 
 Verbs = RolePermission.ValidPermissions
 
-SHEET_LAYOUT = {
+TEMPLATE_LAYOUT = {
     "schema_version": 1,
     "elements": [{"type": "input", "name": "str", "id": "str1"}],
 }
@@ -47,14 +47,16 @@ SHEET_LAYOUT = {
 async def _make_character(
     db_session, owner, system_id="dnd5e", label="Aragorn", name="Strider"
 ):
-    sheet_repository = CharacterSheetRepository(db_session, principal=owner)
-    sheet = await sheet_repository.create(
-        name="Fighter", system_id=system_id, layout=SHEET_LAYOUT
+    template_repository = SheetTemplateRepository(db_session, principal=owner)
+    template = await template_repository.create(
+        name="Fighter", system_id=system_id, layout=TEMPLATE_LAYOUT
     )
-    version = await sheet_repository.publish(await sheet_repository.get_draft(sheet.id))
+    version = await template_repository.publish(
+        await template_repository.get_draft(template.id)
+    )
     character = await CharacterRepository(db_session, principal=owner).create(
-        character_sheet_id=sheet.id,
-        character_sheet_version_id=version.id,
+        sheet_template_id=template.id,
+        sheet_template_version_id=version.id,
         label=label,
     )
     # `name` is normally derived from the sheet's values; set it directly.
@@ -73,7 +75,7 @@ def _payload(**overrides):
     fields = {
         "title": "My Campaign",
         "system_id": "dnd5e",
-        "allowed_char_sheets": ["dnd5e"],
+        "allowed_systems": ["dnd5e"],
         "post_frequency": "3/w",
         "num_players": 4,
         "chars_per_player": 1,
@@ -114,14 +116,12 @@ class TestCreateGame:
 
         assert response.status_code == 404
 
-    async def test_create_game_allowed_char_sheet_not_found(
-        self, authed_client, system
-    ):
+    async def test_create_game_allowed_system_not_found(self, authed_client, system):
         client, _user = authed_client
 
         response = await client.post(
             "/games/",
-            json=_payload(allowed_char_sheets=["does-not-exist"]),
+            json=_payload(allowed_systems=["does-not-exist"]),
         )
 
         assert response.status_code == 404
@@ -260,7 +260,7 @@ class TestGetGame:
         assert body["id"] == game.id
         assert body["title"] == "My Campaign"
         assert body["system"] == system.id
-        assert body["allowed_char_sheets"] == []
+        assert body["allowed_systems"] == []
         assert body["gm"] == {"id": gm.id, "username": gm.username}
         assert body["created"] is not None
         assert body["end"] is None
@@ -314,15 +314,15 @@ class TestGetGame:
             f"A {system.name} play-by-post game run by {gm.username} on Gamers' Plane."
         )
 
-    async def test_get_game_allowed_char_sheets_returns_ids(
+    async def test_get_game_allowed_systems_returns_ids(
         self, client, db_session, gm, system, create
     ):
-        sheet = await create(SystemFactory, id="sheet-a")
+        allowed = await create(SystemFactory, id="sheet-a")
         game_repository = GameRepository(db_session, principal=gm)
         game = await game_repository.create(
             "My Campaign",
             system.id,
-            [sheet.id],
+            [allowed.id],
             gm.id,
             "1/d",
             4,
@@ -336,7 +336,7 @@ class TestGetGame:
 
         response = await client.get(f"/games/{game.id}")
 
-        assert response.json()["allowed_char_sheets"] == [sheet.id]
+        assert response.json()["allowed_systems"] == [allowed.id]
 
     async def test_get_game_as_gm_returns_players_in_all_states(
         self, auth_as, client, db_session, gm, game, create
@@ -625,7 +625,7 @@ class TestGetPrivateGame(_GameFixtures):
         assert body["recruitment_thread_id"] is None
         assert body["char_gen_info"] is None
         assert body["advanced_options"] is None
-        assert body["allowed_char_sheets"] == []
+        assert body["allowed_systems"] == []
         assert body["players"] == []
 
     async def test_guest_gets_only_basic_facts(self, client, game, gm):
@@ -1327,22 +1327,22 @@ class TestUpdateGame:
         assert updated.public is False
         assert updated.recruitment_thread_id == 42
 
-    async def test_update_game_allowed_char_sheets(
+    async def test_update_game_allowed_systems(
         self, auth_as, client, db_session, game, gm, create
     ):
         client = auth_as(gm)
-        sheet = await create(SystemFactory, id="sheet-a")
+        allowed = await create(SystemFactory, id="sheet-a")
 
         response = await client.patch(
             f"/games/{game.id}",
-            json=_payload(allowed_char_sheets=[sheet.id]),
+            json=_payload(allowed_systems=[allowed.id]),
         )
 
         assert response.status_code == 200
         updated = await db_session.get(
-            Game, game.id, options=[selectinload(Game.allowed_char_sheets)]
+            Game, game.id, options=[selectinload(Game.allowed_systems)]
         )
-        assert [s.id for s in updated.allowed_char_sheets] == [sheet.id]
+        assert [s.id for s in updated.allowed_systems] == [allowed.id]
 
     async def test_update_game_system_not_found(self, auth_as, client, game, gm):
         client = auth_as(gm)
@@ -1353,14 +1353,14 @@ class TestUpdateGame:
 
         assert response.status_code == 404
 
-    async def test_update_game_allowed_char_sheet_not_found(
+    async def test_update_game_allowed_system_not_found(
         self, auth_as, client, game, gm
     ):
         client = auth_as(gm)
 
         response = await client.patch(
             f"/games/{game.id}",
-            json=_payload(allowed_char_sheets=["does-not-exist"]),
+            json=_payload(allowed_systems=["does-not-exist"]),
         )
 
         assert response.status_code == 404
@@ -3167,7 +3167,7 @@ class TestSubmitCharacter(_GameCharacterFixtures):
 
         assert response.status_code == 409
 
-    async def test_sheet_system_not_allowed(
+    async def test_template_system_not_allowed(
         self, auth_as, client, db_session, create, game, player
     ):
         await create(SystemFactory, id="pf2e")

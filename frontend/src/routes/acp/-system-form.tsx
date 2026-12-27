@@ -411,8 +411,8 @@ export function SystemForm({ system }: { system?: AcpSystem }) {
 						</div>
 						{isCustom && (
 							<span className={styles["hint"]}>
-								The custom system is required by character sheets and games, so it can't
-								be disabled.
+								The custom system is required by character sheet templates and games, so
+								it can't be disabled.
 							</span>
 						)}
 					</div>

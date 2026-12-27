@@ -11,30 +11,30 @@ import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
 	characterQueryOptions,
-	characterSheetMovePreviewQueryOptions,
-	characterSheetMovesQueryOptions,
-	moveCharacterSheet,
+	characterTemplateMovePreviewQueryOptions,
+	characterTemplateMovesQueryOptions,
+	moveCharacterTemplate,
 } from "#/queries/character";
-import { characterSheetVersionsQueryOptions } from "#/queries/characterSheet";
 import { meQueryOptions } from "#/queries/me";
-import { SheetRenderer } from "../sheets/-components/SheetRenderer";
-import { SheetValuesProvider } from "../sheets/-components/sheet-values";
+import { sheetTemplateVersionsQueryOptions } from "#/queries/sheetTemplate";
+import { SheetRenderer } from "../sheet-templates/-components/SheetRenderer";
+import { SheetValuesProvider } from "../sheet-templates/-components/sheet-values";
 import styles from "./character.module.css";
 import previewStyles from "./sheet-preview.module.css";
 
-// Shows a character on another sheet version before it moves there: a newer
-// version of its sheet (an upgrade) or a version of a copy (a change).
+// Shows a character on another template version before it moves there: a newer
+// version of its template (an upgrade) or a version of a copy (a change).
 export const Route = createFileRoute("/characters/$characterId/sheet-preview")({
 	params: {
 		parse: (params) => ({ characterId: Number(params.characterId) }),
 	},
 	validateSearch: z.object({
-		sheet: z.number(),
+		template: z.number(),
 		version: z.number(),
 		// The page Cancel returns to; the edit page unless it's set.
-		from: z.enum(["edit", "change-sheet"]).optional(),
+		from: z.enum(["edit", "change-template"]).optional(),
 	}),
-	loaderDeps: ({ search }) => ({ sheet: search.sheet, version: search.version }),
+	loaderDeps: ({ search }) => ({ template: search.template, version: search.version }),
 	beforeLoad: ({ params }) => requirePositiveId(params.characterId),
 	loader: async ({ context, params, deps, location }) => {
 		const character = await notFoundOnMissing(
@@ -49,14 +49,14 @@ export const Route = createFileRoute("/characters/$characterId/sheet-preview")({
 		}
 		await Promise.all([
 			context.queryClient.ensureQueryData(
-				characterSheetMovePreviewQueryOptions(
+				characterTemplateMovePreviewQueryOptions(
 					params.characterId,
-					deps.sheet,
+					deps.template,
 					deps.version,
 				),
 			),
 			context.queryClient.ensureQueryData(
-				characterSheetVersionsQueryOptions(deps.sheet),
+				sheetTemplateVersionsQueryOptions(deps.template),
 			),
 		]);
 		return { title: `Sheet Preview: ${character.name ?? character.label}` };
@@ -67,31 +67,31 @@ export const Route = createFileRoute("/characters/$characterId/sheet-preview")({
 
 function RouteComponent() {
 	const { characterId } = Route.useParams();
-	const { sheet: sheetId, version, from } = Route.useSearch();
+	const { template: templateId, version, from } = Route.useSearch();
 	const { data: character } = useSuspenseQuery(characterQueryOptions(characterId));
 	const { data: preview } = useSuspenseQuery(
-		characterSheetMovePreviewQueryOptions(characterId, sheetId, version),
+		characterTemplateMovePreviewQueryOptions(characterId, templateId, version),
 	);
 	const { data: versions } = useSuspenseQuery(
-		characterSheetVersionsQueryOptions(sheetId),
+		sheetTemplateVersionsQueryOptions(templateId),
 	);
 
-	const isUpgrade = sheetId === character.character_sheet_id;
+	const isUpgrade = templateId === character.sheet_template_id;
 	// What changed on the way: since the character's version for an upgrade,
 	// or the copy's whole history up to the target for a change.
 	const changes = versions.filter(
-		(sheetVersion) =>
-			sheetVersion.number <= version &&
-			(!isUpgrade || sheetVersion.number > character.version_number),
+		(templateVersion) =>
+			templateVersion.number <= version &&
+			(!isUpgrade || templateVersion.number > character.version_number),
 	);
 
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const moveMutation = useMutation({
 		mutationFn: () =>
-			moveCharacterSheet({
+			moveCharacterTemplate({
 				character_ids: [characterId],
-				character_sheet_id: sheetId,
+				sheet_template_id: templateId,
 				version,
 			}),
 		onSuccess: async () => {
@@ -104,7 +104,7 @@ function RouteComponent() {
 					exact: true,
 				}),
 				queryClient.invalidateQueries({
-					queryKey: characterSheetMovesQueryOptions(characterId).queryKey,
+					queryKey: characterTemplateMovesQueryOptions(characterId).queryKey,
 					exact: true,
 				}),
 			]);
@@ -126,7 +126,7 @@ function RouteComponent() {
 					{preview.name} v{version}
 				</strong>
 				{isUpgrade ? ` (currently v${character.version_number})` : ""}. Nothing changes
-				until you {isUpgrade ? "upgrade" : "change sheets"}.
+				until you {isUpgrade ? "upgrade" : "change templates"}.
 			</p>
 
 			{preview.hidden_values.length > 0 ? (
@@ -141,7 +141,10 @@ function RouteComponent() {
 			<section className={previewStyles["changelog"]}>
 				<div className={previewStyles["changelog-header"]}>
 					<h2>Changes</h2>
-					<Link to="/characters/sheets/$sheetId/changelog" params={{ sheetId }}>
+					<Link
+						to="/characters/sheet-templates/$templateId/changelog"
+						params={{ templateId }}
+					>
 						Full change log
 					</Link>
 				</div>
@@ -179,12 +182,12 @@ function RouteComponent() {
 					onClick={() => moveMutation.mutate()}
 					disabled={moveMutation.isPending}
 				>
-					{isUpgrade ? "Upgrade" : "Change Sheet"}
+					{isUpgrade ? "Upgrade" : "Change Template"}
 				</button>
 				<Link
 					to={
-						from === "change-sheet"
-							? "/characters/$characterId/change-sheet"
+						from === "change-template"
+							? "/characters/$characterId/change-template"
 							: "/characters/$characterId/edit"
 					}
 					params={{ characterId }}
@@ -195,7 +198,7 @@ function RouteComponent() {
 			</div>
 
 			<SheetValuesProvider
-				key={`${sheetId}:${version}`}
+				key={`${templateId}:${version}`}
 				mode="display"
 				initialValues={character.values ?? {}}
 			>

@@ -71,7 +71,7 @@ export type GameDetails = {
 	can_view: boolean;
 	title: string;
 	system: string;
-	allowed_char_sheets: string[];
+	allowed_systems: string[];
 	gm: { id: number; username: string };
 	created: string;
 	end: string | null;
@@ -206,7 +206,7 @@ export const gameDetailsQueryOptions = (gameId: number) =>
 export type NewGameInput = {
 	title: string;
 	system_id: string;
-	allowed_char_sheets: string[];
+	allowed_systems: string[];
 	post_frequency: string;
 	num_players: number;
 	chars_per_player: number;

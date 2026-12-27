@@ -28,7 +28,7 @@ class UserData(SchemaBase):
 
 class CreateCharacterInput(SchemaBase):
     label: str = filtered_str()
-    character_sheet_id: int
+    sheet_template_id: int
     type: Character.Type = Character.Type.PC
 
 
@@ -44,7 +44,7 @@ class UpdateCharacterInput(SchemaBase):
     @field_validator("values")
     @classmethod
     def validate_values_size(cls, v: dict | None) -> dict | None:
-        # Keys are checked against the sheet on save (`character_values.py`),
+        # Keys are checked against the template on save (`character_values.py`),
         # but values themselves aren't, so keep a client from storing an
         # unbounded blob.
         if v is not None and len(json.dumps(v)) > MAX_VALUES_SIZE:
@@ -61,7 +61,7 @@ class LiveValueInput(SchemaBase):
     value: str | int | float | bool
 
 
-class CharacterSheetData(SchemaBase):
+class SheetTemplateData(SchemaBase):
     id: int
     name: str
     creator: UserData
@@ -83,12 +83,12 @@ class GetCharacterResponse(SchemaBase):
     values: dict | None = None
     in_library: bool
     game_id: int | None = None
-    character_sheet_id: int
-    # Still filled once the sheet is deleted; the character keeps working from
+    sheet_template_id: int
+    # Still filled once the template is deleted; the character keeps working from
     # its pinned version's layout.
-    character_sheet: CharacterSheetData
-    sheet_deleted: bool
-    # The sheet version this character is pinned to, and its layout.
+    sheet_template: SheetTemplateData
+    template_deleted: bool
+    # The template version this character is pinned to, and its layout.
     version_id: int
     version_number: int
     layout: dict
@@ -103,7 +103,7 @@ class LibraryUserData(SchemaBase):
     username: str
 
 
-class CharacterListSheetData(SchemaBase):
+class CharacterListTemplateData(SchemaBase):
     id: int
     name: str
     system: SystemData
@@ -116,9 +116,9 @@ class CharacterListItem(SchemaBase):
     type: Character.Type
     in_library: bool
     user: LibraryUserData
-    character_sheet_id: int
-    character_sheet: CharacterListSheetData
-    sheet_deleted: bool
+    sheet_template_id: int
+    sheet_template: CharacterListTemplateData
+    template_deleted: bool
     favorited: bool
 
 
@@ -142,25 +142,25 @@ class GetLibraryResponse(SchemaBase):
     page: int
 
 
-class SheetMoveVersionData(SchemaBase):
+class TemplateMoveVersionData(SchemaBase):
     number: int
     published_at: datetime
     changelog: dict | None
 
 
-class SheetMoveCopyData(SchemaBase):
+class TemplateMoveCopyData(SchemaBase):
     id: int
     name: str
     creator: LibraryUserData
     latest_version_number: int
 
 
-class GetSheetMovesResponse(SchemaBase):
-    # Upgrades: newer published versions of the character's own sheet, newest
-    # first. Empty once the sheet is deleted or no longer visible.
-    versions: list[SheetMoveVersionData]
-    # Changes: published copies of the character's sheet, at any depth.
-    copies: list[SheetMoveCopyData]
+class GetTemplateMovesResponse(SchemaBase):
+    # Upgrades: newer published versions of the character's own template, newest
+    # first. Empty once the template is deleted or no longer visible.
+    versions: list[TemplateMoveVersionData]
+    # Changes: published copies of the character's template, at any depth.
+    copies: list[TemplateMoveCopyData]
 
 
 class HiddenValueData(SchemaBase):
@@ -169,7 +169,7 @@ class HiddenValueData(SchemaBase):
     label: str
 
 
-class GetSheetMovePreviewResponse(SchemaBase):
+class GetTemplateMovePreviewResponse(SchemaBase):
     name: str
     layout: dict
     # Values the character has that the target layout won't show. They stay
@@ -177,9 +177,9 @@ class GetSheetMovePreviewResponse(SchemaBase):
     hidden_values: list[HiddenValueData]
 
 
-class MoveSheetInput(SchemaBase):
+class MoveTemplateInput(SchemaBase):
     character_ids: list[int]
-    character_sheet_id: int
+    sheet_template_id: int
     version: int
 
 

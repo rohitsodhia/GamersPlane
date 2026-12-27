@@ -140,13 +140,13 @@ export const pages = [
 	{ name: "pm-reply", path: "/pms/reply?pmId=1", auth: "in" },
 	{ name: "profile", path: "/profile", auth: "in" },
 	{ name: "characters", path: "/characters", auth: "in" },
-	{ name: "character-sheets", path: "/characters/sheets", auth: "in" },
+	{ name: "sheet-templates", path: "/characters/sheet-templates", auth: "in" },
 	{ name: "character-library", path: "/characters/library", auth: "in" },
-	{ name: "sheet-library", path: "/characters/sheets/library", auth: "in" },
-	{ name: "sheet-test", path: "/characters/sheets/2", auth: "in" },
-	{ name: "sheet-dnd5", path: "/characters/sheets/3", auth: "in" },
-	// The Visual tab is the builder for the sheet's owner.
-	{ name: "sheet-builder", path: "/characters/sheets/2", auth: "in" },
+	{ name: "template-library", path: "/characters/sheet-templates/library", auth: "in" },
+	{ name: "template-test", path: "/characters/sheet-templates/2", auth: "in" },
+	{ name: "template-dnd5", path: "/characters/sheet-templates/3", auth: "in" },
+	// The Visual tab is the builder for the template's owner.
+	{ name: "template-builder", path: "/characters/sheet-templates/2", auth: "in" },
 	{ name: "games", path: "/games", auth: "in" },
 	{
 		name: "games-list-filters",

@@ -10,14 +10,14 @@ import typer
 from mimesis import Text
 from sqlalchemy import text
 
-from app.character_sheets.layout_validation import validate_sheet_layout
+from app.sheet_templates.layout_validation import validate_template_layout
 from app.configs import configs
 from app.database import session_manager
 from app.exceptions import ValidationError
 from app.models import (
     FAQ,
     Character,
-    CharacterSheet,
+    SheetTemplate,
     DeckType,
     Forum,
     Player,
@@ -29,7 +29,7 @@ from app.models import (
 )
 from app.repositories import (
     CharacterRepository,
-    CharacterSheetRepository,
+    SheetTemplateRepository,
     ForumRepository,
     GameRepository,
     GenreRepository,
@@ -254,12 +254,12 @@ async def create_pm_conversations(session, user, other, third):
     await send(third, user, "Welcome", "Glad to have you on the site.", 2)
 
 
-async def create_game(session, gm, system_id, allowed_char_sheets_list):
+async def create_game(session, gm, system_id, allowed_systems_list):
     game_repository = GameRepository(session, principal=gm)
     game = await game_repository.create(
         title=" ".join(mimesis_text.words(3)),
         system_id=system_id,
-        allowed_char_sheets=allowed_char_sheets_list,
+        allowed_systems=allowed_systems_list,
         gm_id=gm.id,
         post_frequency=f"{random.randint(1, 5)}/d",
         num_players=random.randint(1, 6),
@@ -497,34 +497,34 @@ async def cli_seed():
             session.add(DeckType(**deck_type_data))
         typer.echo("Deck Types added")
 
-        character_sheet_repo = CharacterSheetRepository(session, primary_user)
-        character_sheet = await character_sheet_repo.create(
+        sheet_template_repo = SheetTemplateRepository(session, primary_user)
+        sheet_template = await sheet_template_repo.create(
             name="Test 1",
             system_id="custom",
         )
-        # New sheets start as a draft; characters can only pin published versions.
-        character_sheet_version, _ = await character_sheet_repo.publish_draft(
-            character_sheet
+        # New templates start as a draft; characters can only pin published versions.
+        sheet_template_version, _ = await sheet_template_repo.publish_draft(
+            sheet_template
         )
         with open("data/test_sheet_layout.json") as f:
             test_layout = json.load(f)
-        test_character_sheet = await character_sheet_repo.create(
+        test_sheet_template = await sheet_template_repo.create(
             name="Test All Elements",
             system_id="custom",
             layout=test_layout,
         )
-        test_sheet_version, _ = await character_sheet_repo.publish_draft(
-            test_character_sheet
+        test_template_version, _ = await sheet_template_repo.publish_draft(
+            test_sheet_template
         )
 
-        typer.echo("Character Sheets added")
+        typer.echo("Sheet Templates added")
 
         character_repo = CharacterRepository(session, primary_user)
         character = await character_repo.create(
             label="Test 1",
             type=Character.Type.PC,
-            character_sheet_id=character_sheet.id,
-            character_sheet_version_id=character_sheet_version.id,
+            sheet_template_id=sheet_template.id,
+            sheet_template_version_id=sheet_template_version.id,
         )
         character.values = {
             "notes": {
@@ -550,11 +550,11 @@ async def cli_seed():
         full_character = await character_repo.create(
             label="Test All Elements",
             type=Character.Type.PC,
-            character_sheet_id=test_character_sheet.id,
-            character_sheet_version_id=test_sheet_version.id,
+            sheet_template_id=test_sheet_template.id,
+            sheet_template_version_id=test_template_version.id,
         )
         full_character.values = values_by_id(
-            (await character_sheet_repo.get_version(test_sheet_version.id)).layout[
+            (await sheet_template_repo.get_version(test_template_version.id)).layout[
                 "elements"
             ],
             {
@@ -644,14 +644,12 @@ async def cli_create_user(
 @async_command
 async def cli_create_game(
     system_id: str = typer.Option("custom", prompt=True),
-    allowed_char_sheets: str = typer.Option(
-        "custom", prompt="Allowed char sheets (comma separated)"
+    allowed_systems: str = typer.Option(
+        "custom", prompt="Allowed systems (comma separated)"
     ),
     gm_id: int = typer.Option(1, prompt="GM Id"),
 ):
-    allowed_char_sheets_list = [
-        s.strip() for s in allowed_char_sheets.split(",") if s.strip()
-    ]
+    allowed_systems_list = [s.strip() for s in allowed_systems.split(",") if s.strip()]
 
     async with session_manager.session() as session:
         user_repository = UserRepository(session)
@@ -660,19 +658,19 @@ async def cli_create_game(
             typer.echo(f"No user with id {gm_id}")
             raise typer.Exit(code=1)
 
-        game = await create_game(session, gm, system_id, allowed_char_sheets_list)
+        game = await create_game(session, gm, system_id, allowed_systems_list)
 
         typer.echo(f"Game {game.id} created: {game.title}")
 
 
-@app.command("create-char-sheet")
+@app.command("create-sheet-template")
 @async_command
-async def cli_create_char_sheet(
+async def cli_create_sheet_template(
     system_id: str = typer.Option("custom", prompt=True),
     user_id: int = typer.Option(default=1, prompt=True),
     name: str = typer.Option("", prompt="Name (blank for random)", show_default=False),
-    status: CharacterSheet.Status = typer.Option(
-        default=CharacterSheet.Status.PUBLIC, prompt=True
+    status: SheetTemplate.Status = typer.Option(
+        default=SheetTemplate.Status.PUBLIC, prompt=True
     ),
     layout_file: Path | None = typer.Option(
         None,
@@ -716,20 +714,20 @@ async def cli_create_char_sheet(
             typer.echo(f"No system with id {system_id}")
             raise typer.Exit(code=1)
 
-        repository = CharacterSheetRepository(session, principal=user)
-        character_sheet = await repository.create(
+        repository = SheetTemplateRepository(session, principal=user)
+        sheet_template = await repository.create(
             name=name, system_id=system_id, layout=layout
         )
-        character_sheet.status = status
+        sheet_template.status = status
 
         # Same gates as the API: drafts only need the shape check, publishing
         # runs the full publish validation.
         try:
             if publish:
-                version, _ = await repository.publish_draft(character_sheet)
+                version, _ = await repository.publish_draft(sheet_template)
             else:
-                validate_sheet_layout(
-                    (await repository.get_draft(character_sheet.id)).layout
+                validate_template_layout(
+                    (await repository.get_draft(sheet_template.id)).layout
                 )
         except ValidationError as e:
             typer.echo(f"Invalid layout: {e}")
@@ -737,20 +735,20 @@ async def cli_create_char_sheet(
 
         if publish:
             typer.echo(
-                f"Character sheet {character_sheet.id} created and published "
-                f"(v{version.number}): {character_sheet.name}"
+                f"Template {sheet_template.id} created and published "
+                f"(v{version.number}): {sheet_template.name}"
             )
         else:
             typer.echo(
-                f"Character sheet {character_sheet.id} created as a draft: "
-                f"{character_sheet.name}"
+                f"Template {sheet_template.id} created as a draft: "
+                f"{sheet_template.name}"
             )
 
 
 @app.command()
 @async_command
 async def create_character(
-    sheet_id: int = typer.Option(default=1, prompt=True),
+    template_id: int = typer.Option(default=1, prompt=True),
     user_id: int = typer.Option(default=1, prompt=True),
     type: Character.Type = typer.Option(default=Character.Type.PC, prompt=True),
     in_library: bool = typer.Option(default=True, prompt=True),
@@ -766,21 +764,21 @@ async def create_character(
             typer.echo(f"No user with id {user_id}")
             raise typer.Exit(code=1)
 
-        character_sheet_repository = CharacterSheetRepository(session, principal=user)
-        if await character_sheet_repository.get(sheet_id) is None:
-            typer.echo(f"No character sheet with id {sheet_id}")
+        sheet_template_repository = SheetTemplateRepository(session, principal=user)
+        if await sheet_template_repository.get(template_id) is None:
+            typer.echo(f"No template with id {template_id}")
             raise typer.Exit(code=1)
-        version = await character_sheet_repository.get_latest_published(sheet_id)
+        version = await sheet_template_repository.get_latest_published(template_id)
         if version is None:
-            typer.echo(f"Character sheet {sheet_id} has no published version")
+            typer.echo(f"Template {template_id} has no published version")
             raise typer.Exit(code=1)
 
         character_repository = CharacterRepository(session, principal=user)
         character = await character_repository.create(
             label=label,
             type=type,
-            character_sheet_id=sheet_id,
-            character_sheet_version_id=version.id,
+            sheet_template_id=template_id,
+            sheet_template_version_id=version.id,
         )
         character.user_id = user_id
         character.in_library = in_library

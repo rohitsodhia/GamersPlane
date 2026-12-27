@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "#/lib/api";
 import { characterQueryOptions, updateCharacterLiveValue } from "#/queries/character";
-import type { LiveSave } from "#/routes/characters/sheets/-components/sheet-values";
+import type { LiveSave } from "#/routes/characters/sheet-templates/-components/sheet-values";
 
 /**
  * Rejects with an `Error` worded for the user (the API's detail when it gave

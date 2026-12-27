@@ -90,7 +90,7 @@ export function GameForm({
 		defaultValues: {
 			title: game?.title ?? "",
 			systemId: game?.system ?? "custom",
-			allowedCharSheets: game?.allowed_char_sheets ?? ["custom"],
+			allowedSystems: game?.allowed_systems ?? ["custom"],
 			timesPer: game?.post_frequency.times_per ?? 1,
 			perPeriod: game?.post_frequency.per_period ?? ("d" as "d" | "w"),
 			numPlayers: game?.num_players ?? 2,
@@ -129,7 +129,7 @@ export function GameForm({
 					data: {
 						title: value.title,
 						system_id: value.systemId,
-						allowed_char_sheets: value.allowedCharSheets,
+						allowed_systems: value.allowedSystems,
 						post_frequency: `${value.timesPer}/${value.perPeriod}`,
 						num_players: value.numPlayers,
 						chars_per_player: value.charsPerPlayer,
@@ -259,7 +259,7 @@ export function GameForm({
 										onChange={(newSystemId) => {
 											const oldSystemId = field.state.value;
 											field.handleChange(newSystemId);
-											form.setFieldValue("allowedCharSheets", (prev) => {
+											form.setFieldValue("allowedSystems", (prev) => {
 												const withoutOld = prev.filter((id) => id !== oldSystemId);
 												return withoutOld.includes(newSystemId)
 													? withoutOld
@@ -273,11 +273,11 @@ export function GameForm({
 					</form.Field>
 
 					<form.Field
-						name="allowedCharSheets"
+						name="allowedSystems"
 						validators={{
 							onChange: ({ value }) =>
 								value.length === 0
-									? "You must allow at least one character sheet."
+									? "You must allow at least one character system."
 									: undefined,
 						}}
 					>
@@ -287,17 +287,14 @@ export function GameForm({
 							);
 							return (
 								<div>
-									<label
-										htmlFor="allowed-char-sheets-combo"
-										className="center-vertically"
-									>
-										Allowed character sheets:
+									<label htmlFor="allowed-systems-combo" className="center-vertically">
+										Allowed character systems:
 									</label>
 									<div>
 										<div>
 											<ComboBox
-												id="allowed-char-sheets-combo"
-												name="allowed_char_sheet"
+												id="allowed-systems-combo"
+												name="allowed_system"
 												items={available}
 												getId={(system: BasicSystem) => system.id}
 												getLabel={(system: BasicSystem) => system.name}
@@ -316,7 +313,7 @@ export function GameForm({
 											)}
 										</div>
 										{field.state.value.length > 0 && (
-											<ul className={styles["char-sheet-list"]}>
+											<ul className={styles["allowed-systems-list"]}>
 												{field.state.value.map((id) => {
 													const system = systems.find((s) => s.id === id);
 													return (

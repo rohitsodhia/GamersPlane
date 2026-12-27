@@ -22,7 +22,7 @@
 		--rac-field-width: min(100%, var(--field-max-width));
 	}
 
-	.char-sheet-list {
+	.allowed-systems-list {
 		list-style: none;
 		margin: 0.5em 0 0;
 		padding: 0;

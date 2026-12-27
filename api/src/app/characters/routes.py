@@ -2,7 +2,6 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
 
-from app.character_sheets.character_values import hidden_values
 from app.characters import schemas
 from app.characters.functions import can_edit_live_fields, can_view_character
 from app.configs import configs
@@ -19,12 +18,13 @@ from app.helpers.avatars import (
     save_avatar,
 )
 from app.middleware import Principal
-from app.models import Character, CharacterSheet, CharacterSheetVersion
+from app.models import Character, SheetTemplate, SheetTemplateVersion
 from app.repositories import (
     CharacterRepository,
-    CharacterSheetRepository,
     PlayerRepository,
+    SheetTemplateRepository,
 )
+from app.sheet_templates.character_values import hidden_values
 
 characters = APIRouter(prefix="/characters")
 
@@ -37,21 +37,21 @@ async def create_character(
     principal: Principal,
     data: schemas.CreateCharacterInput,
 ):
-    sheet_repository = CharacterSheetRepository(db_session, principal)
-    sheet = await sheet_repository.get(data.character_sheet_id)
-    if sheet is None:
-        raise NotFoundException("Character sheet not found")
-    if not sheet.is_public and sheet.creator_id != principal.id:
-        raise ForbiddenException("Character sheet not available")
+    template_repository = SheetTemplateRepository(db_session, principal)
+    template = await template_repository.get(data.sheet_template_id)
+    if template is None:
+        raise NotFoundException("Template not found")
+    if not template.is_public and template.creator_id != principal.id:
+        raise ForbiddenException("Template not available")
 
-    version = await sheet_repository.get_latest_published(sheet.id)
+    version = await template_repository.get_latest_published(template.id)
     if version is None:
-        raise ConflictException("Character sheet has not been published")
+        raise ConflictException("Template has not been published")
 
     character_repository = CharacterRepository(db_session, principal)
     character = await character_repository.create(
-        character_sheet_id=data.character_sheet_id,
-        character_sheet_version_id=version.id,
+        sheet_template_id=data.sheet_template_id,
+        sheet_template_version_id=version.id,
         label=data.label,
         type=data.type,
     )
@@ -100,17 +100,17 @@ async def get_characters(
                 user=schemas.LibraryUserData(
                     id=character.user.id, username=character.user.username
                 ),
-                character_sheet_id=character.character_sheet_id,
-                character_sheet=schemas.CharacterListSheetData(
-                    id=character.character_sheet.id,
-                    name=character.character_sheet.name,
+                sheet_template_id=character.sheet_template_id,
+                sheet_template=schemas.CharacterListTemplateData(
+                    id=character.sheet_template.id,
+                    name=character.sheet_template.name,
                     system=schemas.SystemData(
-                        id=character.character_sheet.system.id,
-                        name=character.character_sheet.system.name,
-                        has_logo=character.character_sheet.system.has_logo,
+                        id=character.sheet_template.system.id,
+                        name=character.sheet_template.system.name,
+                        has_logo=character.sheet_template.system.has_logo,
                     ),
                 ),
-                sheet_deleted=character.character_sheet.deleted is not None,
+                template_deleted=character.sheet_template.deleted is not None,
                 favorited=favorited,
             )
             for character, favorited in characters
@@ -146,9 +146,9 @@ async def get_library(
                 id=character.id,
                 label=character.label,
                 system=schemas.SystemData(
-                    id=character.character_sheet.system.id,
-                    name=character.character_sheet.system.name,
-                    has_logo=character.character_sheet.system.has_logo,
+                    id=character.sheet_template.system.id,
+                    name=character.sheet_template.system.name,
+                    has_logo=character.sheet_template.system.has_logo,
                 ),
                 user=schemas.LibraryUserData(
                     id=character.user.id, username=character.user.username
@@ -162,17 +162,17 @@ async def get_library(
     )
 
 
-@characters.post("/sheet_moves", status_code=status.HTTP_204_NO_CONTENT)
-async def move_characters_sheet(
+@characters.post("/template_moves", status_code=status.HTTP_204_NO_CONTENT)
+async def move_characters_template(
     db_session: DBSessionDependency,
     principal: Principal,
-    data: schemas.MoveSheetInput,
+    data: schemas.MoveTemplateInput,
 ):
-    """Move characters to another sheet version: upgrading (a newer version of
-    the same sheet) or changing (a version of a copy of it). All of them move,
+    """Move characters to another template version: upgrading (a newer version of
+    the same template) or changing (a version of a copy of it). All of them move,
     or none do."""
     character_repository = CharacterRepository(db_session, principal)
-    sheet_repository = CharacterSheetRepository(db_session, principal)
+    template_repository = SheetTemplateRepository(db_session, principal)
 
     character_ids = set(data.character_ids)
     moving = await character_repository.get_many(list(character_ids))
@@ -184,12 +184,12 @@ async def move_characters_sheet(
 
     targets = [
         await _move_target(
-            sheet_repository, character, data.character_sheet_id, data.version
+            template_repository, character, data.sheet_template_id, data.version
         )
         for character in moving
     ]
-    for character, (char_sheet, version) in zip(moving, targets, strict=True):
-        await character_repository.move_sheet(character, char_sheet, version)
+    for character, (sheet_template, version) in zip(moving, targets, strict=True):
+        await character_repository.move_template(character, sheet_template, version)
 
 
 @characters.get("/{character_id}", response_model=schemas.GetCharacterResponse)
@@ -261,34 +261,34 @@ async def update_character_live_value(
 
 
 @characters.get(
-    "/{character_id}/sheet_moves", response_model=schemas.GetSheetMovesResponse
+    "/{character_id}/template_moves", response_model=schemas.GetTemplateMovesResponse
 )
-async def get_character_sheet_moves(
+async def get_character_template_moves(
     character_id: int,
     db_session: DBSessionDependency,
     principal: Principal,
 ):
-    """Where the character can move: newer versions of its sheet (upgrades)
-    and copies of its sheet (changes)."""
+    """Where the character can move: newer versions of its template (upgrades)
+    and copies of its template (changes)."""
     character_repository = CharacterRepository(db_session, principal)
     character = await _get_owned_character(
         character_repository, character_id, principal
     )
 
-    sheet_repository = CharacterSheetRepository(db_session, principal)
-    current_sheet = character.character_sheet
+    template_repository = SheetTemplateRepository(db_session, principal)
+    current_template = character.sheet_template
     versions = []
-    if current_sheet.deleted is None and (
-        current_sheet.is_public or current_sheet.creator_id == principal.id
+    if current_template.deleted is None and (
+        current_template.is_public or current_template.creator_id == principal.id
     ):
-        versions = await sheet_repository.get_published_versions(
-            current_sheet.id, newer_than=character.character_sheet_version.number
+        versions = await template_repository.get_published_versions(
+            current_template.id, newer_than=character.sheet_template_version.number
         )
-    copies = await sheet_repository.get_copies(current_sheet.id)
+    copies = await template_repository.get_copies(current_template.id)
 
-    return schemas.GetSheetMovesResponse(
+    return schemas.GetTemplateMovesResponse(
         versions=[
-            schemas.SheetMoveVersionData(
+            schemas.TemplateMoveVersionData(
                 number=version.number,
                 published_at=version.published_at,
                 changelog=version.changelog,
@@ -296,28 +296,29 @@ async def get_character_sheet_moves(
             for version in versions
         ],
         copies=[
-            schemas.SheetMoveCopyData(
-                id=char_sheet.id,
-                name=char_sheet.name,
+            schemas.TemplateMoveCopyData(
+                id=sheet_template.id,
+                name=sheet_template.name,
                 creator=schemas.LibraryUserData(
-                    id=char_sheet.creator.id, username=char_sheet.creator.username
+                    id=sheet_template.creator.id,
+                    username=sheet_template.creator.username,
                 ),
                 latest_version_number=latest_number,
             )
-            for char_sheet, latest_number in copies
+            for sheet_template, latest_number in copies
         ],
     )
 
 
 @characters.get(
-    "/{character_id}/sheet_moves/preview",
-    response_model=schemas.GetSheetMovePreviewResponse,
+    "/{character_id}/template_moves/preview",
+    response_model=schemas.GetTemplateMovePreviewResponse,
 )
-async def preview_character_sheet_move(
+async def preview_character_template_move(
     character_id: int,
     db_session: DBSessionDependency,
     principal: Principal,
-    character_sheet_id: int,
+    sheet_template_id: int,
     version: int,
 ):
     """The layout the character would move to, and which of its values that
@@ -327,19 +328,19 @@ async def preview_character_sheet_move(
         character_repository, character_id, principal
     )
 
-    sheet_repository = CharacterSheetRepository(db_session, principal)
-    char_sheet, target = await _move_target(
-        sheet_repository, character, character_sheet_id, version
+    template_repository = SheetTemplateRepository(db_session, principal)
+    sheet_template, target = await _move_target(
+        template_repository, character, sheet_template_id, version
     )
 
-    return schemas.GetSheetMovePreviewResponse(
-        name=char_sheet.name,
+    return schemas.GetTemplateMovePreviewResponse(
+        name=sheet_template.name,
         layout=target.layout,
         hidden_values=[
             schemas.HiddenValueData(id=field_id, label=label)
             for field_id, label in hidden_values(
                 character.values,
-                character.character_sheet_version.layout,
+                character.sheet_template_version.layout,
                 target.layout,
             )
         ],
@@ -504,40 +505,40 @@ async def _get_owned_character(
 
 
 async def _move_target(
-    sheet_repository: CharacterSheetRepository,
+    template_repository: SheetTemplateRepository,
     character: Character,
-    char_sheet_id: int,
+    template_id: int,
     version_number: int,
-) -> tuple[CharacterSheet, CharacterSheetVersion]:
-    """The sheet and version `character` would move to. Moves only go forward:
-    to a newer version of the character's own sheet, or to any version of a
-    copy of it. Deleted sheets are never a target."""
-    char_sheet = await sheet_repository.get(char_sheet_id)
-    if char_sheet is None:
-        raise NotFoundException("Character sheet not found")
+) -> tuple[SheetTemplate, SheetTemplateVersion]:
+    """The template and version `character` would move to. Moves only go forward:
+    to a newer version of the character's own template, or to any version of a
+    copy of it. Deleted templates are never a target."""
+    sheet_template = await template_repository.get(template_id)
+    if sheet_template is None:
+        raise NotFoundException("Template not found")
     if (
-        not char_sheet.is_public
-        and char_sheet.creator_id != sheet_repository.principal.id
+        not sheet_template.is_public
+        and sheet_template.creator_id != template_repository.principal.id
     ):
-        raise ForbiddenException("Character sheet not available")
+        raise ForbiddenException("Template not available")
 
-    if char_sheet.id == character.character_sheet_id:
-        if version_number <= character.character_sheet_version.number:
+    if sheet_template.id == character.sheet_template_id:
+        if version_number <= character.sheet_template_version.number:
             raise ValidationError(
                 f"'{character.label}' can only upgrade to a newer version"
             )
-    elif not await sheet_repository.is_copy_of(
-        char_sheet.id, character.character_sheet_id
+    elif not await template_repository.is_copy_of(
+        sheet_template.id, character.sheet_template_id
     ):
         raise ValidationError(
-            f"'{character.label}' can only change to a copy of its sheet"
+            f"'{character.label}' can only change to a copy of its template"
         )
 
-    version = await sheet_repository.get_published(char_sheet.id, version_number)
+    version = await template_repository.get_published(sheet_template.id, version_number)
     if version is None:
-        raise NotFoundException("Character sheet version not found")
+        raise NotFoundException("Template version not found")
 
-    return char_sheet, version
+    return sheet_template, version
 
 
 def _avatar_data(avatar) -> schemas.CharacterAvatarData:
@@ -551,7 +552,7 @@ def _avatar_data(avatar) -> schemas.CharacterAvatarData:
 def _character_response(
     character, *, can_edit_live: bool
 ) -> schemas.GetCharacterResponse:
-    sheet = character.character_sheet
+    template = character.sheet_template
 
     return schemas.GetCharacterResponse(
         id=character.id,
@@ -562,25 +563,25 @@ def _character_response(
         values=character.values,
         in_library=character.in_library,
         game_id=character.game_id,
-        character_sheet_id=character.character_sheet_id,
-        character_sheet=schemas.CharacterSheetData(
-            id=sheet.id,
-            name=sheet.name,
+        sheet_template_id=character.sheet_template_id,
+        sheet_template=schemas.SheetTemplateData(
+            id=template.id,
+            name=template.name,
             creator=schemas.UserData(
-                id=sheet.creator.id,
-                username=sheet.creator.username,
-                avatar=sheet.creator.avatar,
+                id=template.creator.id,
+                username=template.creator.username,
+                avatar=template.creator.avatar,
             ),
             system=schemas.SystemData(
-                id=sheet.system.id,
-                name=sheet.system.name,
-                has_logo=sheet.system.has_logo,
+                id=template.system.id,
+                name=template.system.name,
+                has_logo=template.system.has_logo,
             ),
         ),
-        sheet_deleted=sheet.deleted is not None,
-        version_id=character.character_sheet_version.id,
-        version_number=character.character_sheet_version.number,
-        layout=character.character_sheet_version.layout,
+        template_deleted=template.deleted is not None,
+        version_id=character.sheet_template_version.id,
+        version_number=character.sheet_template_version.number,
+        layout=character.sheet_template_version.layout,
         avatars=[_avatar_data(avatar) for avatar in character.avatars],
         can_edit_live=can_edit_live,
     )

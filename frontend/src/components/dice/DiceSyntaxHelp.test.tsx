@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { DICE_SYNTAX } from "#/lib/dice-syntax";
-import { diceError } from "#/routes/characters/sheets/-components/roll";
+import { diceError } from "#/routes/characters/sheet-templates/-components/roll";
 import { DiceSyntaxHelp } from "./DiceSyntaxHelp";
 
 describe("DICE_SYNTAX", () => {

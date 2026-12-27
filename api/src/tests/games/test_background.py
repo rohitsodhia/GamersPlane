@@ -36,7 +36,7 @@ def patch_body(game, advanced_options):
     return {
         "title": game.title,
         "system_id": game.system_id,
-        "allowed_char_sheets": ["dnd5e"],
+        "allowed_systems": ["dnd5e"],
         "post_frequency": "3/w",
         "num_players": game.num_players,
         "chars_per_player": game.chars_per_player,

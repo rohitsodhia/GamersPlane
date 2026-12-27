@@ -4,11 +4,11 @@ import pytest
 
 from app.configs import configs
 from app.models import (
-    CharacterSheet,
     Game,
     Player,
     Role,
     RolePermission,
+    SheetTemplate,
     System,
     Thread,
     UserMeta,
@@ -296,8 +296,8 @@ class TestGetUser:
         await make_character(db_session, user)
         moved = await make_character(db_session, user)
         await make_character(db_session, other)
-        sheet = await db_session.get(CharacterSheet, moved.character_sheet_id)
-        sheet.system_id = "aaa"
+        template = await db_session.get(SheetTemplate, moved.sheet_template_id)
+        template.system_id = "aaa"
         await db_session.flush()
         dnd5e = await db_session.get(System, "dnd5e")
 

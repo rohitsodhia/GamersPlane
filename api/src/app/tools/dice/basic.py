@@ -6,7 +6,7 @@ from typing import Callable, Literal
 from .base import Die, Roll, RollResult
 
 _COMPARATOR = r"(?:<=|>=|<|>|=)"
-# `?` stands for a number the sheet validator can't know yet (a `${ref}`); only
+# `?` stands for a number the template validator can't know yet (a `${ref}`); only
 # `new_roll(..., lenient=True)` accepts it.
 _NUM = r"(?:\d+|\?)"
 UNKNOWN = "?"
@@ -256,7 +256,7 @@ class BasicRoll(Roll):
 
     def new_roll(self, roll_string: str, lenient: bool = False, **options) -> None:
         """Parse ``roll_string``. ``lenient`` lets ``?`` stand for a number not
-        known yet, skipping the checks that need its value (sheet templates)."""
+        known yet, skipping the checks that need its value (roll templates)."""
         self._groups = []
         self._dice = {}
         total_dice = 0

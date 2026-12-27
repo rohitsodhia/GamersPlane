@@ -1,5 +1,4 @@
 from .character_repository import CharacterRepository
-from .character_sheet_repository import CharacterSheetRepository
 from .deck_repository import DeckRepository
 from .event_repository import EventRepository
 from .faq_repository import FAQRepository
@@ -19,6 +18,7 @@ from .rbac_repository import RBACkRepository
 from .read_tracking_repository import ReadTrackingRepository
 from .referral_link_repository import ReferralLinkRepository
 from .report_repository import ReportRepository
+from .sheet_template_repository import SheetTemplateRepository
 from .system_repository import SystemRepository
 from .thread_repository import ThreadRepository
 from .user_mod_action_repository import UserModActionRepository

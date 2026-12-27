@@ -1,6 +1,6 @@
-/* Shared by characters/index.tsx and characters/sheets/index.tsx, which are
+/* Shared by characters/index.tsx and characters/sheet-templates/index.tsx, which are
    structurally the same page (a filtered/paginated "my X" list, plus a
-   "New X" form below it). Rules only one of them needs (the sheet picker in
+   "New X" form below it). Rules only one of them needs (the template picker in
    the New Character form, the type filter/column) stay here too, behind
    their own classes, rather than forking the file. */
 .list-page {
@@ -8,12 +8,12 @@
 		--label-col-width: 100px;
 	}
 
-	/* Another creator's sheet (a favorite), set apart from your own. */
-	.others-sheet {
+	/* Another creator's template (a favorite), set apart from your own. */
+	.others-template {
 		font-style: italic;
 	}
 
-	.more-sheets-link {
+	.more-templates-link {
 		display: inline-block;
 		margin-top: 0.5rem;
 	}

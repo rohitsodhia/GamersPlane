@@ -13,7 +13,7 @@ __unconfig*
 todos.json
 
 
-src/routes/characters/sheets/-test-design.tsx
+src/routes/characters/sheet-templates/-test-design.tsx
 public/demo/*
 screenshots/out
 screenshots/.auth.json

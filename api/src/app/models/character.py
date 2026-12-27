@@ -11,8 +11,8 @@ from app.models.base import Base, SoftDeleteMixin, TimestampMixin
 if TYPE_CHECKING:
     from app.models import (
         CharacterAvatar,
-        CharacterSheet,
-        CharacterSheetVersion,
+        SheetTemplate,
+        SheetTemplateVersion,
         User,
     )
 
@@ -27,12 +27,12 @@ class Character(Base, SoftDeleteMixin, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     user: Mapped[User] = relationship()
-    character_sheet_id: Mapped[int] = mapped_column(ForeignKey("character_sheets.id"))
-    character_sheet: Mapped[CharacterSheet] = relationship()
-    character_sheet_version_id: Mapped[int] = mapped_column(
-        ForeignKey("character_sheet_versions.id")
+    sheet_template_id: Mapped[int] = mapped_column(ForeignKey("sheet_templates.id"))
+    sheet_template: Mapped[SheetTemplate] = relationship()
+    sheet_template_version_id: Mapped[int] = mapped_column(
+        ForeignKey("sheet_template_versions.id")
     )
-    character_sheet_version: Mapped[CharacterSheetVersion] = relationship()
+    sheet_template_version: Mapped[SheetTemplateVersion] = relationship()
     label: Mapped[str] = mapped_column()
     name: Mapped[str] = mapped_column(nullable=True)
     type: Mapped[Type] = mapped_column(LabelEnumType(Type, String(5)))

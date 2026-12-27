@@ -9,19 +9,19 @@ from app.configs import configs
 from app.models import (
     Character,
     CharacterFavorite,
-    CharacterSheet,
     Player,
+    SheetTemplate,
     UserMeta,
 )
 from app.repositories import (
     CharacterRepository,
-    CharacterSheetRepository,
     GameRepository,
     PlayerRepository,
+    SheetTemplateRepository,
 )
 from tests.factories import ActivatedUserFactory, ForumFactory, SystemFactory
 
-SHEET_LAYOUT = {
+TEMPLATE_LAYOUT = {
     "schema_version": 1,
     "elements": [
         {"type": "header", "text": "Combat"},
@@ -36,8 +36,8 @@ SHEET_LAYOUT = {
     ],
 }
 
-# A sheet with the required `name` field, which is copied onto the character.
-NAMED_SHEET_LAYOUT = {
+# A template with the required `name` field, which is copied onto the character.
+NAMED_TEMPLATE_LAYOUT = {
     "schema_version": 1,
     "elements": [{"type": "input", "name": "name", "id": "nm1"}],
 }
@@ -49,21 +49,21 @@ def _make_png_bytes(size=(10, 10)):
     return buffer.getvalue()
 
 
-async def _make_sheet(db_session, creator, system, *, status):
-    repository = CharacterSheetRepository(db_session, principal=creator)
-    sheet = await repository.create(
-        name="Fighter", system_id=system.id, layout=SHEET_LAYOUT
+async def _make_template(db_session, creator, system, *, status):
+    repository = SheetTemplateRepository(db_session, principal=creator)
+    template = await repository.create(
+        name="Fighter", system_id=system.id, layout=TEMPLATE_LAYOUT
     )
-    await repository.publish(await repository.get_draft(sheet.id))
-    sheet.status = status
+    await repository.publish(await repository.get_draft(template.id))
+    template.status = status
     await db_session.flush()
-    return sheet
+    return template
 
 
 # Live fields at the root, in a grid row and in a repeater row, next to a field
 # that isn't live. The root `name` field is live so it can be checked against
 # `Character.name`.
-LIVE_SHEET_LAYOUT = {
+LIVE_TEMPLATE_LAYOUT = {
     "schema_version": 1,
     "elements": [
         {"type": "input", "name": "name", "id": "nm1", "live": True},
@@ -87,15 +87,15 @@ LIVE_SHEET_LAYOUT = {
 }
 
 
-async def _live_character(db_session, owner, system, sheet_creator):
-    repository = CharacterSheetRepository(db_session, principal=sheet_creator)
-    sheet = await repository.create(
-        name="Live", system_id=system.id, layout=LIVE_SHEET_LAYOUT
+async def _live_character(db_session, owner, system, template_creator):
+    repository = SheetTemplateRepository(db_session, principal=template_creator)
+    template = await repository.create(
+        name="Live", system_id=system.id, layout=LIVE_TEMPLATE_LAYOUT
     )
-    await repository.publish(await repository.get_draft(sheet.id))
-    sheet.status = CharacterSheet.Status.PUBLIC
+    await repository.publish(await repository.get_draft(template.id))
+    template.status = SheetTemplate.Status.PUBLIC
     await db_session.flush()
-    return await _create_character(db_session, owner, sheet, "Aria")
+    return await _create_character(db_session, owner, template, "Aria")
 
 
 async def _game_with_gm(create, db_session, system, gm):
@@ -125,14 +125,14 @@ async def _game_with_gm(create, db_session, system, gm):
     return game
 
 
-async def _create_character(db_session, owner, sheet, label, **kwargs):
-    """Create a character pinned to the sheet's latest published version."""
-    version = await CharacterSheetRepository(
+async def _create_character(db_session, owner, template, label, **kwargs):
+    """Create a character pinned to the template's latest published version."""
+    version = await SheetTemplateRepository(
         db_session, principal=owner
-    ).get_latest_published(sheet.id)
+    ).get_latest_published(template.id)
     return await CharacterRepository(db_session, principal=owner).create(
-        character_sheet_id=sheet.id,
-        character_sheet_version_id=version.id,
+        sheet_template_id=template.id,
+        sheet_template_version_id=version.id,
         label=label,
         **kwargs,
     )
@@ -144,31 +144,31 @@ async def system(create):
 
 
 @pytest.fixture
-async def sheet_creator(create):
+async def template_creator(create):
     return await create(ActivatedUserFactory)
 
 
 @pytest.fixture
-async def public_sheet(db_session, sheet_creator, system, wrap_in_savepoint):
-    return await _make_sheet(
-        db_session, sheet_creator, system, status=CharacterSheet.Status.PUBLIC
+async def public_template(db_session, template_creator, system, wrap_in_savepoint):
+    return await _make_template(
+        db_session, template_creator, system, status=SheetTemplate.Status.PUBLIC
     )
 
 
 @pytest.fixture
-async def private_sheet(db_session, sheet_creator, system, wrap_in_savepoint):
-    return await _make_sheet(
-        db_session, sheet_creator, system, status=CharacterSheet.Status.PRIVATE
+async def private_template(db_session, template_creator, system, wrap_in_savepoint):
+    return await _make_template(
+        db_session, template_creator, system, status=SheetTemplate.Status.PRIVATE
     )
 
 
 class TestCreateCharacter:
-    async def test_returns_404_when_sheet_missing(self, authed_client):
+    async def test_returns_404_when_template_missing(self, authed_client):
         client, _user = authed_client
 
         response = await client.post(
             "/characters/",
-            json={"label": "Aragorn", "character_sheet_id": 999999},
+            json={"label": "Aragorn", "sheet_template_id": 999999},
         )
 
         assert response.status_code == 404
@@ -182,28 +182,28 @@ class TestCreateCharacter:
         assert response.status_code == 422
         assert response.json()["errors"] == [
             {
-                "field": "character_sheet_id",
+                "field": "sheet_template_id",
                 "code": "validation_error",
                 "detail": "Field required",
             }
         ]
 
-    async def test_forbids_a_private_sheet_owned_by_someone_else(
-        self, client, private_sheet, create, auth_as
+    async def test_forbids_a_private_template_owned_by_someone_else(
+        self, client, private_template, create, auth_as
     ):
         stranger = await create(ActivatedUserFactory)
         auth_as(stranger)
 
         response = await client.post(
             "/characters/",
-            json={"label": "Aragorn", "character_sheet_id": private_sheet.id},
+            json={"label": "Aragorn", "sheet_template_id": private_template.id},
         )
 
         assert response.status_code == 403
         assert response.json()["errors"][0]["code"] == "forbidden"
 
-    async def test_creates_a_character_from_a_public_sheet(
-        self, client, public_sheet, create, auth_as, db_session
+    async def test_creates_a_character_from_a_public_template(
+        self, client, public_template, create, auth_as, db_session
     ):
         user = await create(ActivatedUserFactory)
         auth_as(user)
@@ -211,23 +211,23 @@ class TestCreateCharacter:
         response = await client.post(
             "/characters/",
             # Padded label also asserts `label` runs through filtered_str().
-            json={"label": "  Aragorn  ", "character_sheet_id": public_sheet.id},
+            json={"label": "  Aragorn  ", "sheet_template_id": public_template.id},
         )
 
         assert response.status_code == 200
         character = await db_session.get(Character, response.json()["id"])
         assert character is not None
         assert character.user_id == user.id
-        assert character.character_sheet_id == public_sheet.id
+        assert character.sheet_template_id == public_template.id
         assert character.label == "Aragorn"
         assert character.type == Character.Type.PC
 
     async def test_pins_the_latest_published_version(
-        self, client, public_sheet, sheet_creator, create, auth_as, db_session
+        self, client, public_template, template_creator, create, auth_as, db_session
     ):
-        repository = CharacterSheetRepository(db_session, principal=sheet_creator)
+        repository = SheetTemplateRepository(db_session, principal=template_creator)
         draft = await repository.save_draft(
-            public_sheet, layout={"schema_version": 1, "elements": []}
+            public_template, layout={"schema_version": 1, "elements": []}
         )
         newer = await repository.publish(draft)
         user = await create(ActivatedUserFactory)
@@ -235,41 +235,41 @@ class TestCreateCharacter:
 
         response = await client.post(
             "/characters/",
-            json={"label": "Aragorn", "character_sheet_id": public_sheet.id},
+            json={"label": "Aragorn", "sheet_template_id": public_template.id},
         )
 
         assert response.status_code == 200
         character = await db_session.get(Character, response.json()["id"])
         assert newer.number == 2
-        assert character.character_sheet_version_id == newer.id
+        assert character.sheet_template_version_id == newer.id
 
-    async def test_rejects_a_sheet_with_no_published_version(
-        self, client, sheet_creator, system, auth_as, db_session
+    async def test_rejects_a_template_with_no_published_version(
+        self, client, template_creator, system, auth_as, db_session
     ):
-        repository = CharacterSheetRepository(db_session, principal=sheet_creator)
-        sheet = await repository.create(name="Wip", system_id=system.id)
-        auth_as(sheet_creator)
+        repository = SheetTemplateRepository(db_session, principal=template_creator)
+        template = await repository.create(name="Wip", system_id=system.id)
+        auth_as(template_creator)
 
         response = await client.post(
-            "/characters/", json={"label": "Aragorn", "character_sheet_id": sheet.id}
+            "/characters/", json={"label": "Aragorn", "sheet_template_id": template.id}
         )
 
         assert response.status_code == 409
 
-    async def test_creator_can_use_their_own_private_sheet(
-        self, client, private_sheet, sheet_creator, auth_as
+    async def test_creator_can_use_their_own_private_template(
+        self, client, private_template, template_creator, auth_as
     ):
-        auth_as(sheet_creator)
+        auth_as(template_creator)
 
         response = await client.post(
             "/characters/",
-            json={"label": "Aragorn", "character_sheet_id": private_sheet.id},
+            json={"label": "Aragorn", "sheet_template_id": private_template.id},
         )
 
         assert response.status_code == 200
 
     async def test_stores_the_requested_type(
-        self, client, public_sheet, create, auth_as, db_session
+        self, client, public_template, create, auth_as, db_session
     ):
         user = await create(ActivatedUserFactory)
         auth_as(user)
@@ -278,7 +278,7 @@ class TestCreateCharacter:
             "/characters/",
             json={
                 "label": "The Innkeeper",
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "type": "npc",
             },
         )
@@ -294,8 +294,8 @@ class TestGetCharacter:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        return await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        return await _create_character(db_session, owner, public_template, "Aragorn")
 
     async def test_returns_404_when_missing(self, authed_client):
         client, _user = authed_client
@@ -306,7 +306,7 @@ class TestGetCharacter:
         assert response.json()["errors"][0]["code"] == "not_found"
 
     async def test_returns_the_serialized_character(
-        self, client, character, owner, sheet_creator, public_sheet, auth_as
+        self, client, character, owner, template_creator, public_template, auth_as
     ):
         auth_as(owner)
 
@@ -322,39 +322,39 @@ class TestGetCharacter:
             "values": None,
             "in_library": False,
             "game_id": None,
-            "character_sheet_id": public_sheet.id,
-            "character_sheet": {
-                "id": public_sheet.id,
+            "sheet_template_id": public_template.id,
+            "sheet_template": {
+                "id": public_template.id,
                 "name": "Fighter",
                 "creator": {
-                    "id": sheet_creator.id,
-                    "username": sheet_creator.username,
-                    "avatar": sheet_creator.avatar,
+                    "id": template_creator.id,
+                    "username": template_creator.username,
+                    "avatar": template_creator.avatar,
                 },
                 "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
             },
-            "sheet_deleted": False,
-            "version_id": character.character_sheet_version_id,
+            "template_deleted": False,
+            "version_id": character.sheet_template_version_id,
             "version_number": 1,
-            "layout": SHEET_LAYOUT,
+            "layout": TEMPLATE_LAYOUT,
             "avatars": [],
             "can_edit_live": True,
         }
 
-    async def test_loads_the_sheet_creators_avatar_when_they_arent_the_viewer(
-        self, client, character, owner, sheet_creator, db_session, auth_as
+    async def test_loads_the_template_creators_avatar_when_they_arent_the_viewer(
+        self, client, character, owner, template_creator, db_session, auth_as
     ):
         # A real request starts with only the viewer loaded; here the creator
         # would otherwise sit in the session with `meta` already filled.
         # A set avatar, so the response can't match by falling back to the default.
-        sheet_creator.meta.append(
+        template_creator.meta.append(
             UserMeta(key=UserMeta.MetaKeys.AVATAR_EXT.value, value="jpg")
         )
         await db_session.flush()
         # Read everything needed before expiring: an expired attribute can't
         # lazy-load outside the async session.
         character_id = character.id
-        sheet_creator_id = sheet_creator.id
+        template_creator_id = template_creator.id
         auth_as(owner)
         db_session.expire_all()
 
@@ -362,29 +362,43 @@ class TestGetCharacter:
 
         assert response.status_code == 200
         assert (
-            response.json()["character_sheet"]["creator"]["avatar"]
-            == f"{sheet_creator_id}.jpg"
+            response.json()["sheet_template"]["creator"]["avatar"]
+            == f"{template_creator_id}.jpg"
         )
 
-    async def test_serves_the_pinned_layout_after_the_sheet_changes(
-        self, client, character, owner, sheet_creator, public_sheet, db_session, auth_as
+    async def test_serves_the_pinned_layout_after_the_template_changes(
+        self,
+        client,
+        character,
+        owner,
+        template_creator,
+        public_template,
+        db_session,
+        auth_as,
     ):
-        repository = CharacterSheetRepository(db_session, principal=sheet_creator)
+        repository = SheetTemplateRepository(db_session, principal=template_creator)
         draft = await repository.save_draft(
-            public_sheet, layout={"schema_version": 1, "elements": []}
+            public_template, layout={"schema_version": 1, "elements": []}
         )
         await repository.publish(draft)
         auth_as(owner)
 
         response = await client.get(f"/characters/{character.id}")
 
-        assert response.json()["layout"] == SHEET_LAYOUT
+        assert response.json()["layout"] == TEMPLATE_LAYOUT
 
-    async def test_a_deleted_sheet_leaves_the_character_readable(
-        self, client, character, owner, sheet_creator, public_sheet, db_session, auth_as
+    async def test_a_deleted_template_leaves_the_character_readable(
+        self,
+        client,
+        character,
+        owner,
+        template_creator,
+        public_template,
+        db_session,
+        auth_as,
     ):
-        await CharacterSheetRepository(db_session, principal=sheet_creator).delete(
-            public_sheet
+        await SheetTemplateRepository(db_session, principal=template_creator).delete(
+            public_template
         )
         auth_as(owner)
 
@@ -392,15 +406,15 @@ class TestGetCharacter:
 
         assert response.status_code == 200
         body = response.json()
-        assert body["sheet_deleted"] is True
-        # The sheet's details stay, so the character keeps its system.
-        assert body["character_sheet"]["id"] == public_sheet.id
-        assert body["character_sheet"]["system"] == {
+        assert body["template_deleted"] is True
+        # The template's details stay, so the character keeps its system.
+        assert body["sheet_template"]["id"] == public_template.id
+        assert body["sheet_template"]["system"] == {
             "id": "dnd5e",
             "name": "D&D 5e",
             "has_logo": False,
         }
-        assert body["layout"] == SHEET_LAYOUT
+        assert body["layout"] == TEMPLATE_LAYOUT
 
     async def test_forbids_a_non_owner_when_not_in_library(
         self, client, character, create, auth_as
@@ -542,14 +556,14 @@ class TestGetCharacters:
         )
 
     async def _make_character(
-        self, db_session, owner, sheet, label, type=Character.Type.PC
+        self, db_session, owner, template, label, type=Character.Type.PC
     ):
-        return await _create_character(db_session, owner, sheet, label, type=type)
+        return await _create_character(db_session, owner, template, label, type=type)
 
     async def test_only_returns_the_principals_characters(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         create,
         auth_as,
@@ -557,9 +571,9 @@ class TestGetCharacters:
         wrap_in_savepoint,
     ):
         stranger = await create(ActivatedUserFactory)
-        await self._make_character(db_session, stranger, public_sheet, "Legolas")
+        await self._make_character(db_session, stranger, public_template, "Legolas")
         character = await self._make_character(
-            db_session, owner, public_sheet, "Aragorn"
+            db_session, owner, public_template, "Aragorn"
         )
         character.values = {"str": 18}
         await db_session.flush()
@@ -577,22 +591,22 @@ class TestGetCharacters:
                 "type": "pc",
                 "in_library": False,
                 "user": {"id": owner.id, "username": owner.username},
-                "character_sheet_id": public_sheet.id,
-                "character_sheet": {
-                    "id": public_sheet.id,
+                "sheet_template_id": public_template.id,
+                "sheet_template": {
+                    "id": public_template.id,
                     "name": "Fighter",
                     "system": {"id": "dnd5e", "name": "D&D 5e", "has_logo": False},
                 },
-                "sheet_deleted": False,
+                "template_deleted": False,
                 "favorited": False,
             }
         ]
 
-    async def test_a_deleted_sheet_keeps_its_characters_system(
+    async def test_a_deleted_template_keeps_its_characters_system(
         self,
         client,
-        public_sheet,
-        sheet_creator,
+        public_template,
+        template_creator,
         owner,
         system,
         create,
@@ -601,22 +615,24 @@ class TestGetCharacters:
         wrap_in_savepoint,
     ):
         other_system = await create(SystemFactory, id="pf2e", sort_name="ZZZ System")
-        gone = await _make_sheet(
+        gone = await _make_template(
             db_session,
-            sheet_creator,
+            template_creator,
             system,
-            status=CharacterSheet.Status.PUBLIC,
+            status=SheetTemplate.Status.PUBLIC,
         )
-        other_sheet = await _make_sheet(
+        other_template = await _make_template(
             db_session,
-            sheet_creator,
+            template_creator,
             other_system,
-            status=CharacterSheet.Status.PUBLIC,
+            status=SheetTemplate.Status.PUBLIC,
         )
         await self._make_character(db_session, owner, gone, "Zed")
-        await self._make_character(db_session, owner, public_sheet, "Aaron")
-        await self._make_character(db_session, owner, other_sheet, "Bob")
-        await CharacterSheetRepository(db_session, principal=sheet_creator).delete(gone)
+        await self._make_character(db_session, owner, public_template, "Aaron")
+        await self._make_character(db_session, owner, other_template, "Bob")
+        await SheetTemplateRepository(db_session, principal=template_creator).delete(
+            gone
+        )
         auth_as(owner)
 
         response = await client.get("/characters")
@@ -624,8 +640,8 @@ class TestGetCharacters:
         body = response.json()
         # Sorted by its system like any other character, not pushed to the end.
         assert [c["label"] for c in body["characters"]] == ["Aaron", "Zed", "Bob"]
-        assert body["characters"][1]["sheet_deleted"] is True
-        assert body["characters"][1]["character_sheet"]["system"]["id"] == "dnd5e"
+        assert body["characters"][1]["template_deleted"] is True
+        assert body["characters"][1]["sheet_template"]["system"]["id"] == "dnd5e"
 
         filtered = await client.get("/characters", params={"systems": "dnd5e"})
 
@@ -633,10 +649,10 @@ class TestGetCharacters:
         assert [c["label"] for c in filtered.json()["characters"]] == ["Aaron", "Zed"]
 
     async def test_leaves_out_deleted_characters(
-        self, client, public_sheet, owner, auth_as, db_session, wrap_in_savepoint
+        self, client, public_template, owner, auth_as, db_session, wrap_in_savepoint
     ):
-        gone = await self._make_character(db_session, owner, public_sheet, "Boromir")
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
+        gone = await self._make_character(db_session, owner, public_template, "Boromir")
+        await self._make_character(db_session, owner, public_template, "Aragorn")
         await CharacterRepository(db_session, principal=owner).delete(gone)
         auth_as(owner)
 
@@ -650,7 +666,7 @@ class TestGetCharacters:
         self,
         client,
         owner,
-        sheet_creator,
+        template_creator,
         create,
         auth_as,
         db_session,
@@ -660,15 +676,15 @@ class TestGetCharacters:
         # below only passes if ordering actually uses System.sort_name.
         system_a = await create(SystemFactory, id="zzz", sort_name="AAA System")
         system_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
-        sheet_a = await _make_sheet(
-            db_session, sheet_creator, system_a, status=CharacterSheet.Status.PUBLIC
+        template_a = await _make_template(
+            db_session, template_creator, system_a, status=SheetTemplate.Status.PUBLIC
         )
-        sheet_z = await _make_sheet(
-            db_session, sheet_creator, system_z, status=CharacterSheet.Status.PUBLIC
+        template_z = await _make_template(
+            db_session, template_creator, system_z, status=SheetTemplate.Status.PUBLIC
         )
-        await self._make_character(db_session, owner, sheet_z, "Zed")
-        await self._make_character(db_session, owner, sheet_a, "Beta")
-        await self._make_character(db_session, owner, sheet_a, "Alpha")
+        await self._make_character(db_session, owner, template_z, "Zed")
+        await self._make_character(db_session, owner, template_a, "Beta")
+        await self._make_character(db_session, owner, template_a, "Alpha")
         auth_as(owner)
 
         response = await client.get("/characters")
@@ -684,7 +700,7 @@ class TestGetCharacters:
         self,
         client,
         owner,
-        sheet_creator,
+        template_creator,
         create,
         auth_as,
         db_session,
@@ -692,17 +708,17 @@ class TestGetCharacters:
     ):
         system_a = await create(SystemFactory, id="zzz", sort_name="AAA System")
         system_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
-        sheet_a = await _make_sheet(
-            db_session, sheet_creator, system_a, status=CharacterSheet.Status.PUBLIC
+        template_a = await _make_template(
+            db_session, template_creator, system_a, status=SheetTemplate.Status.PUBLIC
         )
-        sheet_z = await _make_sheet(
-            db_session, sheet_creator, system_z, status=CharacterSheet.Status.PUBLIC
+        template_z = await _make_template(
+            db_session, template_creator, system_z, status=SheetTemplate.Status.PUBLIC
         )
-        await self._make_character(db_session, owner, sheet_a, "Alpha")
-        await self._make_character(db_session, owner, sheet_z, "Aardvark")
-        fav_z = await self._make_character(db_session, owner, sheet_z, "Aaron")
-        fav_a = await self._make_character(db_session, owner, sheet_a, "Zoe")
-        fav_z2 = await self._make_character(db_session, owner, sheet_z, "Yan")
+        await self._make_character(db_session, owner, template_a, "Alpha")
+        await self._make_character(db_session, owner, template_z, "Aardvark")
+        fav_z = await self._make_character(db_session, owner, template_z, "Aaron")
+        fav_a = await self._make_character(db_session, owner, template_a, "Zoe")
+        fav_z2 = await self._make_character(db_session, owner, template_z, "Yan")
         db_session.add_all(
             CharacterFavorite(user_id=owner.id, character_id=c.id)
             for c in (fav_z, fav_a, fav_z2)
@@ -725,7 +741,7 @@ class TestGetCharacters:
     async def test_other_users_favorites_do_not_affect_the_order(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         create,
         auth_as,
@@ -733,8 +749,8 @@ class TestGetCharacters:
         wrap_in_savepoint,
     ):
         stranger = await create(ActivatedUserFactory)
-        await self._make_character(db_session, owner, public_sheet, "Alpha")
-        later = await self._make_character(db_session, owner, public_sheet, "Zed")
+        await self._make_character(db_session, owner, public_template, "Alpha")
+        later = await self._make_character(db_session, owner, public_template, "Zed")
         db_session.add(CharacterFavorite(user_id=stranger.id, character_id=later.id))
         await db_session.flush()
         auth_as(owner)
@@ -749,10 +765,10 @@ class TestGetCharacters:
         ]
 
     async def test_filters_by_search(
-        self, client, public_sheet, owner, auth_as, db_session, wrap_in_savepoint
+        self, client, public_template, owner, auth_as, db_session, wrap_in_savepoint
     ):
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
-        await self._make_character(db_session, owner, public_sheet, "Legolas")
+        await self._make_character(db_session, owner, public_template, "Aragorn")
+        await self._make_character(db_session, owner, public_template, "Legolas")
         auth_as(owner)
 
         response = await client.get("/characters", params={"search": "arag"})
@@ -763,13 +779,13 @@ class TestGetCharacters:
         assert [c["label"] for c in body["characters"]] == ["Aragorn"]
 
     async def test_filters_by_type(
-        self, client, public_sheet, owner, auth_as, db_session, wrap_in_savepoint
+        self, client, public_template, owner, auth_as, db_session, wrap_in_savepoint
     ):
         await self._make_character(
-            db_session, owner, public_sheet, "Aragorn", type=Character.Type.PC
+            db_session, owner, public_template, "Aragorn", type=Character.Type.PC
         )
         await self._make_character(
-            db_session, owner, public_sheet, "Orc Grunt", type=Character.Type.NPC
+            db_session, owner, public_template, "Orc Grunt", type=Character.Type.NPC
         )
         auth_as(owner)
 
@@ -784,7 +800,7 @@ class TestGetCharacters:
         self,
         client,
         owner,
-        sheet_creator,
+        template_creator,
         create,
         auth_as,
         db_session,
@@ -796,10 +812,10 @@ class TestGetCharacters:
             ("pf2e", "Seelah"),
         ):
             system = await create(SystemFactory, id=system_id, sort_name=system_id)
-            sheet = await _make_sheet(
-                db_session, sheet_creator, system, status=CharacterSheet.Status.PUBLIC
+            template = await _make_template(
+                db_session, template_creator, system, status=SheetTemplate.Status.PUBLIC
             )
-            await self._make_character(db_session, owner, sheet, label)
+            await self._make_character(db_session, owner, template, label)
         auth_as(owner)
 
         response = await client.get(
@@ -814,16 +830,20 @@ class TestGetCharacters:
     async def test_filters_by_in_game(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         game,
         auth_as,
         db_session,
         wrap_in_savepoint,
     ):
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
-        pending = await self._make_character(db_session, owner, public_sheet, "Boromir")
-        approved = await self._make_character(db_session, owner, public_sheet, "Gimli")
+        await self._make_character(db_session, owner, public_template, "Aragorn")
+        pending = await self._make_character(
+            db_session, owner, public_template, "Boromir"
+        )
+        approved = await self._make_character(
+            db_session, owner, public_template, "Gimli"
+        )
         pending.game_id = game.id
         approved.game_id = game.id
         approved.approved = True
@@ -843,11 +863,13 @@ class TestGetCharacters:
         ]
 
     async def test_paginates_results(
-        self, client, public_sheet, owner, auth_as, db_session, wrap_in_savepoint
+        self, client, public_template, owner, auth_as, db_session, wrap_in_savepoint
     ):
         per_page = configs.PAGINATE_PER_PAGE
         for i in range(per_page + 1):
-            await self._make_character(db_session, owner, public_sheet, f"Char {i:03}")
+            await self._make_character(
+                db_session, owner, public_template, f"Char {i:03}"
+            )
         auth_as(owner)
 
         first_page = await client.get("/characters")
@@ -866,7 +888,7 @@ class TestGetCharacters:
     async def test_includes_favorited_library_characters_with_their_owner(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         create,
         auth_as,
@@ -875,11 +897,11 @@ class TestGetCharacters:
     ):
         stranger = await create(ActivatedUserFactory)
         favorited = await self._make_character(
-            db_session, stranger, public_sheet, "Legolas"
+            db_session, stranger, public_template, "Legolas"
         )
         favorited.in_library = True
-        await self._make_character(db_session, stranger, public_sheet, "Gimli")
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
+        await self._make_character(db_session, stranger, public_template, "Gimli")
+        await self._make_character(db_session, owner, public_template, "Aragorn")
         db_session.add(CharacterFavorite(user_id=owner.id, character_id=favorited.id))
         await db_session.flush()
         auth_as(owner)
@@ -898,7 +920,7 @@ class TestGetCharacters:
     async def test_excludes_favorites_no_longer_in_the_library(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         create,
         auth_as,
@@ -907,7 +929,7 @@ class TestGetCharacters:
     ):
         stranger = await create(ActivatedUserFactory)
         delisted = await self._make_character(
-            db_session, stranger, public_sheet, "Legolas"
+            db_session, stranger, public_template, "Legolas"
         )
         db_session.add(CharacterFavorite(user_id=owner.id, character_id=delisted.id))
         await db_session.flush()
@@ -932,30 +954,32 @@ class TestGetLibrary:
         self,
         db_session,
         owner,
-        sheet,
+        template,
         label,
         type=Character.Type.PC,
         in_library=True,
     ):
-        character = await _create_character(db_session, owner, sheet, label, type=type)
+        character = await _create_character(
+            db_session, owner, template, label, type=type
+        )
         character.in_library = in_library
         await db_session.flush()
         return character
 
-    async def test_excludes_characters_whose_sheet_was_deleted(
+    async def test_excludes_characters_whose_template_was_deleted(
         self,
         client,
-        public_sheet,
-        sheet_creator,
+        public_template,
+        template_creator,
         owner,
         viewer,
         auth_as,
         db_session,
         wrap_in_savepoint,
     ):
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
-        await CharacterSheetRepository(db_session, principal=sheet_creator).delete(
-            public_sheet
+        await self._make_character(db_session, owner, public_template, "Aragorn")
+        await SheetTemplateRepository(db_session, principal=template_creator).delete(
+            public_template
         )
         auth_as(viewer)
 
@@ -968,7 +992,7 @@ class TestGetLibrary:
     async def test_returns_only_id_label_system_user_and_favorited(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         auth_as,
@@ -976,7 +1000,7 @@ class TestGetLibrary:
         wrap_in_savepoint,
     ):
         character = await self._make_character(
-            db_session, owner, public_sheet, "Aragorn"
+            db_session, owner, public_template, "Aragorn"
         )
         auth_as(viewer)
 
@@ -999,15 +1023,15 @@ class TestGetLibrary:
     async def test_marks_only_characters_favorited_by_the_viewer(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         auth_as,
         db_session,
         wrap_in_savepoint,
     ):
-        liked = await self._make_character(db_session, owner, public_sheet, "Liked")
-        await self._make_character(db_session, owner, public_sheet, "Plain")
+        liked = await self._make_character(db_session, owner, public_template, "Liked")
+        await self._make_character(db_session, owner, public_template, "Plain")
         db_session.add(CharacterFavorite(user_id=viewer.id, character_id=liked.id))
         await db_session.flush()
         auth_as(viewer)
@@ -1024,7 +1048,7 @@ class TestGetLibrary:
     async def test_returns_one_row_when_viewer_and_others_favorited(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         create,
@@ -1034,9 +1058,9 @@ class TestGetLibrary:
     ):
         other = await create(ActivatedUserFactory)
         only_others = await self._make_character(
-            db_session, owner, public_sheet, "OnlyOthers"
+            db_session, owner, public_template, "OnlyOthers"
         )
-        both = await self._make_character(db_session, owner, public_sheet, "Both")
+        both = await self._make_character(db_session, owner, public_template, "Both")
         db_session.add_all(
             [
                 CharacterFavorite(user_id=other.id, character_id=only_others.id),
@@ -1061,18 +1085,18 @@ class TestGetLibrary:
     async def test_excludes_own_and_non_library_characters(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         auth_as,
         db_session,
         wrap_in_savepoint,
     ):
-        await self._make_character(db_session, owner, public_sheet, "Shared")
+        await self._make_character(db_session, owner, public_template, "Shared")
         await self._make_character(
-            db_session, owner, public_sheet, "Hidden", in_library=False
+            db_session, owner, public_template, "Hidden", in_library=False
         )
-        await self._make_character(db_session, viewer, public_sheet, "Mine")
+        await self._make_character(db_session, viewer, public_template, "Mine")
         auth_as(viewer)
 
         response = await client.get("/characters/library")
@@ -1086,7 +1110,7 @@ class TestGetLibrary:
         client,
         owner,
         viewer,
-        sheet_creator,
+        template_creator,
         create,
         auth_as,
         db_session,
@@ -1095,15 +1119,15 @@ class TestGetLibrary:
         # ids are deliberately the reverse of sort_name.
         system_a = await create(SystemFactory, id="zzz", sort_name="AAA System")
         system_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
-        sheet_a = await _make_sheet(
-            db_session, sheet_creator, system_a, status=CharacterSheet.Status.PUBLIC
+        template_a = await _make_template(
+            db_session, template_creator, system_a, status=SheetTemplate.Status.PUBLIC
         )
-        sheet_z = await _make_sheet(
-            db_session, sheet_creator, system_z, status=CharacterSheet.Status.PUBLIC
+        template_z = await _make_template(
+            db_session, template_creator, system_z, status=SheetTemplate.Status.PUBLIC
         )
-        await self._make_character(db_session, owner, sheet_z, "Zed")
-        await self._make_character(db_session, owner, sheet_a, "Beta")
-        await self._make_character(db_session, owner, sheet_a, "Alpha")
+        await self._make_character(db_session, owner, template_z, "Zed")
+        await self._make_character(db_session, owner, template_a, "Beta")
+        await self._make_character(db_session, owner, template_a, "Alpha")
         auth_as(viewer)
 
         response = await client.get("/characters/library")
@@ -1117,15 +1141,15 @@ class TestGetLibrary:
     async def test_filters_by_search(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         auth_as,
         db_session,
         wrap_in_savepoint,
     ):
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
-        await self._make_character(db_session, owner, public_sheet, "Legolas")
+        await self._make_character(db_session, owner, public_template, "Aragorn")
+        await self._make_character(db_session, owner, public_template, "Legolas")
         auth_as(viewer)
 
         response = await client.get("/characters/library", params={"search": "arag"})
@@ -1137,16 +1161,16 @@ class TestGetLibrary:
     async def test_filters_by_type(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         auth_as,
         db_session,
         wrap_in_savepoint,
     ):
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
+        await self._make_character(db_session, owner, public_template, "Aragorn")
         await self._make_character(
-            db_session, owner, public_sheet, "Orc Grunt", type=Character.Type.NPC
+            db_session, owner, public_template, "Orc Grunt", type=Character.Type.NPC
         )
         auth_as(viewer)
 
@@ -1161,7 +1185,7 @@ class TestGetLibrary:
         client,
         owner,
         viewer,
-        sheet_creator,
+        template_creator,
         create,
         auth_as,
         db_session,
@@ -1169,10 +1193,10 @@ class TestGetLibrary:
     ):
         for system_id in ("dnd5e", "pf2e", "coc"):
             system = await create(SystemFactory, id=system_id, sort_name=system_id)
-            sheet = await _make_sheet(
-                db_session, sheet_creator, system, status=CharacterSheet.Status.PUBLIC
+            template = await _make_template(
+                db_session, template_creator, system, status=SheetTemplate.Status.PUBLIC
             )
-            await self._make_character(db_session, owner, sheet, system_id)
+            await self._make_character(db_session, owner, template, system_id)
         auth_as(viewer)
 
         response = await client.get(
@@ -1186,7 +1210,7 @@ class TestGetLibrary:
     async def test_paginates_results(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         auth_as,
@@ -1195,7 +1219,9 @@ class TestGetLibrary:
     ):
         per_page = configs.PAGINATE_PER_PAGE
         for i in range(per_page + 1):
-            await self._make_character(db_session, owner, public_sheet, f"Char {i:03}")
+            await self._make_character(
+                db_session, owner, public_template, f"Char {i:03}"
+            )
         auth_as(viewer)
 
         first = (await client.get("/characters/library")).json()
@@ -1210,14 +1236,14 @@ class TestGetLibrary:
     async def test_clamps_page_below_one(
         self,
         client,
-        public_sheet,
+        public_template,
         owner,
         viewer,
         auth_as,
         db_session,
         wrap_in_savepoint,
     ):
-        await self._make_character(db_session, owner, public_sheet, "Aragorn")
+        await self._make_character(db_session, owner, public_template, "Aragorn")
         auth_as(viewer)
 
         response = await client.get("/characters/library", params={"page": 0})
@@ -1234,8 +1260,8 @@ class TestUpdateCharacter:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        return await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        return await _create_character(db_session, owner, public_template, "Aragorn")
 
     async def test_returns_404_when_missing(self, authed_client):
         client, _user = authed_client
@@ -1258,7 +1284,7 @@ class TestUpdateCharacter:
         assert response.json()["errors"][0]["code"] == "forbidden"
 
     async def test_owner_saves_the_values(
-        self, client, character, owner, public_sheet, db_session, auth_as
+        self, client, character, owner, public_template, db_session, auth_as
     ):
         auth_as(owner)
         new_values = {"str1": 18, "skl1": {"stl1": {"rnk1": 3}}}
@@ -1269,7 +1295,7 @@ class TestUpdateCharacter:
 
         assert response.status_code == 200
         assert response.json()["values"] == new_values
-        assert response.json()["character_sheet"]["id"] == public_sheet.id
+        assert response.json()["sheet_template"]["id"] == public_template.id
 
         await db_session.refresh(character, ["values"])
         assert character.values == new_values
@@ -1290,16 +1316,16 @@ class TestUpdateCharacter:
         assert character.type == Character.Type.NPC
 
     async def test_saving_values_copies_the_sheet_name_onto_the_character(
-        self, client, owner, system, sheet_creator, db_session, auth_as
+        self, client, owner, system, template_creator, db_session, auth_as
     ):
-        repository = CharacterSheetRepository(db_session, principal=sheet_creator)
-        sheet = await repository.create(
-            name="Named", system_id=system.id, layout=NAMED_SHEET_LAYOUT
+        repository = SheetTemplateRepository(db_session, principal=template_creator)
+        template = await repository.create(
+            name="Named", system_id=system.id, layout=NAMED_TEMPLATE_LAYOUT
         )
-        await repository.publish(await repository.get_draft(sheet.id))
-        sheet.status = CharacterSheet.Status.PUBLIC
+        await repository.publish(await repository.get_draft(template.id))
+        template.status = SheetTemplate.Status.PUBLIC
         await db_session.flush()
-        character = await _create_character(db_session, owner, sheet, "Handle")
+        character = await _create_character(db_session, owner, template, "Handle")
         auth_as(owner)
 
         response = await client.patch(
@@ -1363,7 +1389,7 @@ class TestUpdateCharacter:
         assert "field" not in error
         assert error["code"] == "validation_error"
 
-    async def test_rejects_values_the_sheet_doesnt_define(
+    async def test_rejects_values_the_template_doesnt_define(
         self, client, character, owner, db_session, auth_as
     ):
         auth_as(owner)
@@ -1379,7 +1405,7 @@ class TestUpdateCharacter:
         await db_session.refresh(character, ["values"])
         assert character.values is None
 
-    async def test_keeps_values_for_fields_the_sheet_no_longer_has(
+    async def test_keeps_values_for_fields_the_template_no_longer_has(
         self, client, character, owner, db_session, auth_as
     ):
         character.values = {"old1": "from an earlier version"}
@@ -1402,9 +1428,9 @@ class TestUpdateCharacterLiveValue:
 
     @pytest.fixture
     async def character(
-        self, db_session, owner, system, sheet_creator, wrap_in_savepoint
+        self, db_session, owner, system, template_creator, wrap_in_savepoint
     ):
-        character = await _live_character(db_session, owner, system, sheet_creator)
+        character = await _live_character(db_session, owner, system, template_creator)
         character.values = {"hp1": "10", "itm1": [{"qty1": "1"}, {"qty1": "2"}]}
         await db_session.flush()
         return character
@@ -1514,8 +1540,8 @@ class TestAddCharacterAvatar:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        return await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        return await _create_character(db_session, owner, public_template, "Aragorn")
 
     @pytest.fixture(autouse=True)
     def _avatars_dir(self, tmp_path, monkeypatch):
@@ -1575,8 +1601,8 @@ class TestDeleteCharacterAvatar:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        return await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        return await _create_character(db_session, owner, public_template, "Aragorn")
 
     @pytest.fixture(autouse=True)
     def _avatars_dir(self, tmp_path, monkeypatch):
@@ -1656,8 +1682,8 @@ class TestSetPrimaryCharacterAvatar:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        return await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        return await _create_character(db_session, owner, public_template, "Aragorn")
 
     @pytest.fixture(autouse=True)
     def _avatars_dir(self, tmp_path, monkeypatch):
@@ -1708,8 +1734,8 @@ class TestToggleCharacterLibrary:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        return await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        return await _create_character(db_session, owner, public_template, "Aragorn")
 
     async def test_toggles_in_and_out_of_the_library(
         self, client, character, owner, auth_as, db_session
@@ -1738,8 +1764,8 @@ class TestToggleCharacterFavorite:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        return await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        return await _create_character(db_session, owner, public_template, "Aragorn")
 
     async def _favorite_user_ids(self, db_session, character):
         rows = await db_session.scalars(
@@ -1805,8 +1831,10 @@ class TestDeleteCharacter:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, public_sheet, wrap_in_savepoint):
-        character = await _create_character(db_session, owner, public_sheet, "Aragorn")
+    async def character(self, db_session, owner, public_template, wrap_in_savepoint):
+        character = await _create_character(
+            db_session, owner, public_template, "Aragorn"
+        )
         character.in_library = True
         await db_session.flush()
         return character
@@ -1854,15 +1882,15 @@ class TestDeleteCharacter:
 
 
 # `SHEET_LAYOUT` without the skills grid, then with a field added back.
-SHEET_LAYOUT_V2 = {**SHEET_LAYOUT, "elements": SHEET_LAYOUT["elements"][:2]}
-SHEET_LAYOUT_V3 = {
-    **SHEET_LAYOUT,
-    "elements": [*SHEET_LAYOUT_V2["elements"], {"type": "input", "name": "dex"}],
+TEMPLATE_LAYOUT_V2 = {**TEMPLATE_LAYOUT, "elements": TEMPLATE_LAYOUT["elements"][:2]}
+TEMPLATE_LAYOUT_V3 = {
+    **TEMPLATE_LAYOUT,
+    "elements": [*TEMPLATE_LAYOUT_V2["elements"], {"type": "input", "name": "dex"}],
 }
 
 
-class TestCharacterSheetMoves:
-    """Upgrading (a newer version of the character's sheet) and changing (a
+class TestCharacterTemplateMoves:
+    """Upgrading (a newer version of the character's template) and changing (a
     version of a copy of it)."""
 
     @pytest.fixture
@@ -1874,31 +1902,35 @@ class TestCharacterSheetMoves:
         return await create(ActivatedUserFactory)
 
     @pytest.fixture
-    async def character(self, db_session, owner, sheet_creator, public_sheet):
+    async def character(self, db_session, owner, template_creator, public_template):
         """On v1 of `public_sheet`, which has since published v2 and v3."""
-        character = await _create_character(db_session, owner, public_sheet, "Arya")
-        await self._publish(db_session, sheet_creator, public_sheet, SHEET_LAYOUT_V2)
-        await self._publish(db_session, sheet_creator, public_sheet, SHEET_LAYOUT_V3)
+        character = await _create_character(db_session, owner, public_template, "Arya")
+        await self._publish(
+            db_session, template_creator, public_template, TEMPLATE_LAYOUT_V2
+        )
+        await self._publish(
+            db_session, template_creator, public_template, TEMPLATE_LAYOUT_V3
+        )
         return character
 
-    async def _publish(self, db_session, user, sheet, layout):
-        repository = CharacterSheetRepository(db_session, principal=user)
+    async def _publish(self, db_session, user, template, layout):
+        repository = SheetTemplateRepository(db_session, principal=user)
         return await repository.publish(
-            await repository.save_draft(sheet, layout=layout)
+            await repository.save_draft(template, layout=layout)
         )
 
     async def _copy(
         self,
         db_session,
         user,
-        sheet,
+        template,
         *,
-        status=CharacterSheet.Status.PUBLIC,
+        status=SheetTemplate.Status.PUBLIC,
         publish=True,
     ):
-        repository = CharacterSheetRepository(db_session, principal=user)
-        version = await repository.get_latest_published(sheet.id)
-        copied = await repository.create_copy(sheet, version, publish=publish)
+        repository = SheetTemplateRepository(db_session, principal=user)
+        version = await repository.get_latest_published(template.id)
+        copied = await repository.create_copy(template, version, publish=publish)
         copied.status = status
         await db_session.flush()
         return copied
@@ -1915,31 +1947,29 @@ class TestCharacterSheetMoves:
     ):
         auth_as(owner)
 
-        response = await client.get(f"/characters/{character.id}/sheet_moves")
+        response = await client.get(f"/characters/{character.id}/template_moves")
 
         assert response.status_code == 200
         assert [v["number"] for v in response.json()["versions"]] == [3, 2]
         assert response.json()["copies"] == []
 
     async def test_options_list_visible_published_copies_at_any_depth(
-        self, client, character, owner, copier, public_sheet, db_session, auth_as
+        self, client, character, owner, copier, public_template, db_session, auth_as
     ):
-        public_copy = await self._copy(db_session, copier, public_sheet)
-        deleted_copy = await self._copy(db_session, copier, public_sheet)
+        public_copy = await self._copy(db_session, copier, public_template)
+        deleted_copy = await self._copy(db_session, copier, public_template)
         copy_of_deleted = await self._copy(db_session, copier, deleted_copy)
-        await CharacterSheetRepository(db_session, principal=copier).delete(
-            deleted_copy
-        )
+        await SheetTemplateRepository(db_session, principal=copier).delete(deleted_copy)
         own_private_copy = await self._copy(
-            db_session, owner, public_sheet, status=CharacterSheet.Status.PRIVATE
+            db_session, owner, public_template, status=SheetTemplate.Status.PRIVATE
         )
         await self._copy(
-            db_session, copier, public_sheet, status=CharacterSheet.Status.PRIVATE
+            db_session, copier, public_template, status=SheetTemplate.Status.PRIVATE
         )
-        await self._copy(db_session, copier, public_sheet, publish=False)
+        await self._copy(db_session, copier, public_template, publish=False)
         auth_as(owner)
 
-        response = await client.get(f"/characters/{character.id}/sheet_moves")
+        response = await client.get(f"/characters/{character.id}/template_moves")
 
         assert response.status_code == 200
         # By name: the copy of a copy is "Fighter (Copy) (Copy)".
@@ -1949,56 +1979,56 @@ class TestCharacterSheetMoves:
             copy_of_deleted.id,
         ]
 
-    async def test_a_deleted_sheet_offers_only_its_copies(
+    async def test_a_deleted_template_offers_only_its_copies(
         self,
         client,
         character,
         owner,
         copier,
-        sheet_creator,
-        public_sheet,
+        template_creator,
+        public_template,
         db_session,
         auth_as,
     ):
-        public_copy = await self._copy(db_session, copier, public_sheet)
-        await CharacterSheetRepository(db_session, principal=sheet_creator).delete(
-            public_sheet
+        public_copy = await self._copy(db_session, copier, public_template)
+        await SheetTemplateRepository(db_session, principal=template_creator).delete(
+            public_template
         )
         auth_as(owner)
 
-        response = await client.get(f"/characters/{character.id}/sheet_moves")
+        response = await client.get(f"/characters/{character.id}/template_moves")
 
         assert response.status_code == 200
         assert response.json()["versions"] == []
         assert [c["id"] for c in response.json()["copies"]] == [public_copy.id]
 
-    async def test_a_private_sheet_offers_no_versions_to_a_non_creator(
-        self, client, character, owner, copier, public_sheet, db_session, auth_as
+    async def test_a_private_template_offers_no_versions_to_a_non_creator(
+        self, client, character, owner, copier, public_template, db_session, auth_as
     ):
-        public_copy = await self._copy(db_session, copier, public_sheet)
-        public_sheet.status = CharacterSheet.Status.PRIVATE
+        public_copy = await self._copy(db_session, copier, public_template)
+        public_template.status = SheetTemplate.Status.PRIVATE
         await db_session.flush()
         auth_as(owner)
 
-        response = await client.get(f"/characters/{character.id}/sheet_moves")
+        response = await client.get(f"/characters/{character.id}/template_moves")
 
         assert response.status_code == 200
         assert response.json()["versions"] == []
         assert [c["id"] for c in response.json()["copies"]] == [public_copy.id]
 
     async def test_preview_shows_the_target_layout_and_hidden_values(
-        self, client, character, owner, public_sheet, db_session, auth_as
+        self, client, character, owner, public_template, db_session, auth_as
     ):
         character.values = {"str1": "16", "skl1": {"stl1": {"rnk1": "2"}}}
         await db_session.flush()
-        v2 = await CharacterSheetRepository(db_session, principal=owner).get_published(
-            public_sheet.id, 2
+        v2 = await SheetTemplateRepository(db_session, principal=owner).get_published(
+            public_template.id, 2
         )
         auth_as(owner)
 
         response = await client.get(
-            f"/characters/{character.id}/sheet_moves/preview",
-            params={"character_sheet_id": public_sheet.id, "version": 2},
+            f"/characters/{character.id}/template_moves/preview",
+            params={"sheet_template_id": public_template.id, "version": 2},
         )
 
         assert response.status_code == 200
@@ -2009,32 +2039,32 @@ class TestCharacterSheetMoves:
         }
 
     async def test_upgrades_keeping_values(
-        self, client, character, owner, public_sheet, db_session, auth_as
+        self, client, character, owner, public_template, db_session, auth_as
     ):
         character.values = {"str1": "16", "skl1": {"stl1": {"rnk1": "2"}}}
         await db_session.flush()
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 2,
             },
         )
 
         assert response.status_code == 204
         moved = await self._pinned(db_session, character)
-        version = await CharacterSheetRepository(
+        version = await SheetTemplateRepository(
             db_session, principal=owner
-        ).get_version(moved.character_sheet_version_id)
+        ).get_version(moved.sheet_template_version_id)
         assert version.number == 2
         # The grid's values stay, though v2 dropped the grid.
         assert moved.values == {"str1": "16", "skl1": {"stl1": {"rnk1": "2"}}}
 
     async def test_moving_rereads_the_name_from_the_new_layout(
-        self, client, character, owner, public_sheet, db_session, auth_as
+        self, client, character, owner, public_template, db_session, auth_as
     ):
         # A value stored under an id v2's `name` field doesn't have.
         character.values = {"nm1": "Arya"}
@@ -2043,10 +2073,10 @@ class TestCharacterSheetMoves:
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 2,
             },
         )
@@ -2056,52 +2086,52 @@ class TestCharacterSheetMoves:
         assert moved.name is None
 
     async def test_changes_to_a_copy(
-        self, client, character, owner, copier, public_sheet, db_session, auth_as
+        self, client, character, owner, copier, public_template, db_session, auth_as
     ):
-        public_copy = await self._copy(db_session, copier, public_sheet)
+        public_copy = await self._copy(db_session, copier, public_template)
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": public_copy.id,
+                "sheet_template_id": public_copy.id,
                 "version": 1,
             },
         )
 
         assert response.status_code == 204
         moved = await self._pinned(db_session, character)
-        assert moved.character_sheet_id == public_copy.id
+        assert moved.sheet_template_id == public_copy.id
 
     async def test_rejects_a_version_that_isnt_newer(
-        self, client, character, owner, public_sheet, auth_as
+        self, client, character, owner, public_template, auth_as
     ):
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 1,
             },
         )
 
         assert response.status_code == 400
 
-    async def test_rejects_moving_back_to_the_sheet_a_copy_came_from(
-        self, client, owner, copier, public_sheet, db_session, auth_as
+    async def test_rejects_moving_back_to_the_template_a_copy_came_from(
+        self, client, owner, copier, public_template, db_session, auth_as
     ):
-        public_copy = await self._copy(db_session, copier, public_sheet)
+        public_copy = await self._copy(db_session, copier, public_template)
         on_copy = await _create_character(db_session, owner, public_copy, "Sansa")
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [on_copy.id],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 1,
             },
         )
@@ -2109,17 +2139,17 @@ class TestCharacterSheetMoves:
         assert response.status_code == 400
 
     async def test_returns_404_for_a_deleted_target(
-        self, client, character, owner, copier, public_sheet, db_session, auth_as
+        self, client, character, owner, copier, public_template, db_session, auth_as
     ):
-        public_copy = await self._copy(db_session, copier, public_sheet)
-        await CharacterSheetRepository(db_session, principal=copier).delete(public_copy)
+        public_copy = await self._copy(db_session, copier, public_template)
+        await SheetTemplateRepository(db_session, principal=copier).delete(public_copy)
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": public_copy.id,
+                "sheet_template_id": public_copy.id,
                 "version": 1,
             },
         )
@@ -2127,15 +2157,15 @@ class TestCharacterSheetMoves:
         assert response.status_code == 404
 
     async def test_returns_404_for_an_unpublished_version(
-        self, client, character, owner, public_sheet, auth_as
+        self, client, character, owner, public_template, auth_as
     ):
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 4,
             },
         )
@@ -2143,15 +2173,15 @@ class TestCharacterSheetMoves:
         assert response.status_code == 404
 
     async def test_returns_404_for_an_unknown_character(
-        self, client, character, owner, public_sheet, auth_as
+        self, client, character, owner, public_template, auth_as
     ):
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id, 999999],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 2,
             },
         )
@@ -2159,18 +2189,18 @@ class TestCharacterSheetMoves:
         assert response.status_code == 404
 
     async def test_forbids_another_users_private_copy(
-        self, client, character, owner, copier, public_sheet, db_session, auth_as
+        self, client, character, owner, copier, public_template, db_session, auth_as
     ):
         private_copy = await self._copy(
-            db_session, copier, public_sheet, status=CharacterSheet.Status.PRIVATE
+            db_session, copier, public_template, status=SheetTemplate.Status.PRIVATE
         )
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": private_copy.id,
+                "sheet_template_id": private_copy.id,
                 "version": 1,
             },
         )
@@ -2178,15 +2208,15 @@ class TestCharacterSheetMoves:
         assert response.status_code == 403
 
     async def test_forbids_moving_another_users_character(
-        self, client, character, copier, public_sheet, auth_as
+        self, client, character, copier, public_template, auth_as
     ):
         auth_as(copier)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 2,
             },
         )
@@ -2194,21 +2224,21 @@ class TestCharacterSheetMoves:
         assert response.status_code == 403
 
     async def test_moves_every_character_or_none(
-        self, client, character, owner, public_sheet, db_session, auth_as
+        self, client, character, owner, public_template, db_session, auth_as
     ):
-        on_v3 = await _create_character(db_session, owner, public_sheet, "Bran")
-        v1_id = character.character_sheet_version_id
+        on_v3 = await _create_character(db_session, owner, public_template, "Bran")
+        v1_id = character.sheet_template_version_id
         auth_as(owner)
 
         response = await client.post(
-            "/characters/sheet_moves",
+            "/characters/template_moves",
             json={
                 "character_ids": [character.id, on_v3.id],
-                "character_sheet_id": public_sheet.id,
+                "sheet_template_id": public_template.id,
                 "version": 2,
             },
         )
 
         assert response.status_code == 400
         unmoved = await self._pinned(db_session, character)
-        assert unmoved.character_sheet_version_id == v1_id
+        assert unmoved.sheet_template_version_id == v1_id

@@ -317,7 +317,7 @@ class TestVsTarget:
 
 
 class TestLenientParsing:
-    """Sheet templates parse with `?` standing for a `${ref}` not known yet."""
+    """Roll templates parse with `?` standing for a `${ref}` not known yet."""
 
     @pytest.mark.parametrize(
         "expression",

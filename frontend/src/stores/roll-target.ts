@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { RollRequest } from "#/routes/characters/sheets/-components/roll";
+import type { RollRequest } from "#/routes/characters/sheet-templates/-components/roll";
 
 /**
  * A post composer that can take rolls from a character sheet. `addRoll` returns a
