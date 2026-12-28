@@ -8,16 +8,14 @@ export function BuilderToolbar({
 	onUndo,
 	onRedo,
 	addElement,
-	layersOpen,
-	onToggleLayers,
+	onShowLayers,
 }: {
 	canUndo: boolean;
 	canRedo: boolean;
 	onUndo: () => void;
 	onRedo: () => void;
 	addElement: ReactNode;
-	layersOpen: boolean;
-	onToggleLayers: () => void;
+	onShowLayers: () => void;
 }) {
 	return (
 		<div className={styles["toolbar"]} role="toolbar" aria-label="Template builder">
@@ -25,9 +23,8 @@ export function BuilderToolbar({
 				{addElement}
 				<button
 					type="button"
-					className={styles["layers-toggle"]}
-					aria-pressed={layersOpen}
-					onClick={onToggleLayers}
+					className={styles["layers-button"]}
+					onClick={onShowLayers}
 				>
 					Layers
 				</button>

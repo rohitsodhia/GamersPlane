@@ -80,6 +80,9 @@ const inPane = () => {
 	if (!el) throw new Error("edit pane is closed");
 	return within(el);
 };
+const paneTab = (name: string) => screen.queryByRole("tab", { name });
+const openTab = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+	user.click(inPane().getByRole("tab", { name }));
 
 describe("add popover", () => {
 	it("adds to the end of the template when nothing is selected, then selects the block and closes", async () => {
@@ -95,6 +98,7 @@ describe("add popover", () => {
 
 		expect(lastChange(onChange)).toEqual(layout({ type: "section", content: [] }));
 		expect(picker()).not.toBeInTheDocument();
+		await openTab(user, "Block");
 		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
 	});
 
@@ -413,74 +417,59 @@ describe("edit pane", () => {
 			{ ...TABLE, name: "u" },
 			{ type: "section", content: [{ type: "label", text: "a" }] },
 		);
-		const stubNarrow = () =>
-			vi.stubGlobal("matchMedia", () => ({
-				matches: true,
-				addEventListener() {},
-				removeEventListener() {},
-			}));
-		const tab = (name: string) => screen.queryByRole("tab", { name });
-
-		it("holds Items and Columns for a Templated Table, and is absent for a Section", async () => {
+		it("opens on Settings with a Lists tab only for a block that has lists", async () => {
 			const user = userEvent.setup();
 			const { container } = render(<Harness initial={TWO_TABLES_AND_SECTION} />);
 
 			await user.click(node(container, "elements.0"));
-			expect(pane()).toHaveAttribute("data-has-lists");
+			expect(paneTab("Layers")).toBeInTheDocument();
+			expect(paneTab("Block")).toBeInTheDocument();
+			expect(paneTab("Settings")).toHaveAttribute("aria-selected", "true");
+			await openTab(user, "Lists");
 			expect(inPane().getByRole("group", { name: "Items" })).toBeInTheDocument();
 			expect(inPane().getByRole("group", { name: "Columns" })).toBeInTheDocument();
 
 			await user.click(node(container, "elements.2"));
-			expect(pane()).not.toHaveAttribute("data-has-lists");
-			expect(inPane().queryByRole("group", { name: "Items" })).not.toBeInTheDocument();
+			expect(paneTab("Lists")).not.toBeInTheDocument();
 		});
 
-		it("splits into Block, Settings, and Lists tabs on a narrow screen, with Lists only when it has content", async () => {
-			stubNarrow();
+		it("starts on Settings for another block, and keeps the tab for the same one", async () => {
 			const user = userEvent.setup();
 			const { container } = render(<Harness initial={TWO_TABLES_AND_SECTION} />);
 
 			await user.click(node(container, "elements.0"));
-			expect(tab("Block")).toBeInTheDocument();
-			expect(tab("Settings")).toHaveAttribute("aria-selected", "true");
-			expect(tab("Lists")).toBeInTheDocument();
-
-			await user.click(node(container, "elements.2"));
-			expect(tab("Settings")).toBeInTheDocument();
-			expect(tab("Lists")).not.toBeInTheDocument();
-		});
-
-		it("keeps one Close button beside the tabs whichever tab is open", async () => {
-			stubNarrow();
-			const user = userEvent.setup();
-			const { container } = render(<Harness initial={TWO_TABLES_AND_SECTION} />);
+			await openTab(user, "Lists");
 
 			await user.click(node(container, "elements.0"));
-			for (const name of ["Block", "Lists", "Settings"]) {
-				await user.click(tab(name) as HTMLElement);
-				expect(inPane().getAllByRole("button", { name: "Close" })).toHaveLength(1);
-			}
-
-			await user.click(inPane().getByRole("button", { name: "Close" }));
-			expect(pane()).not.toBeInTheDocument();
-		});
-
-		it("keeps the active tab across selections while it still exists, else falls back to Settings", async () => {
-			stubNarrow();
-			const user = userEvent.setup();
-			const { container } = render(<Harness initial={TWO_TABLES_AND_SECTION} />);
-
-			await user.click(node(container, "elements.0"));
-			await user.click(tab("Lists") as HTMLElement);
-			expect(inPane().getByRole("group", { name: "Items" })).toBeInTheDocument();
+			expect(paneTab("Lists")).toHaveAttribute("aria-selected", "true");
 
 			await user.click(node(container, "elements.1"));
-			expect(tab("Lists")).toHaveAttribute("aria-selected", "true");
-
-			await user.click(node(container, "elements.2"));
-			expect(tab("Settings")).toHaveAttribute("aria-selected", "true");
+			expect(paneTab("Settings")).toHaveAttribute("aria-selected", "true");
 		});
 	});
+
+	it.each(["the Block tab", "the toolbar's Layers button"])(
+		"keeps a half-typed value when switching away with %s",
+		async (how) => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(
+				<Harness
+					initial={layout({ type: "header", text: "Stats" })}
+					onChange={onChange}
+				/>,
+			);
+			await user.click(node(container, "elements.0"));
+			const field = inPane().getByLabelText("Text");
+			await user.clear(field);
+			await user.type(field, "Skills");
+
+			if (how === "the Block tab") await openTab(user, "Block");
+			else await user.click(screen.getByRole("button", { name: "Layers" }));
+
+			expect(lastChange(onChange).elements[0]).toMatchObject({ text: "Skills" });
+		},
+	);
 
 	it("opens on selection, swaps content for another block, and shows the path", async () => {
 		const user = userEvent.setup();
@@ -498,12 +487,14 @@ describe("edit pane", () => {
 		expect(pane()).not.toBeInTheDocument();
 
 		await user.click(node(container, "elements.0.content.0"));
+		await openTab(user, "Block");
 		expect(inPane().getByRole("heading", { name: "Label" })).toBeInTheDocument();
 		expect(
 			inPane().getByRole("navigation", { name: "Selected element" }),
 		).toHaveTextContent("Section›Label");
 
 		await user.click(node(container, "elements.0.content.1"));
+		await openTab(user, "Block");
 		expect(
 			inPane().getByRole("heading", { name: 'Repeating rows "r"' }),
 		).toBeInTheDocument();
@@ -512,6 +503,7 @@ describe("edit pane", () => {
 		).toHaveTextContent('Section›Repeating rows "r"');
 
 		await user.click(node(container, "elements.0"));
+		await openTab(user, "Block");
 		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
 	});
 
@@ -520,6 +512,7 @@ describe("edit pane", () => {
 		const { container } = render(<Harness initial={SECTION} />);
 
 		await user.click(node(container, "elements.0.content.0"));
+		await openTab(user, "Block");
 		await user.click(inPane().getByRole("button", { name: "Section" }));
 
 		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
@@ -579,6 +572,7 @@ describe("edit pane", () => {
 			).content.map((c) => c.text);
 
 		await user.click(node(container, "elements.0.content.0"));
+		await openTab(user, "Block");
 		expect(inPane().getByRole("button", { name: "Move up" })).toBeDisabled();
 		await user.click(inPane().getByRole("button", { name: "Move down" }));
 		expect(texts()).toEqual(["b", "a"]);
@@ -590,6 +584,7 @@ describe("edit pane", () => {
 		expect(texts()).toEqual(["b", "a"]);
 
 		await user.click(node(container, "elements.0.content.0"));
+		await openTab(user, "Block");
 		await user.click(inPane().getByRole("button", { name: "Select parent" }));
 		expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
 		expect(inPane().getByRole("button", { name: "Select parent" })).toBeDisabled();
@@ -605,11 +600,13 @@ describe("edit pane", () => {
 			);
 
 		await user.click(node(container, "elements.0.content.0"));
+		await openTab(user, "Block");
 		await user.click(inPane().getByRole("button", { name: "Insert after" }));
 		await pick(user, "Text field");
 		expect(types()).toEqual(["label", "input", "label"]);
 
 		await user.click(node(container, "elements.0"));
+		await openTab(user, "Block");
 		await user.click(inPane().getByRole("button", { name: "Add inside" }));
 		await pick(user, "Header");
 		expect(types()).toEqual(["label", "input", "label", "header"]);
@@ -639,6 +636,7 @@ describe("edit pane", () => {
 				const { container } = render(<Harness initial={block} onChange={onChange} />);
 
 				await user.click(node(container, "elements.0"));
+				await openTab(user, "Block");
 				await user.click(inPane().getByRole("button", { name: "Add header cell" }));
 				expect(
 					within(picker() as HTMLElement).queryByRole("button", { name: "Label" }),
@@ -672,10 +670,12 @@ describe("edit pane", () => {
 			);
 
 			await user.click(node(container, "elements.0.content.0"));
+			await openTab(user, "Block");
 			expect(inPane().getByRole("button", { name: "Duplicate" })).toBeDisabled();
 			expect(inPane().getByRole("button", { name: "Move down" })).toBeDisabled();
 
 			await user.click(node(container, "elements.0.content.1"));
+			await openTab(user, "Block");
 			expect(inPane().getByRole("button", { name: "Duplicate" })).toBeEnabled();
 			expect(inPane().getByRole("button", { name: "Move up" })).toBeDisabled();
 		});
@@ -857,6 +857,16 @@ describe("template grid item label click", () => {
 		await user.click(screen.getByText("Dexterity"));
 
 		expect(inPane().getByRole("textbox", { name: "Row 2 label" })).toHaveFocus();
+
+		await openTab(user, "Settings");
+		await openTab(user, "Lists");
+
+		expect(inPane().getByRole("textbox", { name: "Row 2 label" })).not.toHaveFocus();
+
+		await openTab(user, "Settings");
+		await user.click(screen.getByText("Dexterity"));
+
+		expect(inPane().getByRole("textbox", { name: "Row 2 label" })).toHaveFocus();
 	});
 });
 
@@ -883,6 +893,7 @@ describe("delete notice", () => {
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
 		await user.click(node(container, "elements.0"));
+		await openTab(user, "Block");
 		await user.click(inPane().getByRole("button", { name: "Delete" }));
 		await user.click(screen.getByRole("button", { name: "Dismiss" }));
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -953,6 +964,7 @@ describe("required fields", () => {
 		const { container } = render(<Harness initial={REQUIRED} onChange={onChange} />);
 
 		await user.click(node(container, GROUP_PATH));
+		await openTab(user, "Block");
 
 		expect(inPane().getByText("Required")).toBeInTheDocument();
 		expect(inPane().getByRole("button", { name: "Delete" })).toBeDisabled();
@@ -968,6 +980,7 @@ describe("required fields", () => {
 		expect(onChange).not.toHaveBeenCalled();
 
 		await user.click(node(container, "elements.0"));
+		await openTab(user, "Block");
 
 		expect(inPane().getByRole("button", { name: "Delete" })).toBeDisabled();
 		expect(inPane().queryByText("Required")).not.toBeInTheDocument();
@@ -978,7 +991,6 @@ describe("required fields", () => {
 		const { container } = render(<Harness initial={REQUIRED} />);
 
 		await user.click(node(container, `${GROUP_PATH}.content.1`));
-		expect(inPane().getByText("Required")).toBeInTheDocument();
 		expect(inPane().getByLabelText("Saved as")).toHaveAttribute("readonly");
 		expect(inPane().getByLabelText("Saved as")).toHaveValue("name");
 
@@ -998,6 +1010,7 @@ describe("required fields", () => {
 		);
 
 		await user.click(node(container, "elements.1"));
+		await openTab(user, "Block");
 		expect(inPane().getByRole("button", { name: "Delete" })).toBeEnabled();
 		await user.keyboard("{Delete}");
 
@@ -1018,8 +1031,10 @@ describe("required fields", () => {
 
 			expect(lastChange(onChange)).toEqual(REQUIRED);
 			expect(onChange).toHaveBeenCalledTimes(1);
-			expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
+			expect(paneTab("Settings")).toHaveAttribute("aria-selected", "true");
 			expect(screen.queryByRole("note")).not.toBeInTheDocument();
+			await openTab(user, "Block");
+			expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
 
 			await user.click(toolbarUndo());
 			expect(lastChange(onChange)).toEqual({});
@@ -1074,52 +1089,78 @@ describe("layers", () => {
 		{ type: "section", content: [{ type: "header", text: "One" }] },
 		{ type: "section", content: [{ type: "header", text: "Two" }] },
 	);
-	const toggle = () => screen.getByRole("button", { name: "Layers" });
+	const layersButton = () => screen.getByRole("button", { name: "Layers" });
 	const tree = () => screen.getByRole("treegrid", { name: "Layers" });
 	const row = (name: string) => within(tree()).getByRole("row", { name });
 	const queryRow = (name: string) => within(tree()).queryByRole("row", { name });
-	const heading = () => inPane().getByRole("heading", { level: 2 });
 	const openLayers = async (user: ReturnType<typeof userEvent.setup>) => {
-		await user.click(toggle());
+		await user.click(layersButton());
 		await waitFor(() => expect(tree()).toContainElement(focused()));
 	};
 	const focused = () => document.activeElement as HTMLElement;
 
-	afterEach(() => {
-		localStorage.clear();
-	});
-
-	it("opens with nothing selected, focuses the first row without selecting it, and is remembered", async () => {
+	it("opens with nothing selected, focuses the first row without selecting it", async () => {
 		const user = userEvent.setup();
-		const first = render(<Harness initial={TWO} />);
+		render(<Harness initial={TWO} />);
 		expect(pane()).not.toBeInTheDocument();
-		expect(toggle()).toHaveAttribute("aria-pressed", "false");
 
 		await openLayers(user);
 
 		expect(row("Section · One")).toHaveFocus();
 		expect(row("Section · One")).toHaveAttribute("aria-selected", "false");
+		expect(inPane().getAllByRole("tab")).toHaveLength(1);
 		expect(inPane().getByText("Select a block to edit it.")).toBeInTheDocument();
-		first.unmount();
-
-		render(<Harness initial={TWO} />);
-		expect(toggle()).toHaveAttribute("aria-pressed", "true");
-		expect(tree()).toBeInTheDocument();
 	});
 
-	it("turns off from Close when nothing is selected, but only deselects when something is", async () => {
+	it.each([
+		[
+			"Esc from the tree",
+			async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}"),
+		],
+		[
+			"Esc from outside the tree",
+			async (user: ReturnType<typeof userEvent.setup>) => {
+				(document.activeElement as HTMLElement).blur();
+				await user.keyboard("{Escape}");
+			},
+		],
+		[
+			"a press on bare page",
+			async (user: ReturnType<typeof userEvent.setup>) => user.click(document.body),
+		],
+	])("closes with nothing selected on %s", async (_name, close) => {
 		const user = userEvent.setup();
 		render(<Harness initial={TWO} />);
+		await openLayers(user);
+
+		await close(user);
+
+		expect(pane()).not.toBeInTheDocument();
+	});
+
+	it("closes and deselects in one press, and reopens on Settings", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<Harness initial={TWO} />);
 		await openLayers(user);
 		await user.click(row("Section · One"));
 
 		await user.click(inPane().getByRole("button", { name: "Close" }));
-		expect(tree()).toBeInTheDocument();
-		expect(row("Section · One")).toHaveAttribute("aria-selected", "false");
-
-		await user.click(inPane().getByRole("button", { name: "Close" }));
 		expect(pane()).not.toBeInTheDocument();
-		expect(toggle()).toHaveAttribute("aria-pressed", "false");
+
+		await user.click(node(container, "elements.1"));
+		expect(paneTab("Settings")).toHaveAttribute("aria-selected", "true");
+	});
+
+	it("stays open on Layers after the only block is deleted from the tree", async () => {
+		const user = userEvent.setup();
+		render(<Harness initial={layout({ type: "label", text: "a" })} />);
+		await openLayers(user);
+		await user.click(row("Label · a"));
+
+		await user.keyboard("{Delete}");
+
+		expect(inPane().getByText("Select a block to edit it.")).toBeInTheDocument();
+		expect(inPane().getByText("No blocks yet.")).toBeInTheDocument();
 	});
 
 	it("selects as the arrow keys move, keeping focus in the tree", async () => {
@@ -1131,10 +1172,9 @@ describe("layers", () => {
 
 		expect(row("Header · One")).toHaveFocus();
 		expect(row("Header · One")).toHaveAttribute("aria-selected", "true");
-		expect(heading()).toHaveTextContent("Header");
 		await user.keyboard("{ArrowDown}");
 		expect(row("Section · Two")).toHaveFocus();
-		expect(heading()).toHaveTextContent("Section");
+		expect(row("Section · Two")).toHaveAttribute("aria-selected", "true");
 	});
 
 	it("never selects a slot row or a block of an unknown type", async () => {
@@ -1192,13 +1232,13 @@ describe("layers", () => {
 			expect(row("Repeating rows · r")).toHaveAttribute("aria-selected", "true");
 
 			await user.keyboard("{Escape}");
-			expect(row("Repeating rows · r")).toHaveAttribute("aria-selected", "false");
+			expect(pane()).not.toBeInTheDocument();
 			await user.keyboard("{Control>}z{/Control}");
 			expect(lastChange(onChange).elements).toHaveLength(2);
 		},
 	);
 
-	it("opens the ancestors of the selected block each time it is turned on", async () => {
+	it("opens the ancestors of the selected block each time Layers is pressed", async () => {
 		const user = userEvent.setup();
 		const { container } = render(
 			<Harness
@@ -1214,7 +1254,6 @@ describe("layers", () => {
 
 		await user.click(within(row("Section")).getByRole("button", { name: /Collapse/ }));
 		expect(queryRow("Header · Deep")).not.toBeInTheDocument();
-		await user.click(toggle());
 		await openLayers(user);
 
 		await waitFor(() => expect(row("Header · Deep")).toHaveFocus());
@@ -1291,10 +1330,6 @@ describe("layers", () => {
 
 		await user.keyboard("{Control>}z{/Control}");
 		expect(lastChange(onChange).elements).toHaveLength(2);
-
-		await user.keyboard("{Escape}");
-		expect(inPane().getByText("Select a block to edit it.")).toBeInTheDocument();
-		expect(tree()).toContainElement(focused());
 	});
 
 	it("shifts which blocks are open when one before them is deleted", async () => {
@@ -1425,32 +1460,17 @@ describe("layers", () => {
 		expect(queryRow("Header · After")).not.toBeInTheDocument();
 	});
 
-	it("stays on the Layers tab when the tabbed pane selects from the tree", async () => {
-		vi.stubGlobal("matchMedia", () => ({
-			matches: true,
-			addEventListener() {},
-			removeEventListener() {},
-		}));
+	it("switches from Settings to Layers, and stays there when the tree selects", async () => {
 		const user = userEvent.setup();
 		const { container } = render(<Harness initial={TWO} />);
 		await user.click(node(container, "elements.0"));
-		expect(inPane().getByRole("tab", { name: "Settings" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
 
 		await openLayers(user);
+		expect(row("Section · One")).toHaveFocus();
 		await user.click(row("Header · One"));
 
-		expect(inPane().getByRole("tab", { name: "Layers" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
+		expect(paneTab("Layers")).toHaveAttribute("aria-selected", "true");
 		expect(row("Header · One")).toHaveAttribute("aria-selected", "true");
-
-		await user.keyboard("{Escape}");
-		expect(inPane().getAllByRole("tab")).toHaveLength(1);
-		expect(inPane().getByText("Select a block to edit it.")).toBeInTheDocument();
 	});
 });
 

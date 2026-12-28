@@ -1,7 +1,5 @@
-import clsx from "clsx";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Tabs } from "#/components/Tabs";
-import { useIsBreakpoint } from "#/hooks/use-is-breakpoint";
 import styles from "./builder.module.css";
 import { slotAxis, slotsOf } from "./descriptors";
 import { hasInspectorLists, Inspector, InspectorLists } from "./Inspector";
@@ -18,12 +16,7 @@ import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
 import { type InsertMode, insideLabel, nodeLabel } from "./targets";
 import type { OpResult } from "./tree-ops";
 
-// Three side-by-side areas need about 54rem; below this they become tabs.
-const NARROW_BREAKPOINT = 900;
-// Layers adds a 16rem column to those.
-const NARROW_BREAKPOINT_WITH_LAYERS = 1200;
-
-type PaneTab = "layers" | "block" | "settings" | "lists";
+export type PaneTab = "layers" | "block" | "settings" | "lists";
 
 export interface PaneActions {
 	onMove: (delta: -1 | 1) => void;
@@ -41,6 +34,8 @@ export interface PaneActions {
 export function EditPane({
 	schema,
 	selection,
+	tab,
+	onTabChange,
 	actions,
 	renderAdd,
 	renderAddToSlot,
@@ -51,12 +46,15 @@ export function EditPane({
 	onSetKey,
 	onEdit,
 	onOpenCode,
-	layers = null,
+	layers,
 }: {
 	schema: Layout;
 	selection: NodePath | null;
-	/** The Layers tree, when it is turned on. */
-	layers?: ReactNode;
+	/** Must be `layers` when nothing is selected, since no other tab exists then. */
+	tab: PaneTab;
+	onTabChange: (tab: PaneTab) => void;
+	/** The Layers tree. */
+	layers: ReactNode;
 	actions: PaneActions;
 	/** The required field the selection is, or binds. */
 	required?: RequiredName | null;
@@ -72,34 +70,8 @@ export function EditPane({
 	onEdit: (run: () => OpResult) => void;
 	onOpenCode?: () => void;
 }) {
-	const hasLayers = Boolean(layers);
-	const narrow = useIsBreakpoint(
-		"max",
-		hasLayers ? NARROW_BREAKPOINT_WITH_LAYERS : NARROW_BREAKPOINT,
-	);
-	const [tab, setTab] = useState<PaneTab>(() => {
-		if (focusItem) return "lists";
-		return hasLayers ? "layers" : "settings";
-	});
-	const [seenFocus, setSeenFocus] = useState(focusItem);
-	const [seenLayers, setSeenLayers] = useState(hasLayers);
 	const node = selection ? getNode(schema, selection) : undefined;
 	const hasLists = node ? hasInspectorLists(node) : false;
-
-	// A label clicked on the canvas edits in the lists area, which a tab hides.
-	if (focusItem !== seenFocus) {
-		setSeenFocus(focusItem);
-		if (focusItem && hasLists) setTab("lists");
-	}
-	if (hasLayers !== seenLayers) {
-		setSeenLayers(hasLayers);
-		setTab(hasLayers ? "layers" : "settings");
-	}
-	if (tab === "lists" && node && !hasLists) setTab("settings");
-	// The only tab with nothing selected, and picking a row mustn't leave it.
-	if (!node && hasLayers && tab !== "layers") setTab("layers");
-
-	if (!node && !hasLayers) return null;
 
 	const ref = selection ? parentOf(selection) : null;
 	const siblings = selection ? getAt(schema, selection.slice(0, -1)) : undefined;
@@ -108,31 +80,11 @@ export function EditPane({
 	const isContainer = node ? slotsOf(node).length > 0 : false;
 	const sideBySide = ref && slotAxis(schema, ref.parentPath, ref.slot) === "horizontal";
 
-	const closeButton = (
-		<button
-			type="button"
-			className={styles["pane-close"]}
-			aria-label="Close"
-			onClick={actions.onClose}
-		>
-			×
-		</button>
-	);
-
-	const emptyHint = (
-		<div className={narrow ? styles["pane-empty"] : undefined}>
-			<p>Select a block to edit it.</p>
-		</div>
-	);
-
 	const blockArea = node ? (
 		<header className={styles["pane-header"]}>
-			<div className={styles["pane-title"]}>
-				<div className={styles["pane-heading-group"]}>
-					<h2 className={styles["pane-heading"]}>{nodeLabel(node)}</h2>
-					{required ? <span className={styles["required-badge"]}>Required</span> : null}
-				</div>
-				{narrow ? null : closeButton}
+			<div className={styles["pane-heading-group"]}>
+				<h2 className={styles["pane-heading"]}>{nodeLabel(node)}</h2>
+				{required ? <span className={styles["required-badge"]}>Required</span> : null}
 			</div>
 			{required ? <p className={styles["field-note"]}>{REQUIRED_EXPLANATION}</p> : null}
 			<nav className={styles["crumbs"]} aria-label="Selected element">
@@ -250,64 +202,43 @@ export function EditPane({
 		) : null;
 
 	return (
-		<aside
-			className={clsx(
-				styles["pane"],
-				narrow ? styles["pane-tabbed"] : styles["pane-wide"],
-			)}
-			aria-label="Edit block"
-			data-builder-pane
-			data-has-lists={hasLists || undefined}
-			data-has-layers={hasLayers || undefined}
-			data-empty={!node || undefined}
-		>
-			{narrow ? (
-				<Tabs
-					ariaLabel="Block sections"
-					selectedId={tab}
-					onChange={(id) => setTab(id as PaneTab)}
-					tabBarEnd={closeButton}
-					tabs={[
-						...(layers
-							? [
-									{
-										id: "layers",
-										label: "Layers",
-										content: (
-											<div className={styles["pane-layers"]}>
-												{node ? null : emptyHint}
-												{layers}
-											</div>
-										),
-									},
-								]
-							: []),
-						...(node
-							? [
-									{ id: "block", label: "Block", content: blockArea },
-									{ id: "settings", label: "Settings", content: fieldsArea },
-								]
-							: []),
-						...(listsArea ? [{ id: "lists", label: "Lists", content: listsArea }] : []),
-					]}
-				/>
-			) : (
-				<>
-					{layers ? <div className={styles["pane-layers"]}>{layers}</div> : null}
-					{node ? (
-						<>
-							{blockArea}
-							{fieldsArea}
-							{listsArea}
-						</>
-					) : (
-						<div className={styles["pane-empty"]}>
-							{emptyHint}
-							{closeButton}
-						</div>
-					)}
-				</>
-			)}
+		<aside className={styles["pane"]} aria-label="Edit block" data-builder-pane>
+			<Tabs
+				ariaLabel="Block sections"
+				selectedId={tab}
+				onChange={(id) => onTabChange(id as PaneTab)}
+				tabBarEnd={
+					<button
+						type="button"
+						className={styles["pane-close"]}
+						aria-label="Close"
+						onClick={actions.onClose}
+					>
+						×
+					</button>
+				}
+				tabs={[
+					{
+						id: "layers",
+						label: "Layers",
+						content: (
+							<div className={styles["pane-layers"]}>
+								{node ? null : (
+									<p className={styles["pane-empty"]}>Select a block to edit it.</p>
+								)}
+								{layers}
+							</div>
+						),
+					},
+					...(node
+						? [
+								{ id: "block", label: "Block", content: blockArea },
+								{ id: "settings", label: "Settings", content: fieldsArea },
+							]
+						: []),
+					...(listsArea ? [{ id: "lists", label: "Lists", content: listsArea }] : []),
+				]}
+			/>
 		</aside>
 	);
 }

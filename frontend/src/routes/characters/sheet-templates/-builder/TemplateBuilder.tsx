@@ -23,7 +23,8 @@ import {
 	slotAxis,
 	slotsOf,
 } from "./descriptors";
-import { EditPane } from "./EditPane";
+import { EditPane, type PaneTab } from "./EditPane";
+import { hasInspectorLists } from "./Inspector";
 import { LayersTree } from "./LayersTree";
 import {
 	type DropPosition,
@@ -31,9 +32,7 @@ import {
 	type LayerRow,
 	type ListChange,
 	layerTree,
-	loadLayersOpen,
 	pruneKeys,
-	saveLayersOpen,
 	shiftKeys,
 	withAncestors,
 } from "./layers";
@@ -87,6 +86,9 @@ import { useBuilderShortcuts } from "./use-builder-shortcuts";
 const SLOT_ATTR = "data-add-slot";
 const TOOLBAR_ADD = "toolbar";
 
+// The tab a closed pane reopens on when a block is selected.
+const DEFAULT_TAB: PaneTab = "settings";
+
 // A click on bare page background closes the pane. Anything here is part of the
 // builder or a control that does its own thing, and popovers portal out of it.
 const KEEP_SELECTION_SELECTOR = [
@@ -130,7 +132,7 @@ export function TemplateBuilder({
 	const [notice, setNotice] = useState<{ message: string; layout: string } | null>(
 		null,
 	);
-	const [layersOpen, setLayersOpen] = useState(loadLayersOpen);
+	const [tab, setTab] = useState<PaneTab>(DEFAULT_TAB);
 	// The compiler skips this component, and React Aria rebuilds the whole tree
 	// whenever the row objects change.
 	const layers = useMemo(() => layerTree(schema), [schema]);
@@ -148,6 +150,14 @@ export function TemplateBuilder({
 		selected = null;
 		setSelection(null);
 		setOpenAdd(null);
+	}
+
+	// Layers is the only tab that needs no selection, so it alone keeps the pane open.
+	const paneOpen = selected !== null || tab === "layers";
+	if (!paneOpen && tab !== DEFAULT_TAB) setTab(DEFAULT_TAB);
+	const selectedNode = selected ? getNode(schema, selected) : undefined;
+	if (tab === "lists" && selectedNode && !hasInspectorLists(selectedNode)) {
+		setTab("settings");
 	}
 
 	let activeNotice = notice;
@@ -170,15 +180,44 @@ export function TemplateBuilder({
 		setSelection(path);
 		// A fresh object each time, so clicking the same label again refocuses it.
 		setFocusItem(item === undefined ? null : { index: item });
+		if (item !== undefined) setTab("lists");
 		setOpenAdd(null);
 		setError(null);
 		setNotice(null);
+	};
+
+	// Arrowing through the Layers tree selects blocks, so that tab has to stay put.
+	const startOnSettings = () =>
+		setTab((current) => (current === "layers" ? current : "settings"));
+
+	const closePane = () => {
+		select(null);
+		setTab(DEFAULT_TAB);
+		setTreeFocus(null);
+	};
+
+	const showTab = (next: PaneTab) => {
+		// A tab is selected before it takes focus, so the field being typed in would
+		// be unmounted without committing. Only fields: arrow keys keep tab focus.
+		const active = document.activeElement;
+		if (
+			active instanceof HTMLElement &&
+			active.matches("input, textarea, [contenteditable]")
+		) {
+			active.blur();
+		}
+		// Returning to Lists would otherwise refocus the item clicked earlier.
+		setFocusItem(null);
+		setTab(next);
 	};
 
 	const selectOnCanvas = (path: NodePath, item?: number) => {
 		// An item label click sends focus to its field instead.
 		if (item === undefined && inLayersTree(document.activeElement)) setTreeFocus({});
 		select(path, item);
+		if (item === undefined && (!selected || pathKey(path) !== pathKey(selected))) {
+			startOnSettings();
+		}
 	};
 
 	// The focused row's key will name a different block once the layout changes.
@@ -195,12 +234,10 @@ export function TemplateBuilder({
 		history.redo();
 	};
 
-	const toggleLayers = () => {
-		const open = !layersOpen;
-		setLayersOpen(open);
-		saveLayersOpen(open);
-		setTreeFocus(open ? {} : null);
-		if (open && selected) setExpanded((keys) => withAncestors(keys, selected));
+	const showLayers = () => {
+		showTab("layers");
+		setTreeFocus({});
+		if (selected) setExpanded((keys) => withAncestors(keys, selected));
 	};
 
 	const apply = <R extends OpResult>(
@@ -234,8 +271,8 @@ export function TemplateBuilder({
 	const inserted = (result: OpResult): ListChange | null =>
 		result.selection && { type: "insert", path: result.selection };
 
-	const insertAt = (target: InsertTarget, entry: PaletteEntry) =>
-		apply(
+	const insertAt = (target: InsertTarget, entry: PaletteEntry) => {
+		const result = apply(
 			() =>
 				insert(
 					schema,
@@ -246,6 +283,9 @@ export function TemplateBuilder({
 				),
 			inserted,
 		);
+		if (result) startOnSettings();
+		return result;
+	};
 
 	const selectedKey = selected ? pathKey(selected) : null;
 	// Selection changes only: scrolling on every edit would fight the user's own scrolling.
@@ -258,21 +298,21 @@ export function TemplateBuilder({
 		}
 	}, [selectedKey]);
 
-	const hasSelection = selected !== null;
 	useEffect(() => {
-		if (!hasSelection) return;
+		if (!paneOpen) return;
 		// Not `click`: opening a react-aria popover makes the page inert on
 		// pointerdown, so the click that follows is retargeted to <body>.
 		const onPagePress = (e: globalThis.PointerEvent) => {
 			if (!(e.target instanceof Element)) return;
 			if (e.target.closest(KEEP_SELECTION_SELECTOR)) return;
 			setSelection(null);
+			setTab(DEFAULT_TAB);
 			setOpenAdd(null);
 			setNotice(null);
 		};
 		document.addEventListener("pointerdown", onPagePress);
 		return () => document.removeEventListener("pointerdown", onPagePress);
-	}, [hasSelection]);
+	}, [paneOpen]);
 
 	const parent = selected ? parentOf(selected) : null;
 	const moveSelected = (delta: -1 | 1) =>
@@ -328,10 +368,11 @@ export function TemplateBuilder({
 			onMove: moveSelected,
 			onDuplicate: duplicateSelected,
 			onDelete: deleteSelected,
-			onDeselect: () => select(null),
+			onClose: closePane,
 		},
 		{
 			hasSelection: selected !== null,
+			paneOpen,
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
 		},
@@ -386,7 +427,6 @@ export function TemplateBuilder({
 	};
 
 	const hasElements = Array.isArray(schema.elements) && schema.elements.length > 0;
-	const selectedNode = selected ? getNode(schema, selected) : undefined;
 	const hasSlot = selectedNode ? slotsOf(selectedNode).length > 0 : false;
 
 	const handleAxis = parent
@@ -457,16 +497,13 @@ export function TemplateBuilder({
 	}
 
 	return (
-		<div
-			className={clsx(styles["builder"], (selected || layersOpen) && styles["docked"])}
-		>
+		<div className={clsx(styles["builder"], paneOpen && styles["docked"])}>
 			<BuilderToolbar
 				canUndo={history.canUndo}
 				canRedo={history.canRedo}
 				onUndo={history.undo}
 				onRedo={history.redo}
-				layersOpen={layersOpen}
-				onToggleLayers={toggleLayers}
+				onShowLayers={showLayers}
 				addElement={addControl(
 					TOOLBAR_ADD,
 					insertTarget(schema, selected, null),
@@ -509,7 +546,7 @@ export function TemplateBuilder({
 					onPointerDownCapture={onSlotPointerDown}
 					onMouseDownCapture={onSlotPointerDown}
 					onClickCapture={onSlotClick}
-					onClick={() => select(null)}
+					onClick={closePane}
 				>
 					{hasElements ? (
 						<SheetValuesProvider mode="edit">
@@ -560,37 +597,37 @@ export function TemplateBuilder({
 					anchorRef={slotAnchor}
 				/>
 			) : null}
-			{selected || layersOpen ? (
+			{paneOpen ? (
 				<EditPane
 					schema={schema}
 					selection={selected}
+					tab={tab}
+					onTabChange={showTab}
 					onSelect={select}
 					focusItem={focusItem}
 					required={requiredInfo}
 					deleteBlock={deleteBlock}
 					layers={
-						layersOpen ? (
-							<LayersTree
-								rows={layers}
-								selectedKey={selectedKey}
-								expandedKeys={expanded}
-								onExpandedChange={setExpanded}
-								onSelect={select}
-								onDeselect={() => select(null)}
-								onMove={moveSelected}
-								canDrop={canDrop}
-								onDrop={dropBlock}
-								focusRequest={treeFocus}
-								onFocused={() => setTreeFocus(null)}
-							/>
-						) : null
+						<LayersTree
+							rows={layers}
+							selectedKey={selectedKey}
+							expandedKeys={expanded}
+							onExpandedChange={setExpanded}
+							onSelect={select}
+							onDeselect={closePane}
+							onMove={moveSelected}
+							canDrop={canDrop}
+							onDrop={dropBlock}
+							focusRequest={treeFocus}
+							onFocused={() => setTreeFocus(null)}
+						/>
 					}
 					actions={{
 						onMove: moveSelected,
 						onDuplicate: duplicateSelected,
 						onDelete: deleteSelected,
 						onSelectParent: selectParent,
-						onClose: () => (selected ? select(null) : toggleLayers()),
+						onClose: closePane,
 					}}
 					renderAdd={(mode, label) =>
 						addControl(

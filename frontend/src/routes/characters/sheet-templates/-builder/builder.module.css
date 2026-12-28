@@ -1,5 +1,5 @@
 .builder {
-	--dock-height: min(40vh, 22rem);
+	--dock-height: min(45vh, 22rem);
 	--handle-size: 1.6rem;
 
 	display: grid;
@@ -67,18 +67,13 @@
 	}
 }
 
-.layers-toggle {
+.layers-button {
 	padding: 0.25rem 0.9rem;
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius);
 	background: var(--field-bg);
 	font: inherit;
 	cursor: pointer;
-
-	&[aria-pressed="true"] {
-		border-color: var(--gp-light-blue);
-		font-weight: bold;
-	}
 }
 
 .notice {
@@ -216,67 +211,16 @@
 	box-shadow: 0 -2px 8px rgb(0 0 0 / 0.2);
 }
 
-.pane-wide {
-	--layers-width: 16rem;
-
-	display: grid;
-	grid-template-columns: 20rem minmax(0, 1fr);
-	grid-template-rows: minmax(0, 1fr);
-
-	&[data-has-lists] {
-		grid-template-columns: 20rem minmax(0, 1fr) minmax(16rem, 22rem);
-	}
-
-	&[data-has-layers] {
-		grid-template-columns: var(--layers-width) 20rem minmax(0, 1fr);
-	}
-
-	&[data-has-layers][data-has-lists] {
-		grid-template-columns:
-			var(--layers-width) 20rem minmax(0, 1fr)
-			minmax(16rem, 22rem);
-	}
-
-	&[data-has-layers][data-empty] {
-		grid-template-columns: var(--layers-width) minmax(0, 1fr);
-	}
-
-	> * {
-		min-width: 0;
-		min-height: 0;
-		overflow-y: auto;
-	}
-}
-
-.pane-wide > .pane-layers {
-	overflow: hidden;
-	border-inline-end: 1px solid var(--border-subtle);
-}
-
 .pane-layers {
+	display: flex;
+	flex-direction: column;
 	height: 100%;
 }
 
 .pane-empty {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: 0.5rem;
-	padding: 0.75rem;
-
-	p {
-		margin: 0;
-		color: var(--text-muted);
-	}
-}
-
-.pane-tabbed .pane-layers {
-	display: flex;
-	flex-direction: column;
-
-	.pane-empty {
-		padding-block: 0.5rem 0;
-	}
+	margin: 0;
+	padding: 0.5rem 0.75rem 0;
+	color: var(--text-muted);
 }
 
 .layers {
@@ -407,40 +351,17 @@
 	padding: 0.75rem;
 }
 
-.pane-wide > .pane-header {
-	border-inline-end: 1px solid var(--border-subtle);
-}
-
 .pane-fields,
 .pane-lists {
 	padding: 0.75rem;
 }
 
-.pane-wide > .pane-fields {
-	border-inline-end: 1px solid var(--border-subtle);
-}
-
-.pane-wide > .pane-fields:last-child {
-	border-inline-end: none;
-}
-
+/* Lists sit side by side where the dock has room, rather than stretching across it. */
 .inspector-lists {
 	display: grid;
-	align-content: start;
-	gap: 0.75rem;
-}
-
-@media only screen and (max-width: 899px) {
-	.builder {
-		--dock-height: min(45vh, 22rem);
-	}
-}
-
-.pane-title {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
+	grid-template-columns: repeat(auto-fill, minmax(16rem, 32rem));
+	align-items: start;
+	gap: 0.75rem 1.5rem;
 }
 
 .pane-heading-group {

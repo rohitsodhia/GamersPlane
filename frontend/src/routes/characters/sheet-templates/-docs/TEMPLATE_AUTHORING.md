@@ -20,14 +20,18 @@ the builder.
 
 - In Edit layout mode, click a block to select it. An edit pane docks along the
   bottom of the window, so the template keeps its full width and scrolls to keep
-  the selected block visible above it. It shows the block's simple keys, its path
-  in the template, and actions (insert before or after, add inside, move, duplicate,
-  delete, select parent), with lists such as a Templated Table's items and
-  columns in their own area. On a narrow screen the areas become Block,
-  Settings, and Lists tabs. Close it with the close button, `Esc`, or a click on
-  blank canvas. The pane's add-inside button is named for what it adds: **Add
-  column** on a Templated Table, **Add row** on a Table, **Add cell** on a Table
-  row or Header row, **Add field** on a Group, and **Add inside** elsewhere.
+  the selected block visible above it. The pane is tabbed: **Layers** (an outline
+  of the whole template), **Block** (the block's path in the template, and the
+  actions insert before or after, add inside, move, duplicate, delete, and select
+  parent), **Settings** (its simple keys), and, for blocks that have them,
+  **Lists** (such as a Templated Table's items and columns). It opens on Settings,
+  and returns there when you click or add another block, unless you are on
+  Layers. **Select parent** and the path links keep you on Block. **Layers** in
+  the toolbar opens the pane on the Layers tab, with or without a block
+  selected. Close the pane with the close button, `Esc`, or a click on blank
+  canvas. The pane's add-inside button is named for what it adds: **Add column** on a Templated
+  Table, **Add row** on a Table, **Add cell** on a Table row or Header row, **Add
+  field** on a Group, and **Add inside** elsewhere.
 - **Add element** in the toolbar opens a popover grouped as Layout, Fields,
   Text, and Tables and lists; entries the target can't hold are disabled, and
   a group with nothing the target can hold is left out. Fields adds just the
@@ -84,7 +88,8 @@ the builder.
   their label doesn't change the name.
 - Shortcuts (outside text fields): `Delete` removes the selected block,
   `Ctrl`/`Cmd`+`Z` undoes, `Ctrl`/`Cmd`+`Shift`+`Z` redoes, `Ctrl`/`Cmd`+`D`
-  duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects.
+  duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects and closes
+  the edit pane.
 - A **Text**, **Label**, or **Group** has a **Rollable** checkbox, and a
   Templated Table has **Rollable row labels**. Turning it on adds
   `{ "dice": "1d20" }` as `roll` (`label_roll` on a table), and turning it off

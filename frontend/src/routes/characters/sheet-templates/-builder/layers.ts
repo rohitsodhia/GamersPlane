@@ -230,21 +230,3 @@ export function withAncestors(keys: ReadonlySet<string>, path: NodePath): Set<st
 	}
 	return next;
 }
-
-export const LAYERS_STORAGE_KEY = "sheet-template-builder:layers";
-
-export function loadLayersOpen(): boolean {
-	try {
-		return localStorage.getItem(LAYERS_STORAGE_KEY) === "true";
-	} catch {
-		return false;
-	}
-}
-
-export function saveLayersOpen(open: boolean) {
-	try {
-		localStorage.setItem(LAYERS_STORAGE_KEY, String(open));
-	} catch {
-		// Storage unavailable: the choice just isn't remembered.
-	}
-}

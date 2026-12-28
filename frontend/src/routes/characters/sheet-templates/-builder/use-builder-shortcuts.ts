@@ -6,7 +6,7 @@ export interface ShortcutActions {
 	onMove: (delta: -1 | 1) => void;
 	onDuplicate: () => void;
 	onDelete: () => void;
-	onDeselect: () => void;
+	onClose: () => void;
 }
 
 // A shortcut must never swallow typing, a native undo, or a menu's own keys. The
@@ -16,7 +16,12 @@ const TYPING_TARGET =
 
 export function useBuilderShortcuts(
 	actions: ShortcutActions,
-	state: { hasSelection: boolean; canUndo: boolean; canRedo: boolean },
+	state: {
+		hasSelection: boolean;
+		paneOpen: boolean;
+		canUndo: boolean;
+		canRedo: boolean;
+	},
 ) {
 	// Re-attached every render so the handler always sees the latest actions.
 	useEffect(() => {
@@ -43,7 +48,7 @@ export function useBuilderShortcuts(
 			} else if (!mod && !e.altKey && (e.key === "Delete" || e.key === "Backspace")) {
 				run(state.hasSelection, actions.onDelete);
 			} else if (e.key === "Escape" && !mod && !e.altKey) {
-				run(state.hasSelection, actions.onDeselect);
+				run(state.paneOpen, actions.onClose);
 			}
 		};
 		document.addEventListener("keydown", onKeyDown);
