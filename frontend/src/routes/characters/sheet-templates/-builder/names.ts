@@ -9,22 +9,32 @@ import {
 	ROOT_SLOT,
 } from "./paths";
 
+/** The element types that hold values apart from the scope around them. */
+export type ScopeOwner = "repeater" | "template_grid" | "grid_row";
+
 // A repeater's template and a table's row cells each get their own value scope.
-function startsOwnScope(ownerType: string, slot: string | number): boolean {
-	return (
-		(ownerType === "repeater" && slot === "content") ||
-		(ownerType === "template_grid" && slot === "template") ||
-		(ownerType === "grid_row" && slot === "content")
-	);
+function ownScope(ownerType: string, slot: string | number): ScopeOwner | null {
+	if (ownerType === "repeater" && slot === "content") return ownerType;
+	if (ownerType === "template_grid" && slot === "template") return ownerType;
+	if (ownerType === "grid_row" && slot === "content") return ownerType;
+	return null;
 }
 
-/** The list whose value scope contains the list at `listPath`. */
-function scopeRootList(layout: Layout, listPath: NodePath): NodePath {
+export interface Scope {
+	/** The list the value scope starts at. */
+	list: NodePath;
+	/** `null` for the root of the sheet. */
+	owner: ScopeOwner | null;
+}
+
+/** The value scope that contains the list at `listPath`. */
+export function scopeOf(layout: Layout, listPath: NodePath): Scope {
 	for (const list of outerLists(listPath)) {
-		const owner = getNode(layout, list.slice(0, -1));
-		if (owner && startsOwnScope(owner.type, list[list.length - 1])) return list;
+		const node = getNode(layout, list.slice(0, -1));
+		const owner = node && ownScope(node.type, list[list.length - 1]);
+		if (owner) return { list, owner };
 	}
-	return [ROOT_SLOT];
+	return { list: [ROOT_SLOT], owner: null };
 }
 
 function collectCollapsibleNames(
@@ -56,8 +66,8 @@ export function namesInScope(
 	parentPath: NodePath | null,
 	slot: string,
 ): Set<string> {
-	const rootList = scopeRootList(layout, [...(parentPath ?? []), slot]);
-	const nodes = listIn(layout, rootList);
+	const { list } = scopeOf(layout, [...(parentPath ?? []), slot]);
+	const nodes = listIn(layout, list);
 	const names = new Set(scopeKeysFor(nodes, { quiet: true }).keys());
 	collectCollapsibleNames(nodes, names);
 	return names;
@@ -96,19 +106,29 @@ function holdsScopeName(node: SheetElement): node is SheetElement & { name: stri
 	return node.type === "text" ? node.formula != null : true;
 }
 
+export interface Rename {
+	from: string;
+	to: string;
+}
+
 /**
  * Renames, in place, every name in `nodes` that collides with `taken` (which it
- * extends). Only the scope `nodes` joins is touched: a copied repeater's or
- * grid's rows keep their own names, since those are a scope of their own.
+ * extends), and returns what it renamed. Only the scope `nodes` joins is
+ * touched: a copied repeater's or grid's rows keep their own names, since those
+ * are a scope of their own.
  */
-export function renameCollisions(nodes: SheetElement[], taken: Set<string>): void {
+export function renameCollisions(nodes: SheetElement[], taken: Set<string>): Rename[] {
+	const renamed: Rename[] = [];
 	for (const node of nodes) {
 		if (holdsScopeName(node)) {
-			node.name = nextFreeName(node.name, taken);
+			const from = node.name;
+			node.name = nextFreeName(from, taken);
 			taken.add(node.name);
+			if (node.name !== from) renamed.push({ from, to: node.name });
 		}
 		for (const children of sameScopeChildren(node)) {
-			renameCollisions(children, taken);
+			renamed.push(...renameCollisions(children, taken));
 		}
 	}
+	return renamed;
 }

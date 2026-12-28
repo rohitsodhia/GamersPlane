@@ -1,7 +1,15 @@
 import type { SheetElement } from "../-components/types";
 import { DESCRIPTORS, slotsOf, typeLabel } from "./descriptors";
 import { boundControlIndex } from "./group-field";
-import { ancestorsOf, type Layout, type NodePath, pathKey, ROOT_SLOT } from "./paths";
+import {
+	ancestorsOf,
+	getAt,
+	getNode,
+	type Layout,
+	type NodePath,
+	pathKey,
+	ROOT_SLOT,
+} from "./paths";
 import { collectRequired, REQUIRED_NAMES } from "./required";
 
 export interface LayerRow {
@@ -16,11 +24,11 @@ export interface LayerRow {
 	children: LayerRow[];
 }
 
-/** A change to one list's indexes. */
+/** A change to the indexes of one list, or of two for a move between them. */
 export type ListChange =
 	| { type: "insert" | "remove"; path: NodePath }
-	/** A swap of the element at `path` with its sibling at `to`. */
-	| { type: "move"; path: NodePath; to: number };
+	/** `to` is where the element at `path` ends up, counting after it has left. */
+	| { type: "move"; path: NodePath; to: NodePath };
 
 const isElement = (value: unknown): value is SheetElement =>
 	typeof value === "object" &&
@@ -121,6 +129,51 @@ export function layerTree(layout: Layout): LayerRow[] {
 	return rowsOf(Array.isArray(root) ? root : [], [ROOT_SLOT]);
 }
 
+export type DropPosition = "before" | "after" | "on";
+
+export interface Destination {
+	parentPath: NodePath | null;
+	slot: string;
+	index: number;
+	/** Aimed at a gap between rows, so the block has to land exactly there. */
+	between: boolean;
+}
+
+/**
+ * Where a drop on `row` puts a block: between rows inserts there, and on a
+ * container or slot row appends to it. `null` when the drop means nothing.
+ */
+export function dropDestination(
+	layout: Layout,
+	row: LayerRow,
+	position: DropPosition,
+): Destination | null {
+	let listPath: NodePath;
+	let index: number;
+	if (position === "on") {
+		if (row.kind === "slot") {
+			listPath = row.path;
+		} else {
+			const node = getNode(layout, row.path);
+			const main = node && isKnown(node) ? slotsOf(node)[0] : undefined;
+			if (!main) return null;
+			listPath = [...row.path, main.key];
+		}
+		const list = getAt(layout, listPath);
+		index = Array.isArray(list) ? list.length : 0;
+	} else {
+		if (row.kind === "slot") return null;
+		listPath = row.path.slice(0, -1);
+		index = (row.path.at(-1) as number) + (position === "after" ? 1 : 0);
+	}
+	return {
+		parentPath: listPath.length > 1 ? listPath.slice(0, -1) : null,
+		slot: listPath.at(-1) as string,
+		index,
+		between: position !== "on",
+	};
+}
+
 export function allRows(rows: readonly LayerRow[]): LayerRow[] {
 	return rows.flatMap((row) => [row, ...allRows(row.children)]);
 }
@@ -137,14 +190,21 @@ export function pruneKeys(
 
 /** Keeps position-based keys on the same blocks after a list's indexes change. */
 export function shiftKeys(keys: ReadonlySet<string>, change: ListChange): Set<string> {
+	if (change.type === "move") {
+		const from = pathKey(change.path);
+		const moved = [...keys].filter((key) => key === from || key.startsWith(`${from}.`));
+		const rest = new Set([...keys].filter((key) => !moved.includes(key)));
+		const next = shiftKeys(shiftKeys(rest, { type: "remove", path: change.path }), {
+			type: "insert",
+			path: change.to,
+		});
+		for (const key of moved) next.add(`${pathKey(change.to)}${key.slice(from.length)}`);
+		return next;
+	}
 	const prefix = `${pathKey(change.path.slice(0, -1))}.`;
 	const at = change.path[change.path.length - 1] as number;
 	const shift = (index: number): number | null => {
 		if (change.type === "insert") return index >= at ? index + 1 : index;
-		if (change.type === "move") {
-			if (index === at) return change.to;
-			return index === change.to ? at : index;
-		}
 		if (index === at) return null;
 		return index > at ? index - 1 : index;
 	};

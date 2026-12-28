@@ -1303,6 +1303,64 @@ describe("layers", () => {
 		expect(row("Header · Two")).toBeInTheDocument();
 	});
 
+	const FIELD_AND_ROWS = layout({
+		type: "section",
+		content: [
+			{ type: "input", name: "qty" },
+			{ type: "repeater", name: "gear", content: [{ type: "input", name: "qty" }] },
+		],
+	});
+	// Arrows through drop targets until the one with this label, then drops there.
+	const dragByKeyboard = async (
+		user: ReturnType<typeof userEvent.setup>,
+		rowName: string,
+		target: string,
+	) => {
+		within(row(rowName))
+			.getByRole("button", { name: `Drag ${rowName}` })
+			.focus();
+		await user.keyboard("{Enter}");
+		for (let i = 0; i < 30; i++) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			if (focused().getAttribute("aria-label") === target) break;
+			await user.keyboard("{ArrowDown}");
+		}
+		expect(focused()).toHaveAttribute("aria-label", target);
+		await user.keyboard("{Enter}");
+	};
+
+	it("drags a field into repeating rows, warns about its values, and can undo", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(<Harness initial={FIELD_AND_ROWS} onChange={onChange} />);
+		await openLayers(user);
+
+		await dragByKeyboard(user, "Text field · qty", "Drop on Repeating rows · gear");
+
+		const [section] = lastChange(onChange).elements as { content: unknown[] }[];
+		expect(section.content).toEqual([
+			{
+				type: "repeater",
+				name: "gear",
+				content: [
+					{ type: "input", name: "qty" },
+					{ type: "input", name: "qty_2" },
+				],
+			},
+		]);
+		expect(screen.getByRole("status")).toHaveTextContent(
+			'Moved Text field "qty" into repeating rows. Values already saved for it won\'t carry over, and formulas that refer to it may need updating. Renamed "qty" to "qty_2".',
+		);
+		await waitFor(() => expect(row("Text field · qty_2")).toHaveFocus());
+		expect(row("Text field · qty_2")).toHaveAttribute("aria-selected", "true");
+
+		await user.click(
+			within(screen.getByRole("status")).getByRole("button", { name: "Undo" }),
+		);
+		expect(lastChange(onChange)).toEqual(FIELD_AND_ROWS);
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+
 	it("stays on the Layers tab when the tabbed pane selects from the tree", async () => {
 		vi.stubGlobal("matchMedia", () => ({
 			matches: true,

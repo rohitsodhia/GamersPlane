@@ -942,6 +942,24 @@ function insideRepeaterTemplate(layout: Layout, listPath: NodePath): boolean {
 	);
 }
 
+/** Whether `node` holds a row button that `listPath` would leave without rows to act on. */
+export function strandsRowButton(
+	layout: Layout,
+	listPath: NodePath,
+	node: SheetElement,
+): boolean {
+	if (insideRepeaterTemplate(layout, listPath)) return false;
+	// A repeater inside the block brings the rows for its own buttons.
+	const holdsOne = (candidate: SheetElement): boolean =>
+		candidate.type !== "repeater" &&
+		(isRowButton(candidate) ||
+			TEMPLATE_CHILD_KEYS.some((key) => {
+				const children = (candidate as unknown as Record<string, unknown>)[key];
+				return Array.isArray(children) && children.some(holdsOne);
+			}));
+	return holdsOne(node);
+}
+
 /** Which way the children of `parentPath`'s `slot` lay out; the template root is vertical. */
 export function slotAxis(
 	layout: Layout,

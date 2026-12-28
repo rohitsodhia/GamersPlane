@@ -317,6 +317,241 @@ describe("move", () => {
 	});
 });
 
+describe("moveTo", () => {
+	const moveTo = (layout: unknown, ...rest: Tail<typeof ops.moveTo>) =>
+		ops.moveTo(layout as SheetSchema, ...rest);
+	const canMoveTo = (layout: unknown, ...rest: Tail<typeof ops.canMoveTo>) =>
+		ops.canMoveTo(layout as SheetSchema, ...rest);
+	const doc = (...elements: unknown[]) =>
+		deepFreeze({ schema_version: 1, elements }) as SheetSchema;
+	const section = (...content: unknown[]) => ({ type: "section", content });
+	const repeater = (...content: unknown[]) => ({
+		type: "repeater",
+		name: "gear",
+		content,
+	});
+	const namesIn = (node: unknown) =>
+		(node as { content: { name?: string }[] }).content.map((child) => child.name);
+	const ROOT = "elements";
+
+	it.each([
+		[0, 3, ["b", "c", "a"], 2],
+		[2, 0, ["c", "a", "b"], 0],
+	])(
+		"moves %i to %i within a list, counting the block's old place",
+		(from, index, names, landed) => {
+			const layout = doc(section(input("a"), input("b"), input("c")));
+
+			const result = moveTo(
+				layout,
+				["elements", 0, "content", from],
+				["elements", 0],
+				"content",
+				index,
+			);
+
+			expect(namesIn(result.schema.elements[0])).toEqual(names);
+			expect(result.selection).toEqual(["elements", 0, "content", landed]);
+		},
+	);
+
+	it("returns the layout untouched when the block stays where it is", () => {
+		const layout = doc(section(input("a"), input("b")));
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 0],
+			"content",
+			1,
+		);
+
+		expect(result.schema).toBe(layout);
+	});
+
+	it("adjusts the destination for the block leaving an earlier place", () => {
+		const layout = doc(section(input("a"), section(input("b"))));
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 0, "content", 1],
+			"content",
+			1,
+		);
+
+		expect(result.selection).toEqual(["elements", 0, "content", 0, "content", 1]);
+		expect(namesIn(getNode(result.schema, ["elements", 0, "content", 0]))).toEqual([
+			"b",
+			"a",
+		]);
+		expect(result.valuesLeft).toBeNull();
+	});
+
+	it("refuses to put a block inside itself or its descendants", () => {
+		const layout = doc(section(section(section())));
+		const from: NodePath = ["elements", 0, "content", 0];
+
+		for (const parent of [from, [...from, "content", 0]]) {
+			expect(() => moveTo(layout, from, parent, "content", 0)).toThrow("into itself");
+		}
+	});
+
+	it("applies the destination slot's rules, but not to a move within a list", () => {
+		const layout = doc(
+			section(
+				{ type: "label", text: "loose" },
+				{
+					type: "group",
+					content: [{ type: "label", text: "one" }, input("a")],
+				},
+				{
+					type: "group",
+					content: [
+						{ type: "label", text: "x" },
+						{ type: "label", text: "y" },
+					],
+				},
+			),
+		);
+		const at = ["elements", 0, "content"];
+
+		expect(canMoveTo(layout, [...at, 0], [...at, 1], "content", 0, true)).toBe(false);
+		expect(canMoveTo(layout, [...at, 0], null, ROOT, 1, true)).toBe(false);
+		expect(
+			canMoveTo(layout, [...at, 2, "content", 0], [...at, 2], "content", 2, true),
+		).toBe(true);
+	});
+
+	it("keeps a table's header first, and says when that moves the block elsewhere", () => {
+		const layout = doc({
+			type: "grid",
+			name: "g",
+			content: [
+				{ type: "grid_header", content: [] },
+				{ type: "grid_row", key: "a", content: [] },
+				{ type: "grid_row", key: "b", content: [] },
+			],
+		});
+		const grid = ["elements", 0];
+		const row: NodePath = [...grid, "content", 2];
+
+		expect(moveTo(layout, row, grid, "content", 0).selection).toEqual([
+			...grid,
+			"content",
+			1,
+		]);
+		expect(canMoveTo(layout, row, grid, "content", 0, true)).toBe(false);
+		expect(canMoveTo(layout, row, grid, "content", 0, false)).toBe(true);
+		expect(canMoveTo(layout, row, grid, "content", 1, true)).toBe(true);
+	});
+
+	it("renames what collides in the scope it joins, keeping ids", () => {
+		const layout = doc(
+			section(input("qty", { id: "outer" })),
+			repeater(section(input("qty", { id: "inner" }), input("own"))),
+		);
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			1,
+		);
+
+		const moved = getNode(result.schema, ["elements", 0, "content", 1]);
+		expect((moved as { content: unknown[] }).content).toEqual([
+			{ type: "input", name: "qty_2", id: "inner" },
+			{ type: "input", name: "own" },
+		]);
+		expect(result.renamed).toEqual([{ from: "qty", to: "qty_2" }]);
+		expect(result.valuesLeft).toEqual({ from: "repeater", to: null });
+	});
+
+	it("leaves no values behind when nothing stored changes scope", () => {
+		const layout = doc(section({ type: "header", text: "H" }), repeater());
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 1],
+			"content",
+			0,
+		);
+
+		expect(result.valuesLeft).toBeNull();
+		expect(result.renamed).toEqual([]);
+	});
+
+	it("gives a row a free key in another table, and counts its values as left behind", () => {
+		const row = (key: string) => ({
+			type: "grid_row",
+			key,
+			content: [input("score")],
+		});
+		const layout = doc(
+			{ type: "grid", name: "one", content: [row("row_1")] },
+			{ type: "grid", name: "two", content: [row("row_1")] },
+		);
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 1],
+			"content",
+			1,
+		);
+
+		const moved = getNode(result.schema, ["elements", 1, "content", 1]);
+		expect(moved).toEqual({ ...row("row_2") });
+		expect(result.renamed).toEqual([{ from: "row_1", to: "row_2" }]);
+		expect(result.valuesLeft).toEqual({ from: null, to: null });
+	});
+
+	it("leaves the destination's place alone when the block leaves a later one", () => {
+		const layout = doc(section(section(), input("a")));
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 1],
+			["elements", 0, "content", 0],
+			"content",
+			0,
+		);
+
+		expect(result.selection).toEqual(["elements", 0, "content", 0, "content", 0]);
+	});
+
+	it("won't take a row button out of its repeating rows along with its section", () => {
+		const button = { type: "button", label: "×", on_click: { row: "remove" } };
+		const layout = doc(section(), repeater(section(button)));
+		const from: NodePath = ["elements", 1, "content", 0];
+
+		expect(() => moveTo(layout, from, ["elements", 0], "content", 0)).toThrow(
+			TreeOpError,
+		);
+		expect(
+			canMoveTo(layout, ["elements", 1], ["elements", 0], "content", 0, true),
+		).toBe(true);
+	});
+
+	it("won't offer a move that takes the Name field out of the sheet's root", () => {
+		const layout = doc(section(input("name")), repeater());
+
+		expect(
+			canMoveTo(
+				layout,
+				["elements", 0, "content", 0],
+				["elements", 1],
+				"content",
+				0,
+				true,
+			),
+		).toBe(false);
+	});
+});
+
 describe("duplicate", () => {
 	it("refuses to copy a table header, leaving the layout alone", () => {
 		const layout = {

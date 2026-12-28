@@ -3,6 +3,8 @@ import type { SheetElement, SheetSchema } from "../-components/types";
 import { requiredBlock } from "./descriptors";
 import {
 	allRows,
+	type DropPosition,
+	dropDestination,
 	type LayerRow,
 	type ListChange,
 	layerLabel,
@@ -155,6 +157,56 @@ describe("layerLabel", () => {
 	});
 });
 
+describe("dropDestination", () => {
+	const schema = layout({
+		type: "section",
+		content: [
+			{ type: "repeater", name: "r", content: [{ type: "input", name: "a" }] },
+			{ type: "input", name: "b" },
+		],
+	});
+	const rows = allRows(layerTree(schema));
+	const at = (key: string, position: DropPosition) =>
+		dropDestination(schema, rows.find((row) => row.key === key) as LayerRow, position);
+	const section = ["elements", 0];
+	const repeater = [...section, "content", 0];
+
+	it("inserts beside a row, at the root too", () => {
+		expect(at("elements.0.content.1", "before")).toEqual({
+			parentPath: section,
+			slot: "content",
+			index: 1,
+			between: true,
+		});
+		expect(at("elements.0", "after")).toEqual({
+			parentPath: null,
+			slot: "elements",
+			index: 1,
+			between: true,
+		});
+	});
+
+	it("appends to a container's main slot, or to the slot row dropped on", () => {
+		expect(at("elements.0.content.0", "on")).toEqual({
+			parentPath: repeater,
+			slot: "content",
+			index: 1,
+			between: false,
+		});
+		expect(at("elements.0.content.0.header", "on")).toEqual({
+			parentPath: repeater,
+			slot: "header",
+			index: 0,
+			between: false,
+		});
+	});
+
+	it("means nothing on a block with no slot, or beside a slot row", () => {
+		expect(at("elements.0.content.1", "on")).toBeNull();
+		expect(at("elements.0.content.0.header", "before")).toBeNull();
+	});
+});
+
 describe("expanded keys", () => {
 	const KEYS = new Set([
 		"elements.0",
@@ -171,11 +223,37 @@ describe("expanded keys", () => {
 		],
 		[{ type: "remove", path }, ["elements.0", "elements.1"]],
 		[
-			{ type: "move", path, to: 2 },
-			["elements.0", "elements.2", "elements.2.content.0", "elements.1"],
+			{ type: "move", path, to: ["elements", 2] },
+			["elements.0", "elements.1", "elements.2", "elements.2.content.0"],
 		],
 	])("follows its blocks through %j", (change, expected) => {
 		expect([...shiftKeys(KEYS, change)]).toEqual(expected);
+	});
+
+	it("shifts both lists of a move between them, and carries the moved subtree", () => {
+		const keys = new Set([
+			"elements.0",
+			"elements.0.content.0",
+			"elements.0.content.0.content.0",
+			"elements.0.content.1",
+			"elements.1",
+			"elements.1.content.0",
+		]);
+
+		const next = shiftKeys(keys, {
+			type: "move",
+			path: ["elements", 0, "content", 0],
+			to: ["elements", 1, "content", 0],
+		});
+
+		expect([...next].sort()).toEqual([
+			"elements.0",
+			"elements.0.content.0",
+			"elements.1",
+			"elements.1.content.0",
+			"elements.1.content.0.content.0",
+			"elements.1.content.1",
+		]);
 	});
 
 	it("leaves other lists alone", () => {

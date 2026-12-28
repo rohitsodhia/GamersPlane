@@ -292,7 +292,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.25rem;
-	min-height: 1.75rem;
+	min-height: 2.5rem;
 	padding-inline: calc((var(--tree-item-level) - 1) * 0.875rem) 0.25rem;
 	border-radius: var(--radius);
 	outline: none;
@@ -307,9 +307,49 @@
 		font-weight: bold;
 	}
 
+	&[data-focus-visible],
+	&[data-drop-target] {
+		outline: 2px solid var(--gp-light-blue);
+		outline-offset: -2px;
+	}
+
+	&[data-drop-target] {
+		background: color-mix(in oklab, var(--gp-light-blue) 25%, transparent);
+	}
+
+	&[data-dragging] {
+		opacity: 0.5;
+	}
+}
+
+.layer-drag {
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius);
+	background: none;
+	color: var(--text-muted);
+	font: inherit;
+	line-height: 1;
+	cursor: grab;
+
 	&[data-focus-visible] {
 		outline: 2px solid var(--gp-light-blue);
 		outline-offset: -2px;
+	}
+}
+
+.layer-drag-none {
+	visibility: hidden;
+}
+
+.layer-drop {
+	margin-inline-start: calc((var(--tree-item-level) - 1) * 0.875rem);
+
+	&[data-drop-target] {
+		outline: 1px solid var(--gp-light-blue);
 	}
 }
 

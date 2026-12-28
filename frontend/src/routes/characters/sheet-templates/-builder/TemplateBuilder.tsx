@@ -26,6 +26,9 @@ import {
 import { EditPane } from "./EditPane";
 import { LayersTree } from "./LayersTree";
 import {
+	type DropPosition,
+	dropDestination,
+	type LayerRow,
 	type ListChange,
 	layerTree,
 	loadLayersOpen,
@@ -58,14 +61,17 @@ import {
 	type InsertTarget,
 	insertTarget,
 	insertWording,
+	moveNotice,
 	newNode,
 	nodeLabel,
 	slotTarget,
 } from "./targets";
 import {
+	canMoveTo,
 	duplicate,
 	insert,
 	move,
+	moveTo,
 	type OpResult,
 	remove,
 	setKey,
@@ -121,7 +127,9 @@ export function TemplateBuilder({
 	const ownHistory = useBuilderHistory(schema as SheetSchema, onChange);
 	const history = sharedHistory ?? ownHistory;
 	// Tied to the layout it produced, so any later edit (even an undo) drops it.
-	const [notice, setNotice] = useState<{ label: string; layout: string } | null>(null);
+	const [notice, setNotice] = useState<{ message: string; layout: string } | null>(
+		null,
+	);
 	const [layersOpen, setLayersOpen] = useState(loadLayersOpen);
 	// The compiler skips this component, and React Aria rebuilds the whole tree
 	// whenever the row objects change.
@@ -195,10 +203,10 @@ export function TemplateBuilder({
 		if (open && selected) setExpanded((keys) => withAncestors(keys, selected));
 	};
 
-	const apply = (
-		run: () => OpResult,
-		changeOf?: (result: OpResult) => ListChange | null,
-	): OpResult | null => {
+	const apply = <R extends OpResult>(
+		run: () => R,
+		changeOf?: (result: R) => ListChange | null,
+	): R | null => {
 		try {
 			const result = run();
 			const lost = requiredLoss(schema, result.schema);
@@ -275,9 +283,31 @@ export function TemplateBuilder({
 				result.selection && {
 					type: "move",
 					path: selected,
-					to: result.selection.at(-1) as number,
+					to: result.selection,
 				},
 		);
+	const showNotice = (message: string, next: SheetSchema) =>
+		setNotice({ message, layout: serializeLayout(next) });
+	const canDrop = (from: NodePath, row: LayerRow, position: DropPosition) => {
+		const to = dropDestination(schema, row, position);
+		return (
+			to !== null &&
+			canMoveTo(schema, from, to.parentPath, to.slot, to.index, to.between)
+		);
+	};
+	const dropBlock = (from: NodePath, row: LayerRow, position: DropPosition) => {
+		const to = dropDestination(schema, row, position);
+		const node = getNode(schema, from);
+		if (!to || !node) return;
+		const result = apply(
+			() => moveTo(schema, from, to.parentPath, to.slot, to.index),
+			({ selection }) => ({ type: "move", path: from, to: selection }),
+		);
+		if (!result) return;
+		setTreeFocus({});
+		const message = moveNotice(node, result);
+		if (message) showNotice(message, result.schema);
+	};
 	const duplicateSelected = () =>
 		selected && apply(() => duplicate(schema, selected), inserted);
 	const deleteSelected = () => {
@@ -287,12 +317,7 @@ export function TemplateBuilder({
 			() => remove(schema, selected),
 			() => ({ type: "remove", path: selected }),
 		);
-		if (result && node) {
-			setNotice({
-				label: nodeLabel(node),
-				layout: serializeLayout(result.schema as SheetSchema),
-			});
-		}
+		if (result && node) showNotice(`Deleted ${nodeLabel(node)}.`, result.schema);
 	};
 	const selectParent = () => parent?.parentPath && select(parent.parentPath);
 
@@ -451,7 +476,7 @@ export function TemplateBuilder({
 			/>
 			{activeNotice ? (
 				<div role="status" className={styles["notice"]}>
-					<span className={styles["notice-text"]}>Deleted {activeNotice.label}.</span>
+					<span className={styles["notice-text"]}>{activeNotice.message}</span>
 					<button type="button" onClick={history.undo}>
 						Undo
 					</button>
@@ -553,6 +578,8 @@ export function TemplateBuilder({
 								onSelect={select}
 								onDeselect={() => select(null)}
 								onMove={moveSelected}
+								canDrop={canDrop}
+								onDrop={dropBlock}
 								focusRequest={treeFocus}
 								onFocused={() => setTreeFocus(null)}
 							/>

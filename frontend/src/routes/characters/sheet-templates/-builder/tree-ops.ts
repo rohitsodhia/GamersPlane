@@ -1,5 +1,11 @@
+import { scopeKeysFor } from "../-components/scope-keys";
 import type { SheetElement, SheetSchema } from "../-components/types";
-import { canInsert, rowRemoveButtonPaths } from "./descriptors";
+import {
+	canInsert,
+	canOffer,
+	rowRemoveButtonPaths,
+	strandsRowButton,
+} from "./descriptors";
 import {
 	boundControlIndex,
 	firstLabelIndex,
@@ -7,7 +13,14 @@ import {
 	slugName,
 	withClassToken,
 } from "./group-field";
-import { namesInScope, nextFreeName, renameCollisions } from "./names";
+import {
+	namesInScope,
+	nextFreeName,
+	type Rename,
+	renameCollisions,
+	type ScopeOwner,
+	scopeOf,
+} from "./names";
 import {
 	getAt,
 	getNode,
@@ -15,9 +28,10 @@ import {
 	type Layout,
 	type NodePath,
 	parentOf,
+	pathKey,
 	ROOT_SLOT,
 } from "./paths";
-import { isRequiredField } from "./required";
+import { isRequiredField, requiredLoss } from "./required";
 
 export interface OpResult {
 	schema: SheetSchema;
@@ -158,6 +172,165 @@ export function move(layout: Layout, path: NodePath, delta: -1 | 1): OpResult {
 		schema: setIn(layout, listPath, 0, next) as SheetSchema,
 		selection: [...listPath, target],
 	};
+}
+
+export interface MoveResult extends OpResult {
+	selection: NodePath;
+	renamed: Rename[];
+	/** Set when values characters have already saved won't follow the block. */
+	valuesLeft: { from: ScopeOwner | null; to: ScopeOwner | null } | null;
+}
+
+/** Where a move lands, before any renaming the destination calls for. */
+function planMove(
+	layout: Layout,
+	from: NodePath,
+	parentPath: NodePath | null,
+	slot: string,
+	index: number,
+) {
+	const { ref, listPath, list } = siblingsOf(layout, from);
+	const node = list[ref.index];
+	if (parentPath && pathKey([...parentPath, ""]).startsWith(pathKey([...from, ""]))) {
+		throw new TreeOpError("A block can't be moved into itself");
+	}
+	if (parentPath) requireNode(layout, parentPath);
+	const destList = [...(parentPath ?? []), slot];
+	const existing = getAt(layout, destList);
+	if (existing !== undefined && !Array.isArray(existing)) {
+		throw new TreeOpError(`"${slot}" is not a list`);
+	}
+	const length = (existing as SheetElement[] | undefined)?.length ?? 0;
+	if (!Number.isInteger(index) || index < 0 || index > length) {
+		throw new TreeOpError(
+			`Index ${index} is out of range for ${JSON.stringify(destList)}`,
+		);
+	}
+	const others = list.filter((_, i) => i !== ref.index);
+
+	if (pathKey(destList) === pathKey(listPath)) {
+		const at = gridRowIndex(others, node, index > ref.index ? index - 1 : index);
+		const placed = [...others.slice(0, at), node, ...others.slice(at)];
+		return {
+			schema:
+				at === ref.index
+					? (layout as SheetSchema)
+					: (setIn(layout, listPath, 0, placed) as SheetSchema),
+			selection: [...listPath, at],
+			node,
+			sameList: true,
+			sourceList: listPath,
+			destList,
+		};
+	}
+
+	const removed = setIn(layout, listPath, 0, others) as SheetSchema;
+	// Taking the block out shifts every later sibling, and whatever is inside them.
+	const depth = listPath.length;
+	const shifted = [...destList];
+	if (
+		destList.length > depth &&
+		pathKey(destList.slice(0, depth)) === pathKey(listPath) &&
+		(destList[depth] as number) > ref.index
+	) {
+		shifted[depth] = (destList[depth] as number) - 1;
+	}
+	const newParent = parentPath ? shifted.slice(0, -1) : null;
+	if (
+		!canOffer(removed, newParent, slot, node) ||
+		strandsRowButton(removed, shifted, node)
+	) {
+		throw new TreeOpError(`A "${node.type}" can't go in "${slot}" here`);
+	}
+	const target = (getAt(removed, shifted) as SheetElement[] | undefined) ?? [];
+	const at = gridRowIndex(target, node, index);
+	const placed = [...target.slice(0, at), node, ...target.slice(at)];
+	return {
+		schema: setIn(removed, shifted, 0, placed) as SheetSchema,
+		selection: [...shifted, at],
+		node,
+		sameList: false,
+		sourceList: listPath,
+		destList,
+	};
+}
+
+/**
+ * Moves the element at `from` to `index` of a slot, counting that slot as it is
+ * before the move. Ids are kept, so moving a field back reconnects its values.
+ * Where the move changes the value scope, colliding names are renamed.
+ */
+export function moveTo(
+	layout: Layout,
+	from: NodePath,
+	parentPath: NodePath | null,
+	slot: string,
+	index: number,
+): MoveResult {
+	const plan = planMove(layout, from, parentPath, slot, index);
+	const { selection, sameList } = plan;
+	if (sameList) {
+		return { schema: plan.schema, selection, renamed: [], valuesLeft: null };
+	}
+
+	const before = scopeOf(layout, plan.sourceList);
+	const after = scopeOf(layout, plan.destList);
+	const scopeChanged = pathKey(before.list) !== pathKey(after.list);
+	// A table row's values are stored under its table, whichever scope that is in.
+	const changesTable = plan.node.type === "grid_row";
+	const node = structuredClone(plan.node);
+	let renamed: Rename[] = [];
+	if (node.type === "grid_row") {
+		const taken = new Set<string>();
+		for (const sibling of (getAt(layout, plan.destList) ?? []) as SheetElement[]) {
+			if (sibling.type === "grid_row") taken.add(sibling.key);
+		}
+		const key = nextFreeName(node.key, taken);
+		if (key !== node.key) renamed = [{ from: node.key, to: key }];
+		node.key = key;
+	} else if (scopeChanged) {
+		const taken = namesInScope(
+			remove(plan.schema, selection).schema,
+			parentOf(selection)?.parentPath ?? null,
+			slot,
+		);
+		renamed = renameCollisions([node], taken);
+	}
+
+	const leaves =
+		(scopeChanged || changesTable) &&
+		scopeKeysFor([plan.node], { quiet: true }).size > 0;
+	return {
+		schema: setIn(plan.schema, selection, 0, node) as SheetSchema,
+		selection,
+		renamed,
+		valuesLeft: leaves ? { from: before.owner, to: after.owner } : null,
+	};
+}
+
+/**
+ * Whether `moveTo` would succeed and leave the required fields in place. With
+ * `exact`, the block also has to land at `index`, not be pushed elsewhere to
+ * keep a table's header first.
+ */
+export function canMoveTo(
+	layout: Layout,
+	from: NodePath,
+	parentPath: NodePath | null,
+	slot: string,
+	index: number,
+	exact: boolean,
+): boolean {
+	try {
+		const plan = planMove(layout, from, parentPath, slot, index);
+		if (requiredLoss(layout, plan.schema)) return false;
+		const fromIndex = from.at(-1) as number;
+		const asked = plan.sameList && index > fromIndex ? index - 1 : index;
+		return !exact || plan.selection.at(-1) === asked;
+	} catch (err) {
+		if (!(err instanceof TreeOpError)) throw err;
+		return false;
+	}
 }
 
 export function stripIds(node: SheetElement): void {
