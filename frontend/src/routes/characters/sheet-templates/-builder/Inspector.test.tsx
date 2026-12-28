@@ -336,6 +336,32 @@ describe("grid row key", () => {
 		await user.tab();
 		expect(onSetKey).toHaveBeenLastCalledWith("key", "1");
 	});
+
+	it("is refused when another row of the grid has it, but not its own", async () => {
+		const rows = layout({
+			type: "grid",
+			name: "levels",
+			content: [
+				{ type: "grid_row", key: "ac", content: [] },
+				{ type: "grid_row", key: "hp", content: [] },
+			],
+		});
+		const { onSetKey, user } = setup(rows, ["elements", 0, "content", 1]);
+		const field = screen.getByLabelText("Key");
+
+		await user.click(field);
+		await user.tab();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+		await user.clear(field);
+		await user.type(field, "ac");
+		await user.tab();
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			'"ac" is already used by another row.',
+		);
+		expect(onSetKey).not.toHaveBeenCalledWith("key", "ac");
+	});
 });
 
 describe("other field kinds", () => {

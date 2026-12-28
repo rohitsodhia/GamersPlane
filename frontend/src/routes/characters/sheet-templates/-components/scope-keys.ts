@@ -17,9 +17,14 @@ export interface GridRowEntry {
 }
 
 export type FieldEntry =
-	| { kind: "value"; id: string }
+	| { kind: "value"; id: string; node: SheetElement }
 	| { kind: "repeater"; id: string }
-	| { kind: "grid"; id: string; rows: ReadonlyMap<string, GridRowEntry> };
+	| {
+			kind: "grid";
+			id: string;
+			node: GridElement | TemplateGridElement;
+			rows: ReadonlyMap<string, GridRowEntry>;
+	  };
 
 export type ScopeKeys = ReadonlyMap<string, FieldEntry>;
 
@@ -78,8 +83,10 @@ function fieldEntry(
 	quiet: boolean,
 ): FieldEntry {
 	if (node.type === "repeater") return { kind: "repeater", id };
-	if (isGridNode(node)) return { kind: "grid", id, rows: gridRows(node, quiet) };
-	return { kind: "value", id };
+	if (isGridNode(node)) {
+		return { kind: "grid", id, node, rows: gridRows(node, quiet) };
+	}
+	return { kind: "value", id, node };
 }
 
 /**

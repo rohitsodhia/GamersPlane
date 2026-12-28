@@ -6,6 +6,7 @@ import {
 	isInteractiveTarget,
 	normalizeDice,
 	parseTemplate,
+	rollTemplateError,
 	TemplateError,
 } from "./roll";
 import type { RollSpec } from "./types";
@@ -218,6 +219,53 @@ describe("diceError (mirror of the basic roller's grammar)", () => {
 		["d20sdis", "can't be sorted"],
 	])("rejects %j", (dice, message) => {
 		expect(diceError(dice)).toContain(message);
+	});
+});
+
+// Keep in step with the dice cases in the API's `test_layout_validation.py`.
+describe("rollTemplateError (mirror of the API's draft-save check)", () => {
+	it.each([
+		"1d20+${a}",
+		"${n}d6",
+		"${n}d6kh3",
+		"1d${die}",
+		"${a}d${b}kh${c}",
+		"1d20adv+${m}",
+		"${n}d10>=8",
+		"1d6dl${n}",
+		"d6r${x}",
+		"${n}d20adv",
+		"1d20+-${m}",
+		"1d20 + ${m}",
+		"1d20+${stats.$(pick).mod}",
+		"1d8,1d6",
+		"${mod}",
+	])("accepts %j", (dice) => {
+		expect(rollTemplateError(dice, false)).toBeNull();
+	});
+
+	it.each(["1D20", "d20+${m}", "${a}d6,1d20", "1d20 vs ${dc}"])(
+		"accepts %j with advantage",
+		(dice) => {
+			expect(rollTemplateError(dice, true)).toBeNull();
+		},
+	);
+
+	it.each([
+		["1d${x", "unterminated"],
+		["1d${}", "empty"],
+		["1d20+${a}x", "may only contain digits"],
+		["1d20+?", "may only contain digits"],
+		["", "Nothing to roll"],
+		// Quotes the template as written, not with stand-ins for its refs.
+		["${n}d6!!!", '"${n}d6!!!" has more than one explode'],
+		["1d20+${a}+", "valid dice expression"],
+	])("rejects %j", (dice, message) => {
+		expect(rollTemplateError(dice, false)).toContain(message);
+	});
+
+	it.each(["1d8", "${n}d20", "1d20adv"])("rejects %j with advantage", (dice) => {
+		expect(rollTemplateError(dice, true)).toContain("single d20");
 	});
 });
 

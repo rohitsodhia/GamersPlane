@@ -14,7 +14,8 @@ import {
 } from "./descriptors";
 import { ItemsEditor } from "./ItemsEditor";
 import { nameError, namesInScope } from "./names";
-import { getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
+import { getAt, getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
+import { hasRollEditor, RollEditor } from "./RollEditor";
 import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
 import { SyncedInput, SyncedTextarea } from "./SyncedField";
 import type { OpResult } from "./tree-ops";
@@ -28,10 +29,15 @@ type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
 const isSavedName = (field: FieldDescriptor) =>
 	field.key === "name" || field.savedName === true;
 
+/** A `grid_row`'s key, which can't repeat within its grid. */
+const isRowKey = (node: SheetElement, field: FieldDescriptor) =>
+	node.type === "grid_row" && field.key === "key";
+
 function parseText(
 	field: FieldDescriptor,
 	raw: string,
 	taken: ReadonlySet<string> | null,
+	owner = "field here",
 ): Parsed {
 	const value = isSavedName(field) ? raw.trim() : raw;
 	if (value === "") {
@@ -42,7 +48,7 @@ function parseText(
 	const invalid = isSavedName(field) ? nameError(value) : null;
 	if (invalid) return { ok: false, error: invalid };
 	if (taken?.has(value)) {
-		return { ok: false, error: `"${value}" is already used by another field here.` };
+		return { ok: false, error: `"${value}" is already used by another ${owner}.` };
 	}
 	return { ok: true, value };
 }
@@ -171,11 +177,25 @@ function InspectorFields({
 		return taken;
 	};
 
+	const takenRowKeys = () => {
+		const siblings = getAt(schema, selection.slice(0, -1));
+		const own = selection[selection.length - 1];
+		return new Set(
+			(Array.isArray(siblings) ? (siblings as SheetElement[]) : []).flatMap(
+				(row, index) => (row.type === "grid_row" && index !== own ? [row.key] : []),
+			),
+		);
+	};
+
 	const commitText = (field: FieldDescriptor, raw: string) => {
 		let parsed: Parsed;
 		if (field.kind === "number") parsed = parseNumber(field, raw);
 		else if (field.kind === "stringList") parsed = parseStringList(raw);
-		else parsed = parseText(field, raw, isSavedName(field) ? takenNames(field) : null);
+		else if (isRowKey(node, field)) {
+			parsed = parseText(field, raw, takenRowKeys(), "row");
+		} else {
+			parsed = parseText(field, raw, isSavedName(field) ? takenNames(field) : null);
+		}
 		if (parsed.ok && parsed.value !== undefined && field.validate) {
 			const error = field.validate(parsed.value as string | number);
 			if (error) parsed = { ok: false, error };
@@ -353,6 +373,14 @@ function InspectorFields({
 			aria-label={`${typeLabel(node)} properties`}
 		>
 			{fields.filter((field) => !isAdvanced(field)).map(renderField)}
+			{hasRollEditor(node) ? (
+				<RollEditor
+					schema={schema}
+					selection={selection}
+					node={node}
+					onSetKey={onSetKey}
+				/>
+			) : null}
 			{advancedFields.length > 0 ? (
 				<details
 					className={styles["advanced"]}

@@ -3,6 +3,7 @@ import {
 	type CSSProperties,
 	type MouseEvent,
 	type ReactNode,
+	useContext,
 	useEffect,
 	useRef,
 	useState,
@@ -20,7 +21,7 @@ import {
 import DieOutlineIcon from "#/components/DieOutlineIcon";
 import { usePopoverToggle } from "#/lib/use-popover-toggle";
 import styles from "./char-sheet.module.css";
-import type { DesignNodeProps } from "./design-node";
+import { DesignContext, type DesignNodeProps } from "./design-node";
 import { useRefResolver } from "./loop-context";
 import {
 	type AdvantageChoice,
@@ -46,20 +47,29 @@ export interface RollableState {
 	className: string;
 	style: CSSProperties;
 	/** Click handler for the element's root: forwards to the roll unless an interactive descendant was hit. */
-	onClick: (e: MouseEvent<HTMLElement>) => void;
+	onClick?: (e: MouseEvent<HTMLElement>) => void;
 	icon: ReactNode;
+}
+
+function anchorStyle(roll: RollSpec): CSSProperties {
+	return {
+		"--roll-x": ANCHOR_PERCENT[roll.icon?.x ?? "start"],
+		"--roll-y": ANCHOR_PERCENT[roll.icon?.y ?? "middle"],
+	} as CSSProperties;
 }
 
 /**
  * Builds the roll reactively in display mode and returns the root class / click
  * handler / icon; null in edit mode. Without a `RollContext` handler the icon
- * shows the dice but isn't clickable.
+ * shows the dice but isn't clickable. In design mode the icon only marks where
+ * it will sit, so a click still selects the block.
  */
 export function useRollable(
 	roll: RollSpec,
 	fallbackReason: string,
 ): RollableState | null {
 	const mode = useSheetMode();
+	const design = useContext(DesignContext);
 	const resolve = useRefResolver();
 	const subscribe = useSheetSubscribe();
 	const onRoll = useOnRoll();
@@ -75,7 +85,9 @@ export function useRollable(
 
 	// Serialised so the snapshot is a primitive and an unchanged roll doesn't re-render.
 	const snapshot = useSyncExternalStore(subscribe, () =>
-		mode === "display" ? JSON.stringify(buildRoll(roll, resolve, fallbackReason)) : "",
+		mode === "display" && !design
+			? JSON.stringify(buildRoll(roll, resolve, fallbackReason))
+			: "",
 	);
 	const built: BuildRollResult | null = snapshot ? JSON.parse(snapshot) : null;
 	const error = built != null && "error" in built ? built.error : null;
@@ -85,6 +97,18 @@ export function useRollable(
 			console.warn(`[sheet] roll "${fallbackReason}": ${error}`);
 		}
 	}, [error, fallbackReason]);
+
+	if (design) {
+		return {
+			className: styles["rollable"],
+			style: anchorStyle(roll),
+			icon: (
+				<span className={styles["roll-icon"]} aria-hidden="true">
+					<DieOutlineIcon />
+				</span>
+			),
+		};
+	}
 
 	// No host to take the roll and nothing to explain (a plain sheet page, as
 	// opposed to a thread with rolls off): an icon would promise something that
@@ -104,15 +128,9 @@ export function useRollable(
 		setOpen(false);
 	};
 
-	const x = roll.icon?.x ?? "start";
-	const y = roll.icon?.y ?? "middle";
-
 	return {
 		className: clsx(styles["rollable"], clickable && styles["rollable--clickable"]),
-		style: {
-			"--roll-x": ANCHOR_PERCENT[x],
-			"--roll-y": ANCHOR_PERCENT[y],
-		} as CSSProperties,
+		style: anchorStyle(roll),
 		onClick: (e) => {
 			if (!clickable) return;
 			if (isInteractiveTarget(e.target, e.currentTarget)) return;

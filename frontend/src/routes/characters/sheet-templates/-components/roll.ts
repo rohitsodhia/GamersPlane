@@ -2,7 +2,17 @@
 // these stay unit-testable.
 
 import type { RefResolver } from "./formula";
-import type { RollSpec } from "./types";
+import type { RollSpec, SheetElement } from "./types";
+
+/** A group's default roll reason: the text of its first `label` / `text` child. */
+export function groupRollReason(content: SheetElement[]): string {
+	for (const child of content) {
+		if ((child.type === "label" || child.type === "text") && child.text) {
+			return child.text;
+		}
+	}
+	return "";
+}
 
 export interface RollRequest {
 	dice: string;
@@ -29,26 +39,45 @@ const MAX_SIDES = 1000;
 const COMPARATOR = "(?:<=|>=|<|>|=)";
 // The lookahead leaves the `d` for `dl`, `dh`, or `dis`.
 const SORT = "sd(?![hl]|is)|s";
-const TERM_RE = new RegExp(
-	`([+-]?)(?:(\\d*)d(\\d+|%)((?:adv|dis|!!?|ro?${COMPARATOR}?\\d+|[kd][hl]\\d+|${COMPARATOR}\\d+|${SORT})*)|(\\d+))`,
-	"iy",
-);
-const SUFFIX_RE = new RegExp(
-	`(adv|dis)|(!!?)|(ro?)(${COMPARATOR}?\\d+)|([kd][hl])(\\d+)|(${COMPARATOR}\\d+)|(${SORT})`,
-	"gi",
-);
+// Stands for a number a template can't know yet (a `${ref}`). Only a lenient
+// check accepts it, and `Number()` turns it into NaN.
+const UNKNOWN = "?";
+
+function grammar(num: string) {
+	return {
+		term: new RegExp(
+			`([+-]?)(?:((?:${num})?)d(${num}|%)((?:adv|dis|!!?|ro?${COMPARATOR}?${num}|[kd][hl]${num}|${COMPARATOR}${num}|${SORT})*)|(${num}))`,
+			"iy",
+		),
+		suffix: new RegExp(
+			`(adv|dis)|(!!?)|(ro?)(${COMPARATOR}?${num})|([kd][hl])(${num})|(${COMPARATOR}${num})|(${SORT})`,
+			"gi",
+		),
+		number: new RegExp(`^(?:${num})$`),
+	};
+}
+
+type Grammar = ReturnType<typeof grammar>;
+
+const STRICT = grammar("\\d+");
+const LENIENT = grammar("(?:\\d+|\\?)");
 // The lookbehind keeps the `vs` in `advs` from reading as a target.
 const TARGET_SEPARATOR = "(?<!ad)vs";
 
 type SuffixKind = "advantage" | "explode" | "reroll" | "keep" | "success" | "sort";
 
 /** Why a term's suffix tokens are invalid, or null. Each kind may appear once. */
-function suffixError(suffix: string, count: number, sides: number): string | null {
+function suffixError(
+	suffix: string,
+	count: number,
+	sides: number,
+	syntax: Grammar,
+): string | null {
 	const seen = new Set<SuffixKind>();
 	let advantage = false;
 	let keep: { kind: string; n: number } | null = null;
 	let reroll: { op: string; value: number } | null = null;
-	for (const token of suffix.matchAll(SUFFIX_RE)) {
+	for (const token of suffix.matchAll(syntax.suffix)) {
 		const kind: SuffixKind =
 			token[1] != null
 				? "advantage"
@@ -73,15 +102,19 @@ function suffixError(suffix: string, count: number, sides: number): string | nul
 			reroll = { op: cond?.[1] ?? "=", value: Number(cond?.[2]) };
 		}
 	}
+	// NaN marks an unknown number: checks that need its value are skipped.
 	if (advantage) {
-		if (count !== 1 || sides !== 20) {
+		if (
+			(!Number.isNaN(count) && count !== 1) ||
+			(!Number.isNaN(sides) && sides !== 20)
+		) {
 			return "advantage and disadvantage need a single d20";
 		}
 		if (keep != null) {
 			return "advantage and disadvantage can't be combined with keep/drop";
 		}
 		if (seen.has("sort")) return "advantage and disadvantage can't be sorted";
-	} else if (keep != null) {
+	} else if (keep != null && !Number.isNaN(count)) {
 		if (keep.kind.startsWith("k") && (keep.n < 1 || keep.n > count)) {
 			return `keeps ${keep.n} of ${count} dice; keep 1 to ${count}`;
 		}
@@ -89,7 +122,7 @@ function suffixError(suffix: string, count: number, sides: number): string | nul
 			return `drops ${keep.n} of ${count} dice; drop 1 to ${count - 1}`;
 		}
 	}
-	if (reroll != null) {
+	if (reroll != null && !Number.isNaN(sides)) {
 		const { op, value } = reroll;
 		let all = true;
 		for (let face = 1; face <= sides && all; face++) {
@@ -123,7 +156,19 @@ function compare(a: number, op: string, b: number): boolean {
  * modifiers, signs between terms, spaces ignored, 1..100 dice in total of 2..1000 sides, keep count 1..N,
  * and an optional `vs N` total target ending a group.
  */
-export function diceError(dice: string): string | null {
+export function diceError(
+	dice: string,
+	{
+		lenient = false,
+		shown = dice,
+	}: {
+		/** Lets `?` stand for an unknown number, as `lenient` does in `basic.py`. */
+		lenient?: boolean;
+		/** The text the message quotes, when `dice` is a rewritten form of it. */
+		shown?: string;
+	} = {},
+): string | null {
+	const syntax = lenient ? LENIENT : STRICT;
 	const groups = dice.replaceAll(" ", "").split(",");
 	let sawRoll = false;
 	let totalDice = 0;
@@ -133,20 +178,20 @@ export function diceError(dice: string): string | null {
 			new RegExp(TARGET_SEPARATOR, "i"),
 		);
 		if (extraTargets.length > 0) {
-			return `"${dice}" has more than one vs target in a group`;
+			return `"${shown}" has more than one vs target in a group`;
 		}
-		if (target === "") return `"${dice}" is missing the target number after vs`;
-		if (target != null && !/^\d+$/.test(target)) {
-			return `"${dice}" needs a single whole number after vs, not "${target}"`;
+		if (target === "") return `"${shown}" is missing the target number after vs`;
+		if (target != null && !syntax.number.test(target)) {
+			return `"${shown}" needs a single whole number after vs, not "${target}"`;
 		}
 		let pos = 0;
 		let groupDice = 0;
 		let modifier = 0;
 		while (pos < terms.length) {
-			TERM_RE.lastIndex = pos;
-			const match = TERM_RE.exec(terms);
-			if (match == null) return `"${dice}" isn't a valid dice expression`;
-			pos = TERM_RE.lastIndex;
+			syntax.term.lastIndex = pos;
+			const match = syntax.term.exec(terms);
+			if (match == null) return `"${shown}" isn't a valid dice expression`;
+			pos = syntax.term.lastIndex;
 			if (match[3] == null) {
 				modifier += (match[1] === "-" ? -1 : 1) * Number(match[5]);
 			} else {
@@ -154,25 +199,26 @@ export function diceError(dice: string): string | null {
 				const count = match[2] ? Number(match[2]) : 1;
 				const sides = match[3] === "%" ? 100 : Number(match[3]);
 				if (count < 1 || count > MAX_DICE) {
-					return `"${dice}" rolls ${count} dice; use 1 to ${MAX_DICE}`;
+					return `"${shown}" rolls ${count} dice; use 1 to ${MAX_DICE}`;
 				}
 				if (sides < MIN_SIDES || sides > MAX_SIDES) {
-					return `"${dice}" has a d${sides}; dice need ${MIN_SIDES} to ${MAX_SIDES} sides`;
+					return `"${shown}" has a d${sides}; dice need ${MIN_SIDES} to ${MAX_SIDES} sides`;
 				}
 				const suffix = match[4] ?? "";
-				const problem = suffixError(suffix, count, sides);
-				if (problem != null) return `"${dice}" ${problem}`;
-				totalDice += /adv|dis/i.test(suffix) ? 2 : count;
+				const problem = suffixError(suffix, count, sides, syntax);
+				if (problem != null) return `"${shown}" ${problem}`;
+				totalDice += /adv|dis/i.test(suffix) ? 2 : Number.isNaN(count) ? 1 : count;
 			}
 		}
 		// A group with no dice and a zero modifier is skipped, as the API does.
+		// An unknown (NaN) modifier counts as something to roll.
 		if (groupDice > 0 || modifier !== 0) sawRoll = true;
 		else if (target != null) {
-			return `"${dice}" has nothing to roll before the vs target`;
+			return `"${shown}" has nothing to roll before the vs target`;
 		}
 	}
 	if (totalDice > MAX_DICE) {
-		return `"${dice}" rolls ${totalDice} dice in total; the limit is ${MAX_DICE}`;
+		return `"${shown}" rolls ${totalDice} dice in total; the limit is ${MAX_DICE}`;
 	}
 	return sawRoll ? null : "Nothing to roll";
 }
@@ -269,6 +315,39 @@ export function normalizeDice(dice: string): string {
 		.trim();
 }
 
+// Literal text a dice template may hold outside `${}`: `_DICE_TEXT_RE` in
+// `layout_validation.py`.
+const DICE_TEXT_RE = /^[0-9dDaAvVsSiIrRoOkKhHlL%!<>=+, -]*$/;
+
+/**
+ * Why a `roll.dice` template can't be saved, or null. Mirrors
+ * `_validate_dice_template` in `layout_validation.py`, which also runs on draft
+ * saves: refs are unknown numbers, so rules that need their values wait for
+ * roll time.
+ */
+export function rollTemplateError(dice: string, advantage: boolean): string | null {
+	let parts: TemplatePart[];
+	try {
+		parts = parseTemplate(dice);
+	} catch (err) {
+		if (err instanceof TemplateError) return err.message;
+		throw err;
+	}
+	if (parts.some((part) => "text" in part && !DICE_TEXT_RE.test(part.text))) {
+		return `"${dice}" may only contain digits, spaces, and dice syntax outside \${…}`;
+	}
+	const filled = (standIn: string) =>
+		normalizeDice(parts.map((part) => ("text" in part ? part.text : standIn)).join(""));
+	const invalid = diceError(filled(UNKNOWN), { lenient: true, shown: dice });
+	if (invalid != null) return invalid;
+	if (advantage && !SINGLE_D20_RE.test(filled("2"))) {
+		return noSingleD20(dice);
+	}
+	return null;
+}
+
+const noSingleD20 = (dice: string) => `"${dice}" has no single d20 for advantage`;
+
 function refText(value: unknown): string {
 	return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
@@ -313,7 +392,7 @@ export function buildRoll(
 
 	const advantage = spec.advantage === true;
 	if (advantage && !SINGLE_D20_RE.test(dice)) {
-		return { error: `"${dice}" has no single d20 for advantage` };
+		return { error: noSingleD20(dice) };
 	}
 
 	return { dice, reason, mode: spec.mode ?? "new", advantage };

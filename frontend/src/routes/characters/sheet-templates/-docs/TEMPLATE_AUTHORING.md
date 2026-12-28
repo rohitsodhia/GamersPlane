@@ -78,11 +78,29 @@ the builder.
 - Shortcuts (outside text fields): `Delete` removes the selected block,
   `Ctrl`/`Cmd`+`Z` undoes, `Ctrl`/`Cmd`+`Shift`+`Z` redoes, `Ctrl`/`Cmd`+`D`
   duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects.
+- A **Text**, **Label**, or **Group** has a **Rollable** checkbox, and a
+  Templated Table has **Rollable row labels**. Turning it on adds
+  `{ "dice": "1d20" }` as `roll` (`label_roll` on a table), and turning it off
+  removes it. The form edits every key in §9.3: **Dice**, **Reason**, **Offer
+  advantage and disadvantage**, **When rolled** (`mode`), and **Icon
+  position**, leaving defaults out of the JSON. Dice the roller wouldn't accept
+  aren't saved; the pane says why. A `${…}` that names no field is saved with a
+  warning, so you can write the roll before adding the field (publishing still
+  requires it to resolve). A `roll` without a `dice` string is left to the Code
+  tab.
+- **Insert field**, beside Dice and Reason, lists the fields the roll can read
+  from where it sits (this row, the loop, and the sheet), with a filter box, and
+  puts the chosen `${…}` at the cursor. In Dice, a field inserted after a number
+  or another field is added to it with a `+`. Dice leaves out long text fields,
+  and Reason leaves out rich text ones. `$(…)` segments can be typed by hand.
+- In Edit layout a rollable block shows its dice icon where the roll will put
+  it. It only marks the spot: clicking it selects the block. Preview shows no
+  dice icons.
 - The builder covers adding, deleting, moving, and duplicating elements, plus
   basic keys such as `name`, text, and sizes. Keys that need more than a plain
-  value (`formula`, `roll`, `styles`, `class_when`, `style_when`, `on_click`,
-  and select options given as `{value, label}` pairs) are listed in the edit
-  pane and edited in the Code tab. So are a `columns` that isn't a list of
+  value (`formula`, `styles`, `class_when`, `style_when`, `on_click`, and
+  select options given as `{value, label}` pairs) are listed in the edit pane
+  and edited in the Code tab. So are a `columns` that isn't a list of
   strings and a loop's `items`; a table's `columns` list and a template grid's
   `{key, label}` rows have their own editors in the pane.
 - The first builder edit normalises the JSON's formatting (four-space
@@ -1181,7 +1199,8 @@ independently.
 `text`, `label` and `group` elements can carry a `roll`. In **display mode** the
 element gets a small dice icon; clicking the icon (or anywhere on the element)
 hands the roll to the post composer, which **prefills** it — nothing ever rolls
-by itself. `roll` does nothing in edit mode (no icon, no click), and nothing on a
+by itself. `roll` does nothing in edit mode (no icon, no click; the builder's
+Edit layout alone shows where the icon will sit), and nothing on a
 page with no post composer to receive it (such as the character's own page): the
 icon only appears where a roll can be taken, or where the page can say why it
 can't (a thread with rolls turned off). A `group` with a `roll` makes the whole

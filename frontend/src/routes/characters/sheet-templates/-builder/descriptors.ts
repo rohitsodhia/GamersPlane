@@ -6,6 +6,7 @@ import type {
 	GridItem,
 	ListMarker,
 	OrientChildren,
+	RollSpec,
 	RowLayout,
 	SheetElement,
 	SheetSize,
@@ -840,10 +841,21 @@ export function isGridItemList(value: unknown): value is GridItem[] {
 	);
 }
 
+/** A `roll` / `label_roll` in the shape the roll form handles. */
+export function isRollValue(value: unknown): value is RollSpec {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as { dice?: unknown }).dice === "string"
+	);
+}
+
 const CONDITIONALLY_COMPLEX: Record<
 	string,
 	(value: unknown, node: SheetElement) => boolean
 > = {
+	roll: (value) => !isRollValue(value),
+	label_roll: (value) => !isRollValue(value),
 	count: (value) => typeof value !== "number",
 	values: (value) =>
 		Array.isArray(value) && value.some((option) => typeof option !== "string"),

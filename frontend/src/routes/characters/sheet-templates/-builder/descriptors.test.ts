@@ -320,10 +320,27 @@ describe("complexKeysFor", () => {
 			type: "text",
 			name: "m",
 			formula: 1,
-			roll: { dice: "1d20" },
 			styles: { color: "red" },
 		});
-		expect(complexKeysFor(node).sort()).toEqual(["formula", "roll", "styles"]);
+		expect(complexKeysFor(node).sort()).toEqual(["formula", "styles"]);
+	});
+
+	it("leaves a roll to the Code tab only when the roll form can't hold it", () => {
+		const label = (roll: unknown) => el({ type: "label", text: "x", roll });
+		expect(complexKeysFor(label({ dice: "1d20" }))).toEqual([]);
+		expect(complexKeysFor(label({ reason: "x" }))).toEqual(["roll"]);
+		expect(complexKeysFor(label("1d20"))).toEqual(["roll"]);
+		expect(
+			complexKeysFor(
+				el({
+					type: "template_grid",
+					name: "g",
+					items: [],
+					template: [],
+					label_roll: { dice: 20 },
+				}),
+			),
+		).toEqual(["label_roll"]);
 	});
 
 	it("reports nothing for a simple node", () => {

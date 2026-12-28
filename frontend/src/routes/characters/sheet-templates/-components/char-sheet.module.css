@@ -557,6 +557,9 @@ span.rollable {
 	left: var(--roll-x, 0%);
 	top: var(--roll-y, 50%);
 	transform: translate(-50%, -50%);
+	/* Shrink-to-fit gives it no width at `--roll-x: 100%`: the svg's
+	   percentage max-width leaves it no minimum. */
+	width: max-content;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;

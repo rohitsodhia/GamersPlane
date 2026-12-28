@@ -343,6 +343,50 @@ describe("design-mode rendering", () => {
 	});
 });
 
+describe("roll icon", () => {
+	const elements = [
+		{ type: "label", text: "Perception", roll: { dice: "1d20" } },
+		{
+			type: "group",
+			content: [{ type: "label", text: "Save" }],
+			roll: { dice: "1d20" },
+		},
+		{
+			type: "template_grid",
+			name: "stats",
+			items: [{ key: "str", label: "Strength" }],
+			template: [{ type: "input", name: "mod" }],
+			label_roll: { dice: "1d20+${$row.mod}" },
+		},
+	];
+	const icons = (container: HTMLElement) =>
+		container.querySelectorAll('span[aria-hidden="true"]:has(> svg)');
+
+	it("marks each rollable block in design mode without becoming a control", async () => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign(elements);
+
+		expect(icons(container)).toHaveLength(3);
+		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.queryByRole("img")).toBeNull();
+		for (const icon of icons(container)) expect(icon).not.toHaveAttribute("tabindex");
+
+		await user.click(icons(container)[0]);
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0]);
+		await user.click(icons(container)[2]);
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 2], 0);
+	});
+
+	it("is absent in plain edit mode", () => {
+		const { container } = render(
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer schema={schemaOf(elements)} />
+			</SheetValuesProvider>,
+		);
+		expect(icons(container)).toHaveLength(0);
+	});
+});
+
 describe("node paths", () => {
 	it("maps every repeater row's cells to the template node", () => {
 		const { container } = renderDesign([

@@ -14,7 +14,7 @@ import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
-import type { DesignNodeProps } from "./design-node";
+import { DesignContext, type DesignNodeProps } from "./design-node";
 import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
 import { Group } from "./Group";
@@ -24,6 +24,7 @@ import { Label } from "./Label";
 import { List } from "./List";
 import { Loop } from "./Loop";
 import { Repeater } from "./Repeater";
+import { groupRollReason } from "./roll";
 import { type OnRoll, RollBlockedContext, RollContext } from "./roll-context";
 import { Section } from "./Section";
 import { Select } from "./Select";
@@ -171,15 +172,6 @@ function groupLabelTarget(content: SheetElement[]): string | undefined {
 	if (explicit) return explicit.name;
 	const bound = named.filter((c) => LABEL_TARGET_TYPES.has(c.type));
 	return bound.length === 1 ? bound[0].name : undefined;
-}
-
-function groupRollReason(content: SheetElement[]): string {
-	for (const child of content) {
-		if ((child.type === "label" || child.type === "text") && child.text) {
-			return child.text;
-		}
-	}
-	return "";
 }
 
 interface NormalizedGrid {
@@ -571,17 +563,19 @@ export function SheetRenderer({
 	return (
 		<div className={styles["container"]}>
 			<div className={styles["root"]}>
-				<RollContext.Provider value={onRoll}>
-					<RollBlockedContext.Provider value={rollBlockedReason}>
-						<RootScopeProvider nodes={schema.elements}>
-							<CollapsibleScopeProvider>
-								{schema.elements.map((node, i) =>
-									renderNode(node, `${i}`, [ROOT_SLOT, i], ctx),
-								)}
-							</CollapsibleScopeProvider>
-						</RootScopeProvider>
-					</RollBlockedContext.Provider>
-				</RollContext.Provider>
+				<DesignContext.Provider value={design}>
+					<RollContext.Provider value={onRoll}>
+						<RollBlockedContext.Provider value={rollBlockedReason}>
+							<RootScopeProvider nodes={schema.elements}>
+								<CollapsibleScopeProvider>
+									{schema.elements.map((node, i) =>
+										renderNode(node, `${i}`, [ROOT_SLOT, i], ctx),
+									)}
+								</CollapsibleScopeProvider>
+							</RootScopeProvider>
+						</RollBlockedContext.Provider>
+					</RollContext.Provider>
+				</DesignContext.Provider>
 			</div>
 		</div>
 	);
