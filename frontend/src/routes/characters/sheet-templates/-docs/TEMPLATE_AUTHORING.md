@@ -154,6 +154,17 @@ nesting, not its visual nesting:
   entry per fixed row,
   keyed by the row's `key`: `name → { str: { ...row }, dex: { ...row } }`.
 
+**Naming rule.** Names and keys use only letters, numbers, and underscores (no
+spaces or hyphens):
+
+- Every element's `name` must also start with a letter, and can't be `true` or
+  `false`.
+- A `grid_row`'s `key`, a `template_grid` item's `key`, and the keys of a
+  `loop`'s `items` entries may start with a digit (`levels.1.slots`).
+
+Publishing rejects a template that breaks the rule. A draft that breaks it can
+still be saved.
+
 So a template with a top-level `name` input, a `classes` repeater, and a `stats`
 grid produces:
 
@@ -813,7 +824,9 @@ Expr :=
 ### 7.2 References
 
 A ref is a dotted **path** of field `name`s and grid row `key`s, following the
-value document's nesting (§1.4):
+value document's nesting (§1.4). Each segment follows the naming rule in §1.4,
+which publishing enforces: a field `name` can't hold a hyphen or start with a
+digit, while a row `key` can start with one.
 
 - `{ "ref": "harm" }` — the root-level field `harm`. A path always starts at the
   **template root**, even inside a repeater/grid row — a single name is *not* looked

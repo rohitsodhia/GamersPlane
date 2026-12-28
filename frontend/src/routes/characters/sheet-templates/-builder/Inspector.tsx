@@ -13,7 +13,7 @@ import {
 	visibleFields,
 } from "./descriptors";
 import { ItemsEditor } from "./ItemsEditor";
-import { namesInScope } from "./names";
+import { nameError, namesInScope } from "./names";
 import { getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
 import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
 import { SyncedInput, SyncedTextarea } from "./SyncedField";
@@ -39,6 +39,8 @@ function parseText(
 			? { ok: false, error: `${field.label} is required.` }
 			: { ok: true, value: undefined };
 	}
+	const invalid = isSavedName(field) ? nameError(value) : null;
+	if (invalid) return { ok: false, error: invalid };
 	if (taken?.has(value)) {
 		return { ok: false, error: `"${value}" is already used by another field here.` };
 	}

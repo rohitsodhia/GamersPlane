@@ -73,6 +73,25 @@ export function namesInScope(
 	return names;
 }
 
+const WORD_CHARS = /^[A-Za-z0-9_]+$/;
+const CHARS_MESSAGE = "Use only letters, numbers, and underscores.";
+
+/** `true` and `false` are literals in formulas, so no field can be called either. */
+export const RESERVED_NAMES: ReadonlySet<string> = new Set(["true", "false"]);
+
+/** Why `raw` can't be a field's `name`, or `null` when it can. */
+export function nameError(raw: string): string | null {
+	if (!WORD_CHARS.test(raw)) return CHARS_MESSAGE;
+	if (!/^[A-Za-z]/.test(raw)) return "Start the name with a letter.";
+	if (RESERVED_NAMES.has(raw)) return `"${raw}" is reserved. Choose another name.`;
+	return null;
+}
+
+/** Why `raw` can't be a row's `key`, or `null` when it can. */
+export function keyError(raw: string): string | null {
+	return WORD_CHARS.test(raw) ? null : CHARS_MESSAGE;
+}
+
 /** `base` if free, else the first of `<stem>_2`, `<stem>_3`, … that is. */
 export function nextFreeName(base: string, taken: ReadonlySet<string>): string {
 	if (!taken.has(base)) return base;

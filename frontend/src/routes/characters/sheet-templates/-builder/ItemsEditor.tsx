@@ -1,12 +1,8 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { GridItem } from "../-components/types";
 import styles from "./builder.module.css";
-import { nextFreeName } from "./names";
+import { keyError, nextFreeName } from "./names";
 import { SyncedInput } from "./SyncedField";
-
-// Keys nest saved values (`stats.str.*`) and are written into formula refs, so
-// whitespace and dots would break a path.
-const KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 const slugify = (label: string) =>
 	label
@@ -24,9 +20,8 @@ function newItem(items: readonly GridItem[]): GridItem {
 
 function validateKey(raw: string, others: readonly string[]): string | null {
 	if (raw === "") return "Key is required.";
-	if (!KEY_PATTERN.test(raw)) {
-		return "Use only letters, numbers, underscores, and hyphens.";
-	}
+	const invalid = keyError(raw);
+	if (invalid) return invalid;
 	if (others.includes(raw)) return `"${raw}" is already used by another row.`;
 	return null;
 }

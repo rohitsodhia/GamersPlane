@@ -11,6 +11,7 @@ import type {
 	SheetSize,
 } from "../-components/types";
 import { boundControlIndex, firstLabelIndex, hasClassToken } from "./group-field";
+import { keyError } from "./names";
 import {
 	getNode,
 	type Layout,
@@ -686,7 +687,13 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			}
 			return { type: "grid_row", key, content: cells };
 		},
-		fields: [text("key", "Key", { required: true }), CLASS_FIELD],
+		fields: [
+			text("key", "Key", {
+				required: true,
+				validate: (value) => keyError(String(value)),
+			}),
+			CLASS_FIELD,
+		],
 		complexKeys: BASE_COMPLEX,
 	},
 	grid_header: {

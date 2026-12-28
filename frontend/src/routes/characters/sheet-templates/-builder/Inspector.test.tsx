@@ -299,6 +299,43 @@ describe("name", () => {
 		await user.tab();
 		expect(onSetKey).toHaveBeenLastCalledWith("name", "con");
 	});
+
+	it("is refused when a formula couldn't name it", async () => {
+		const { onSetKey, user } = setup(named, DEX);
+		await openAdvanced(user);
+		const field = screen.getByLabelText("Saved as");
+		await user.clear(field);
+		await user.type(field, "hit-points");
+		await user.tab();
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Use only letters");
+		expect(onSetKey).not.toHaveBeenCalled();
+	});
+});
+
+describe("grid row key", () => {
+	const grid = layout({
+		type: "grid",
+		name: "levels",
+		content: [{ type: "grid_row", key: "ac", content: [] }],
+	});
+	const ROW: NodePath = ["elements", 0, "content", 0];
+
+	it("is refused with a hyphen and accepted with a leading digit", async () => {
+		const { onSetKey, user } = setup(grid, ROW);
+		const field = screen.getByLabelText("Key");
+
+		await user.clear(field);
+		await user.type(field, "a-b");
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("Use only letters");
+		expect(onSetKey).not.toHaveBeenCalled();
+
+		await user.clear(field);
+		await user.type(field, "1");
+		await user.tab();
+		expect(onSetKey).toHaveBeenLastCalledWith("key", "1");
+	});
 });
 
 describe("other field kinds", () => {
@@ -596,7 +633,7 @@ describe("template grid items", () => {
 
 	it.each([
 		["empty", "", "Key is required."],
-		["with a space", "a b", "Use only letters"],
+		["hyphenated", "a-b", "Use only letters"],
 		["a duplicate", "str", '"str" is already used'],
 	])("rejects a key that is %s", async (_name, typed, message) => {
 		const { onSetKey, user } = setup(grid(), FIRST);

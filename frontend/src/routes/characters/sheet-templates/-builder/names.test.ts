@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { SheetElement, SheetSchema } from "../-components/types";
-import { namesInScope, nextFreeName, uniqueName, uniqueRowKey } from "./names";
+import {
+	keyError,
+	nameError,
+	namesInScope,
+	nextFreeName,
+	uniqueName,
+	uniqueRowKey,
+} from "./names";
 
 const layout = {
 	schema_version: 1,
@@ -40,6 +47,30 @@ const layout = {
 		},
 	],
 } as SheetSchema;
+
+describe("nameError", () => {
+	it("accepts letters, digits, and underscores after a leading letter", () => {
+		expect(nameError("Hp_2")).toBeNull();
+	});
+
+	it.each([
+		["hit-points", "Use only letters, numbers, and underscores."],
+		["2d", "Start the name with a letter."],
+		["_hp", "Start the name with a letter."],
+		["true", '"true" is reserved'],
+		["false", '"false" is reserved'],
+	])("refuses %j", (raw, message) => {
+		expect(nameError(raw)).toContain(message);
+	});
+});
+
+describe("keyError", () => {
+	it("lets a key start with a digit or be a reserved word, but not hold a hyphen", () => {
+		expect(keyError("1")).toBeNull();
+		expect(keyError("true")).toBeNull();
+		expect(keyError("a-b")).toBe("Use only letters, numbers, and underscores.");
+	});
+});
 
 describe("nextFreeName", () => {
 	it("returns the base when free and numbers from _2 otherwise", () => {

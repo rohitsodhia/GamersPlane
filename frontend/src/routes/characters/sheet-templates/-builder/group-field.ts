@@ -1,4 +1,5 @@
 import type { SheetElement } from "../-components/types";
+import { nameError } from "./names";
 
 // The control types a group's label can wire to; mirrors the renderer's LABEL_TARGET_TYPES.
 const BOUND_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
@@ -32,8 +33,8 @@ export function boundControlIndex(group: SheetElement): number {
 
 /**
  * A field name made from a label: lowercase ASCII letters, digits, and
- * underscores. Empty when nothing usable is left or the result would start with
- * a digit, so the caller keeps whatever name it has.
+ * underscores. Empty when nothing usable is left or the result can't be a name,
+ * so the caller keeps whatever name it has.
  */
 export function slugName(label: string): string {
 	const slug = label
@@ -42,7 +43,7 @@ export function slugName(label: string): string {
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "_")
 		.replace(/^_+|_+$/g, "");
-	return /^[a-z]/.test(slug) ? slug : "";
+	return nameError(slug) ? "" : slug;
 }
 
 /** What a freshly added field preset is named before its label is edited. */

@@ -394,8 +394,61 @@ REQUIRED_FIELDS = {"name": "input", "notes": "textarea"}
 _ROOT_SCOPE_CONTAINERS = frozenset({"section", "group", "list", "collapsible"})
 
 
+# Formulas write bare names (`hp - 1`), so a name can't hold a hyphen or look like
+# a number; a key is only ever a later path segment, so it may start with a digit.
+_NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+_KEY_RE = re.compile(r"[A-Za-z0-9_]+")
+_RESERVED_NAMES = frozenset({"true", "false"})
+
+_NAME_RULE = (
+    "a name starts with a letter, uses only letters, numbers, and underscores, "
+    "and isn't 'true' or 'false'"
+)
+_KEY_RULE = "a key uses only letters, numbers, and underscores"
+
+
+def _validate_names(nodes: list, *, path: str) -> None:
+    for index, node in enumerate(nodes):
+        node_path = f"{path}[{index}]"
+        node_type = node["type"]
+
+        name = node.get("name")
+        if name is not None and (
+            not isinstance(name, str)
+            or not _NAME_RE.fullmatch(name)
+            or name in _RESERVED_NAMES
+        ):
+            raise ValidationError(
+                f"Invalid name '{name}' at {node_path}.name: {_NAME_RULE}"
+            )
+
+        if node_type == "grid_row":
+            _validate_key(node.get("key"), path=f"{node_path}.key")
+
+        items = node.get("items")
+        if node_type in ("template_grid", "loop") and isinstance(items, list):
+            for item_index, item in enumerate(items):
+                if not isinstance(item, dict):
+                    continue
+                item_path = f"{node_path}.items[{item_index}]"
+                if node_type == "template_grid":
+                    _validate_key(item.get("key"), path=f"{item_path}.key")
+                else:
+                    for key in item:
+                        _validate_key(key, path=item_path)
+
+        for child_key in _CHILD_ELEMENT_KEYS:
+            if child_key in node:
+                _validate_names(node[child_key], path=f"{node_path}.{child_key}")
+
+
+def _validate_key(key: object, *, path: str) -> None:
+    if key is not None and (not isinstance(key, str) or not _KEY_RE.fullmatch(key)):
+        raise ValidationError(f"Invalid key '{key}' at {path}: {_KEY_RULE}")
+
+
 def validate_publishable_layout(layout: object) -> None:
-    """Shape check plus the fields every published template must have.
+    """Shape check, naming rules, and the fields every published template must have.
 
     Drafts only need :func:`validate_template_layout`; this is the stricter gate
     for publishing. Each required field must appear exactly once in the root
@@ -403,6 +456,7 @@ def validate_publishable_layout(layout: object) -> None:
     """
 
     validate_template_layout(layout)
+    _validate_names(layout["elements"], path="elements")  # type: ignore[index]
 
     found: dict[str, list[str]] = {name: [] for name in REQUIRED_FIELDS}
     _collect_root_fields(layout["elements"], found, path="elements")  # type: ignore[index]

@@ -105,6 +105,67 @@ class TestValidatePublishableLayout:
             validate_publishable_layout(_layout(container, NOTES))
 
 
+def _input(name):
+    return {"type": "input", "name": name}
+
+
+def _keyed_grid(key):
+    return {
+        "type": "grid",
+        "name": "levels",
+        "content": [{"type": "grid_row", "key": key, "content": []}],
+    }
+
+
+class TestPublishableNames:
+    @pytest.mark.parametrize(
+        "element, path",
+        [
+            (_input("hit-points"), r"elements\[2\]\.name"),
+            (_input("2d"), r"elements\[2\]\.name"),
+            (_input("true"), r"elements\[2\]\.name"),
+            (_input(5), r"elements\[2\]\.name"),
+            (
+                {"type": "repeater", "name": "r", "header": [_input("a b")]},
+                r"elements\[2\]\.header\[0\]\.name",
+            ),
+            (_keyed_grid("a.b"), r"elements\[2\]\.content\[0\]\.key"),
+            (
+                {
+                    "type": "template_grid",
+                    "name": "stats",
+                    "items": [{"key": "a-b", "label": "A"}],
+                    "template": [],
+                },
+                r"elements\[2\]\.items\[0\]\.key",
+            ),
+            (
+                {"type": "loop", "items": [{"max-hp": 1}], "content": []},
+                r"elements\[2\]\.items\[0\]",
+            ),
+        ],
+        ids=[
+            "hyphen",
+            "leading-digit",
+            "reserved",
+            "non-string",
+            "nested-header",
+            "grid-row-key",
+            "item-key",
+            "loop-item-key",
+        ],
+    )
+    def test_rejects_a_bad_name_or_key(self, element, path):
+        with pytest.raises(ValidationError, match=f"Invalid (name|key) .* at {path}:"):
+            validate_publishable_layout(_layout(NAME, NOTES, element))
+
+    def test_accepts_a_row_key_that_starts_with_a_digit(self):
+        validate_publishable_layout(_layout(NAME, NOTES, _keyed_grid("1")))
+
+    def test_a_draft_may_still_hold_a_bad_name(self):
+        validate_template_layout(_layout(_input("hit-points")))
+
+
 class TestValidateTemplateLayoutAccepts:
     def test_accepts_the_empty_layout(self):
         validate_template_layout(empty_template_layout())
