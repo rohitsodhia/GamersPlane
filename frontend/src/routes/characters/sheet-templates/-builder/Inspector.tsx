@@ -2,6 +2,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { Select } from "#/components/Select";
 import type { SheetElement } from "../-components/types";
+import { parseWholeNumber } from "../-components/whole-number";
 import styles from "./builder.module.css";
 import { ColumnsEditor, widestRowCells } from "./ColumnsEditor";
 import {
@@ -63,6 +64,20 @@ function parseNumber(field: FieldDescriptor, raw: string): Parsed {
 	const value = Number(raw);
 	if (!Number.isFinite(value)) {
 		return { ok: false, error: `${field.label} must be a number.` };
+	}
+	return { ok: true, value };
+}
+
+function parseWholeDefault(raw: string, allowNegative: boolean): Parsed {
+	if (raw.trim() === "") return { ok: true, value: undefined };
+	const value = parseWholeNumber(raw);
+	if (value === undefined || (value < 0 && !allowNegative)) {
+		return {
+			ok: false,
+			error: allowNegative
+				? "Default must be a whole number."
+				: "Default must be a whole number, 0 or higher.",
+		};
 	}
 	return { ok: true, value };
 }
@@ -174,6 +189,10 @@ function InspectorFields({
 			const { [field.key]: _cleared, ...rest } = current;
 			return rest;
 		});
+		// A default rejected under the old type says nothing about the new one.
+		if (field.key === "value_type") {
+			setErrors(({ default: _stale, ...rest }) => rest);
+		}
 		const { virtual } = field;
 		if (virtual) {
 			const value = parsed.value as string | boolean | undefined;
@@ -202,9 +221,13 @@ function InspectorFields({
 		);
 	};
 
+	const wholeNumber = node.type === "input" && node.value_type === "int";
+
 	const commitText = (field: FieldDescriptor, raw: string) => {
 		let parsed: Parsed;
-		if (field.kind === "number") parsed = parseNumber(field, raw);
+		if (wholeNumber && field.key === "default") {
+			parsed = parseWholeDefault(raw, node.allow_negative === true);
+		} else if (field.kind === "number") parsed = parseNumber(field, raw);
 		else if (field.kind === "stringList") parsed = parseStringList(raw);
 		else if (isRowKey(node, field)) {
 			parsed = parseText(field, raw, takenRowKeys(), "row");
@@ -346,7 +369,12 @@ function InspectorFields({
 		}
 
 		return (
-			<div key={field.key} className={styles["field"]} data-kind={field.kind}>
+			<div
+				// Remounting drops rejected text left in the box when the type changes.
+				key={field.key === "default" && wholeNumber ? "default_int" : field.key}
+				className={styles["field"]}
+				data-kind={field.kind}
+			>
 				{field.kind === "boolean" ? null : (
 					<label id={`${id}-label`} htmlFor={id}>
 						{field.label}

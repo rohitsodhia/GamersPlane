@@ -204,8 +204,15 @@ export interface InputElement extends BaseElement, LiveCapable {
 	name: string;
 	maxlength?: number;
 	/**
+	 * `"int"` takes whole numbers only and stores them as numbers. Default
+	 * `"text"`, which stores a string.
+	 */
+	value_type?: "int" | "text";
+	/** With `value_type: "int"`, lets the value be negative. Default false. */
+	allow_negative?: boolean;
+	/**
 	 * Seed value used while nothing is stored (and written into the value
-	 * document on first mount, in edit mode). Coerced to a string.
+	 * document on first mount, in edit mode). Coerced to the `value_type`.
 	 */
 	default?: string | number;
 	/** Default `"full"`. */

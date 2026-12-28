@@ -217,6 +217,57 @@ describe("Advanced section", () => {
 	});
 });
 
+describe("whole number fields", () => {
+	const INT = layout({ type: "input", name: "hp", value_type: "int" });
+
+	it("switches the type in one op, offering Allow negative only for whole numbers", async () => {
+		const { edits, onSetKey, rerenderAll, user } = setup(
+			layout({ type: "input", name: "hp", default: "5" }),
+			FIRST,
+		);
+		expect(screen.queryByLabelText("Allow negative")).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /Type/ }));
+		await user.click(await screen.findByRole("option", { name: "Whole number" }));
+
+		expect(edits).toHaveLength(1);
+		expect(edits[0]?.schema.elements[0]).toMatchObject({
+			value_type: "int",
+			default: 5,
+		});
+
+		rerenderAll(INT);
+		await user.click(screen.getByLabelText("Allow negative"));
+		expect(onSetKey).toHaveBeenCalledWith("allow_negative", true);
+	});
+
+	it("writes the default as a number, refusing anything else", async () => {
+		const { onSetKey, user } = setup(INT, FIRST);
+		const box = screen.getByLabelText("Default");
+
+		await user.type(box, "-1{Enter}");
+		expect(screen.getByRole("alert")).toHaveTextContent("0 or higher");
+		expect(onSetKey).not.toHaveBeenCalled();
+
+		await user.clear(box);
+		await user.type(box, "+12{Enter}");
+		expect(onSetKey).toHaveBeenCalledWith("default", 12);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("clears a rejected default when the type changes", async () => {
+		const { rerenderAll, user } = setup(INT, FIRST);
+		await user.type(screen.getByLabelText("Default"), "abc{Enter}");
+
+		await user.click(screen.getByRole("button", { name: /Type/ }));
+		await user.click(await screen.findByRole("option", { name: "Text" }));
+		rerenderAll(layout({ type: "input", name: "hp" }));
+
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Default")).toHaveValue("");
+	});
+});
+
 describe("option labels", () => {
 	it("lists the default first, unmarked, and drops the key when it is picked", async () => {
 		const { onSetKey, user } = setup(

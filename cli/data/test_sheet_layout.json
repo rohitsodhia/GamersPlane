@@ -62,7 +62,7 @@
 				{
 					"type": "group",					"content": [
 						{ "type": "label", "text": "Level (default)" },
-						{ "type": "input", "name": "level", "maxlength": 2, "default": 3, "size": "xs" }
+						{ "type": "input", "name": "level", "value_type": "int", "maxlength": 2, "default": 3, "size": "xs" }
 					]
 				},
 				{
@@ -79,7 +79,7 @@
 				{
 					"type": "group",					"content": [
 						{ "type": "label", "text": "Speed (attach_label on first)" },
-						{ "type": "input", "name": "speed", "maxlength": 3, "attach_label": true, "size": "sm" },
+						{ "type": "input", "name": "speed", "value_type": "int", "maxlength": 3, "attach_label": true, "size": "sm" },
 						{ "type": "select", "name": "speed_unit", "default": "ft", "values": ["ft", "m"] }
 					]
 				},
@@ -150,6 +150,7 @@
 										{
 											"type": "input",
 											"name": "hp",
+											"value_type": "int",
 											"maxlength": 3,
 											"default": 10,
 											"live": true,
@@ -277,6 +278,7 @@
 						{
 							"type": "input",
 							"name": "score",
+							"value_type": "int",
 							"maxlength": 2,
 							"default": 10,
 							"style_when": [
@@ -334,8 +336,8 @@
 							"class": "tint",
 							"content": [
 								{ "type": "text", "text": "Armour Class" },
-								{ "type": "input", "name": "base", "default": 10, "maxlength": 2 },
-								{ "type": "input", "name": "bonus", "default": 0, "maxlength": 2 },
+								{ "type": "input", "name": "base", "value_type": "int", "default": 10, "maxlength": 2 },
+								{ "type": "input", "name": "bonus", "value_type": "int", "allow_negative": true, "default": 0, "maxlength": 2 },
 								{ "type": "text", "name": "total", "formula": { "op": "+", "args": [{ "ref": "$row.base" }, { "ref": "$row.bonus" }] } }
 							]
 						},
@@ -344,8 +346,8 @@
 							"key": "fort",
 							"content": [
 								{ "type": "text", "text": "Fortitude" },
-								{ "type": "input", "name": "base", "default": 0, "maxlength": 2 },
-								{ "type": "input", "name": "bonus", "default": 0, "maxlength": 2 },
+								{ "type": "input", "name": "base", "value_type": "int", "default": 0, "maxlength": 2 },
+								{ "type": "input", "name": "bonus", "value_type": "int", "allow_negative": true, "default": 0, "maxlength": 2 },
 								{ "type": "text", "name": "total", "formula": { "op": "+", "args": [{ "ref": "$row.base" }, { "ref": "$row.bonus" }] } }
 							]
 						},
@@ -354,8 +356,8 @@
 							"key": "will",
 							"content": [
 								{ "type": "text", "text": "Will" },
-								{ "type": "input", "name": "base", "default": 0, "maxlength": 2 },
-								{ "type": "input", "name": "bonus", "default": 0, "maxlength": 2 },
+								{ "type": "input", "name": "base", "value_type": "int", "default": 0, "maxlength": 2 },
+								{ "type": "input", "name": "bonus", "value_type": "int", "allow_negative": true, "default": 0, "maxlength": 2 },
 								{ "type": "text", "name": "total", "formula": { "op": "+", "args": [{ "ref": "$row.base" }, { "ref": "$row.bonus" }] } }
 							]
 						}
@@ -378,8 +380,8 @@
 						{ "type": "text", "text": "Left", "col": 4 }
 					],
 					"template": [
-						{ "type": "input", "name": "max", "maxlength": 1, "default": 2 },
-						{ "type": "input", "name": "used", "maxlength": 1, "default": 0, "live": true },
+						{ "type": "input", "name": "max", "value_type": "int", "maxlength": 1, "default": 2 },
+						{ "type": "input", "name": "used", "value_type": "int", "maxlength": 1, "default": 0, "live": true },
 						{
 							"type": "text",
 							"name": "left",
@@ -470,7 +472,7 @@
 					"min": 1,
 					"content": [
 						{ "type": "group", "content": [{ "type": "input", "name": "class" }] },
-						{ "type": "group", "content": [{ "type": "input", "name": "level", "maxlength": 2 }] },
+						{ "type": "group", "content": [{ "type": "input", "name": "level", "value_type": "int", "maxlength": 2 }] },
 						{ "type": "collapsible-toggle", "target": "class_note", "label": "Note" },
 						{
 							"type": "collapsible",
@@ -508,13 +510,13 @@
 							},
 							"content": [
 								{ "type": "input", "name": "name", "maxlength": 30 },
-								{ "type": "input", "name": "bonus", "maxlength": 3, "default": 0 }
+								{ "type": "input", "name": "bonus", "value_type": "int", "allow_negative": true, "maxlength": 3, "default": 0 }
 							]
 						},
 						{
 							"type": "group",							"content": [
 								{ "type": "label", "text": "Damage dice" },
-								{ "type": "input", "name": "dice_count", "maxlength": 1, "default": 1, "attach_label": true },
+								{ "type": "input", "name": "dice_count", "value_type": "int", "maxlength": 1, "default": 1, "attach_label": true },
 								{ "type": "select", "name": "die", "default": "6", "values": ["4", "6", "8", "10", "12"] },
 								{
 									"type": "text",
@@ -531,7 +533,7 @@
 						{
 							"type": "group",							"content": [
 								{ "type": "label", "text": "Ammo (live)" },
-								{ "type": "input", "name": "ammo", "maxlength": 2, "default": 20, "live": true },
+								{ "type": "input", "name": "ammo", "value_type": "int", "maxlength": 2, "default": 20, "live": true },
 								{
 									"type": "button",
 									"label": "Fire",
@@ -558,7 +560,7 @@
 					"name": "inventory",
 					"content": [
 						{ "type": "input", "name": "item", "maxlength": 40 },
-						{ "type": "input", "name": "qty", "maxlength": 3, "default": 1 },
+						{ "type": "input", "name": "qty", "value_type": "int", "maxlength": 3, "default": 1 },
 						{ "type": "checkbox", "name": "equipped" }
 					]
 				},
@@ -647,7 +649,7 @@
 				{
 					"type": "group",					"content": [
 						{ "type": "label", "text": "Harm" },
-						{ "type": "input", "name": "harm", "maxlength": 1, "default": 0 }
+						{ "type": "input", "name": "harm", "value_type": "int", "maxlength": 1, "default": 0 }
 					]
 				},
 				{
@@ -699,7 +701,7 @@
 				{
 					"type": "group",					"content": [
 						{ "type": "label", "text": "Stress" },
-						{ "type": "input", "name": "stress", "maxlength": 1, "default": 0 }
+						{ "type": "input", "name": "stress", "value_type": "int", "maxlength": 1, "default": 0 }
 					]
 				},
 				{

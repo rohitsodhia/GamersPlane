@@ -15,6 +15,7 @@ import {
 	type SheetStore,
 } from "./sheet-values";
 import type { SheetElement } from "./types";
+import { inputDefault } from "./whole-number";
 
 const MAX_PASSES = 8;
 
@@ -53,7 +54,7 @@ export function completeDisplayValues(
 			const path = [...scope.path, storeKey(scope.keys, name)];
 			switch (node.type) {
 				case "input":
-					fillDefault(path, node.default != null ? String(node.default) : undefined);
+					fillDefault(path, inputDefault(node.default, node.value_type));
 					break;
 				case "textarea":
 					if (!node.richtext) fillDefault(path, node.default);

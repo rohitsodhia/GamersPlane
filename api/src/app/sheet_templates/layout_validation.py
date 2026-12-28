@@ -138,6 +138,12 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
     if "live" in node:
         _validate_live(node_type, node, path=f"{path}.live")
 
+    if "value_type" in node:
+        _validate_value_type(node_type, node, path=f"{path}.value_type")
+
+    if "allow_negative" in node:
+        _validate_allow_negative(node_type, node, path=f"{path}.allow_negative")
+
     for key in _CHILD_ELEMENT_KEYS:
         if key not in node:
             continue
@@ -263,6 +269,29 @@ def _validate_live(node_type: str, node: dict, *, path: str) -> None:
         raise ValidationError(f"Template 'live' at {path} must be a boolean")
     if node["live"] and node_type == "textarea" and node.get("richtext") is True:
         raise ValidationError(f"'live' at {path} isn't allowed on a richtext textarea")
+
+
+_VALUE_TYPES = ("text", "int")
+
+
+def _validate_value_type(node_type: str, node: dict, *, path: str) -> None:
+    if node_type != "input":
+        raise ValidationError(
+            f"'value_type' at {path} isn't allowed on a '{node_type}' (only input)"
+        )
+    if node["value_type"] not in _VALUE_TYPES:
+        raise ValidationError(
+            f"Template 'value_type' at {path} must be one of {', '.join(_VALUE_TYPES)}"
+        )
+
+
+def _validate_allow_negative(node_type: str, node: dict, *, path: str) -> None:
+    if node_type != "input":
+        raise ValidationError(
+            f"'allow_negative' at {path} isn't allowed on a '{node_type}' (only input)"
+        )
+    if not isinstance(node["allow_negative"], bool):
+        raise ValidationError(f"Template 'allow_negative' at {path} must be a boolean")
 
 
 # Element types that may carry a `roll` (a group makes its whole row clickable).

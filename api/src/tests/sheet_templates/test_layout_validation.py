@@ -487,6 +487,42 @@ class TestValidateSize:
             )
 
 
+class TestValidateValueType:
+    def test_accepts_both_types_and_negatives(self):
+        validate_template_layout(
+            _layout(
+                {
+                    "type": "input",
+                    "name": "a",
+                    "value_type": "int",
+                    "allow_negative": True,
+                },
+                {"type": "input", "name": "b", "value_type": "text"},
+            )
+        )
+
+    def test_rejects_an_unknown_type(self):
+        with pytest.raises(ValidationError, match="'value_type'.* must be one of"):
+            validate_template_layout(
+                _layout({"type": "input", "name": "x", "value_type": "decimal"})
+            )
+
+    def test_rejects_a_non_boolean_allow_negative(self):
+        with pytest.raises(ValidationError, match="'allow_negative'.* boolean"):
+            validate_template_layout(
+                _layout({"type": "input", "name": "x", "allow_negative": "yes"})
+            )
+
+    @pytest.mark.parametrize(
+        "key, value", [("value_type", "int"), ("allow_negative", True)]
+    )
+    def test_rejects_the_keys_on_other_types(self, key, value):
+        with pytest.raises(ValidationError, match="isn't allowed on a 'textarea'"):
+            validate_template_layout(
+                _layout({"type": "textarea", "name": "x", key: value})
+            )
+
+
 class TestValidateLive:
     @pytest.mark.parametrize("node_type", ["input", "textarea", "select", "checkbox"])
     def test_accepts_live_on_value_controls(self, node_type):

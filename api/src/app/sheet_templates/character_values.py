@@ -145,6 +145,9 @@ def character_name(values: dict | None, layout: dict) -> str | None:
     if field is None or not values:
         return None
     value = values.get(field.id)
+    # A whole number `name` field stores an int.
+    if isinstance(value, int) and not isinstance(value, bool):
+        value = str(value)
     if not isinstance(value, str) or not value.strip():
         return None
     return value.strip()

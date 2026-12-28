@@ -59,6 +59,11 @@ the builder.
   `grow` and `width`. The builder labels a section "Row" when it is horizontal
   and "Column" when it has `width` or `grow`; the JSON never says `row` or
   `column`.
+- A **Text field** has a **Type**: **Text** or **Whole number**
+  (`value_type: "int"`, §4.1). Whole number adds an **Allow negative** checkbox
+  (`allow_negative`), and its **Default** takes only whole numbers. Changing the
+  type converts the default in the same undo step, and a default that isn't a
+  whole number is removed.
 - On a field's `group`, the pane's **Label** edits its first `label`, and
   the field's saved `name` follows the label until you edit the name by hand
   (a name still generated from the old label, or a preset placeholder such as
@@ -489,14 +494,25 @@ Single-line text field.
 | Key | Type | Notes |
 |---|---|---|
 | `name` | string | Required. Storage key. |
+| `value_type` | string | Optional. `"int"` for a whole number; `"text"` (the default, usually left out) for anything. |
+| `allow_negative` | boolean | Optional, default `false`. Only meaningful with `value_type: "int"`. |
 | `maxlength` | number | Optional. Forwarded to the input's `maxLength`. |
-| `default` | string \| number | Optional. Coerced to a string. |
+| `default` | string \| number | Optional. Coerced to the `value_type`: a string, or a number for `"int"`. |
 | `size` | string | Optional. A width token, below. Default `full`. |
 | `attach_label` | boolean | Optional. See §2.2. |
 
 ```jsonc
-{ "type": "input", "name": "score", "maxlength": 2, "default": 10, "size": "xs" }
+{ "type": "input", "name": "score", "value_type": "int", "maxlength": 2, "default": 10, "size": "xs" }
 ```
+
+**Whole numbers.** A `value_type: "int"` input takes digits only, with an
+optional leading `+`, and saves a number (`+3` is saved and shown as `3`).
+Without `allow_negative` a phone shows its number pad. With it, a leading `-` is
+also accepted and the phone shows its normal keyboard, since iOS number pads
+have no minus key. A value saved while the field was text stays as it is until
+edited: one that isn't a whole number (`12 (+1)`) still shows, and can be
+deleted from, have digits changed, or be replaced. These rules apply in the
+browser only; stored values aren't checked when saved.
 
 **Sizes.** `input`, `select`, and computed `text` (§3.4) take one `size` token
 from this closed set; anything else is ignored (dev-warned) and rejected when

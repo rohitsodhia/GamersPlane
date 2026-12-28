@@ -1,5 +1,6 @@
 import { scopeKeysFor } from "../-components/scope-keys";
 import type { SheetElement, SheetSchema } from "../-components/types";
+import { parseWholeNumber } from "../-components/whole-number";
 import {
 	canInsert,
 	canOffer,
@@ -433,6 +434,29 @@ export function setAttachLabel(layout: Layout, path: NodePath, on: boolean): OpR
 			const sibling = [...ref.parentPath, "content", index];
 			schema = setKey(schema, sibling, "attach_label", undefined).schema;
 		}
+	}
+	return { schema, selection: path };
+}
+
+/**
+ * Switches an `input` between text and whole number, converting its `default`
+ * to match in the same result. An unparseable default can't become a number, so
+ * it is removed.
+ */
+export function setValueType(
+	layout: Layout,
+	path: NodePath,
+	wholeNumber: boolean,
+): OpResult {
+	const { default: current } = requireNode(layout, path) as { default?: unknown };
+	let { schema } = setKey(layout, path, "value_type", wholeNumber ? "int" : undefined);
+	if (!wholeNumber) {
+		schema = setKey(schema, path, "allow_negative", undefined).schema;
+		if (typeof current === "number") {
+			schema = setKey(schema, path, "default", String(current)).schema;
+		}
+	} else if (typeof current === "string") {
+		schema = setKey(schema, path, "default", parseWholeNumber(current)).schema;
 	}
 	return { schema, selection: path };
 }

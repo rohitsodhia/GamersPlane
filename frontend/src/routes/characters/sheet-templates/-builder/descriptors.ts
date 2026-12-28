@@ -30,6 +30,7 @@ import {
 	setLabelText,
 	setRowRemoveButton,
 	setStacked,
+	setValueType,
 } from "./tree-ops";
 
 export type ElementType = SheetElement["type"];
@@ -288,6 +289,22 @@ const SIZE_FIELD = choice("size", "Size", SIZES, { default: "full" });
 // A select with no size renders at its natural width, unlike an input.
 const SELECT_SIZE_FIELD = choice("size", "Size", SIZES);
 
+const VALUE_TYPES: readonly Labeled<"text" | "int">[] = [
+	{ value: "text", label: "Text" },
+	{ value: "int", label: "Whole number" },
+];
+const VALUE_TYPE_FIELD = choice("value_type", "Type", VALUE_TYPES, {
+	default: "text",
+	virtual: {
+		read: (node) => (node as { value_type?: string }).value_type,
+		write: (layout, path, value) => setValueType(layout, path, value === "int"),
+	},
+});
+const ALLOW_NEGATIVE_FIELD = bool("allow_negative", "Allow negative", {
+	default: false,
+	visible: (node) => node.type === "input" && node.value_type === "int",
+});
+
 const childAt = (node: SheetElement, index: number): SheetElement | undefined =>
 	index < 0 ? undefined : (node as { content?: SheetElement[] }).content?.[index];
 
@@ -485,6 +502,8 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		template: (ctx) => ({ type: "input", name: ctx.uniqueName("field") }),
 		fields: [
 			NAME_FIELD,
+			VALUE_TYPE_FIELD,
+			ALLOW_NEGATIVE_FIELD,
 			number("maxlength", "Max length"),
 			text("default", "Default"),
 			SIZE_FIELD,

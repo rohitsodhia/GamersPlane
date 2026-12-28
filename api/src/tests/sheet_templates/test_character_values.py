@@ -71,8 +71,11 @@ class TestCharacterName:
 
         assert character_name(values, self.LAYOUT) == "Aria"
 
+    def test_reads_a_whole_number_name_as_text(self):
+        assert character_name({"nm1": 0}, self.LAYOUT) == "0"
+
     @pytest.mark.parametrize(
-        "values", [None, {"nm1": "   "}, {"nm1": 5}, {"name": "Aria"}]
+        "values", [None, {"nm1": "   "}, {"nm1": True}, {"name": "Aria"}]
     )
     def test_is_none_without_a_usable_value(self, values):
         assert character_name(values, self.LAYOUT) is None

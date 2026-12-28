@@ -790,6 +790,51 @@ describe("setKey", () => {
 	});
 });
 
+describe("setValueType", () => {
+	const FIRST: NodePath = ["elements", 0];
+	const convert = (node: object, wholeNumber: boolean) =>
+		ops.setValueType(
+			deepFreeze({ schema_version: 1, elements: [node] }) as SheetSchema,
+			FIRST,
+			wholeNumber,
+		).schema.elements[0];
+
+	it.each([
+		["+3", 3],
+		[4, 4],
+	])("makes the default %j the number %j", (before, after) => {
+		expect(convert({ type: "input", name: "a", default: before }, true)).toEqual({
+			type: "input",
+			name: "a",
+			value_type: "int",
+			default: after,
+		});
+	});
+
+	it("removes a default that isn't a whole number", () => {
+		expect(convert({ type: "input", name: "a", default: "1d6" }, true)).toEqual({
+			type: "input",
+			name: "a",
+			value_type: "int",
+		});
+	});
+
+	it("drops both keys going back to text, keeping the default as a string", () => {
+		const node = {
+			type: "input",
+			name: "a",
+			value_type: "int",
+			allow_negative: true,
+			default: -2,
+		};
+		expect(convert(node, false)).toEqual({
+			type: "input",
+			name: "a",
+			default: "-2",
+		});
+	});
+});
+
 describe("renameField", () => {
 	const GROUP: NodePath = ["elements", 0, "content", 0];
 	const field = (label: string, control: object) => ({
