@@ -75,7 +75,6 @@ describe("text fields", () => {
 			FIRST,
 		);
 
-		await openAdvanced(user);
 		await user.clear(screen.getByLabelText("CSS classes"));
 		await user.tab();
 
@@ -165,13 +164,14 @@ describe("Advanced section", () => {
 	const advanced = () =>
 		screen.getByText("Advanced").closest("details") as HTMLDetailsElement;
 
-	it("holds the naming, live, and class fields, collapsed by default, and leaves the rest in view", () => {
+	it("holds the naming and live fields, collapsed by default, and leaves the rest in view", () => {
 		setup(INPUT, FIRST);
 
 		expect(advanced().open).toBe(false);
-		for (const label of ["Saved as", "Editable during play", "CSS classes"]) {
+		for (const label of ["Saved as", "Editable during play"]) {
 			expect(advanced()).toContainElement(screen.getByLabelText(label));
 		}
+		expect(advanced()).not.toContainElement(screen.getByLabelText("CSS classes"));
 		expect(advanced()).not.toContainElement(screen.getByLabelText("Max length"));
 		expect(advanced()).not.toContainElement(screen.getByLabelText("Default"));
 	});

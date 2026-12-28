@@ -583,6 +583,11 @@
 			break-inside: avoid;
 			margin-bottom: 0.75rem;
 		}
+
+		/* Below every column, so its heading never lines up against a field. */
+		> .advanced {
+			column-span: all;
+		}
 	}
 
 	input:not([type="checkbox"]),
@@ -610,8 +615,21 @@
 	}
 }
 
-.advanced > .field {
+.advanced-fields {
+	display: grid;
+	gap: 0.75rem;
 	margin-top: 0.75rem;
+
+	.pane-fields & {
+		display: block;
+		columns: 16rem;
+		column-gap: 1.5rem;
+
+		> * {
+			break-inside: avoid;
+			margin-bottom: 0.75rem;
+		}
+	}
 }
 
 .check-row {

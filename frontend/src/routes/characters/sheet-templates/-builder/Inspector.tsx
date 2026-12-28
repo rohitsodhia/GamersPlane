@@ -357,7 +357,9 @@ function InspectorFields({
 					open={advancedFields.some((field) => errors[field.key]) || undefined}
 				>
 					<summary>Advanced</summary>
-					{advancedFields.map(renderField)}
+					<div className={styles["advanced-fields"]}>
+						{advancedFields.map(renderField)}
+					</div>
 				</details>
 			) : null}
 			{withLists ? (

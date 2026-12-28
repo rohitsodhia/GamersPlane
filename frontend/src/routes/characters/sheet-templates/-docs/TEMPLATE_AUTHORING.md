@@ -40,7 +40,7 @@ the builder.
   `list` **Bulleted list**. **Loop** and the add/remove
   row button are no longer in the menu; existing ones still render and edit,
   and the Code tab can add them. In the edit pane, `name` (shown as **Saved
-  as**), CSS classes, and a few other rarely used keys sit under a collapsed
+  as**) and a few other rarely used keys sit under a collapsed
   **Advanced** section. The block goes inside the selected container, otherwise after the
   selected block, otherwise at the end of the template. An empty section, group, or
   collapsible shows its own add button, and the selected block has small add
