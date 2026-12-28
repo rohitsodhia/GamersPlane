@@ -32,35 +32,48 @@ export interface OpExpr {
 	args: Expr[];
 }
 
-/** Doubles as the validation whitelist. */
-export const OP_NAMES = [
-	"+",
-	"-",
-	"*",
-	"/",
-	"%",
-	"neg",
-	"==",
-	"!=",
-	"<",
-	"<=",
-	">",
-	">=",
-	"&&",
-	"||",
-	"!",
-	"if",
-	"floor",
-	"ceil",
-	"round",
-	"abs",
-	"min",
-	"max",
-	"clamp",
-	"sum",
-] as const;
+const exactly = (n: number) => ({ min: n, max: n });
+const atLeast = (n: number) => ({ min: n, max: Number.POSITIVE_INFINITY });
 
-export type OpName = (typeof OP_NAMES)[number];
+/**
+ * Every op and how many args it takes. Doubles as the validation whitelist;
+ * `_OP_ARITY` in the API's `layout_refs.py` mirrors it.
+ */
+export const OP_ARITY = {
+	"+": exactly(2),
+	"-": exactly(2),
+	"*": exactly(2),
+	"/": exactly(2),
+	"%": exactly(2),
+	neg: exactly(1),
+	"==": exactly(2),
+	"!=": exactly(2),
+	"<": exactly(2),
+	"<=": exactly(2),
+	">": exactly(2),
+	">=": exactly(2),
+	"&&": exactly(2),
+	"||": exactly(2),
+	"!": exactly(1),
+	if: exactly(3),
+	floor: exactly(1),
+	ceil: exactly(1),
+	round: exactly(1),
+	abs: exactly(1),
+	min: atLeast(1),
+	max: atLeast(1),
+	clamp: exactly(3),
+	sum: atLeast(0),
+};
+
+export type OpName = keyof typeof OP_ARITY;
+
+export const isOpName = (op: unknown): op is OpName =>
+	typeof op === "string" && Object.hasOwn(OP_ARITY, op);
+
+export function formatSigned(n: number): string {
+	return n >= 0 ? `+${n}` : String(n);
+}
 
 /** The evaluator never sees the store; the caller resolves refs. */
 export type RefResolver = (name: string) => unknown;
@@ -100,59 +113,46 @@ export function evaluate(expr: Expr, resolve: RefResolver): FormulaValue {
 
 	const { op, args } = expr;
 	const ev = (e: Expr) => evaluate(e, resolve);
+	expectArity(args, op);
 
 	// Short-circuiting / branching ops evaluate their args lazily.
 	switch (op) {
 		case "&&":
-			expectArity(args, 2, op);
 			return truthy(ev(args[0])) ? truthy(ev(args[1])) : false;
 		case "||":
-			expectArity(args, 2, op);
 			return truthy(ev(args[0])) ? true : truthy(ev(args[1]));
 		case "!":
-			expectArity(args, 1, op);
 			return !truthy(ev(args[0]));
 		case "if":
-			expectArity(args, 3, op);
 			return truthy(ev(args[0])) ? ev(args[1]) : ev(args[2]);
 		case "neg":
-			expectArity(args, 1, op);
 			return -num(ev(args[0]));
 	}
 
 	if (op in NUMERIC_BINARY) {
-		expectArity(args, 2, op);
 		return NUMERIC_BINARY[op](num(ev(args[0])), num(ev(args[1])));
 	}
 	if (op in COMPARISON) {
-		expectArity(args, 2, op);
 		return COMPARISON[op](num(ev(args[0])), num(ev(args[1])));
 	}
 
 	const vals = args.map((a) => num(ev(a)));
 	switch (op) {
 		case "floor":
-			expectArity(args, 1, op);
 			return Math.floor(vals[0]);
 		case "ceil":
-			expectArity(args, 1, op);
 			return Math.ceil(vals[0]);
 		case "round":
-			expectArity(args, 1, op);
 			return Math.round(vals[0]);
 		case "abs":
-			expectArity(args, 1, op);
 			return Math.abs(vals[0]);
 		case "min":
-			expectMinArity(args, 1, op);
 			return Math.min(...vals);
 		case "max":
-			expectMinArity(args, 1, op);
 			return Math.max(...vals);
 		case "sum":
 			return vals.reduce((a, b) => a + b, 0);
 		case "clamp": {
-			expectArity(args, 3, op);
 			const [v, lo, hi] = vals;
 			return Math.min(Math.max(v, lo), hi);
 		}
@@ -194,18 +194,15 @@ function truthy(v: FormulaValue): boolean {
 	return typeof v === "boolean" ? v : v !== 0 && !Number.isNaN(v);
 }
 
-function expectArity(args: Expr[], n: number, op: string): void {
-	if (args.length !== n) {
-		throw new FormulaError(
-			`formula op "${op}" expects ${n} argument(s), got ${args.length}`,
-		);
+function expectArity(args: Expr[], op: string): void {
+	if (!isOpName(op)) {
+		throw new FormulaError(`unknown formula op: ${JSON.stringify(op)}`);
 	}
-}
-
-function expectMinArity(args: Expr[], n: number, op: string): void {
-	if (args.length < n) {
+	const { min, max } = OP_ARITY[op];
+	if (args.length < min || args.length > max) {
+		const wanted = min === max ? `${min}` : `at least ${min}`;
 		throw new FormulaError(
-			`formula op "${op}" expects at least ${n} argument(s), got ${args.length}`,
+			`formula op "${op}" expects ${wanted} argument(s), got ${args.length}`,
 		);
 	}
 }

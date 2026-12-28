@@ -35,6 +35,21 @@ export function boundControlIndex(group: SheetElement): number {
 	return flagged.length === 1 ? flagged[0] : -1;
 }
 
+export const isComputed = (node: SheetElement) =>
+	node.type === "text" && node.formula != null;
+
+/**
+ * Index of the field whose saved name a group speaks for: the bound control, or,
+ * in a group with no control, its only calculated field. -1 when neither.
+ */
+export function namedFieldIndex(group: SheetElement): number {
+	if (controlIndexes(group).length > 0) return boundControlIndex(group);
+	const computed = contentOf(group).flatMap((child, index) =>
+		isComputed(child) ? [index] : [],
+	);
+	return computed.length === 1 ? computed[0] : -1;
+}
+
 /**
  * A field name made from a label: lowercase ASCII letters, digits, and
  * underscores. Empty when nothing usable is left or the result can't be a name,
@@ -51,7 +66,7 @@ export function slugName(label: string): string {
 }
 
 /** What a freshly added field preset is named before its label is edited. */
-export const PLACEHOLDER_NAME = /^(field|textarea|checkbox|select)(_\d+)?$/;
+export const PLACEHOLDER_NAME = /^(field|textarea|checkbox|select|calculated)(_\d+)?$/;
 
 const tokensOf = (cls: string | undefined) => (cls ?? "").split(/\s+/).filter(Boolean);
 

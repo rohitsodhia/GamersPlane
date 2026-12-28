@@ -1,8 +1,9 @@
+import type { Expr } from "../-components/formula";
+import { printFormula } from "../-components/formula-text";
 import { sectionKind } from "../-components/section-kind";
 import { isNonNegativeLength } from "../-components/style-allowlist";
 import type {
 	AddButtonPos,
-	ComputedFormat,
 	GridItem,
 	ListMarker,
 	OrientChildren,
@@ -11,7 +12,12 @@ import type {
 	SheetElement,
 	SheetSize,
 } from "../-components/types";
-import { boundControlIndex, firstLabelIndex, hasClassToken } from "./group-field";
+import {
+	firstLabelIndex,
+	hasClassToken,
+	isComputed,
+	namedFieldIndex,
+} from "./group-field";
 import { keyError } from "./names";
 import {
 	getNode,
@@ -27,6 +33,7 @@ import {
 	renameField,
 	setAttachLabel,
 	setGroupControlName,
+	setKey,
 	setLabelText,
 	setRowRemoveButton,
 	setStacked,
@@ -95,7 +102,7 @@ export interface SlotDescriptor {
 	 * slot. Kept apart from `accepts` because a tree that already breaks it (two
 	 * labels in a group, say) is still valid.
 	 */
-	offers?: (type: ElementType, parent: SheetElement) => boolean;
+	offers?: (node: SheetElement, parent: SheetElement) => boolean;
 	/** Which way children lay out; vertical when absent. */
 	axis?: (parent: SheetElement) => Axis;
 }
@@ -118,6 +125,8 @@ export interface PalettePreset {
 	id: string;
 	label: string;
 	description: string;
+	/** Where the entry is listed, when not under its type's `palette` group. */
+	group?: PaletteGroup;
 	template: (ctx: TemplateContext) => SheetElement;
 }
 
@@ -174,11 +183,6 @@ const ADD_POSITIONS: readonly Labeled<AddButtonPos>[] = [
 	{ value: "header", label: "In the header" },
 	{ value: "row-end", label: "End of each row" },
 ];
-const FORMATS: readonly Labeled<ComputedFormat>[] = [
-	{ value: "signed", label: "Signed (+2)" },
-	{ value: "number", label: "Number" },
-	{ value: "text", label: "Text" },
-];
 const LIST_VARIANTS: readonly Labeled<"unordered" | "ordered">[] = [
 	{ value: "unordered", label: "Bulleted" },
 	{ value: "ordered", label: "Numbered" },
@@ -201,8 +205,6 @@ const anyContent = (type: ElementType) => !isGridOnly(type);
 // Headers describe a column across every row, so a `label` (which wires to one control) is wrong there.
 const headerContent = (type: ElementType) => anyContent(type) && type !== "label";
 
-const isComputed = (node: SheetElement) => node.type === "text" && node.formula != null;
-
 const contentSlot = (label = "Content"): SlotDescriptor => ({
 	key: "content",
 	label,
@@ -220,17 +222,19 @@ const GROUP_INSERTABLE = new Set<ElementType>([...GROUP_CONTROLS, "label", "text
 
 // A group exists to tie one label to a field: a second label, or text beside a
 // label with no field, is just more text, so the menu doesn't offer them.
-function groupOffers(type: ElementType, group: SheetElement): boolean {
-	if (GROUP_CONTROLS.has(type)) return true;
+function groupOffers(node: SheetElement, group: SheetElement): boolean {
+	if (GROUP_CONTROLS.has(node.type) || isComputed(node)) return true;
 	const content = (group as { content?: SheetElement[] }).content ?? [];
-	if (type === "label") return !content.some((child) => child.type === "label");
-	if (type === "text") return content.some((child) => GROUP_CONTROLS.has(child.type));
+	if (node.type === "label") return !content.some((child) => child.type === "label");
+	if (node.type === "text") {
+		return content.some((child) => GROUP_CONTROLS.has(child.type) || isComputed(child));
+	}
 	return false;
 }
 
 // A grid reads only its first header, so a second one is never offered.
-function gridOffers(type: ElementType, grid: SheetElement): boolean {
-	if (type !== "grid_header") return true;
+function gridOffers(node: SheetElement, grid: SheetElement): boolean {
+	if (node.type !== "grid_header") return true;
 	const content = (grid as { content?: SheetElement[] }).content ?? [];
 	return !content.some((child) => child.type === "grid_header");
 }
@@ -305,6 +309,19 @@ const ALLOW_NEGATIVE_FIELD = bool("allow_negative", "Allow negative", {
 	visible: (node) => node.type === "input" && node.value_type === "int",
 });
 
+const SIGNED_LABEL = "Show + sign";
+
+// A checkbox over `format`, which holds "signed" or nothing the builder writes.
+const signedField = (extra: Partial<FieldDescriptor>): FieldDescriptor =>
+	bool("format", SIGNED_LABEL, {
+		virtual: {
+			read: (node) => (node as { format?: string }).format === "signed",
+			write: (layout, path, value) =>
+				setKey(layout, path, "format", value === true ? "signed" : undefined),
+		},
+		...extra,
+	});
+
 const childAt = (node: SheetElement, index: number): SheetElement | undefined =>
 	index < 0 ? undefined : (node as { content?: SheetElement[] }).content?.[index];
 
@@ -348,10 +365,10 @@ const GROUP_FIELDS: readonly FieldDescriptor[] = [
 		required: true,
 		advanced: true,
 		savedName: true,
-		visible: (node) => boundControlIndex(node) >= 0,
+		visible: (node) => namedFieldIndex(node) >= 0,
 		virtual: {
 			read: (node) =>
-				(childAt(node, boundControlIndex(node)) as { name?: string } | undefined)?.name,
+				(childAt(node, namedFieldIndex(node)) as { name?: string } | undefined)?.name,
 			write: (layout, path, value) =>
 				setGroupControlName(
 					layout,
@@ -504,6 +521,9 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			NAME_FIELD,
 			VALUE_TYPE_FIELD,
 			ALLOW_NEGATIVE_FIELD,
+			signedField({
+				visible: (node) => node.type === "input" && node.value_type === "int",
+			}),
 			number("maxlength", "Max length"),
 			text("default", "Default"),
 			SIZE_FIELD,
@@ -605,14 +625,32 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 	text: {
 		type: "text",
 		label: "Text",
-		// The computed form needs a formula, which is Code-tab work for now.
 		palette: "Text",
 		slots: [],
 		template: () => ({ type: "text", text: "Text" }),
+		presets: [
+			{
+				id: "text",
+				label: "Text",
+				description: "",
+				template: () => ({ type: "text", text: "Text" }),
+			},
+			{
+				id: "calculated",
+				label: "Calculated field",
+				description: "A value worked out from other fields.",
+				group: "Fields",
+				template: (ctx) => ({
+					type: "text",
+					name: ctx.uniqueName("calculated"),
+					formula: 0,
+				}),
+			},
+		],
 		fields: [
 			text("text", "Text", { visible: (node) => !isComputed(node) }),
 			text("name", "Saved as", { required: true, advanced: true, visible: isComputed }),
-			choice("format", "Format", FORMATS, { default: "number", visible: isComputed }),
+			signedField({ visible: isComputed }),
 			choice("size", "Size", SIZES, { visible: isComputed }),
 			CLASS_FIELD,
 		],
@@ -787,6 +825,7 @@ const SECTION_KIND_LABELS = { section: "Section", row: "Row", column: "Column" }
 
 /** What a block is called in the builder; a section reads as a Row or Column from its keys. */
 export function typeLabel(node: SheetElement): string {
+	if (isComputed(node)) return "Calculated field";
 	if (node.type === "section") return SECTION_KIND_LABELS[sectionKind(node)];
 	return descriptorFor(node).label;
 }
@@ -807,7 +846,7 @@ export const PALETTE: readonly PaletteEntry[] = ELEMENT_TYPES.flatMap((type) => 
 	return presets.map((preset) => ({
 		...preset,
 		type,
-		group,
+		group: preset.group ?? group,
 	}));
 });
 
@@ -880,6 +919,7 @@ const CONDITIONALLY_COMPLEX: Record<
 	string,
 	(value: unknown, node: SheetElement) => boolean
 > = {
+	formula: (value) => printFormula(value as Expr) === null,
 	roll: (value) => !isRollValue(value),
 	label_roll: (value) => !isRollValue(value),
 	count: (value) => typeof value !== "number",
@@ -1042,5 +1082,5 @@ export function canOffer(
 	const parent = parentPath ? getNode(layout, parentPath) : undefined;
 	if (!parent) return true;
 	const rule = slotsOf(parent).find((candidate) => candidate.key === slot);
-	return rule?.offers?.(node.type, parent) ?? true;
+	return rule?.offers?.(node, parent) ?? true;
 }

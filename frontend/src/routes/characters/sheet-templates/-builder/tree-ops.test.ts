@@ -819,12 +819,13 @@ describe("setValueType", () => {
 		});
 	});
 
-	it("drops both keys going back to text, keeping the default as a string", () => {
+	it("drops the number-only keys going back to text, keeping the default as a string", () => {
 		const node = {
 			type: "input",
 			name: "a",
 			value_type: "int",
 			allow_negative: true,
+			format: "signed",
 			default: -2,
 		};
 		expect(convert(node, false)).toEqual({
@@ -864,6 +865,29 @@ describe("renameField", () => {
 			{ type: "input", name: "strength" },
 		]);
 		expect(result.selection).toEqual(GROUP);
+	});
+
+	it("names a group's only calculated field, but not one that sits beside a control", () => {
+		const calculated = { type: "text", name: "calculated", formula: 0 };
+		const alone = rename(sheet(field("Label", calculated)), "Modifier");
+		expect(groupAt(alone).content[1].name).toBe("modifier");
+
+		const beside = rename(
+			sheet({
+				type: "group",
+				content: [
+					{ type: "label", text: "Label" },
+					{ type: "input", name: "field" },
+					calculated,
+				],
+			}),
+			"Modifier",
+		);
+		expect(groupAt(beside).content.map((child) => child.name)).toEqual([
+			undefined,
+			"modifier",
+			"calculated",
+		]);
 	});
 
 	it.each([

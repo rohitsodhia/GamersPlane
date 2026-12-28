@@ -62,6 +62,7 @@ describe("registry", () => {
 			"Long text",
 			"Checkbox",
 			"Dropdown",
+			"Calculated field",
 		]);
 		expect(byGroup("Text")).toEqual(["Label", "Header", "Text"]);
 		expect(byGroup("Tables and lists")).toEqual([
@@ -319,10 +320,15 @@ describe("complexKeysFor", () => {
 		const node = el({
 			type: "text",
 			name: "m",
-			formula: 1,
+			formula: { op: "+", args: [1, 2, 3] },
 			styles: { color: "red" },
 		});
 		expect(complexKeysFor(node).sort()).toEqual(["formula", "styles"]);
+	});
+
+	it("leaves a formula to the editor when it can be written as text", () => {
+		const node = el({ type: "text", name: "m", formula: { ref: "hp" } });
+		expect(complexKeysFor(node)).toEqual([]);
 	});
 
 	it("leaves a roll to the Code tab only when the roll form can't hold it", () => {

@@ -192,6 +192,65 @@ describe("add popover", () => {
 		expect(dialog.queryByRole("button", { name: "Label" })).toBeNull();
 	});
 
+	it("adds a calculated field, whose saved name isn't tucked under Advanced outside a group", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "section", content: [] })}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0"));
+		await user.click(toolbarAdd());
+		await pick(user, "Calculated field");
+
+		expect(lastChange(onChange)).toEqual(
+			layout({
+				type: "section",
+				content: [{ type: "text", name: "calculated", formula: 0 }],
+			}),
+		);
+		const saved = inPane().getByRole("textbox", { name: "Saved as" });
+		expect(saved.closest("details")).toBeNull();
+		await openTab(user, "Block");
+		expect(
+			inPane().getByRole("heading", { name: /^Calculated field/ }),
+		).toBeInTheDocument();
+	});
+
+	it("adds a calculated field to a label-only group, named for the label now and after an edit", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({
+					type: "section",
+					content: [{ type: "group", content: [{ type: "label", text: "Strength" }] }],
+				})}
+				onChange={onChange}
+			/>,
+		);
+		const names = () =>
+			(
+				lastChange(onChange).elements[0] as unknown as {
+					content: { content: { name?: string }[] }[];
+				}
+			).content[0]?.content[1]?.name;
+
+		await user.click(screen.getByRole("button", { name: "+ Add field" }));
+		await pick(user, "Calculated field");
+		expect(names()).toBe("strength");
+
+		await user.click(node(container, "elements.0.content.0"));
+		expect(inPane().getByRole("textbox", { name: "Saved as" })).toHaveValue("strength");
+		const label = inPane().getByRole("textbox", { name: "Label" });
+		await user.clear(label);
+		await user.type(label, "Brawn{Enter}");
+		expect(names()).toBe("brawn");
+	});
+
 	it("offers + Add field in a label-only group, and a field added there is one undo step named for the label", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();

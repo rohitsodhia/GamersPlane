@@ -62,11 +62,11 @@ const loopOf = (node: { items?: unknown }): Loop => ({
 		: null,
 });
 
-/** The scopes a `roll` or `label_roll` on the node at `path` reads from. */
+/** The scopes a `roll`, `label_roll`, or `formula` on the node at `path` reads from. */
 export function refContext(
 	layout: Layout,
 	path: NodePath,
-	key: "roll" | "label_roll",
+	key: "roll" | "label_roll" | "formula",
 ): RefContext {
 	const context: RefContext = {
 		layout,
@@ -222,12 +222,11 @@ function splitRef(ref: string): Segment[] {
 	}
 }
 
-/** The field `ref` names, or `null` for a loop value or a path hidden by `$(…)`. */
-function resolve(ref: string, context: RefContext): FieldEntry | null {
-	if (ref === "$index" || ref.startsWith("$item.")) {
-		checkLoopRef(ref, context);
-		return null;
-	}
+/**
+ * The scope `ref` is looked up in, and every list of names its `$(…)` segments
+ * can make it stand for.
+ */
+function expand(ref: string, context: RefContext) {
 	let segments = splitRef(ref);
 	const head = segments[0];
 	let scope = context.root;
@@ -255,6 +254,18 @@ function resolve(ref: string, context: RefContext): FieldEntry | null {
 		(all, options) => all.flatMap((so) => options.map((name) => [...so, name])),
 		[[]],
 	);
+	return { head, segments, scope, where, combinations };
+}
+
+const isLoopRef = (ref: string) => ref === "$index" || ref.startsWith("$item.");
+
+/** The field `ref` names, or `null` for a loop value or a path hidden by `$(…)`. */
+function resolve(ref: string, context: RefContext): FieldEntry | null {
+	if (isLoopRef(ref)) {
+		checkLoopRef(ref, context);
+		return null;
+	}
+	const { head, segments, scope, where, combinations } = expand(ref, context);
 	let field: FieldEntry | null = null;
 	for (const names of combinations) {
 		try {
@@ -379,6 +390,29 @@ function walkPath(
 		throw new Unresolved(`'${head}.${rowKey}' is a grid row; name a field in it`);
 	}
 	return walkPath(row.scope, inRow, `in row '${rowKey}' of grid '${head}'`);
+}
+
+/**
+ * Every field `ref` could read, across all the options of its `$(…)` segments.
+ * Names that don't resolve are skipped, as is anything past a free-text one.
+ */
+export function refTargets(ref: string, context: RefContext): SheetElement[] {
+	if (isLoopRef(ref)) return [];
+	const nodes: SheetElement[] = [];
+	try {
+		const { scope, where, combinations } = expand(ref, context);
+		for (const names of combinations) {
+			try {
+				const field = walkPath(scope, names, where);
+				if (field?.kind === "value") nodes.push(field.node);
+			} catch (err) {
+				if (!(err instanceof Unresolved)) throw err;
+			}
+		}
+	} catch (err) {
+		if (!(err instanceof Unresolved)) throw err;
+	}
+	return nodes;
 }
 
 /** Why `ref` doesn't resolve from `context`, or `null` when it does. */

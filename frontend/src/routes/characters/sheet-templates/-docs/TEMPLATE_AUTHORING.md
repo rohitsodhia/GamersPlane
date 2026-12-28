@@ -63,7 +63,24 @@ the builder.
   (`value_type: "int"`, §4.1). Whole number adds an **Allow negative** checkbox
   (`allow_negative`), and its **Default** takes only whole numbers. Changing the
   type converts the default in the same undo step, and a default that isn't a
-  whole number is removed.
+  whole number is removed. Whole number also adds **Show + sign**
+  (`format: "signed"`, §4.1).
+- **Calculated field**, under Fields, adds a `text` with a `name` and
+  `formula: 0`. Its **Saved as** behaves like any field's: in a group whose only
+  field it is, the name follows the label and is edited from the group, and
+  outside a group **Saved as** isn't under Advanced. **Show + sign** writes
+  `format: "signed"` (§3.4), and turning it off removes the key.
+- A calculated field's **Formula** is typed as text (§7.1), such as
+  `floor(($row.score - 10) / 2)`, and saved as the JSON tree. Text that can't be
+  read isn't saved, and the pane says why. So is a formula that depends on
+  itself, directly or through other calculated fields; the error names the path
+  (`total → bonus → total`). A name that isn't a field is saved with a warning,
+  so you can write the formula first (publishing still requires it to resolve).
+  **Insert field** puts a ref at the cursor, adding a `+` when it follows a
+  value and replacing the `0` a new field starts with, and leaves out long text
+  fields and the field itself. The **?** button lists the operators and
+  functions. A formula that can't be written as text (a malformed tree, or a ref
+  to a hyphenated name) is edited in the Code tab.
 - On a field's `group`, the pane's **Label** edits its first `label`, and
   the field's saved `name` follows the label until you edit the name by hand
   (a name still generated from the old label, or a preset placeholder such as
@@ -115,7 +132,7 @@ the builder.
   dice icons.
 - The builder covers adding, deleting, moving, and duplicating elements, plus
   basic keys such as `name`, text, and sizes. Keys that need more than a plain
-  value (`formula`, `styles`, `class_when`, `style_when`, `on_click`, and
+  value (`styles`, `class_when`, `style_when`, `on_click`, and
   select options given as `{value, label}` pairs) are listed in the edit pane
   and edited in the Code tab. So are a `columns` that isn't a list of
   strings and a loop's `items`; a table's `columns` list and a template grid's
@@ -467,6 +484,10 @@ A read-only value derived from other fields. Use `formula` + `name` and **not**
 | `format` | string | Optional. `"number"` (default) → the number as-is; `"signed"` → non-negatives get a leading `+`; `"text"` → stringified. Booleans render `yes` / `no`. |
 | `size` | string | Optional. A width token (§4.1). Default: the value's natural width. Not allowed on a literal `text`. |
 
+A formula that reads its own result, directly or through other computed fields
+(`total` reads `bonus`, which reads `total`), still shows a value, but the result
+isn't written to the store (dev-console warning), so fields that read it see `0`.
+
 ```jsonc
 // In a grid row, next to that row's `score` input:
 {
@@ -496,6 +517,7 @@ Single-line text field.
 | `name` | string | Required. Storage key. |
 | `value_type` | string | Optional. `"int"` for a whole number; `"text"` (the default, usually left out) for anything. |
 | `allow_negative` | boolean | Optional, default `false`. Only meaningful with `value_type: "int"`. |
+| `format` | string | Optional. `"number"` (default) or `"signed"`. `"signed"`, with `value_type: "int"`, shows non-negatives with a leading `+` (`+3`, `+0`) where the value is read; the edit box, the stored value, and formulas are unaffected. Any other value is rejected when the template is saved. |
 | `maxlength` | number | Optional. Forwarded to the input's `maxLength`. |
 | `default` | string \| number | Optional. Coerced to the `value_type`: a string, or a number for `"int"`. |
 | `size` | string | Optional. A width token, below. Default `full`. |
@@ -852,10 +874,10 @@ A `loop` has no wrapper of its own — its `class` / `styles` / `class_when` /
 
 ## 7. Formulas (expression trees)
 
-A formula is a small **expression tree** authored directly as JSON. There is no
-string syntax — you write the tree. It appears in: computed `text` (`formula`),
-`class_when` / `style_when` conditions (`when`), a `loop`'s `count`, and a
-`button`'s `on_click.to`.
+A formula is a small **expression tree** saved as JSON. It appears in: computed
+`text` (`formula`), `class_when` / `style_when` conditions (`when`), a `loop`'s
+`count`, and a `button`'s `on_click.to`. In the Code tab you write the tree; the
+visual builder also takes a computed field's formula as text (§7.1).
 
 ### 7.1 Node forms
 
@@ -866,6 +888,23 @@ Expr :=
   | { "ref": "<path>" }             read a field's value by ref path (§7.2)
   | { "op": "<name>", "args": [ Expr, ... ] }
 ```
+
+**Text form.** The visual builder's **Formula** box reads and shows the same
+tree as text. The text is never stored, so `floor((score - 10) / 2)` is saved as
+`{ "op": "floor", "args": [ { "op": "/", "args": [ ... ] } ] }`.
+
+| Piece | Form |
+|---|---|
+| Values | `10`, `1.5`, `-2`, `true`, `false` |
+| Fields | bare refs (§7.2): `hp`, `stats.str.mod`, `levels.1.slots`, `$row.score`, `$item.sides`, `$index`, `stats.$($row.stat).mod` |
+| Operators, loosest first | `\|\|`; `&&`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` (`neg`) and `!` |
+| Functions | `if(test, then, else)`, `floor`, `ceil`, `round`, `abs`, `min`, `max`, `clamp(value, low, high)`, `sum` |
+
+- Parentheses group. `a + b + c` becomes two nested `+` nodes.
+- A single `=` is read as `==`. Comparisons don't chain: write
+  `1 < x && x < 5`, not `1 < x < 5`.
+- A function name counts as one only before `(`, so a field may still be called
+  `floor`.
 
 ### 7.2 References
 
@@ -921,6 +960,11 @@ formula, a `class_when` / `style_when`, a loop `count`, or a button's `on_click`
 — can't be published; the error names the ref, where it is, and why. Drafts
 themselves save regardless, and while previewing a draft an unresolved ref just
 reads as `0` (§7.4).
+
+**Publishing also checks every formula's shape.** Each node must be a number, a
+boolean, a ref, or a known `op` with the number of `args` in §7.3. So `a + b + c`
+is written as two nested `+` nodes, not one with three args. A draft with a
+malformed formula can still be saved.
 
 ### 7.3 Operators
 

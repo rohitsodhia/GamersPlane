@@ -1,4 +1,5 @@
-"""Publish-time check that every ref in a template layout resolves.
+"""Publish-time check that every formula in a template layout is well formed and
+every ref resolves.
 
 The frontend renderer resolves refs leniently: one that names nothing reads as
 `0` (or, for `on_click.set`, makes the click a no-op), so a typo or a stale ref
@@ -39,6 +40,20 @@ from itertools import product
 from app.exceptions import ValidationError
 from app.sheet_templates.layout_scopes import Field, Scope, dicts, scope_for
 from app.sheet_templates.roll_template import TemplateSyntaxError, template_refs
+
+
+# Each op's (fewest, most) args. Mirrors `OP_ARITY` in the frontend's
+# `formula.ts`.
+_OP_ARITY: dict[str, tuple[int, int | None]] = {
+    **dict.fromkeys(
+        ["+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "&&", "||"],
+        (2, 2),
+    ),
+    **dict.fromkeys(["neg", "!", "floor", "ceil", "round", "abs"], (1, 1)),
+    **dict.fromkeys(["if", "clamp"], (3, 3)),
+    **dict.fromkeys(["min", "max"], (1, None)),
+    "sum": (0, None),
+}
 
 
 @dataclass(frozen=True)
@@ -83,7 +98,7 @@ def _check_node(node: dict, context: _Context, *, path: str) -> None:
         # `count` is evaluated outside the loop; everything else (including
         # the loop's own `class_when` / `style_when`) once per iteration.
         count = node.get("count")
-        if node.get("items") is None and isinstance(count, dict):
+        if node.get("items") is None and count is not None:
             _check_formula(count, context, path=f"{path}.count")
         inner = replace(context, loop=_loop_for(node))
         _check_styling(node, inner, path=path)
@@ -178,15 +193,33 @@ def _check_click(action: object, context: _Context, *, path: str) -> None:
 
 
 def _check_formula(expr: object, context: _Context, *, path: str) -> None:
-    if not isinstance(expr, dict):
+    """Every node must be a number, boolean, ref, or known op with the right
+    number of args, and every ref must resolve."""
+    if isinstance(expr, int | float):
         return
-    if "ref" in expr:
+    if isinstance(expr, dict) and "ref" in expr:
         _check_ref(expr["ref"], context, path=path, target=False)
         return
+    if not isinstance(expr, dict) or "op" not in expr:
+        raise ValidationError(
+            f"Formula at {path} must be a number, boolean, ref, or op"
+        )
+
+    op = expr["op"]
+    if not isinstance(op, str) or op not in _OP_ARITY:
+        raise ValidationError(f"Formula at {path} has unknown op '{op}'")
     args = expr.get("args")
-    if isinstance(args, list):
-        for index, arg in enumerate(args):
-            _check_formula(arg, context, path=f"{path}.args[{index}]")
+    if not isinstance(args, list):
+        raise ValidationError(f"Formula at {path} needs an 'args' array")
+    low, high = _OP_ARITY[op]
+    if len(args) < low or (high is not None and len(args) > high):
+        wanted = str(low) if low == high else f"at least {low}"
+        noun = "argument" if low == 1 else "arguments"
+        raise ValidationError(
+            f"Formula at {path}: '{op}' takes {wanted} {noun}, not {len(args)}"
+        )
+    for index, arg in enumerate(args):
+        _check_formula(arg, context, path=f"{path}.args[{index}]")
 
 
 class _Unresolved(Exception):

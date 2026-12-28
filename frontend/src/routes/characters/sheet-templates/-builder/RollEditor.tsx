@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import { Select } from "#/components/Select";
@@ -12,9 +12,8 @@ import type { RollIconAnchor, RollSpec, SheetElement } from "../-components/type
 import styles from "./builder.module.css";
 import { isRollValue } from "./descriptors";
 import { availableRefs, type FieldRef, refContext, refProblem } from "./field-refs";
-import { InsertFieldMenu } from "./InsertFieldMenu";
 import type { Layout, NodePath } from "./paths";
-import { SyncedInput } from "./SyncedField";
+import { TemplateField } from "./TemplateField";
 
 type RollKey = "roll" | "label_roll";
 
@@ -237,7 +236,8 @@ function RollFields({
 				inputRef={diceRef}
 				getGroups={fieldsWhere((node) => node.type !== "textarea")}
 				help={<DiceSyntaxHelp />}
-				addsTerms
+				writeRef={writeRef}
+				separator={addSign}
 			/>
 			<TemplateField
 				id={`${idPrefix}-reason`}
@@ -250,6 +250,7 @@ function RollFields({
 				validate={(raw) => reasonError(raw.trim())}
 				onCommit={commitReason}
 				getGroups={fieldsWhere((node) => !(node.type === "textarea" && node.richtext))}
+				writeRef={writeRef}
 			/>
 			<div className={styles["roll-option"]}>
 				<span className={styles["check-row"]}>
@@ -304,159 +305,8 @@ function RollFields({
 	);
 }
 
-/** A `${ref}` template input with its "Insert field" menu. */
-function TemplateField({
-	id,
-	name,
-	label,
-	value,
-	placeholder,
-	required,
-	error,
-	warnings,
-	validate,
-	onCommit,
-	inputRef: outerRef,
-	getGroups,
-	help,
-	addsTerms = false,
-}: {
-	/** A field inserted after a number or another field is added to it with `+`. */
-	addsTerms?: boolean;
-	id: string;
-	name: string;
-	label: string;
-	value: string;
-	placeholder?: string;
-	required?: boolean;
-	error: string | null;
-	warnings: string[];
-	validate: (raw: string) => string | null;
-	/** Saves `raw`, or shows why it can't be saved. */
-	onCommit: (raw: string) => void;
-	inputRef?: React.RefObject<HTMLInputElement | null>;
-	getGroups: React.ComponentProps<typeof InsertFieldMenu>["getGroups"];
-	help?: ReactNode;
-}) {
-	const ownRef = useRef<HTMLInputElement>(null);
-	const inputRef = outerRef ?? ownRef;
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	const [open, setOpen] = useState(false);
-	// Counts menu closes, so focus returns to the input once the menu is gone.
-	const [closes, setCloses] = useState(0);
-	const openRef = useRef(false);
-	// From the press on "Insert field" until the menu closes, a value that would
-	// be rejected (a half-typed `1d20+`) waits instead of erroring.
-	const holdRef = useRef(false);
-	const pickedRef = useRef(false);
-	const caret = useRef<[number, number] | null>(null);
+const writeRef = (ref: string) => `\${${ref}}`;
 
-	useEffect(() => {
-		const input = inputRef.current;
-		if (closes === 0 || !input) return;
-		input.focus();
-		if (caret.current) input.setSelectionRange(...caret.current);
-	}, [closes, inputRef]);
-
-	const insert = (ref: string) => {
-		const input = inputRef.current;
-		if (!input) return;
-		const current = input.value;
-		const [start, end] = caret.current ?? [current.length, current.length];
-		const from = Math.min(start, current.length);
-		const before = current.slice(0, from);
-		// Without a sign the field's digits run into what precedes it: `1d20` and a
-		// 3 would roll `1d203`.
-		const sign = addsTerms && /[\d%}]\s*$/.test(before) ? "+" : "";
-		const token = `${sign}\${${ref}}`;
-		input.value = before + token + current.slice(Math.min(end, current.length));
-		caret.current = [from + token.length, from + token.length];
-		pickedRef.current = true;
-		onCommit(input.value);
-	};
-
-	const onOpenChange = (next: boolean) => {
-		openRef.current = next;
-		setOpen(next);
-		if (next) return;
-		holdRef.current = false;
-		if (!pickedRef.current && inputRef.current) onCommit(inputRef.current.value);
-		pickedRef.current = false;
-		setCloses((count) => count + 1);
-	};
-
-	const errorId = `${id}-error`;
-	const warningId = `${id}-warning`;
-	const describedBy =
-		[error ? errorId : null, warnings.length > 0 ? warningId : null]
-			.filter(Boolean)
-			.join(" ") || undefined;
-
-	return (
-		<div className={styles["roll-template"]}>
-			<label htmlFor={id}>{label}</label>
-			<div className={styles["roll-input-row"]}>
-				<SyncedInput
-					ref={inputRef}
-					id={id}
-					name={name}
-					type="text"
-					value={value}
-					placeholder={placeholder}
-					required={required}
-					autoComplete="off"
-					spellCheck={false}
-					className={error ? "field-invalid" : undefined}
-					aria-invalid={error ? true : undefined}
-					aria-describedby={describedBy}
-					onBlur={(e) => {
-						const input = e.currentTarget;
-						caret.current = [
-							input.selectionStart ?? input.value.length,
-							input.selectionEnd ?? input.value.length,
-						];
-						const toMenu = holdRef.current || e.relatedTarget === triggerRef.current;
-						if (toMenu && validate(input.value)) return;
-						onCommit(input.value);
-					}}
-					onKeyDown={(e) => {
-						if (e.key === "Enter") {
-							e.preventDefault();
-							onCommit(e.currentTarget.value);
-						}
-					}}
-				/>
-				<InsertFieldMenu
-					target={label}
-					getGroups={getGroups}
-					isOpen={open}
-					onOpenChange={onOpenChange}
-					onPick={insert}
-					triggerRef={triggerRef}
-					onPressStart={() => {
-						holdRef.current = true;
-					}}
-					onBlur={(e) => {
-						// Focus left the button without the menu opening.
-						if (openRef.current || e.relatedTarget === inputRef.current) return;
-						holdRef.current = false;
-						if (inputRef.current) onCommit(inputRef.current.value);
-					}}
-				/>
-				{help}
-			</div>
-			{warnings.length > 0 ? (
-				<div id={warningId} className={styles["field-warning"]}>
-					{warnings.map((warning) => (
-						<p key={warning}>{warning}</p>
-					))}
-				</div>
-			) : null}
-			{error ? (
-				<div className="error" role="alert" id={errorId}>
-					{error}
-				</div>
-			) : null}
-		</div>
-	);
-}
+// Without a sign the field's digits run into what precedes it: `1d20` and a 3
+// would roll `1d203`.
+const addSign = (before: string) => (/[\d%}]\s*$/.test(before) ? "+" : "");

@@ -144,6 +144,9 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
     if "allow_negative" in node:
         _validate_allow_negative(node_type, node, path=f"{path}.allow_negative")
 
+    if node_type == "input" and "format" in node:
+        _validate_input_format(node["format"], path=f"{path}.format")
+
     for key in _CHILD_ELEMENT_KEYS:
         if key not in node:
             continue
@@ -282,6 +285,16 @@ def _validate_value_type(node_type: str, node: dict, *, path: str) -> None:
     if node["value_type"] not in _VALUE_TYPES:
         raise ValidationError(
             f"Template 'value_type' at {path} must be one of {', '.join(_VALUE_TYPES)}"
+        )
+
+
+_INPUT_FORMATS = ("number", "signed")
+
+
+def _validate_input_format(value: object, *, path: str) -> None:
+    if value not in _INPUT_FORMATS:
+        raise ValidationError(
+            f"Template 'format' at {path} must be one of {', '.join(_INPUT_FORMATS)}"
         )
 
 

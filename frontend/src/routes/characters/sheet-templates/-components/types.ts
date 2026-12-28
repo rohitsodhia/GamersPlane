@@ -211,6 +211,11 @@ export interface InputElement extends BaseElement, LiveCapable {
 	/** With `value_type: "int"`, lets the value be negative. Default false. */
 	allow_negative?: boolean;
 	/**
+	 * With `value_type: "int"`, `"signed"` shows non-negatives with a `+` where
+	 * the value is read, never in the edit box.
+	 */
+	format?: "number" | "signed";
+	/**
 	 * Seed value used while nothing is stored (and written into the value
 	 * document on first mount, in edit mode). Coerced to the `value_type`.
 	 */

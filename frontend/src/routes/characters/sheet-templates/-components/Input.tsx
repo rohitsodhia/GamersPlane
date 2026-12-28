@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { type ChangeEvent, type CSSProperties, useState } from "react";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
+import { formatSigned } from "./formula";
 import { LiveError } from "./LiveError";
 import { useControlBinding, useLiveField } from "./sheet-values";
 import { sizeClass } from "./style-allowlist";
@@ -9,6 +10,7 @@ import type { SheetSize } from "./types";
 import {
 	acceptsWholeNumberEdit,
 	inputDefault,
+	parseWholeNumber,
 	storedWholeNumber,
 } from "./whole-number";
 
@@ -17,6 +19,7 @@ interface InputProps extends DesignNodeProps {
 	maxlength?: number;
 	value_type?: "int" | "text";
 	allow_negative?: boolean;
+	format?: "number" | "signed";
 	default?: string | number;
 	/** Editable in display mode too, saving on blur / Enter (see `useLiveField`). */
 	live?: boolean;
@@ -34,6 +37,7 @@ export function Input({
 	maxlength,
 	value_type: valueType,
 	allow_negative: allowNegative,
+	format,
 	default: defaultValue,
 	live: liveField,
 	size,
@@ -80,6 +84,8 @@ export function Input({
 	};
 
 	if (mode === "display" && !live.editable) {
+		const signed =
+			wholeNumber && format === "signed" ? parseWholeNumber(value) : undefined;
 		return (
 			<span
 				id={domId}
@@ -87,7 +93,7 @@ export function Input({
 				style={style}
 				data-sheet-node={sheetNode}
 			>
-				{value ?? ""}
+				{signed === undefined ? (value ?? "") : formatSigned(signed)}
 			</span>
 		);
 	}

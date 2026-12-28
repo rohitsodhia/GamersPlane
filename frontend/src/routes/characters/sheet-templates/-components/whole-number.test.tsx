@@ -157,3 +157,47 @@ describe("a whole number input", () => {
 		expect(completed["hp1"]).toBe(5);
 	});
 });
+
+describe("a signed whole number input", () => {
+	const signed = { format: "signed", allow_negative: true };
+
+	it.each([
+		[3, "+3"],
+		["3", "+3"],
+		[0, "+0"],
+		[-2, "-2"],
+		["12 (+1)", "12 (+1)"],
+		["", ""],
+	])("reads %j as %j", (stored, shown) => {
+		const { container } = render(
+			<SheetValuesProvider mode="display" initialValues={{ hp1: stored }}>
+				<SheetRenderer schema={schema(signed)} />
+			</SheetValuesProvider>,
+		);
+
+		expect(container.textContent).toBe(shown);
+	});
+
+	it.each([
+		["a text input", { ...signed, value_type: "text" }],
+		["an input without the format", {}],
+	])("shows no sign on %s", (_, extra) => {
+		const { container } = render(
+			<SheetValuesProvider mode="display" initialValues={{ hp1: 3 }}>
+				<SheetRenderer schema={schema(extra)} />
+			</SheetValuesProvider>,
+		);
+
+		expect(container.textContent).toBe("3");
+	});
+
+	it("shows no sign in a live input", () => {
+		const { box } = setup({
+			extra: { ...signed, live: true },
+			values: { hp1: 3 },
+			onLiveSave: vi.fn(),
+		});
+
+		expect(box).toHaveValue("3");
+	});
+});

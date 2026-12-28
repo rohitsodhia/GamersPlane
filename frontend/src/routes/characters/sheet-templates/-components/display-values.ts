@@ -3,6 +3,7 @@
 // fills the gap once up front so a character that was never opened in edit mode
 // reads the same values its controls show.
 
+import { dependsOnItself, formulaReads, registerComputed } from "./computed-cycles";
 import type { Expr } from "./formula";
 import { evaluate } from "./formula";
 import { createRefResolver } from "./loop-context";
@@ -97,9 +98,14 @@ export function completeDisplayValues(
 
 function fillComputed(store: SheetStore, fields: readonly ComputedField[]) {
 	const mine = fields.filter((f) => store.get(f.path) === undefined);
+	for (const f of mine) {
+		registerComputed(store, f.path, formulaReads(store, f.formula, f.scope, null));
+	}
 	for (let pass = 0; pass < MAX_PASSES; pass++) {
 		let changed = false;
 		for (const f of mine) {
+			// Left unstored, as edit mode leaves it.
+			if (dependsOnItself(store, f.path)) continue;
 			const resolve = createRefResolver((p) => store.get(p), f.scope, null);
 			let result: unknown;
 			try {

@@ -700,6 +700,11 @@
 	gap: 0.2rem;
 }
 
+/* Wider than the dice help's column: function names are words. */
+.formula-help > div {
+	grid-template-columns: 7rem 1fr;
+}
+
 .insert-button {
 	flex: none;
 	padding: 0.15rem 0.5rem;

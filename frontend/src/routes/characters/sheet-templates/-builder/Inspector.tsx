@@ -13,7 +13,8 @@ import {
 	typeLabel,
 	visibleFields,
 } from "./descriptors";
-import { controlIndexes, isControl } from "./group-field";
+import { FormulaEditor, hasFormulaEditor } from "./FormulaEditor";
+import { controlIndexes, isComputed, isControl } from "./group-field";
 import { ItemsEditor } from "./ItemsEditor";
 import { nameError, namesInScope } from "./names";
 import { getAt, getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
@@ -406,9 +407,11 @@ function InspectorFields({
 		);
 	};
 
-	// A control with no group has no label to name it after, so its name is not advanced.
+	// A field with no group has no label to name it after, so its name is not advanced.
 	const bareControl =
-		isControl(node) && parentNode !== undefined && parentNode.type !== "group";
+		(isControl(node) || isComputed(node)) &&
+		parentNode !== undefined &&
+		parentNode.type !== "group";
 	const isAdvanced = (field: FieldDescriptor) =>
 		field.advanced === true && !(bareControl && field.key === "name");
 	const advancedFields = fields.filter(isAdvanced);
@@ -419,6 +422,9 @@ function InspectorFields({
 			onSubmit={(e) => e.preventDefault()}
 			aria-label={`${typeLabel(node)} properties`}
 		>
+			{hasFormulaEditor(node) ? (
+				<FormulaEditor schema={schema} selection={selection} onSetKey={onSetKey} />
+			) : null}
 			{fields.filter((field) => !isAdvanced(field)).map(renderField)}
 			{hasRollEditor(node) ? (
 				<RollEditor

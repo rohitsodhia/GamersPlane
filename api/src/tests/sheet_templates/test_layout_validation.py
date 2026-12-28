@@ -523,6 +523,26 @@ class TestValidateValueType:
             )
 
 
+class TestValidateInputFormat:
+    @pytest.mark.parametrize("value", ["number", "signed"])
+    def test_accepts_each_format(self, value):
+        validate_template_layout(
+            _layout({"type": "input", "name": "x", "format": value})
+        )
+
+    @pytest.mark.parametrize("value", ["text", None])
+    def test_rejects_any_other_value(self, value):
+        with pytest.raises(ValidationError, match="'format'.* must be one of"):
+            validate_template_layout(
+                _layout({"type": "input", "name": "x", "format": value})
+            )
+
+    def test_leaves_a_computed_text_format_alone(self):
+        validate_template_layout(
+            _layout({"type": "text", "name": "x", "formula": 1, "format": "text"})
+        )
+
+
 class TestValidateLive:
     @pytest.mark.parametrize("node_type", ["input", "textarea", "select", "checkbox"])
     def test_accepts_live_on_value_controls(self, node_type):

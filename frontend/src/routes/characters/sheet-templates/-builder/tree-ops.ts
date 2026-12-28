@@ -8,11 +8,11 @@ import {
 	strandsRowButton,
 } from "./descriptors";
 import {
-	boundControlIndex,
 	controlIndexes,
 	firstLabelIndex,
 	isControl,
 	isLabelTarget,
+	namedFieldIndex,
 	PLACEHOLDER_NAME,
 	slugName,
 	withClassToken,
@@ -452,6 +452,7 @@ export function setValueType(
 	let { schema } = setKey(layout, path, "value_type", wholeNumber ? "int" : undefined);
 	if (!wholeNumber) {
 		schema = setKey(schema, path, "allow_negative", undefined).schema;
+		schema = setKey(schema, path, "format", undefined).schema;
 		if (typeof current === "number") {
 			schema = setKey(schema, path, "default", String(current)).schema;
 		}
@@ -516,7 +517,7 @@ export function renameField(
 		"text",
 		label,
 	).schema;
-	const controlIndex = boundControlIndex(group);
+	const controlIndex = namedFieldIndex(group);
 	const ref = parentOf(groupPath);
 	const slug = slugName(label);
 	const oldName = (content[controlIndex] as { name?: unknown } | undefined)?.name;
@@ -569,7 +570,7 @@ export function setGroupControlName(
 	name: string | undefined,
 ): OpResult {
 	const group = requireGroup(layout, groupPath);
-	const index = boundControlIndex(group);
+	const index = namedFieldIndex(group);
 	if (index < 0) throw new TreeOpError("This group has no single field to name");
 	const result = setKey(layout, [...groupPath, "content", index], "name", name);
 	return { ...result, selection: groupPath };
