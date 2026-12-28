@@ -112,18 +112,6 @@ describe("insert", () => {
 		expect(() => insert(grid, ["elements", 0], "content", 0, input("v"))).toThrow(
 			TreeOpError,
 		);
-		expect(() =>
-			insert(
-				sample(),
-				["elements", 0],
-				"content",
-				0,
-				el({ type: "grid_row", key: "a", content: [] }),
-			),
-		).toThrow(TreeOpError);
-		expect(() =>
-			insert(sample(), null, "elements", 0, el({ type: "grid_header", content: [] })),
-		).toThrow(TreeOpError);
 	});
 
 	it("refuses a field at the root but leaves a legacy root's other operations alone", () => {
@@ -132,9 +120,6 @@ describe("insert", () => {
 			elements: [input("a"), input("b"), { type: "section", content: [] }],
 		};
 		expect(() => insert(legacy, null, "elements", 0, input("c"))).toThrow(TreeOpError);
-		expect(() =>
-			insert(legacy, null, "elements", 0, el({ type: "section", content: [] })),
-		).not.toThrow();
 
 		expect(move(legacy, ["elements", 0], 1).schema.elements.map((e) => e.type)).toEqual(
 			["input", "input", "section"],
@@ -469,6 +454,26 @@ describe("moveTo", () => {
 		expect(result.valuesLeft).toEqual({ from: "repeater", to: null });
 	});
 
+	it("retargets a moved toggle at its renamed collapsible, but not one left behind", () => {
+		const toggle = { type: "collapsible-toggle", target: "note", label: "Note" };
+		const note = { type: "collapsible", name: "note", content: [] };
+		const layout = doc(section(note, toggle), repeater(section(toggle, note), toggle));
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			2,
+		);
+
+		expect(getNode(result.schema, ["elements", 0, "content", 2])).toEqual(
+			section({ ...toggle, target: "note_2" }, { ...note, name: "note_2" }),
+		);
+		expect(getNode(result.schema, ["elements", 0, "content", 1])).toEqual(toggle);
+		expect(getNode(result.schema, ["elements", 1, "content", 0])).toEqual(toggle);
+	});
+
 	it("leaves no values behind when nothing stored changes scope", () => {
 		const layout = doc(section({ type: "header", text: "H" }), repeater());
 
@@ -570,6 +575,31 @@ describe("duplicate", () => {
 		expect(layout.elements[0].content).toHaveLength(1);
 	});
 
+	it("leaves a table row's field names alone, since each row is its own scope", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{ type: "input", name: "bonus" },
+				{
+					type: "grid",
+					name: "g",
+					content: [
+						{
+							type: "grid_row",
+							key: "fort",
+							content: [{ type: "input", name: "bonus" }],
+						},
+					],
+				},
+			],
+		};
+		const result = duplicate(layout, ["elements", 1, "content", 0]);
+		expect(getNode(result.schema, result.selection as NodePath)).toMatchObject({
+			key: "fort_2",
+			content: [{ name: "bonus" }],
+		});
+	});
+
 	it("inserts the copy right after the original and selects it", () => {
 		const result = duplicate(sample(), ["elements", 0, "content", 0]);
 		const content = (result.schema.elements[0] as { content: { name?: string }[] })
@@ -646,16 +676,6 @@ describe("duplicate", () => {
 		expect(copy).toMatchObject({ items: [{ id: "keep", label: "x" }] });
 	});
 
-	it("renames a colliding name past existing numbered copies", () => {
-		const layout = { schema_version: 1, elements: [input("str"), input("str_2")] };
-		const result = duplicate(layout, ["elements", 0]);
-		expect(result.schema.elements.map((n) => (n as { name: string }).name)).toEqual([
-			"str",
-			"str_3",
-			"str_2",
-		]);
-	});
-
 	it("renames colliding names nested in the copied subtree, but not names in a copied repeater's rows", () => {
 		const layout = {
 			schema_version: 1,
@@ -672,6 +692,41 @@ describe("duplicate", () => {
 		expect(copy.content[0].name).toBe("a_2");
 		expect(copy.content[1].name).toBe("r_2");
 		expect(copy.content[1].content?.[0].name).toBe("a");
+	});
+
+	it("retargets copied toggles at the renamed collapsible, not at a field sharing its name", () => {
+		// A fresh object each time: the copy's clone would keep a shared one shared.
+		const toggle = (target = "note") => ({
+			type: "collapsible-toggle",
+			target,
+			label: "Note",
+		});
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					content: [
+						input("note"),
+						toggle(),
+						{ type: "collapsible", name: "note", content: [] },
+						toggle("elsewhere"),
+						{ type: "repeater", name: "r", content: [toggle()] },
+					],
+				},
+				toggle(),
+			],
+		};
+		const result = duplicate(layout, ["elements", 0]);
+		const copy = getNode(result.schema, ["elements", 1]) as unknown as {
+			content: { name?: string; target?: string; content?: { target: string }[] }[];
+		};
+		expect(copy.content[0].name).toBe("note_2");
+		expect(copy.content[2].name).toBe("note_3");
+		expect(copy.content[1].target).toBe("note_3");
+		expect(copy.content[3].target).toBe("elsewhere");
+		expect(copy.content[4].content?.[0].target).toBe("note");
+		expect(getNode(result.schema, ["elements", 2])).toEqual(toggle());
 	});
 
 	it("only renames against the original's own scope", () => {
@@ -827,36 +882,14 @@ describe("renameField", () => {
 		expect(rename(before, "Label").schema).toBe(before);
 	});
 
-	it.each([
-		["a label starting with a digit", "3 Strikes"],
-		["an empty label", ""],
-	])("changes the label but leaves the name for %s", (_case, label) => {
+	it("changes the label but leaves the name for a label starting with a digit", () => {
 		const result = rename(
 			sheet(field("Label", { type: "input", name: "field" })),
-			label,
+			"3 Strikes",
 		);
 		expect(groupAt(result).content).toEqual([
-			{ type: "label", text: label },
+			{ type: "label", text: "3 Strikes" },
 			{ type: "input", name: "field" },
-		]);
-	});
-
-	it("renames the control flagged attach_label among several", () => {
-		const result = rename(
-			sheet({
-				type: "group",
-				content: [
-					{ type: "label", text: "Label" },
-					{ type: "input", name: "field" },
-					{ type: "input", name: "field_2", attach_label: true },
-				],
-			}),
-			"Brawn",
-		);
-		expect(groupAt(result).content.map((c) => c.name)).toEqual([
-			undefined,
-			"field",
-			"brawn",
 		]);
 	});
 

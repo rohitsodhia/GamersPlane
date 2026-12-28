@@ -163,7 +163,24 @@ export function LayersTree({
 	// of the tree, so catch these on the way in. During a drag they are the drag's:
 	// the app mounts React on `document`, so this runs before its listener there.
 	const onKeyDownCapture = (e: KeyboardEvent) => {
-		if (dragged.current || e.ctrlKey || e.metaKey) return;
+		if (dragged.current) return;
+		const mod = e.ctrlKey || e.metaKey;
+		// Focusing such a row leaves the previous block selected, so the shortcuts
+		// that edit the selection would hit a block the user isn't on.
+		const rowKey = (e.target as Element)
+			.closest("[data-key]")
+			?.getAttribute("data-key");
+		const editsSelection =
+			e.key === "Delete" ||
+			e.key === "Backspace" ||
+			(mod && e.key.toLowerCase() === "d") ||
+			(e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown"));
+		if (editsSelection && rowKey && rowsByKey.get(rowKey)?.selectable === false) {
+			e.preventDefault();
+			e.stopPropagation();
+			return;
+		}
+		if (mod) return;
 		let action: (() => void) | null = null;
 		if (e.key === "Escape" && !e.altKey) action = onDeselect;
 		else if (e.altKey && e.key === "ArrowUp") action = () => onMove(-1);

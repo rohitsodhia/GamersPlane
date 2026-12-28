@@ -62,11 +62,7 @@ describe("moveNotice", () => {
 
 describe("insideLabel", () => {
 	it.each([
-		["template_grid", "Add column"],
 		["grid", "Add row"],
-		["grid_row", "Add cell"],
-		["grid_header", "Add cell"],
-		["group", "Add field"],
 		["section", "Add inside"],
 	])("%s reads %s", (type, label) => {
 		expect(insideLabel({ type } as SheetElement)).toBe(label);

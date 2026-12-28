@@ -115,9 +115,22 @@ export interface Rename {
  * Renames, in place, every name in `nodes` that collides with `taken` (which it
  * extends), and returns what it renamed. Only the scope `nodes` joins is
  * touched: a copied repeater's or grid's rows keep their own names, since those
- * are a scope of their own.
+ * are a scope of their own. A toggle in `nodes` follows its collapsible.
  */
 export function renameCollisions(nodes: SheetElement[], taken: Set<string>): Rename[] {
+	// A field may share a collapsible's name, so `renamed` can't say which one a
+	// toggle means.
+	const collapsibles = new Map<string, string>();
+	const renamed = renameNames(nodes, taken, collapsibles);
+	retargetToggles(nodes, collapsibles);
+	return renamed;
+}
+
+function renameNames(
+	nodes: SheetElement[],
+	taken: Set<string>,
+	collapsibles: Map<string, string>,
+): Rename[] {
 	const renamed: Rename[] = [];
 	for (const node of nodes) {
 		if (holdsScopeName(node)) {
@@ -125,10 +138,27 @@ export function renameCollisions(nodes: SheetElement[], taken: Set<string>): Ren
 			node.name = nextFreeName(from, taken);
 			taken.add(node.name);
 			if (node.name !== from) renamed.push({ from, to: node.name });
+			if (node.type === "collapsible" && !collapsibles.has(from)) {
+				collapsibles.set(from, node.name);
+			}
 		}
 		for (const children of sameScopeChildren(node)) {
-			renamed.push(...renameCollisions(children, taken));
+			renamed.push(...renameNames(children, taken, collapsibles));
 		}
 	}
 	return renamed;
+}
+
+function retargetToggles(
+	nodes: SheetElement[],
+	collapsibles: ReadonlyMap<string, string>,
+): void {
+	for (const node of nodes) {
+		if (node.type === "collapsible-toggle") {
+			node.target = collapsibles.get(node.target) ?? node.target;
+		}
+		for (const children of sameScopeChildren(node)) {
+			retargetToggles(children, collapsibles);
+		}
+	}
 }

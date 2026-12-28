@@ -359,13 +359,15 @@ export function duplicate(layout: Layout, path: NodePath): OpResult {
 	}
 	const copy = structuredClone(list[ref.index]);
 	stripIds(copy);
-	renameCollisions([copy], namesInScope(layout, ref.parentPath, ref.slot));
+	// A table row's fields are a scope of their own; only its key can collide.
 	if (copy.type === "grid_row") {
 		const keys = new Set<string>();
 		for (const sibling of list) {
 			if (sibling.type === "grid_row") keys.add(sibling.key);
 		}
 		copy.key = nextFreeName(copy.key, keys);
+	} else {
+		renameCollisions([copy], namesInScope(layout, ref.parentPath, ref.slot));
 	}
 	return placeAt(layout, listPath, list, ref.index + 1, copy);
 }

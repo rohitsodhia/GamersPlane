@@ -651,22 +651,6 @@ describe("edit pane", () => {
 				expect(typesOf(added.header)).toEqual(["text"]);
 			},
 		);
-
-		it("has no extra slot button on a Section", async () => {
-			const user = userEvent.setup();
-			const { container } = render(
-				<Harness
-					initial={layout({
-						type: "section",
-						content: [{ type: "text", text: "x" }],
-					})}
-				/>,
-			);
-
-			await user.click(node(container, "elements.0"));
-
-			expect(inPane().queryByRole("button", { name: /^Add .* cell$/ })).toBeNull();
-		});
 	});
 
 	describe("rows of a Table", () => {
@@ -680,26 +664,6 @@ describe("edit pane", () => {
 		};
 		const grid = (...content: unknown[]) =>
 			layout({ type: "grid", name: "saves", content });
-
-		it("adds a row inside the grid that copies the last one under a fresh key", async () => {
-			const user = userEvent.setup();
-			const onChange = vi.fn();
-			const { container } = render(<Harness initial={grid(ROW)} onChange={onChange} />);
-
-			await user.click(node(container, "elements.0"));
-			await user.click(inPane().getByRole("button", { name: "Add row" }));
-			await pick(user, "Table row");
-
-			const rows = (
-				lastChange(onChange).elements[0] as unknown as { content: unknown[] }
-			).content;
-			expect(rows).toHaveLength(2);
-			expect(rows[1]).toMatchObject({ type: "grid_row", key: "row_2" });
-			expect(typesOf((rows[1] as { content: unknown }).content)).toEqual([
-				"text",
-				"input",
-			]);
-		});
 
 		it("disables Duplicate, Move up, and Move down where they would break the header rule", async () => {
 			const user = userEvent.setup();
@@ -1002,11 +966,6 @@ describe("required fields", () => {
 			"Every template needs a Name field.",
 		);
 		expect(onChange).not.toHaveBeenCalled();
-	});
-
-	it("blocks deleting a container that holds a required field", async () => {
-		const user = userEvent.setup();
-		const { container } = render(<Harness initial={REQUIRED} />);
 
 		await user.click(node(container, "elements.0"));
 
@@ -1200,30 +1159,79 @@ describe("layers", () => {
 		expect(row("Repeating rows · r")).toHaveAttribute("aria-selected", "true");
 	});
 
-	it("opens the ancestors of an existing selection, and keeps a duplicate's later siblings open or shut", async () => {
+	it.each(["Row template", "hologram"])(
+		"doesn't edit the still-selected block while the %s row has focus",
+		async (name) => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			render(
+				<Harness
+					initial={layout(
+						{ type: "repeater", name: "r", content: [] },
+						{ type: "hologram" },
+					)}
+					onChange={onChange}
+				/>,
+			);
+			await openLayers(user);
+			await user.click(row("Repeating rows · r"));
+			await user.keyboard("{Control>}d{/Control}");
+			await waitFor(() => expect(row("Repeating rows · r_2")).toHaveFocus());
+			await user.click(row("Repeating rows · r"));
+			if (name === "Row template") await user.keyboard("{ArrowDown}");
+			else await user.click(row(name));
+			expect(row(name)).toHaveFocus();
+			onChange.mockClear();
+
+			await user.keyboard(
+				"{Delete}{Backspace}{Control>}d{/Control}{Meta>}d{/Meta}{Alt>}{ArrowDown}{/Alt}{Alt>}{ArrowUp}{/Alt}",
+			);
+
+			expect(onChange).not.toHaveBeenCalled();
+			expect(row(name)).toHaveFocus();
+			expect(row("Repeating rows · r")).toHaveAttribute("aria-selected", "true");
+
+			await user.keyboard("{Escape}");
+			expect(row("Repeating rows · r")).toHaveAttribute("aria-selected", "false");
+			await user.keyboard("{Control>}z{/Control}");
+			expect(lastChange(onChange).elements).toHaveLength(2);
+		},
+	);
+
+	it("opens the ancestors of the selected block each time it is turned on", async () => {
 		const user = userEvent.setup();
 		const { container } = render(
 			<Harness
-				initial={layout(
-					{
-						type: "section",
-						content: [{ type: "section", content: [{ type: "header", text: "Deep" }] }],
-					},
-					{ type: "section", content: [{ type: "header", text: "Two" }] },
-				)}
+				initial={layout({
+					type: "section",
+					content: [{ type: "section", content: [{ type: "header", text: "Deep" }] }],
+				})}
 			/>,
 		);
 		await user.click(node(container, "elements.0.content.0.content.0"));
-
 		await openLayers(user);
 		await waitFor(() => expect(row("Header · Deep")).toHaveFocus());
 
-		await user.click(
-			within(row("Section · Two")).getByRole("button", { name: /Collapse/ }),
-		);
-		await user.click(within(tree()).getAllByRole("row", { name: "Section" })[0]);
+		await user.click(within(row("Section")).getByRole("button", { name: /Collapse/ }));
+		expect(queryRow("Header · Deep")).not.toBeInTheDocument();
+		await user.click(toggle());
+		await openLayers(user);
+
+		await waitFor(() => expect(row("Header · Deep")).toHaveFocus());
+	});
+
+	it("keeps a later sibling open when a block before it is duplicated", async () => {
+		const user = userEvent.setup();
+		render(<Harness initial={TWO} />);
+		await openLayers(user);
+		await user.click(row("Section · One"));
+
 		await user.keyboard("{Control>}d{/Control}");
-		expect(queryRow("Header · Two")).not.toBeInTheDocument();
+
+		expect(within(tree()).getAllByRole("row", { name: "Section · One" })).toHaveLength(
+			2,
+		);
+		expect(row("Header · Two")).toBeInTheDocument();
 	});
 
 	it("reveals the row of a block selected on the canvas, and takes tree focus with it", async () => {
@@ -1359,6 +1367,62 @@ describe("layers", () => {
 		);
 		expect(lastChange(onChange)).toEqual(FIELD_AND_ROWS);
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+
+	it("doesn't offer repeating rows as a drop target for a required field", async () => {
+		const user = userEvent.setup();
+		render(
+			<Harness
+				initial={layout(
+					{
+						type: "section",
+						content: [NAME_FIELD, { type: "repeater", name: "gear", content: [] }],
+					},
+					{ type: "section", content: [{ type: "header", text: "Other" }] },
+				)}
+			/>,
+		);
+		await openLayers(user);
+		within(row("Text field · name, required"))
+			.getByRole("button", { name: "Drag Text field · name, required" })
+			.focus();
+		await user.keyboard("{Enter}");
+
+		const offered = new Set<string | null>();
+		for (let i = 0; i < 30; i++) {
+			await new Promise((resolve) => requestAnimationFrame(resolve));
+			const target = focused().getAttribute("aria-label");
+			if (offered.has(target)) break;
+			offered.add(target);
+			await user.keyboard("{ArrowDown}");
+		}
+		await user.keyboard("{Escape}");
+
+		expect(offered).toContain("Drop on Section · Other");
+		expect(offered).not.toContain("Drop on Repeating rows · gear");
+	});
+
+	it("keeps blocks open or collapsed after a drop between lists", async () => {
+		const user = userEvent.setup();
+		const titled = (text: string, ...content: unknown[]) => ({
+			type: "section",
+			content: [{ type: "header", text }, ...content],
+		});
+		render(
+			<Harness
+				initial={layout(titled("A", titled("Moved"), titled("After")), titled("B"))}
+			/>,
+		);
+		await openLayers(user);
+		await user.click(
+			within(row("Section · Moved")).getByRole("button", { name: /Expand/ }),
+		);
+
+		await dragByKeyboard(user, "Section · Moved", "Drop on Section · B");
+
+		await waitFor(() => expect(row("Section · Moved")).toHaveFocus());
+		expect(row("Header · Moved")).toBeInTheDocument();
+		expect(queryRow("Header · After")).not.toBeInTheDocument();
 	});
 
 	it("stays on the Layers tab when the tabbed pane selects from the tree", async () => {

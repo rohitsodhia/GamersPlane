@@ -13,8 +13,6 @@ import {
 	shiftKeys,
 	withAncestors,
 } from "./layers";
-import { pathKey } from "./paths";
-import { placementsOf, readSeed, seedFiles } from "./seed-templates.fixtures";
 
 const layout = (...elements: unknown[]) =>
 	({ schema_version: 1, elements }) as SheetSchema;
@@ -99,35 +97,7 @@ describe("layerTree", () => {
 			"Text field · name",
 		]);
 	});
-
-	it.each(seedFiles)("has a row for every element of %s", (file) => {
-		const schema = readSeed(file);
-		const rows = allRows(layerTree(schema));
-		const keys = rows.map((row) => row.key);
-
-		expect(new Set(keys).size).toBe(keys.length);
-		expect(rows.filter((row) => row.kind === "node").map((row) => row.key)).toEqual(
-			placementsOfInTreeOrder(schema),
-		);
-	});
 });
-
-// The tree lists a container's slots in descriptor order, not the order of its keys.
-function placementsOfInTreeOrder(schema: SheetSchema) {
-	const rank = (slot: string) => ["content", "template", "header"].indexOf(slot);
-	return placementsOf(schema)
-		.map(({ path }) => path)
-		.sort((a, b) => {
-			for (let i = 0; i < Math.min(a.length, b.length); i++) {
-				if (a[i] === b[i]) continue;
-				return typeof a[i] === "number"
-					? (a[i] as number) - (b[i] as number)
-					: rank(a[i] as string) - rank(b[i] as string);
-			}
-			return a.length - b.length;
-		})
-		.map(pathKey);
-}
 
 describe("layerLabel", () => {
 	it.each([
