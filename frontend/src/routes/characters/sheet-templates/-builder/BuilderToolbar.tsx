@@ -1,3 +1,4 @@
+import { RotateCcw, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import styles from "./builder.module.css";
 
@@ -32,11 +33,23 @@ export function BuilderToolbar({
 				</button>
 			</div>
 			<div className={styles["toolbar-group"]}>
-				<button type="button" disabled={!canUndo} onClick={onUndo}>
+				<button
+					type="button"
+					className={styles["history-button"]}
+					disabled={!canUndo}
+					onClick={onUndo}
+				>
+					<RotateCcw aria-hidden />
 					Undo
 				</button>
-				<button type="button" disabled={!canRedo} onClick={onRedo}>
+				<button
+					type="button"
+					className={styles["history-button"]}
+					disabled={!canRedo}
+					onClick={onRedo}
+				>
 					Redo
+					<RotateCw aria-hidden />
 				</button>
 			</div>
 		</div>

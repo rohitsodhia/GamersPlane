@@ -56,6 +56,17 @@
 	gap: 0.5rem;
 }
 
+.history-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3em;
+
+	svg {
+		width: 1em;
+		height: 1em;
+	}
+}
+
 .layers-toggle {
 	padding: 0.25rem 0.9rem;
 	border: 1px solid var(--border-strong);
