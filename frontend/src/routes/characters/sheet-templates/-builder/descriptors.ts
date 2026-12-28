@@ -25,6 +25,7 @@ import type { RequiredName } from "./required";
 import {
 	type OpResult,
 	renameField,
+	setAttachLabel,
 	setGroupControlName,
 	setLabelText,
 	setRowRemoveButton,
@@ -79,6 +80,7 @@ export interface FieldDescriptor {
 /** Where the selected node sits, for fields that depend on more than the node. */
 export interface FieldContext {
 	headerCell: boolean;
+	inGroup: boolean;
 }
 
 export interface SlotDescriptor {
@@ -276,6 +278,11 @@ const NAME_FIELD = text("name", "Saved as", { required: true, advanced: true });
 const LIVE_FIELD = bool("live", "Editable during play", { advanced: true });
 const ATTACH_LABEL_FIELD = bool("attach_label", "Label targets this field", {
 	advanced: true,
+	visible: (_node, context) => context?.inGroup === true,
+	virtual: {
+		read: (node) => (node as { attach_label?: boolean }).attach_label,
+		write: (layout, path, value) => setAttachLabel(layout, path, value === true),
+	},
 });
 const SIZE_FIELD = choice("size", "Size", SIZES, { default: "full" });
 // A select with no size renders at its natural width, unlike an input.

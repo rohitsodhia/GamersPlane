@@ -8,7 +8,10 @@ import {
 } from "./descriptors";
 import {
 	boundControlIndex,
+	controlIndexes,
 	firstLabelIndex,
+	isControl,
+	isLabelTarget,
 	PLACEHOLDER_NAME,
 	slugName,
 	withClassToken,
@@ -108,6 +111,38 @@ function placeAt(
 	};
 }
 
+/**
+ * Keeps a group's label on the field it already had. With none flagged, the flag
+ * goes to the group's earlier field, even if `added` now sits ahead of it.
+ */
+function claimLabel(
+	layout: SheetSchema,
+	groupPath: NodePath,
+	added?: number,
+): SheetSchema {
+	const group = getNode(layout, groupPath);
+	if (group?.type !== "group") return layout;
+	const controls = controlIndexes(group);
+	const taken = controls.some((i) => i !== added && isLabelTarget(group, i));
+	const target = taken ? undefined : (controls.find((i) => i !== added) ?? added);
+	const flag = (schema: SheetSchema, index: number, value: true | undefined) =>
+		setKey(schema, [...groupPath, "content", index], "attach_label", value).schema;
+
+	let next = layout;
+	if (added !== undefined && added !== target) next = flag(next, added, undefined);
+	if (target !== undefined) next = flag(next, target, true);
+	return next;
+}
+
+/** Applies `claimLabel` when the block now at `path` is a field in a group. */
+function claimLabelFor(schema: SheetSchema, path: NodePath): SheetSchema {
+	const ref = parentOf(path);
+	const node = getNode(schema, path);
+	return ref?.parentPath && node && isControl(node)
+		? claimLabel(schema, ref.parentPath, ref.index)
+		: schema;
+}
+
 export function insert(
 	layout: Layout,
 	parentPath: NodePath | null,
@@ -128,7 +163,15 @@ export function insert(
 		throw new TreeOpError(`"${slot}" is not a list`);
 	}
 	const list = (existing as SheetElement[] | undefined) ?? [];
-	return placeAt(base, listPath, list, gridRowIndex(list, node, index), node);
+	const placed = placeAt(base, listPath, list, gridRowIndex(list, node, index), node);
+	const at = placed.selection as NodePath;
+	return {
+		...placed,
+		schema:
+			node.type === "group"
+				? claimLabel(placed.schema, at)
+				: claimLabelFor(placed.schema, at),
+	};
 }
 
 // The renderer reads a grid's first header, so a header goes first and a row never ahead of it.
@@ -301,7 +344,10 @@ export function moveTo(
 		(scopeChanged || changesTable) &&
 		scopeKeysFor([plan.node], { quiet: true }).size > 0;
 	return {
-		schema: setIn(plan.schema, selection, 0, node) as SheetSchema,
+		schema: claimLabelFor(
+			setIn(plan.schema, selection, 0, node) as SheetSchema,
+			selection,
+		),
 		selection,
 		renamed,
 		valuesLeft: leaves ? { from: before.owner, to: after.owner } : null,
@@ -369,7 +415,26 @@ export function duplicate(layout: Layout, path: NodePath): OpResult {
 	} else {
 		renameCollisions([copy], namesInScope(layout, ref.parentPath, ref.slot));
 	}
-	return placeAt(layout, listPath, list, ref.index + 1, copy);
+	const placed = placeAt(layout, listPath, list, ref.index + 1, copy);
+	return {
+		...placed,
+		schema: claimLabelFor(placed.schema, placed.selection as NodePath),
+	};
+}
+
+/** Ticking a field in a group unticks its other fields, in the same result. */
+export function setAttachLabel(layout: Layout, path: NodePath, on: boolean): OpResult {
+	let { schema } = setKey(layout, path, "attach_label", on ? true : undefined);
+	const ref = parentOf(path);
+	const parent = ref?.parentPath ? getNode(layout, ref.parentPath) : undefined;
+	if (on && ref?.parentPath && parent?.type === "group") {
+		for (const index of controlIndexes(parent)) {
+			if (index === ref.index) continue;
+			const sibling = [...ref.parentPath, "content", index];
+			schema = setKey(schema, sibling, "attach_label", undefined).schema;
+		}
+	}
+	return { schema, selection: path };
 }
 
 /** Sets `key` on the element at `path`, or removes it when `value` is `undefined`. */

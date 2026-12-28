@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { Select } from "#/components/Select";
 import type { SheetElement } from "../-components/types";
@@ -12,6 +12,7 @@ import {
 	typeLabel,
 	visibleFields,
 } from "./descriptors";
+import { controlIndexes, isControl } from "./group-field";
 import { ItemsEditor } from "./ItemsEditor";
 import { nameError, namesInScope } from "./names";
 import { getAt, getNode, type Layout, type NodePath, parentOf, pathKey } from "./paths";
@@ -21,7 +22,7 @@ import { SyncedInput, SyncedTextarea } from "./SyncedField";
 import type { OpResult } from "./tree-ops";
 
 const UNSET = "__unset__";
-const BOUND_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
+const TARGET_NOTICE_MS = 4000;
 const HAS_COLUMNS = new Set(["template_grid", "grid", "repeater"]);
 
 type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
@@ -148,7 +149,21 @@ function InspectorFields({
 }) {
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const record = node as unknown as Record<string, unknown>;
-	const fields = visibleFields(node, { headerCell: isHeaderCell(schema, selection) });
+	const parentPath = parentOf(selection)?.parentPath;
+	const parentNode = parentPath ? getNode(schema, parentPath) : undefined;
+	const fields = visibleFields(node, {
+		headerCell: isHeaderCell(schema, selection),
+		inGroup: parentNode?.type === "group",
+	});
+	const hasOtherControls =
+		parentNode?.type === "group" && controlIndexes(parentNode).length > 1;
+
+	const [targetNotice, setTargetNotice] = useState(false);
+	useEffect(() => {
+		if (!targetNotice) return;
+		const timer = setTimeout(() => setTargetNotice(false), TARGET_NOTICE_MS);
+		return () => clearTimeout(timer);
+	}, [targetNotice]);
 
 	const apply = (field: FieldDescriptor, parsed: Parsed) => {
 		if (!parsed.ok) {
@@ -242,12 +257,15 @@ function InspectorFields({
 						id={id}
 						name={domName}
 						checked={checked}
-						onChange={(next) =>
+						onChange={(next) => {
+							if (field.key === "attach_label") {
+								setTargetNotice(next);
+							}
 							apply(field, {
 								ok: true,
 								value: next === (field.default ?? false) ? undefined : next,
-							})
-						}
+							});
+						}}
 					/>
 					<label htmlFor={id}>{field.label}</label>
 				</span>
@@ -346,6 +364,11 @@ function InspectorFields({
 						{field.hint}
 					</p>
 				) : null}
+				{field.key === "attach_label" && hasOtherControls ? (
+					<p role="status" className={styles["field-note"]}>
+						{targetNotice && value === true ? "Only this field will be targeted" : null}
+					</p>
+				) : null}
 				{error ? (
 					<div className="error" role="alert" id={errorId}>
 						{error}
@@ -356,12 +379,8 @@ function InspectorFields({
 	};
 
 	// A control with no group has no label to name it after, so its name is not advanced.
-	const parentPath = parentOf(selection)?.parentPath;
-	const parentNode = parentPath ? getNode(schema, parentPath) : undefined;
 	const bareControl =
-		BOUND_TYPES.has(node.type) &&
-		parentNode !== undefined &&
-		parentNode.type !== "group";
+		isControl(node) && parentNode !== undefined && parentNode.type !== "group";
 	const isAdvanced = (field: FieldDescriptor) =>
 		field.advanced === true && !(bareControl && field.key === "name");
 	const advancedFields = fields.filter(isAdvanced);

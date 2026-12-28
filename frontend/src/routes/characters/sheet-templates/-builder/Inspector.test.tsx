@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SheetSchema } from "../-components/types";
 import { Inspector } from "./Inspector";
 import type { NodePath } from "./paths";
@@ -33,7 +33,15 @@ function setup(schema: SheetSchema, selection: NodePath) {
 		elements[0] = { ...elements[0], [key]: value };
 		rerender(ui({ ...schema, elements } as SheetSchema));
 	};
-	return { onSetKey, onEdit, edits, onOpenCode, rerenderWith, user: userEvent.setup() };
+	return {
+		onSetKey,
+		onEdit,
+		edits,
+		onOpenCode,
+		rerenderWith,
+		rerenderAll: (next: SheetSchema) => rerender(ui(next)),
+		user: userEvent.setup(),
+	};
 }
 
 const HEADER = layout({ type: "header", text: "Stats" });
@@ -399,6 +407,8 @@ describe("other field kinds", () => {
 });
 
 describe("virtual fields", () => {
+	afterEach(() => vi.useRealTimers());
+
 	const fieldGroup = (extra: object = {}, ...more: object[]) =>
 		layout({
 			type: "section",
@@ -506,6 +516,41 @@ describe("virtual fields", () => {
 		await user.click(await screen.findByRole("option", { name: "Beside" }));
 
 		expect(groupOf(edits[0]).class).toBe("big wide");
+	});
+
+	it("says for a few seconds that only the ticked field is targeted", () => {
+		vi.useFakeTimers();
+		const { edits, rerenderAll } = setup(
+			fieldGroup({}, { type: "input", name: "bonus" }),
+			[...GROUP, "content", 2],
+		);
+		const notice = screen.getByRole("status");
+		expect(notice).toBeEmptyDOMElement();
+
+		fireEvent.click(screen.getByLabelText("Label targets this field"));
+		rerenderAll(edits[0].schema);
+		expect(notice).toHaveTextContent("Only this field will be targeted");
+
+		act(() => vi.advanceTimersByTime(4000));
+		expect(notice).toBeEmptyDOMElement();
+	});
+
+	it("has no targeting notice for a group's only field", () => {
+		setup(fieldGroup(), [...GROUP, "content", 1]);
+
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+
+	it("offers no label targeting to a field outside a group", () => {
+		setup(
+			{
+				schema_version: 1,
+				elements: [{ type: "input", name: "bonus" }],
+			} as SheetSchema,
+			["elements", 0],
+		);
+
+		expect(screen.queryByLabelText("Label targets this field")).not.toBeInTheDocument();
 	});
 
 	describe("repeater remove button", () => {

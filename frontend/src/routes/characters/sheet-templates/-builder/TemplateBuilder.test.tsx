@@ -221,7 +221,7 @@ describe("add popover", () => {
 		).content[0];
 		expect(group?.content).toEqual([
 			{ type: "label", text: "Strength" },
-			{ type: "checkbox", name: "strength" },
+			{ type: "checkbox", name: "strength", attach_label: true },
 		]);
 		expect(
 			screen.queryByRole("button", { name: "+ Add field" }),

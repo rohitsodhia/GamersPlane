@@ -60,6 +60,13 @@ the builder.
   (a name still generated from the old label, or a preset placeholder such as
   `field_2`, is renamed). **Label position** sets or clears the `stacked` token
   in the group's `class`.
+- The first field added to a `group` gets **Label targets this field**
+  (`attach_label: true`, under **Advanced**) automatically, and fields added
+  after it don't. This covers adding, moving, dragging, and duplicating a field
+  into a group. In a group where no field is checked, adding one checks the
+  group's first existing field. Ticking the box on one field unticks it on the
+  group's others in a single undo step. Unticking or removing a field doesn't
+  check another one.
 - **Repeating rows** has a "Show a remove button on each row" toggle. Turning
   it on adds a `button` with `on_click: { "row": "remove" }` to the end of the
   row template, and turning it off removes every such button.

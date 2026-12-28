@@ -1025,6 +1025,88 @@ describe("setGroupControlName", () => {
 	});
 });
 
+describe("a group's label field", () => {
+	const group = (...content: object[]) => ({ type: "group", content });
+	const sheet = (...content: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "section", content }],
+		}) as SheetSchema;
+	const SECTION: NodePath = ["elements", 0];
+	const FIRST_GROUP: NodePath = [...SECTION, "content", 0];
+	const contentAt = (schema: SheetSchema, path: NodePath = FIRST_GROUP) =>
+		(getNode(schema, path) as unknown as { content: object[] }).content;
+	const flagged = (name: string) => input(name, { attach_label: true });
+
+	it("flags the first field added and not the next", () => {
+		const one = insert(sheet(group()), FIRST_GROUP, "content", 0, input("a"));
+		const two = insert(one.schema, FIRST_GROUP, "content", 1, input("b"));
+
+		expect(contentAt(two.schema)).toEqual([flagged("a"), input("b")]);
+	});
+
+	it("flags the field already there, not one moved in ahead of it with a flag", () => {
+		const { schema } = ops.moveTo(
+			sheet(group(input("old")), flagged("new")),
+			[...SECTION, "content", 1],
+			FIRST_GROUP,
+			"content",
+			0,
+		);
+
+		expect(contentAt(schema)).toEqual([input("new"), flagged("old")]);
+	});
+
+	it("drops a moved field's flag where one is taken, and flags none left behind", () => {
+		const { schema } = ops.moveTo(
+			sheet(group(flagged("a")), group(flagged("b"), input("c"))),
+			[...SECTION, "content", 1, "content", 0],
+			FIRST_GROUP,
+			"content",
+			1,
+		);
+
+		expect(contentAt(schema)).toEqual([flagged("a"), input("b")]);
+		expect(contentAt(schema, [...SECTION, "content", 1])).toEqual([input("c")]);
+	});
+
+	it.each([
+		["a flagged field", flagged("a")],
+		["a sole unflagged field", input("a")],
+	])("leaves only the original flagged when duplicating %s", (_case, original) => {
+		const { schema } = duplicate(sheet(group(original)), [
+			...FIRST_GROUP,
+			"content",
+			0,
+		]);
+
+		expect(contentAt(schema)).toEqual([flagged("a"), input("a_2")]);
+	});
+
+	it("flags the field of an inserted group, but not of a group inside an inserted block", () => {
+		const added = el(group(input("a")));
+		const direct = insert(sheet(), SECTION, "content", 0, added);
+		expect(contentAt(direct.schema)).toEqual([flagged("a")]);
+
+		// The required Name block must match the API's default layout.
+		const wrapped = el({ type: "section", content: [added] });
+		const nested = insert(sheet(), null, "elements", 1, wrapped);
+		expect(getNode(nested.schema, ["elements", 1])).toEqual(wrapped);
+	});
+
+	it("unticks the group's other fields when one is ticked, but unticking ticks none", () => {
+		const before = sheet(group(flagged("a"), input("b")));
+		const second = [...FIRST_GROUP, "content", 1];
+
+		const ticked = ops.setAttachLabel(before, second, true);
+		expect(contentAt(ticked.schema)).toEqual([input("a"), flagged("b")]);
+		expect(ticked.selection).toEqual(second);
+
+		const unticked = ops.setAttachLabel(ticked.schema, second, false);
+		expect(contentAt(unticked.schema)).toEqual([input("a"), input("b")]);
+	});
+});
+
 describe("setRowRemoveButton", () => {
 	const REMOVE = { type: "button", label: "×", on_click: { row: "remove" } };
 	const repeater = (...content: object[]) =>
