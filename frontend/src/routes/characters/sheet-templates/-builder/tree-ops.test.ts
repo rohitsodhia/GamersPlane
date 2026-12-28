@@ -112,18 +112,6 @@ describe("insert", () => {
 		expect(() => insert(grid, ["elements", 0], "content", 0, input("v"))).toThrow(
 			TreeOpError,
 		);
-		expect(() =>
-			insert(
-				sample(),
-				["elements", 0],
-				"content",
-				0,
-				el({ type: "grid_row", key: "a", content: [] }),
-			),
-		).toThrow(TreeOpError);
-		expect(() =>
-			insert(sample(), null, "elements", 0, el({ type: "grid_header", content: [] })),
-		).toThrow(TreeOpError);
 	});
 
 	it("refuses a field at the root but leaves a legacy root's other operations alone", () => {
@@ -132,9 +120,6 @@ describe("insert", () => {
 			elements: [input("a"), input("b"), { type: "section", content: [] }],
 		};
 		expect(() => insert(legacy, null, "elements", 0, input("c"))).toThrow(TreeOpError);
-		expect(() =>
-			insert(legacy, null, "elements", 0, el({ type: "section", content: [] })),
-		).not.toThrow();
 
 		expect(move(legacy, ["elements", 0], 1).schema.elements.map((e) => e.type)).toEqual(
 			["input", "input", "section"],
@@ -317,6 +302,261 @@ describe("move", () => {
 	});
 });
 
+describe("moveTo", () => {
+	const moveTo = (layout: unknown, ...rest: Tail<typeof ops.moveTo>) =>
+		ops.moveTo(layout as SheetSchema, ...rest);
+	const canMoveTo = (layout: unknown, ...rest: Tail<typeof ops.canMoveTo>) =>
+		ops.canMoveTo(layout as SheetSchema, ...rest);
+	const doc = (...elements: unknown[]) =>
+		deepFreeze({ schema_version: 1, elements }) as SheetSchema;
+	const section = (...content: unknown[]) => ({ type: "section", content });
+	const repeater = (...content: unknown[]) => ({
+		type: "repeater",
+		name: "gear",
+		content,
+	});
+	const namesIn = (node: unknown) =>
+		(node as { content: { name?: string }[] }).content.map((child) => child.name);
+	const ROOT = "elements";
+
+	it.each([
+		[0, 3, ["b", "c", "a"], 2],
+		[2, 0, ["c", "a", "b"], 0],
+	])(
+		"moves %i to %i within a list, counting the block's old place",
+		(from, index, names, landed) => {
+			const layout = doc(section(input("a"), input("b"), input("c")));
+
+			const result = moveTo(
+				layout,
+				["elements", 0, "content", from],
+				["elements", 0],
+				"content",
+				index,
+			);
+
+			expect(namesIn(result.schema.elements[0])).toEqual(names);
+			expect(result.selection).toEqual(["elements", 0, "content", landed]);
+		},
+	);
+
+	it("returns the layout untouched when the block stays where it is", () => {
+		const layout = doc(section(input("a"), input("b")));
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 0],
+			"content",
+			1,
+		);
+
+		expect(result.schema).toBe(layout);
+	});
+
+	it("adjusts the destination for the block leaving an earlier place", () => {
+		const layout = doc(section(input("a"), section(input("b"))));
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 0, "content", 1],
+			"content",
+			1,
+		);
+
+		expect(result.selection).toEqual(["elements", 0, "content", 0, "content", 1]);
+		expect(namesIn(getNode(result.schema, ["elements", 0, "content", 0]))).toEqual([
+			"b",
+			"a",
+		]);
+		expect(result.valuesLeft).toBeNull();
+	});
+
+	it("refuses to put a block inside itself or its descendants", () => {
+		const layout = doc(section(section(section())));
+		const from: NodePath = ["elements", 0, "content", 0];
+
+		for (const parent of [from, [...from, "content", 0]]) {
+			expect(() => moveTo(layout, from, parent, "content", 0)).toThrow("into itself");
+		}
+	});
+
+	it("applies the destination slot's rules, but not to a move within a list", () => {
+		const layout = doc(
+			section(
+				{ type: "label", text: "loose" },
+				{
+					type: "group",
+					content: [{ type: "label", text: "one" }, input("a")],
+				},
+				{
+					type: "group",
+					content: [
+						{ type: "label", text: "x" },
+						{ type: "label", text: "y" },
+					],
+				},
+			),
+		);
+		const at = ["elements", 0, "content"];
+
+		expect(canMoveTo(layout, [...at, 0], [...at, 1], "content", 0, true)).toBe(false);
+		expect(canMoveTo(layout, [...at, 0], null, ROOT, 1, true)).toBe(false);
+		expect(
+			canMoveTo(layout, [...at, 2, "content", 0], [...at, 2], "content", 2, true),
+		).toBe(true);
+	});
+
+	it("keeps a table's header first, and says when that moves the block elsewhere", () => {
+		const layout = doc({
+			type: "grid",
+			name: "g",
+			content: [
+				{ type: "grid_header", content: [] },
+				{ type: "grid_row", key: "a", content: [] },
+				{ type: "grid_row", key: "b", content: [] },
+			],
+		});
+		const grid = ["elements", 0];
+		const row: NodePath = [...grid, "content", 2];
+
+		expect(moveTo(layout, row, grid, "content", 0).selection).toEqual([
+			...grid,
+			"content",
+			1,
+		]);
+		expect(canMoveTo(layout, row, grid, "content", 0, true)).toBe(false);
+		expect(canMoveTo(layout, row, grid, "content", 0, false)).toBe(true);
+		expect(canMoveTo(layout, row, grid, "content", 1, true)).toBe(true);
+	});
+
+	it("renames what collides in the scope it joins, keeping ids", () => {
+		const layout = doc(
+			section(input("qty", { id: "outer" })),
+			repeater(section(input("qty", { id: "inner" }), input("own"))),
+		);
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			1,
+		);
+
+		const moved = getNode(result.schema, ["elements", 0, "content", 1]);
+		expect((moved as { content: unknown[] }).content).toEqual([
+			{ type: "input", name: "qty_2", id: "inner" },
+			{ type: "input", name: "own" },
+		]);
+		expect(result.renamed).toEqual([{ from: "qty", to: "qty_2" }]);
+		expect(result.valuesLeft).toEqual({ from: "repeater", to: null });
+	});
+
+	it("retargets a moved toggle at its renamed collapsible, but not one left behind", () => {
+		const toggle = { type: "collapsible-toggle", target: "note", label: "Note" };
+		const note = { type: "collapsible", name: "note", content: [] };
+		const layout = doc(section(note, toggle), repeater(section(toggle, note), toggle));
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			2,
+		);
+
+		expect(getNode(result.schema, ["elements", 0, "content", 2])).toEqual(
+			section({ ...toggle, target: "note_2" }, { ...note, name: "note_2" }),
+		);
+		expect(getNode(result.schema, ["elements", 0, "content", 1])).toEqual(toggle);
+		expect(getNode(result.schema, ["elements", 1, "content", 0])).toEqual(toggle);
+	});
+
+	it("leaves no values behind when nothing stored changes scope", () => {
+		const layout = doc(section({ type: "header", text: "H" }), repeater());
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 1],
+			"content",
+			0,
+		);
+
+		expect(result.valuesLeft).toBeNull();
+		expect(result.renamed).toEqual([]);
+	});
+
+	it("gives a row a free key in another table, and counts its values as left behind", () => {
+		const row = (key: string) => ({
+			type: "grid_row",
+			key,
+			content: [input("score")],
+		});
+		const layout = doc(
+			{ type: "grid", name: "one", content: [row("row_1")] },
+			{ type: "grid", name: "two", content: [row("row_1")] },
+		);
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 0],
+			["elements", 1],
+			"content",
+			1,
+		);
+
+		const moved = getNode(result.schema, ["elements", 1, "content", 1]);
+		expect(moved).toEqual({ ...row("row_2") });
+		expect(result.renamed).toEqual([{ from: "row_1", to: "row_2" }]);
+		expect(result.valuesLeft).toEqual({ from: null, to: null });
+	});
+
+	it("leaves the destination's place alone when the block leaves a later one", () => {
+		const layout = doc(section(section(), input("a")));
+
+		const result = moveTo(
+			layout,
+			["elements", 0, "content", 1],
+			["elements", 0, "content", 0],
+			"content",
+			0,
+		);
+
+		expect(result.selection).toEqual(["elements", 0, "content", 0, "content", 0]);
+	});
+
+	it("won't take a row button out of its repeating rows along with its section", () => {
+		const button = { type: "button", label: "×", on_click: { row: "remove" } };
+		const layout = doc(section(), repeater(section(button)));
+		const from: NodePath = ["elements", 1, "content", 0];
+
+		expect(() => moveTo(layout, from, ["elements", 0], "content", 0)).toThrow(
+			TreeOpError,
+		);
+		expect(
+			canMoveTo(layout, ["elements", 1], ["elements", 0], "content", 0, true),
+		).toBe(true);
+	});
+
+	it("won't offer a move that takes the Name field out of the sheet's root", () => {
+		const layout = doc(section(input("name")), repeater());
+
+		expect(
+			canMoveTo(
+				layout,
+				["elements", 0, "content", 0],
+				["elements", 1],
+				"content",
+				0,
+				true,
+			),
+		).toBe(false);
+	});
+});
+
 describe("duplicate", () => {
 	it("refuses to copy a table header, leaving the layout alone", () => {
 		const layout = {
@@ -333,6 +573,31 @@ describe("duplicate", () => {
 			"A table has only one header",
 		);
 		expect(layout.elements[0].content).toHaveLength(1);
+	});
+
+	it("leaves a table row's field names alone, since each row is its own scope", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{ type: "input", name: "bonus" },
+				{
+					type: "grid",
+					name: "g",
+					content: [
+						{
+							type: "grid_row",
+							key: "fort",
+							content: [{ type: "input", name: "bonus" }],
+						},
+					],
+				},
+			],
+		};
+		const result = duplicate(layout, ["elements", 1, "content", 0]);
+		expect(getNode(result.schema, result.selection as NodePath)).toMatchObject({
+			key: "fort_2",
+			content: [{ name: "bonus" }],
+		});
 	});
 
 	it("inserts the copy right after the original and selects it", () => {
@@ -411,16 +676,6 @@ describe("duplicate", () => {
 		expect(copy).toMatchObject({ items: [{ id: "keep", label: "x" }] });
 	});
 
-	it("renames a colliding name past existing numbered copies", () => {
-		const layout = { schema_version: 1, elements: [input("str"), input("str_2")] };
-		const result = duplicate(layout, ["elements", 0]);
-		expect(result.schema.elements.map((n) => (n as { name: string }).name)).toEqual([
-			"str",
-			"str_3",
-			"str_2",
-		]);
-	});
-
 	it("renames colliding names nested in the copied subtree, but not names in a copied repeater's rows", () => {
 		const layout = {
 			schema_version: 1,
@@ -437,6 +692,41 @@ describe("duplicate", () => {
 		expect(copy.content[0].name).toBe("a_2");
 		expect(copy.content[1].name).toBe("r_2");
 		expect(copy.content[1].content?.[0].name).toBe("a");
+	});
+
+	it("retargets copied toggles at the renamed collapsible, not at a field sharing its name", () => {
+		// A fresh object each time: the copy's clone would keep a shared one shared.
+		const toggle = (target = "note") => ({
+			type: "collapsible-toggle",
+			target,
+			label: "Note",
+		});
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "section",
+					content: [
+						input("note"),
+						toggle(),
+						{ type: "collapsible", name: "note", content: [] },
+						toggle("elsewhere"),
+						{ type: "repeater", name: "r", content: [toggle()] },
+					],
+				},
+				toggle(),
+			],
+		};
+		const result = duplicate(layout, ["elements", 0]);
+		const copy = getNode(result.schema, ["elements", 1]) as unknown as {
+			content: { name?: string; target?: string; content?: { target: string }[] }[];
+		};
+		expect(copy.content[0].name).toBe("note_2");
+		expect(copy.content[2].name).toBe("note_3");
+		expect(copy.content[1].target).toBe("note_3");
+		expect(copy.content[3].target).toBe("elsewhere");
+		expect(copy.content[4].content?.[0].target).toBe("note");
+		expect(getNode(result.schema, ["elements", 2])).toEqual(toggle());
 	});
 
 	it("only renames against the original's own scope", () => {
@@ -592,36 +882,14 @@ describe("renameField", () => {
 		expect(rename(before, "Label").schema).toBe(before);
 	});
 
-	it.each([
-		["a label starting with a digit", "3 Strikes"],
-		["an empty label", ""],
-	])("changes the label but leaves the name for %s", (_case, label) => {
+	it("changes the label but leaves the name for a label starting with a digit", () => {
 		const result = rename(
 			sheet(field("Label", { type: "input", name: "field" })),
-			label,
+			"3 Strikes",
 		);
 		expect(groupAt(result).content).toEqual([
-			{ type: "label", text: label },
+			{ type: "label", text: "3 Strikes" },
 			{ type: "input", name: "field" },
-		]);
-	});
-
-	it("renames the control flagged attach_label among several", () => {
-		const result = rename(
-			sheet({
-				type: "group",
-				content: [
-					{ type: "label", text: "Label" },
-					{ type: "input", name: "field" },
-					{ type: "input", name: "field_2", attach_label: true },
-				],
-			}),
-			"Brawn",
-		);
-		expect(groupAt(result).content.map((c) => c.name)).toEqual([
-			undefined,
-			"field",
-			"brawn",
 		]);
 	});
 

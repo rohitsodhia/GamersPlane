@@ -8,7 +8,7 @@ import {
 	typeLabel,
 } from "./descriptors";
 import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
-import { uniqueName, uniqueRowKey } from "./names";
+import { type ScopeOwner, uniqueName, uniqueRowKey } from "./names";
 import {
 	getAt,
 	getNode,
@@ -17,7 +17,7 @@ import {
 	parentOf,
 	ROOT_SLOT,
 } from "./paths";
-import { stripIds } from "./tree-ops";
+import { type MoveResult, stripIds } from "./tree-ops";
 
 export type InsertMode = "before" | "after" | "inside";
 
@@ -75,6 +75,41 @@ export function nodeLabel(node: SheetElement): string {
 	const name = (node as { name?: unknown }).name;
 	const label = typeLabel(node);
 	return typeof name === "string" && name !== "" ? `${label} "${name}"` : label;
+}
+
+const SCOPE_PHRASES: Record<ScopeOwner, { into: string; outOf: string }> = {
+	repeater: { into: "into repeating rows", outOf: "out of repeating rows" },
+	template_grid: { into: "into a table's rows", outOf: "out of a table" },
+	grid_row: { into: "into a table row", outOf: "out of a table" },
+};
+
+const list = new Intl.ListFormat("en");
+
+/** What to tell the author about a move of `node`, if it did more than move. */
+export function moveNotice(node: SheetElement, result: MoveResult): string | null {
+	const { valuesLeft, renamed } = result;
+	const sentences: string[] = [];
+	const label = nodeLabel(node);
+	if (valuesLeft) {
+		let where = "to another table";
+		if (node.type !== "grid_row") {
+			if (valuesLeft.to) where = SCOPE_PHRASES[valuesLeft.to].into;
+			else if (valuesLeft.from) where = SCOPE_PHRASES[valuesLeft.from].outOf;
+		}
+		const isField =
+			node.type !== "collapsible" &&
+			typeof (node as { name?: unknown }).name === "string";
+		sentences.push(
+			`Moved ${label} ${where}. Values already saved for ${isField ? "it" : "its fields"} won't carry over, and formulas that refer to ${isField ? "it" : "them"} may need updating.`,
+		);
+	} else if (renamed.length > 0) {
+		sentences.push(`Moved ${label}.`);
+	}
+	if (renamed.length > 0) {
+		const changes = renamed.map(({ from, to }) => `"${from}" to "${to}"`);
+		sentences.push(`Renamed ${list.format(changes)}.`);
+	}
+	return sentences.length > 0 ? sentences.join(" ") : null;
 }
 
 function listLength(layout: Layout, listPath: NodePath): number {

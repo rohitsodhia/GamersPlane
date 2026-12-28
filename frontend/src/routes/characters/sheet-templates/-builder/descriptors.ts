@@ -267,7 +267,7 @@ const choice = (
 	extra: Partial<FieldDescriptor> = {},
 ): FieldDescriptor => ({ key, label, kind: "enum", options, ...extra });
 
-const CLASS_FIELD = text("class", "CSS classes", { advanced: true });
+const CLASS_FIELD = text("class", "CSS classes");
 const BASE_COMPLEX = ["styles", "class_when", "style_when"] as const;
 
 const NAME_FIELD = text("name", "Saved as", { required: true, advanced: true });
@@ -611,11 +611,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 				},
 			],
 		}),
-		fields: [
-			NAME_FIELD,
-			text("row_class", "Row CSS classes", { advanced: true }),
-			CLASS_FIELD,
-		],
+		fields: [NAME_FIELD, text("row_class", "Row CSS classes"), CLASS_FIELD],
 		complexKeys: [...BASE_COMPLEX, "columns"],
 	},
 	template_grid: {
@@ -633,11 +629,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			items: [{ key: "item_1", label: "Item 1" }],
 			template: [{ type: "input", name: "value" }],
 		}),
-		fields: [
-			NAME_FIELD,
-			text("row_class", "Row CSS classes", { advanced: true }),
-			CLASS_FIELD,
-		],
+		fields: [NAME_FIELD, text("row_class", "Row CSS classes"), CLASS_FIELD],
 		complexKeys: [...BASE_COMPLEX, "items", "columns", "label_roll"],
 	},
 	repeater: {
@@ -666,9 +658,9 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			NAME_FIELD,
 			ROW_REMOVE_FIELD,
 			choice("row_layout", "Row layout", ROW_LAYOUTS, { default: "stack" }),
-			text("row_class", "Row CSS classes", { advanced: true }),
+			text("row_class", "Row CSS classes"),
 			text("add_label", "Add button text", { default: "Add" }),
-			text("add_class", "Add button CSS classes", { advanced: true }),
+			text("add_class", "Add button CSS classes"),
 			choice("add_button_pos", "Add button position", ADD_POSITIONS, {
 				default: "bottom",
 			}),
@@ -940,6 +932,24 @@ function insideRepeaterTemplate(layout: Layout, listPath: NodePath): boolean {
 			list[list.length - 1] === "content" &&
 			getNode(layout, list.slice(0, -1))?.type === "repeater",
 	);
+}
+
+/** Whether `node` holds a row button that `listPath` would leave without rows to act on. */
+export function strandsRowButton(
+	layout: Layout,
+	listPath: NodePath,
+	node: SheetElement,
+): boolean {
+	if (insideRepeaterTemplate(layout, listPath)) return false;
+	// A repeater inside the block brings the rows for its own buttons.
+	const holdsOne = (candidate: SheetElement): boolean =>
+		candidate.type !== "repeater" &&
+		(isRowButton(candidate) ||
+			TEMPLATE_CHILD_KEYS.some((key) => {
+				const children = (candidate as unknown as Record<string, unknown>)[key];
+				return Array.isArray(children) && children.some(holdsOne);
+			}));
+	return holdsOne(node);
 }
 
 /** Which way the children of `parentPath`'s `slot` lay out; the template root is vertical. */

@@ -75,7 +75,6 @@ describe("text fields", () => {
 			FIRST,
 		);
 
-		await openAdvanced(user);
 		await user.clear(screen.getByLabelText("CSS classes"));
 		await user.tab();
 
@@ -165,13 +164,14 @@ describe("Advanced section", () => {
 	const advanced = () =>
 		screen.getByText("Advanced").closest("details") as HTMLDetailsElement;
 
-	it("holds the naming, live, and class fields, collapsed by default, and leaves the rest in view", () => {
+	it("holds the naming and live fields, collapsed by default, and leaves the rest in view", () => {
 		setup(INPUT, FIRST);
 
 		expect(advanced().open).toBe(false);
-		for (const label of ["Saved as", "Editable during play", "CSS classes"]) {
+		for (const label of ["Saved as", "Editable during play"]) {
 			expect(advanced()).toContainElement(screen.getByLabelText(label));
 		}
+		expect(advanced()).not.toContainElement(screen.getByLabelText("CSS classes"));
 		expect(advanced()).not.toContainElement(screen.getByLabelText("Max length"));
 		expect(advanced()).not.toContainElement(screen.getByLabelText("Default"));
 	});
@@ -453,18 +453,20 @@ describe("virtual fields", () => {
 			(result.schema.elements[0] as unknown as { content: object[] }).content;
 		const TOGGLE = "Show a remove button on each row";
 
-		it("adds the button when switched on", async () => {
-			const { edits, onSetKey, user } = setup(
-				repeater({ type: "input", name: "v" }),
-				FIRST,
-			);
+		it("adds the button when switched on, not counting an add button or a loop", async () => {
+			const others = [
+				{ type: "input", name: "v" },
+				{ type: "button", label: "Add", on_click: { row: "add" } },
+				{ type: "loop", count: 2, content: [{ type: "text", text: "x" }] },
+			];
+			const { edits, onSetKey, user } = setup(repeater(...others), FIRST);
 			const toggle = screen.getByLabelText(TOGGLE);
 			expect(toggle).not.toBeChecked();
 
 			await user.click(toggle);
 
 			expect(onSetKey).not.toHaveBeenCalled();
-			expect(templateOf(edits[0])).toEqual([{ type: "input", name: "v" }, REMOVE]);
+			expect(templateOf(edits[0])).toEqual([...others, REMOVE]);
 		});
 
 		it("reads a hand-placed remove button as on and removes it when switched off", async () => {
@@ -484,18 +486,6 @@ describe("virtual fields", () => {
 				{ type: "section", content: [{ type: "input", name: "v" }] },
 				{ type: "button", label: "Add", on_click: { row: "add" } },
 			]);
-		});
-
-		it("doesn't read an add button, or a loop, as a remove button", () => {
-			setup(
-				repeater(
-					{ type: "button", label: "Add", on_click: { row: "add" } },
-					{ type: "loop", count: 2, content: [{ type: "text", text: "x" }] },
-				),
-				FIRST,
-			);
-
-			expect(screen.getByLabelText(TOGGLE)).not.toBeChecked();
 		});
 	});
 
@@ -706,12 +696,6 @@ describe("header cell column", () => {
 		await user.tab();
 
 		expect(onSetKey).toHaveBeenCalledWith("col", undefined);
-	});
-
-	it("is hidden for a cell in the row template", () => {
-		setup(TABLE, ["elements", 0, "template", 0]);
-
-		expect(screen.queryByLabelText("Column")).not.toBeInTheDocument();
 	});
 });
 

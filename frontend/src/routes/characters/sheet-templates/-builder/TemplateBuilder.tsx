@@ -4,6 +4,7 @@ import {
 	type PointerEvent,
 	type ReactNode,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -23,6 +24,19 @@ import {
 	slotsOf,
 } from "./descriptors";
 import { EditPane } from "./EditPane";
+import { LayersTree } from "./LayersTree";
+import {
+	type DropPosition,
+	dropDestination,
+	type LayerRow,
+	type ListChange,
+	layerTree,
+	loadLayersOpen,
+	pruneKeys,
+	saveLayersOpen,
+	shiftKeys,
+	withAncestors,
+} from "./layers";
 import {
 	getNode,
 	isValidPath,
@@ -47,14 +61,17 @@ import {
 	type InsertTarget,
 	insertTarget,
 	insertWording,
+	moveNotice,
 	newNode,
 	nodeLabel,
 	slotTarget,
 } from "./targets";
 import {
+	canMoveTo,
 	duplicate,
 	insert,
 	move,
+	moveTo,
 	type OpResult,
 	remove,
 	setKey,
@@ -79,6 +96,8 @@ const KEEP_SELECTION_SELECTOR = [
 	"button, a, input, select, textarea, label",
 	"[role='dialog'], [role='menu'], [role='listbox'], [role='toolbar'], [role='alert']",
 ].join(", ");
+
+const inLayersTree = (el: Element | null) => el?.closest("[data-layers-tree]") != null;
 
 const slotKeyAt = (target: EventTarget | null): string | null =>
 	target instanceof Element
@@ -108,7 +127,17 @@ export function TemplateBuilder({
 	const ownHistory = useBuilderHistory(schema as SheetSchema, onChange);
 	const history = sharedHistory ?? ownHistory;
 	// Tied to the layout it produced, so any later edit (even an undo) drops it.
-	const [notice, setNotice] = useState<{ label: string; layout: string } | null>(null);
+	const [notice, setNotice] = useState<{ message: string; layout: string } | null>(
+		null,
+	);
+	const [layersOpen, setLayersOpen] = useState(loadLayersOpen);
+	// The compiler skips this component, and React Aria rebuilds the whole tree
+	// whenever the row objects change.
+	const layers = useMemo(() => layerTree(schema), [schema]);
+	const [expanded, setExpanded] = useState<ReadonlySet<string>>(
+		() => new Set(layers.map((row) => row.key)),
+	);
+	const [treeFocus, setTreeFocus] = useState<object | null>(null);
 	const wrapRef = useRef<HTMLDivElement>(null);
 	const slotAnchor = useRef<HTMLElement | null>(null);
 	const slotWasOpen = useRef(false);
@@ -127,10 +156,17 @@ export function TemplateBuilder({
 		setNotice(null);
 	}
 
+	// Row keys are positions, so undo and Code tab edits can leave some naming nothing.
+	const pruned = pruneKeys(expanded, layers);
+	if (pruned !== expanded) setExpanded(pruned);
+
 	const select = (path: NodePath | null, item?: number) => {
 		// The canvas swallows mousedown, so focus stays in an inspector field that
-		// would otherwise be unmounted without ever committing its edit.
-		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+		// would otherwise be unmounted without ever committing its edit. The tree
+		// selects as focus moves through it, so it has to keep focus.
+		const active = document.activeElement;
+		if (active instanceof HTMLElement && !inLayersTree(active)) active.blur();
+		if (path) setExpanded((keys) => withAncestors(keys, path));
 		setSelection(path);
 		// A fresh object each time, so clicking the same label again refocuses it.
 		setFocusItem(item === undefined ? null : { index: item });
@@ -139,12 +175,49 @@ export function TemplateBuilder({
 		setNotice(null);
 	};
 
-	const apply = (run: () => OpResult): OpResult | null => {
+	const selectOnCanvas = (path: NodePath, item?: number) => {
+		// An item label click sends focus to its field instead.
+		if (item === undefined && inLayersTree(document.activeElement)) setTreeFocus({});
+		select(path, item);
+	};
+
+	// The focused row's key will name a different block once the layout changes.
+	const followTreeFocus = () => {
+		if (inLayersTree(document.activeElement)) setTreeFocus({});
+	};
+
+	const undo = () => {
+		followTreeFocus();
+		history.undo();
+	};
+	const redo = () => {
+		followTreeFocus();
+		history.redo();
+	};
+
+	const toggleLayers = () => {
+		const open = !layersOpen;
+		setLayersOpen(open);
+		saveLayersOpen(open);
+		setTreeFocus(open ? {} : null);
+		if (open && selected) setExpanded((keys) => withAncestors(keys, selected));
+	};
+
+	const apply = <R extends OpResult>(
+		run: () => R,
+		changeOf?: (result: R) => ListChange | null,
+	): R | null => {
 		try {
 			const result = run();
 			const lost = requiredLoss(schema, result.schema);
 			if (lost) throw new TreeOpError(lost);
+			followTreeFocus();
 			history.commit(result.schema);
+			const change = changeOf?.(result);
+			setExpanded((keys) => {
+				const shifted = change ? shiftKeys(keys, change) : keys;
+				return result.selection ? withAncestors(shifted, result.selection) : shifted;
+			});
 			setSelection(result.selection);
 			setFocusItem(null);
 			setOpenAdd(null);
@@ -158,15 +231,20 @@ export function TemplateBuilder({
 		}
 	};
 
+	const inserted = (result: OpResult): ListChange | null =>
+		result.selection && { type: "insert", path: result.selection };
+
 	const insertAt = (target: InsertTarget, entry: PaletteEntry) =>
-		apply(() =>
-			insert(
-				schema,
-				target.parentPath,
-				target.slot,
-				target.index,
-				newNode(schema, target, entry),
-			),
+		apply(
+			() =>
+				insert(
+					schema,
+					target.parentPath,
+					target.slot,
+					target.index,
+					newNode(schema, target, entry),
+				),
+			inserted,
 		);
 
 	const selectedKey = selected ? pathKey(selected) : null;
@@ -198,25 +276,55 @@ export function TemplateBuilder({
 
 	const parent = selected ? parentOf(selected) : null;
 	const moveSelected = (delta: -1 | 1) =>
-		selected && apply(() => move(schema, selected, delta));
-	const duplicateSelected = () => selected && apply(() => duplicate(schema, selected));
+		selected &&
+		apply(
+			() => move(schema, selected, delta),
+			(result) =>
+				result.selection && {
+					type: "move",
+					path: selected,
+					to: result.selection,
+				},
+		);
+	const showNotice = (message: string, next: SheetSchema) =>
+		setNotice({ message, layout: serializeLayout(next) });
+	const canDrop = (from: NodePath, row: LayerRow, position: DropPosition) => {
+		const to = dropDestination(schema, row, position);
+		return (
+			to !== null &&
+			canMoveTo(schema, from, to.parentPath, to.slot, to.index, to.between)
+		);
+	};
+	const dropBlock = (from: NodePath, row: LayerRow, position: DropPosition) => {
+		const to = dropDestination(schema, row, position);
+		const node = getNode(schema, from);
+		if (!to || !node) return;
+		const result = apply(
+			() => moveTo(schema, from, to.parentPath, to.slot, to.index),
+			({ selection }) => ({ type: "move", path: from, to: selection }),
+		);
+		if (!result) return;
+		setTreeFocus({});
+		const message = moveNotice(node, result);
+		if (message) showNotice(message, result.schema);
+	};
+	const duplicateSelected = () =>
+		selected && apply(() => duplicate(schema, selected), inserted);
 	const deleteSelected = () => {
 		if (!selected) return;
 		const node = getNode(schema, selected);
-		const result = apply(() => remove(schema, selected));
-		if (result && node) {
-			setNotice({
-				label: nodeLabel(node),
-				layout: serializeLayout(result.schema as SheetSchema),
-			});
-		}
+		const result = apply(
+			() => remove(schema, selected),
+			() => ({ type: "remove", path: selected }),
+		);
+		if (result && node) showNotice(`Deleted ${nodeLabel(node)}.`, result.schema);
 	};
 	const selectParent = () => parent?.parentPath && select(parent.parentPath);
 
 	useBuilderShortcuts(
 		{
-			onUndo: history.undo,
-			onRedo: history.redo,
+			onUndo: undo,
+			onRedo: redo,
 			onMove: moveSelected,
 			onDuplicate: duplicateSelected,
 			onDelete: deleteSelected,
@@ -349,12 +457,16 @@ export function TemplateBuilder({
 	}
 
 	return (
-		<div className={clsx(styles["builder"], selected && styles["docked"])}>
+		<div
+			className={clsx(styles["builder"], (selected || layersOpen) && styles["docked"])}
+		>
 			<BuilderToolbar
 				canUndo={history.canUndo}
 				canRedo={history.canRedo}
 				onUndo={history.undo}
 				onRedo={history.redo}
+				layersOpen={layersOpen}
+				onToggleLayers={toggleLayers}
 				addElement={addControl(
 					TOOLBAR_ADD,
 					insertTarget(schema, selected, null),
@@ -364,7 +476,7 @@ export function TemplateBuilder({
 			/>
 			{activeNotice ? (
 				<div role="status" className={styles["notice"]}>
-					<span className={styles["notice-text"]}>Deleted {activeNotice.label}.</span>
+					<span className={styles["notice-text"]}>{activeNotice.message}</span>
 					<button type="button" onClick={history.undo}>
 						Undo
 					</button>
@@ -401,7 +513,7 @@ export function TemplateBuilder({
 				>
 					{hasElements ? (
 						<SheetValuesProvider mode="edit">
-							<DesignCanvas selected={selected} onSelect={select}>
+							<DesignCanvas selected={selected} onSelect={selectOnCanvas}>
 								<SheetRenderer
 									schema={schema as SheetSchema}
 									design
@@ -448,7 +560,7 @@ export function TemplateBuilder({
 					anchorRef={slotAnchor}
 				/>
 			) : null}
-			{selected ? (
+			{selected || layersOpen ? (
 				<EditPane
 					schema={schema}
 					selection={selected}
@@ -456,12 +568,29 @@ export function TemplateBuilder({
 					focusItem={focusItem}
 					required={requiredInfo}
 					deleteBlock={deleteBlock}
+					layers={
+						layersOpen ? (
+							<LayersTree
+								rows={layers}
+								selectedKey={selectedKey}
+								expandedKeys={expanded}
+								onExpandedChange={setExpanded}
+								onSelect={select}
+								onDeselect={() => select(null)}
+								onMove={moveSelected}
+								canDrop={canDrop}
+								onDrop={dropBlock}
+								focusRequest={treeFocus}
+								onFocused={() => setTreeFocus(null)}
+							/>
+						) : null
+					}
 					actions={{
 						onMove: moveSelected,
 						onDuplicate: duplicateSelected,
 						onDelete: deleteSelected,
 						onSelectParent: selectParent,
-						onClose: () => select(null),
+						onClose: () => (selected ? select(null) : toggleLayers()),
 					}}
 					renderAdd={(mode, label) =>
 						addControl(
@@ -472,6 +601,7 @@ export function TemplateBuilder({
 						)
 					}
 					renderAddToSlot={(slot, label) =>
+						selected &&
 						addControl(
 							`pane-slot-${slot}`,
 							slotTarget(schema, selected, slot),
@@ -479,7 +609,9 @@ export function TemplateBuilder({
 							undefined,
 						)
 					}
-					onSetKey={(key, value) => apply(() => setKey(schema, selected, key, value))}
+					onSetKey={(key, value) =>
+						selected && apply(() => setKey(schema, selected, key, value))
+					}
 					onEdit={apply}
 					onOpenCode={onOpenCode}
 				/>

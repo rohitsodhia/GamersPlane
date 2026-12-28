@@ -306,7 +306,7 @@ function InspectorFields({
 		}
 
 		return (
-			<div key={field.key} className={styles["field"]}>
+			<div key={field.key} className={styles["field"]} data-kind={field.kind}>
 				{field.kind === "boolean" ? null : (
 					<label id={`${id}-label`} htmlFor={id}>
 						{field.label}
@@ -357,7 +357,9 @@ function InspectorFields({
 					open={advancedFields.some((field) => errors[field.key]) || undefined}
 				>
 					<summary>Advanced</summary>
-					{advancedFields.map(renderField)}
+					<div className={styles["advanced-fields"]}>
+						{advancedFields.map(renderField)}
+					</div>
 				</details>
 			) : null}
 			{withLists ? (
