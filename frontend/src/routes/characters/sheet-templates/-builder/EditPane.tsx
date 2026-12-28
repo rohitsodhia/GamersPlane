@@ -20,8 +20,10 @@ import type { OpResult } from "./tree-ops";
 
 // Three side-by-side areas need about 54rem; below this they become tabs.
 const NARROW_BREAKPOINT = 900;
+// Layers adds a 16rem column to those.
+const NARROW_BREAKPOINT_WITH_LAYERS = 1200;
 
-type PaneTab = "block" | "settings" | "lists";
+type PaneTab = "layers" | "block" | "settings" | "lists";
 
 export interface PaneActions {
 	onMove: (delta: -1 | 1) => void;
@@ -32,9 +34,9 @@ export interface PaneActions {
 }
 
 /**
- * A non-modal dock along the bottom for the selected block: a landmark
- * (`complementary`), not a dialog, because focus is never trapped in it and the
- * canvas stays usable while it is open.
+ * A non-modal dock along the bottom for the selected block and the Layers tree: a
+ * landmark (`complementary`), not a dialog, because focus is never trapped in it
+ * and the canvas stays usable while it is open.
  */
 export function EditPane({
 	schema,
@@ -49,9 +51,12 @@ export function EditPane({
 	onSetKey,
 	onEdit,
 	onOpenCode,
+	layers = null,
 }: {
 	schema: Layout;
-	selection: NodePath;
+	selection: NodePath | null;
+	/** The Layers tree, when it is turned on. */
+	layers?: ReactNode;
 	actions: PaneActions;
 	/** The required field the selection is, or binds. */
 	required?: RequiredName | null;
@@ -67,10 +72,18 @@ export function EditPane({
 	onEdit: (run: () => OpResult) => void;
 	onOpenCode?: () => void;
 }) {
-	const narrow = useIsBreakpoint("max", NARROW_BREAKPOINT);
-	const [tab, setTab] = useState<PaneTab>(focusItem ? "lists" : "settings");
+	const hasLayers = Boolean(layers);
+	const narrow = useIsBreakpoint(
+		"max",
+		hasLayers ? NARROW_BREAKPOINT_WITH_LAYERS : NARROW_BREAKPOINT,
+	);
+	const [tab, setTab] = useState<PaneTab>(() => {
+		if (focusItem) return "lists";
+		return hasLayers ? "layers" : "settings";
+	});
 	const [seenFocus, setSeenFocus] = useState(focusItem);
-	const node = getNode(schema, selection);
+	const [seenLayers, setSeenLayers] = useState(hasLayers);
+	const node = selection ? getNode(schema, selection) : undefined;
 	const hasLists = node ? hasInspectorLists(node) : false;
 
 	// A label clicked on the canvas edits in the lists area, which a tab hides.
@@ -78,15 +91,21 @@ export function EditPane({
 		setSeenFocus(focusItem);
 		if (focusItem && hasLists) setTab("lists");
 	}
-	if (tab === "lists" && !hasLists) setTab("settings");
+	if (hasLayers !== seenLayers) {
+		setSeenLayers(hasLayers);
+		setTab(hasLayers ? "layers" : "settings");
+	}
+	if (tab === "lists" && node && !hasLists) setTab("settings");
+	// The only tab with nothing selected, and picking a row mustn't leave it.
+	if (!node && hasLayers && tab !== "layers") setTab("layers");
 
-	if (!node) return null;
+	if (!node && !hasLayers) return null;
 
-	const ref = parentOf(selection);
-	const siblings = getAt(schema, selection.slice(0, -1));
+	const ref = selection ? parentOf(selection) : null;
+	const siblings = selection ? getAt(schema, selection.slice(0, -1)) : undefined;
 	const siblingCount = Array.isArray(siblings) ? siblings.length : 0;
-	const crumbs = [...ancestorsOf(selection), selection];
-	const isContainer = slotsOf(node).length > 0;
+	const crumbs = selection ? [...ancestorsOf(selection), selection] : [];
+	const isContainer = node ? slotsOf(node).length > 0 : false;
 	const sideBySide = ref && slotAxis(schema, ref.parentPath, ref.slot) === "horizontal";
 
 	const closeButton = (
@@ -100,7 +119,13 @@ export function EditPane({
 		</button>
 	);
 
-	const blockArea = (
+	const emptyHint = (
+		<div className={narrow ? styles["pane-empty"] : undefined}>
+			<p>Select a block to edit it.</p>
+		</div>
+	);
+
+	const blockArea = node ? (
 		<header className={styles["pane-header"]}>
 			<div className={styles["pane-title"]}>
 				<div className={styles["pane-heading-group"]}>
@@ -194,9 +219,9 @@ export function EditPane({
 				</p>
 			) : null}
 		</header>
-	);
+	) : null;
 
-	const fieldsArea = (
+	const fieldsArea = selection ? (
 		<div key={pathKey(selection)} className={styles["pane-fields"]}>
 			<Inspector
 				schema={schema}
@@ -209,19 +234,20 @@ export function EditPane({
 				onOpenCode={onOpenCode}
 			/>
 		</div>
-	);
-
-	const listsArea = hasLists ? (
-		<div key={`lists-${pathKey(selection)}`} className={styles["pane-lists"]}>
-			<InspectorLists
-				schema={schema}
-				selection={selection}
-				focusItem={focusItem}
-				onSetKey={onSetKey}
-				onOpenCode={onOpenCode}
-			/>
-		</div>
 	) : null;
+
+	const listsArea =
+		selection && hasLists ? (
+			<div key={`lists-${pathKey(selection)}`} className={styles["pane-lists"]}>
+				<InspectorLists
+					schema={schema}
+					selection={selection}
+					focusItem={focusItem}
+					onSetKey={onSetKey}
+					onOpenCode={onOpenCode}
+				/>
+			</div>
+		) : null;
 
 	return (
 		<aside
@@ -232,6 +258,8 @@ export function EditPane({
 			aria-label="Edit block"
 			data-builder-pane
 			data-has-lists={hasLists || undefined}
+			data-has-layers={hasLayers || undefined}
+			data-empty={!node || undefined}
 		>
 			{narrow ? (
 				<Tabs
@@ -240,16 +268,44 @@ export function EditPane({
 					onChange={(id) => setTab(id as PaneTab)}
 					tabBarEnd={closeButton}
 					tabs={[
-						{ id: "block", label: "Block", content: blockArea },
-						{ id: "settings", label: "Settings", content: fieldsArea },
+						...(layers
+							? [
+									{
+										id: "layers",
+										label: "Layers",
+										content: (
+											<div className={styles["pane-layers"]}>
+												{node ? null : emptyHint}
+												{layers}
+											</div>
+										),
+									},
+								]
+							: []),
+						...(node
+							? [
+									{ id: "block", label: "Block", content: blockArea },
+									{ id: "settings", label: "Settings", content: fieldsArea },
+								]
+							: []),
 						...(listsArea ? [{ id: "lists", label: "Lists", content: listsArea }] : []),
 					]}
 				/>
 			) : (
 				<>
-					{blockArea}
-					{fieldsArea}
-					{listsArea}
+					{layers ? <div className={styles["pane-layers"]}>{layers}</div> : null}
+					{node ? (
+						<>
+							{blockArea}
+							{fieldsArea}
+							{listsArea}
+						</>
+					) : (
+						<div className={styles["pane-empty"]}>
+							{emptyHint}
+							{closeButton}
+						</div>
+					)}
 				</>
 			)}
 		</aside>

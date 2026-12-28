@@ -1,0 +1,208 @@
+import { describe, expect, it } from "vitest";
+import type { SheetElement, SheetSchema } from "../-components/types";
+import { requiredBlock } from "./descriptors";
+import {
+	allRows,
+	type LayerRow,
+	type ListChange,
+	layerLabel,
+	layerTree,
+	pruneKeys,
+	shiftKeys,
+	withAncestors,
+} from "./layers";
+import { pathKey } from "./paths";
+import { placementsOf, readSeed, seedFiles } from "./seed-templates.fixtures";
+
+const layout = (...elements: unknown[]) =>
+	({ schema_version: 1, elements }) as SheetSchema;
+
+const outline = (rows: LayerRow[]): unknown[] =>
+	rows.map((row) =>
+		row.children.length > 0
+			? [row.key, row.label, outline(row.children)]
+			: [row.key, row.label],
+	);
+
+describe("layerTree", () => {
+	it("lists a single slot's children directly, and a row per slot when there are two", () => {
+		const rows = layerTree(
+			layout({
+				type: "section",
+				content: [
+					{
+						type: "repeater",
+						name: "gear",
+						content: [{ type: "input", name: "item" }],
+					},
+				],
+			}),
+		);
+
+		expect(outline(rows)).toEqual([
+			[
+				"elements.0",
+				"Section",
+				[
+					[
+						"elements.0.content.0",
+						"Repeating rows · gear",
+						[
+							[
+								"elements.0.content.0.content",
+								"Row template",
+								[["elements.0.content.0.content.0", "Text field · item"]],
+							],
+							["elements.0.content.0.header", "Header"],
+						],
+					],
+				],
+			],
+		]);
+		const [repeater] = rows[0].children;
+		expect(repeater.children.map((row) => [row.kind, row.selectable])).toEqual([
+			["slot", false],
+			["slot", false],
+		]);
+	});
+
+	it("skips what it can't read and names an unknown type as written", () => {
+		const rows = layerTree(
+			layout(
+				null,
+				"text",
+				{ type: 4 },
+				{ type: "hologram", content: [{ type: "text", text: "x" }] },
+				{ type: "section", content: "nope" },
+				{ type: "group", content: [null, { type: "label", text: "Str" }] },
+			),
+		);
+
+		expect(outline(rows)).toEqual([
+			["elements.3", "hologram"],
+			["elements.4", "Section"],
+			["elements.5", "Group · Str", [["elements.5.content.1", "Label · Str"]]],
+		]);
+		expect(rows.map((row) => row.selectable)).toEqual([false, true, true]);
+		expect(layerTree({})).toEqual([]);
+	});
+
+	it("marks a required field and the group that binds it", () => {
+		const rows = allRows(
+			layerTree(layout(requiredBlock("name"), { type: "input", name: "other" })),
+		);
+
+		expect(rows.filter((row) => row.required).map((row) => row.label)).toEqual([
+			"Group · Name",
+			"Text field · name",
+		]);
+	});
+
+	it.each(seedFiles)("has a row for every element of %s", (file) => {
+		const schema = readSeed(file);
+		const rows = allRows(layerTree(schema));
+		const keys = rows.map((row) => row.key);
+
+		expect(new Set(keys).size).toBe(keys.length);
+		expect(rows.filter((row) => row.kind === "node").map((row) => row.key)).toEqual(
+			placementsOfInTreeOrder(schema),
+		);
+	});
+});
+
+// The tree lists a container's slots in descriptor order, not the order of its keys.
+function placementsOfInTreeOrder(schema: SheetSchema) {
+	const rank = (slot: string) => ["content", "template", "header"].indexOf(slot);
+	return placementsOf(schema)
+		.map(({ path }) => path)
+		.sort((a, b) => {
+			for (let i = 0; i < Math.min(a.length, b.length); i++) {
+				if (a[i] === b[i]) continue;
+				return typeof a[i] === "number"
+					? (a[i] as number) - (b[i] as number)
+					: rank(a[i] as string) - rank(b[i] as string);
+			}
+			return a.length - b.length;
+		})
+		.map(pathKey);
+}
+
+describe("layerLabel", () => {
+	it.each([
+		[{ type: "header", text: "Stats" }, "Header · Stats"],
+		[{ type: "text", name: "mod", text: "Modifier" }, "Text · mod"],
+		[{ type: "grid_row", key: "row_2", content: [] }, "Table row · row_2"],
+		[
+			{
+				type: "section",
+				content: [
+					{ type: "text", text: "intro" },
+					{ type: "header", text: "Abilities" },
+				],
+			},
+			"Section · Abilities",
+		],
+		[
+			{
+				type: "section",
+				content: [{ type: "section", content: [{ type: "header", text: "Deep" }] }],
+			},
+			"Section",
+		],
+		[{ type: "text", text: "  " }, "Text"],
+	])("labels %j as %s", (node, label) => {
+		expect(layerLabel(node as SheetElement)).toBe(label);
+	});
+});
+
+describe("expanded keys", () => {
+	const KEYS = new Set([
+		"elements.0",
+		"elements.1",
+		"elements.1.content.0",
+		"elements.2",
+	]);
+	const path = ["elements", 1];
+
+	it.each<[ListChange, string[]]>([
+		[
+			{ type: "insert", path },
+			["elements.0", "elements.2", "elements.2.content.0", "elements.3"],
+		],
+		[{ type: "remove", path }, ["elements.0", "elements.1"]],
+		[
+			{ type: "move", path, to: 2 },
+			["elements.0", "elements.2", "elements.2.content.0", "elements.1"],
+		],
+	])("follows its blocks through %j", (change, expected) => {
+		expect([...shiftKeys(KEYS, change)]).toEqual(expected);
+	});
+
+	it("leaves other lists alone", () => {
+		const keys = new Set(["elements.0.content.3", "elements.1.content.3"]);
+
+		expect([
+			...shiftKeys(keys, {
+				type: "remove",
+				path: ["elements", 0, "content", 0],
+			}),
+		]).toEqual(["elements.0.content.2", "elements.1.content.3"]);
+	});
+
+	it("drops keys that name no row, and returns the same set when all do", () => {
+		const rows = layerTree(layout({ type: "section", content: [] }));
+		const kept = new Set(["elements.0"]);
+
+		expect(pruneKeys(kept, rows)).toBe(kept);
+		expect([...pruneKeys(new Set(["elements.0", "elements.1"]), rows)]).toEqual([
+			"elements.0",
+		]);
+	});
+
+	it("opens every ancestor and slot row above a node", () => {
+		expect([...withAncestors(new Set(), ["elements", 0, "header", 1])]).toEqual([
+			"elements.0",
+			"elements.0.header",
+		]);
+	});
+});
