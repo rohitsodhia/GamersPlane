@@ -574,22 +574,6 @@
 	display: grid;
 	gap: 0.75rem;
 
-	.pane-fields & {
-		display: block;
-		columns: 16rem;
-		column-gap: 1.5rem;
-
-		> * {
-			break-inside: avoid;
-			margin-bottom: 0.75rem;
-		}
-
-		/* Below every column, so its heading never lines up against a field. */
-		> .advanced {
-			column-span: all;
-		}
-	}
-
 	input:not([type="checkbox"]),
 	textarea {
 		width: 100%;
@@ -619,17 +603,42 @@
 	display: grid;
 	gap: 0.75rem;
 	margin-top: 0.75rem;
+}
 
-	.pane-fields & {
-		display: block;
-		columns: 16rem;
-		column-gap: 1.5rem;
+/* The bottom pane is wide and short: fields flow in rows, each as wide as its control needs. */
+.pane-fields .inspector-form,
+.pane-fields .advanced-fields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.75rem 1.5rem;
 
-		> * {
-			break-inside: avoid;
-			margin-bottom: 0.75rem;
-		}
+	> * {
+		flex: 1 1 100%;
+		min-width: 0;
 	}
+
+	> .field {
+		flex: 1 1 12rem;
+		max-width: 22rem;
+	}
+
+	> .field[data-kind="number"] {
+		flex: 0 0 8rem;
+	}
+
+	> .field[data-kind="enum"] {
+		flex: 0 0 auto;
+	}
+
+	> .field[data-kind="boolean"] {
+		flex: 0 0 auto;
+	}
+}
+
+/* Stands in for the label the other fields have above their control. */
+.pane-fields .inspector-form > .field[data-kind="boolean"] {
+	padding-top: 1.5rem;
 }
 
 .check-row {
