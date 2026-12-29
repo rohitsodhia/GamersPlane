@@ -8,6 +8,7 @@ import {
 } from "react";
 import "./char-sheet.css";
 import { type NodePath, pathKey, ROOT_SLOT } from "../-builder/paths";
+import { BlockBoundary } from "./BlockBoundary";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
@@ -29,8 +30,14 @@ import { groupRollReason } from "./roll";
 import { type OnRoll, RollBlockedContext, RollContext } from "./roll-context";
 import { Section } from "./Section";
 import { Select } from "./Select";
+import { isNode, nodeList } from "./scope-keys";
 import { sectionKind } from "./section-kind";
-import { RootScopeProvider, useSheetMode, useSheetStore } from "./sheet-values";
+import {
+	GroupLabelSlot,
+	RootScopeProvider,
+	useSheetMode,
+	useSheetStore,
+} from "./sheet-values";
 import {
 	prefixClassTokens,
 	resolveElementStyles,
@@ -132,13 +139,11 @@ function maybeWrapWhen(
 	node: BaseElement,
 	context: string,
 	base: { className?: string; style?: CSSProperties },
-	key: string,
 	element: ReactElement,
 ): ReactElement {
 	if (node.class_when == null && node.style_when == null) return element;
 	return (
 		<WhenStyled
-			key={key}
 			classWhen={node.class_when}
 			styleWhen={node.style_when}
 			base={base}
@@ -162,7 +167,7 @@ function maybeWrapWhen(
 function groupLabelTarget(content: SheetElement[]): string | undefined {
 	const named = content.filter(
 		(c): c is SheetElement & { name: string } =>
-			typeof (c as { name?: unknown }).name === "string",
+			isNode(c) && typeof (c as { name?: unknown }).name === "string",
 	);
 	const explicit = named.find(
 		(c) => (c as { attach_label?: unknown }).attach_label === true,
@@ -181,6 +186,25 @@ function rowDomProps(node: BaseElement, context: string, bundles: StyleBundles) 
 	);
 	return { rowClass: className, style };
 }
+
+/**
+ * `grid_row` and `grid_header` aren't blocks of their own, so what they throw on
+ * is caught here: null means their `class` / `styles` can't be read.
+ */
+function tryRowDomProps(node: BaseElement, context: string, bundles: StyleBundles) {
+	try {
+		return rowDomProps(node, context, bundles);
+	} catch (err) {
+		if (import.meta.env.DEV) {
+			console.warn(`[sheet] ${context}: couldn't show this block: ${String(err)}`);
+		}
+		return null;
+	}
+}
+
+const blockError = () => (
+	<div className={styles["block-error"]}>This block can't be shown.</div>
+);
 
 interface NormalizedGrid {
 	header?: GridHeader;
@@ -213,7 +237,7 @@ function normalizeGrid(
 		);
 		const rowPaths = new Map<string, NodePath[]>();
 		const items = node.items ?? [];
-		for (const item of items) {
+		for (const item of items.filter(isNode)) {
 			rowPaths.set(item.key, [jsonPath, ...templatePaths]);
 		}
 		const hasHeader = node.header != null && node.header.length > 0;
@@ -223,71 +247,77 @@ function normalizeGrid(
 				(_, i): NodePath => [...jsonPath, "header", i],
 			),
 			rowPaths,
-			rows: items.map((item, index) => ({
-				key: item.key,
-				"data-grid-item": design ? index : undefined,
-				storeKey: item.id || item.key,
-				template: rowTemplate,
-				cells: [
-					{
-						type: "text",
-						text: item.label,
-						...(node.label_roll ? { roll: node.label_roll } : {}),
-					} as SheetElement,
-					...rowTemplate,
-				],
-			})),
+			rows: items.flatMap((item, index) =>
+				isNode(item)
+					? {
+							key: item.key,
+							"data-grid-item": design ? index : undefined,
+							storeKey: item.id || item.key,
+							template: rowTemplate,
+							cells: [
+								{
+									type: "text",
+									text: item.label,
+									...(node.label_roll ? { roll: node.label_roll } : {}),
+								} as SheetElement,
+								...rowTemplate,
+							],
+						}
+					: [],
+			),
 		};
 	}
 
 	const content = node.content ?? [];
-	const headerIndex = content.findIndex((c) => c.type === "grid_header");
+	const headerIndex = content.findIndex((c) => isNode(c) && c.type === "grid_header");
 	const headerNode = headerIndex >= 0 ? content[headerIndex] : undefined;
 	const headerBase: NodePath = [...jsonPath, "content", headerIndex];
 	const rowPaths = new Map<string, NodePath[]>();
 	const rows: GridRow[] = [];
 	content.forEach((c, index) => {
-		if (c.type !== "grid_row") return;
+		if (!isNode(c) || c.type !== "grid_row") return;
 		const base: NodePath = [...jsonPath, "content", index];
+		const rowContent = nodeList(c.content);
 		rowPaths.set(
 			c.key,
-			c.content.map((_, i): NodePath => [...base, "content", i]),
+			rowContent.map((_, i): NodePath => [...base, "content", i]),
 		);
+		const dom = tryRowDomProps(c, `grid_row "${c.key}"`, bundles);
+		const cells = dom ? rowContent : nodeList(undefined);
+		let empty: ReactNode;
+		if (!dom) empty = blockError();
+		else if (design && cells.length === 0) empty = emptyFor(base, "row");
 		rows.push({
 			key: c.key,
 			storeKey: c.id || c.key,
-			template: c.content,
-			cells: c.content,
-			...rowDomProps(c, `grid_row "${c.key}"`, bundles),
+			template: rowContent,
+			cells,
+			...dom,
 			"data-sheet-node": nodeKey(base),
-			empty: design && c.content.length === 0 ? emptyFor(base, "row") : undefined,
+			empty,
 		});
 	});
-	return {
-		header:
-			headerNode?.type === "grid_header"
-				? {
-						cells: headerNode.content,
-						...resolveElementStyles(
-							headerNode.class,
-							headerNode.styles,
-							bundles,
-							"grid_header",
-						),
-						"data-sheet-node": nodeKey(headerBase),
-						empty:
-							design && headerNode.content.length === 0
-								? emptyFor(headerBase, "header")
-								: undefined,
-					}
-				: undefined,
-		headerPaths:
-			headerNode?.type === "grid_header"
-				? headerNode.content.map((_, i): NodePath => [...headerBase, "content", i])
-				: [],
-		rowPaths,
-		rows,
-	};
+
+	let header: GridHeader | undefined;
+	let headerPaths: NodePath[] = [];
+	if (headerNode?.type === "grid_header") {
+		const headerContent = nodeList(headerNode.content);
+		const dom = tryRowDomProps(headerNode, "grid_header", bundles);
+		let empty: ReactNode;
+		if (!dom) empty = blockError();
+		else if (design && headerContent.length === 0) {
+			empty = emptyFor(headerBase, "header");
+		}
+		header = {
+			cells: dom ? headerContent : nodeList(undefined),
+			className: dom?.rowClass,
+			style: dom?.style,
+			"data-sheet-node": nodeKey(headerBase),
+			empty,
+		};
+		headerPaths = headerContent.map((_, i): NodePath => [...headerBase, "content", i]);
+	}
+	return { header, headerPaths, rowPaths, rows };
 }
 
 /** An empty container's placeholder, as the builder sees it. */
@@ -320,23 +350,57 @@ function renderChildren(
 	jsonPath: NodePath,
 	ctx: RenderCtx,
 	emptyLabel: string,
+	/** The child a `group`'s controls may be `aria-labelledby`. */
+	labelIndex?: number,
 ): ReactNode {
 	if (ctx.design && (list == null || list.length === 0)) {
 		return designEmpty(ctx, jsonPath, emptyLabel);
 	}
-	return (list ?? []).map((child, i) =>
-		renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx),
-	);
+	return (list ?? []).map((child, i) => {
+		const element = renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx);
+		return i === labelIndex ? (
+			<GroupLabelSlot key={element.key}>{element}</GroupLabelSlot>
+		) : (
+			element
+		);
+	});
 }
 
+/**
+ * A node's work happens in `Block`, under its own error boundary, so what it
+ * throws on takes out only itself.
+ */
 function renderNode(
 	node: SheetElement,
 	path: string,
 	jsonPath: NodePath,
 	ctx: RenderCtx,
 ) {
+	return (
+		<BlockBoundary
+			key={node?.id || path}
+			node={node}
+			bundles={ctx.bundles}
+			context={path}
+			data-sheet-node={ctx.design ? pathKey(jsonPath) : undefined}
+		>
+			<Block node={node} path={path} jsonPath={jsonPath} ctx={ctx} />
+		</BlockBoundary>
+	);
+}
+
+function Block({
+	node,
+	path,
+	jsonPath,
+	ctx,
+}: {
+	node: SheetElement;
+	path: string;
+	jsonPath: NodePath;
+	ctx: RenderCtx;
+}) {
 	const { bundles } = ctx;
-	const key = node.id ?? path;
 	const dom = commonDomProps(node, path, bundles, ctx.design ? jsonPath : undefined);
 
 	// The repeater renders its template dynamically and owns its add/remove
@@ -347,11 +411,9 @@ function renderNode(
 			node,
 			path,
 			dom,
-			key,
 			<Repeater
-				key={key}
 				name={node.name}
-				template={node.content}
+				template={nodeList(node.content)}
 				header={node.header}
 				rowLayout={node.row_layout}
 				gridTemplateColumns={validateColumns(node.columns, `repeater "${node.name}"`)}
@@ -391,9 +453,7 @@ function renderNode(
 			node,
 			path,
 			dom,
-			key,
 			<Section
-				key={key}
 				{...dom}
 				orient={resolveOrient(node.orient_children, "vertical", context)}
 				width={validateSectionWidth(node.width, context)}
@@ -406,22 +466,22 @@ function renderNode(
 
 	// The renderer picks which control owns the group's label id.
 	if (node.type === "group") {
+		const labelIndex = nodeList(node.content).findIndex((c) => c?.type === "label");
 		return maybeWrapWhen(
 			node,
 			path,
 			dom,
-			key,
 			<Group
-				key={key}
 				{...dom}
 				labelFor={groupLabelTarget(node.content ?? [])}
+				hasLabel={labelIndex >= 0}
 				roll={node.roll}
 				rollReason={groupRollReason(node.content ?? [])}
 			>
-				{renderChildren(node.content, path, jsonPath, ctx, "group")}
+				{renderChildren(node.content, path, jsonPath, ctx, "group", labelIndex)}
 				{ctx.design &&
 				node.content?.length &&
-				!node.content.some((c) => CONTROL_TYPES.has(c.type))
+				!node.content.some((c) => CONTROL_TYPES.has(c?.type))
 					? ctx.renderEmptySlot?.({ path: jsonPath, label: "field", kind: "field" })
 					: null}
 			</Group>,
@@ -442,9 +502,7 @@ function renderNode(
 			node,
 			path,
 			dom,
-			key,
 			<Grid
-				key={key}
 				name={node.name}
 				gridTemplateColumns={validateColumns(node.columns, `grid "${node.name}"`)}
 				rowClass={sanitizeClassAttr(node.row_class, `grid "${node.name}" row_class`)}
@@ -472,10 +530,9 @@ function renderNode(
 	if (node.type === "loop") {
 		return (
 			<Loop
-				key={key}
 				items={node.items}
 				count={node.count}
-				template={node.content}
+				template={nodeList(node.content)}
 				itemClassName={dom.className}
 				itemStyle={dom.style}
 				classWhen={node.class_when}
@@ -520,15 +577,7 @@ function renderNode(
 					)
 				: undefined;
 
-	return maybeWrapWhen(
-		node,
-		path,
-		dom,
-		key,
-		<Component key={key} {...props}>
-			{children}
-		</Component>,
-	);
+	return maybeWrapWhen(node, path, dom, <Component {...props}>{children}</Component>);
 }
 
 /**

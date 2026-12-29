@@ -48,18 +48,34 @@ export function isGridNode(
 	return node.type === "grid" || node.type === "template_grid";
 }
 
+// A layout the API accepts can still hold anything where a node or a child list
+// belongs, and these walks run outside every block's error boundary.
+export function isNode(value: unknown): value is SheetElement {
+	return typeof value === "object" && value !== null;
+}
+
+/**
+ * `value` as a node list: the same array (the scope cache is keyed on it), or an
+ * empty one. Entries still need `isNode`.
+ */
+export function nodeList<T = SheetElement>(value: unknown): T[] {
+	return Array.isArray(value) ? (value as T[]) : (NO_NODES as unknown as T[]);
+}
+
 export function gridRowNodes(node: GridElement | TemplateGridElement): GridRowNodes[] {
 	if (node.type === "template_grid") {
-		return (node.items ?? []).map((item) => ({
-			key: item.key,
-			id: item.id || item.key,
-			nodes: node.template ?? NO_NODES,
-		}));
+		return nodeList<NonNullable<typeof node.items>[number]>(node.items)
+			.filter(isNode)
+			.map((item) => ({
+				key: item.key,
+				id: item.id || item.key,
+				nodes: nodeList(node.template),
+			}));
 	}
 	const rows: GridRowNodes[] = [];
-	for (const c of node.content ?? []) {
-		if (c.type === "grid_row") {
-			rows.push({ key: c.key, id: c.id || c.key, nodes: c.content });
+	for (const c of nodeList(node.content)) {
+		if (isNode(c) && c.type === "grid_row") {
+			rows.push({ key: c.key, id: c.id || c.key, nodes: nodeList(c.content) });
 		}
 	}
 	return rows;
@@ -94,12 +110,13 @@ function fieldEntry(
  * once, outside any row) stay in this one.
  */
 export function sameScopeChildren(node: SheetElement): SheetElement[][] {
-	if (node.type === "repeater") return node.header ? [node.header] : [];
-	if (node.type === "template_grid") return node.header ? [node.header] : [];
+	if (node.type === "repeater" || node.type === "template_grid") {
+		return [nodeList(node.header)];
+	}
 	if (node.type === "grid") {
 		const lists: SheetElement[][] = [];
-		for (const c of node.content ?? []) {
-			if (c.type === "grid_header") lists.push(c.content);
+		for (const c of nodeList(node.content)) {
+			if (isNode(c) && c.type === "grid_header") lists.push(nodeList(c.content));
 		}
 		return lists;
 	}
@@ -113,6 +130,7 @@ function collect(
 	quiet: boolean,
 ): void {
 	for (const node of nodes) {
+		if (!isNode(node)) continue;
 		if (isValueNode(node)) {
 			if (keys.has(node.name)) {
 				if (import.meta.env.DEV) {
@@ -149,12 +167,13 @@ export function scopeKeysFor(
 	nodes: readonly SheetElement[],
 	{ quiet = false }: { quiet?: boolean } = {},
 ): ScopeKeys {
-	let keys = cache.get(nodes);
+	const list = nodeList(nodes);
+	let keys = cache.get(list);
 	if (keys == null) {
 		const built = new Map<string, FieldEntry>();
-		collect(nodes, built, quiet);
+		collect(list, built, quiet);
 		keys = built;
-		cache.set(nodes, keys);
+		cache.set(list, keys);
 	}
 	return keys;
 }

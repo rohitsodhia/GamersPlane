@@ -12,6 +12,7 @@ import type {
 	SheetElement,
 	TemplateGridElement,
 } from "../-components/types";
+import { namedFieldIndex } from "./group-field";
 import {
 	CHILD_KEYS,
 	getAt,
@@ -116,10 +117,7 @@ function groupLabels(layout: Layout): Map<SheetElement, string> {
 			const record = node as unknown as Record<string, unknown>;
 			if (node.type === "group") {
 				const content = asList(node.content);
-				const named = content.filter((child) => "name" in child);
-				const target =
-					named.find((child) => "attach_label" in child && child.attach_label) ??
-					(named.length === 1 ? named[0] : undefined);
+				const target = content[namedFieldIndex({ ...node, content })];
 				const label = labelTextIn(content.filter((child) => child.type === "label"));
 				if (target && label) labels.set(target, label);
 			}

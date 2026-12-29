@@ -107,6 +107,8 @@ export function Computed({
 function formatValue(value: FormulaValue, format: ComputedFormat = "number"): string {
 	if (typeof value === "boolean") return value ? "yes" : "no";
 	if (Number.isNaN(value)) return "";
-	if (format === "signed") return formatSigned(value);
-	return String(value);
+	// 3 * 0.1 is 0.30000000000000004; integers are exact and can exceed 12 digits.
+	const shown = Number.isInteger(value) ? value : Number(value.toPrecision(12));
+	if (format === "signed") return formatSigned(shown);
+	return String(shown);
 }

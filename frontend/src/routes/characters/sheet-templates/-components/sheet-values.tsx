@@ -43,6 +43,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { DesignContext } from "./design-node";
 import { type ScopeKeys, scopeKeysFor, storeKey } from "./scope-keys";
 import type { SheetElement } from "./types";
 
@@ -304,6 +305,8 @@ interface FieldDomId {
 	id: string;
 	/** `name` of the control this id belongs to, or undefined if undeterminable. */
 	ownerName?: string;
+	/** DOM id of the group's first `label`, if it has one. */
+	labelId?: string;
 }
 
 export const FieldDomIdContext = createContext<FieldDomId | null>(null);
@@ -316,6 +319,39 @@ export function useControlDomId(name: string): string {
 
 export function useLabelDomId(): string | undefined {
 	return useContext(FieldDomIdContext)?.id;
+}
+
+/**
+ * The label id for a control `<label for>` can't name (a contenteditable): use
+ * it as `aria-labelledby`.
+ */
+export function useGroupLabelId(name: string): string | undefined {
+	const ctx = useContext(FieldDomIdContext);
+	return ctx?.ownerName === name ? ctx.labelId : undefined;
+}
+
+// The DOM id a `label` or literal `text` must carry because something else is
+// `aria-labelledby` it.
+const NodeDomIdContext = createContext<string | undefined>(undefined);
+
+export function NodeDomIdProvider({
+	id,
+	children,
+}: {
+	id: string | undefined;
+	children: ReactNode;
+}) {
+	return <NodeDomIdContext.Provider value={id}>{children}</NodeDomIdContext.Provider>;
+}
+
+/** Wraps a group's first `label`. */
+export function GroupLabelSlot({ children }: { children: ReactNode }) {
+	const labelId = useContext(FieldDomIdContext)?.labelId;
+	return <NodeDomIdProvider id={labelId}>{children}</NodeDomIdProvider>;
+}
+
+export function useNodeDomId(): string | undefined {
+	return useContext(NodeDomIdContext);
 }
 
 // A repeater's `header` is column text describing every row, not a `label` for
@@ -345,32 +381,9 @@ export function useCellAriaLabelledBy(): string | undefined {
 	return useContext(CellHeaderIdContext);
 }
 
-/**
- * Template node types that occupy one column of a repeater's `header` (in
- * template order). Everything else — an add/remove `button`,
- * `collapsible-toggle`, `collapsible` (its content has no fixed column, being
- * per-row togglable) — is skipped and consumes no header slot.
- */
-const HEADERABLE_TYPES = new Set([
-	"group",
-	"input",
-	"textarea",
-	"select",
-	"checkbox",
-	"text",
-]);
-
-/**
- * A row builder advances only on headerable nodes, so markers / toggles /
- * collapsibles in between don't shift column alignment with these ids.
- */
-export function useHeaderCellIds(header: { type: string }[] | undefined): {
-	headerIds: string[];
-	isHeaderable: (type: string) => boolean;
-} {
+export function useHeaderCellIds(header: readonly unknown[] | undefined): string[] {
 	const headerBaseId = useId();
-	const headerIds = (header ?? []).map((_, i) => `${headerBaseId}-h${i}`);
-	return { headerIds, isHeaderable: (type) => HEADERABLE_TYPES.has(type) };
+	return (header ?? []).map((_, i) => `${headerBaseId}-h${i}`);
 }
 
 export function scopedPath(scope: Scope, name: string): Path {
@@ -407,12 +420,14 @@ const EMPTY_PATH: Path = [];
  * `computed`s see it before first paint) so an untouched field round-trips
  * through `snapshot()`. Display mode is completed up front by
  * `completeDisplayValues`. An explicit stored `null` or `""` is left alone.
+ * On the builder canvas nobody types, so the store follows the default.
  */
 export function useField<T = unknown>(
 	name: string,
 	defaultValue?: T,
 ): [T, (value: T) => void] {
 	const { store, mode } = useValuesContext();
+	const design = useContext(DesignContext);
 	const path = useScopedPath(name);
 	const subscribe = useCallback(
 		(cb: () => void) => store.subscribe(path, cb),
@@ -425,11 +440,14 @@ export function useField<T = unknown>(
 	const setValue = useCallback((v: T) => store.set(path, v), [store, path]);
 
 	useLayoutEffect(() => {
-		if (mode !== "edit" || defaultValue === undefined) return;
-		if (store.get(path) === undefined) store.set(path, defaultValue);
-	}, [mode, store, path, defaultValue]);
+		if (mode !== "edit") return;
+		const current = store.get(path);
+		if (design ? current !== defaultValue : current === undefined) {
+			if (design || defaultValue !== undefined) store.set(path, defaultValue);
+		}
+	}, [mode, design, store, path, defaultValue]);
 
-	const value = (stored === undefined ? defaultValue : stored) as T;
+	const value = (design || stored === undefined ? defaultValue : stored) as T;
 	return [value, setValue];
 }
 
@@ -464,7 +482,10 @@ export interface LiveField {
 	 * store: it remembers the last saved value to compare against and revert to.
 	 */
 	begin: () => void;
-	/** Save `value` unless it's what was last saved. A failure reverts the store. */
+	/**
+	 * Save `value` unless it's what was last saved. One save runs at a time; a
+	 * commit made meanwhile is sent after it, and only the latest one.
+	 */
 	commit: (value: LiveValue) => void;
 }
 
@@ -475,8 +496,8 @@ const sameLiveValue = (a: unknown, b: unknown) => a === b || (isBlank(a) && isBl
 
 /**
  * `current` is the value the control shows (stored, or the default). Controls
- * write edits to the store; `commit` saves through `onLiveSave` and restores the
- * last saved value on failure.
+ * write edits to the store; `commit` saves through `onLiveSave`. A failure
+ * restores the last saved value, unless the field has since been changed.
  */
 export function useLiveField(
 	name: string,
@@ -486,37 +507,52 @@ export function useLiveField(
 	const { store, liveSave } = useValuesContext();
 	const path = useScopedPath(name);
 	const saved = useRef<{ value: unknown } | null>(null);
-	const inFlight = useRef<{ value: unknown } | null>(null);
+	const inFlight = useRef<{ value: LiveValue } | null>(null);
+	const queued = useRef<{ value: LiveValue } | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const begin = () => {
-		saved.current ??= { value: store.get(path) ?? current };
+		saved.current ??= { value: current };
 		if (error !== null) setError(null);
 	};
 
-	const commit = async (value: LiveValue) => {
-		if (liveSave == null) return;
-		saved.current ??= { value: store.get(path) ?? current };
-		if (sameLiveValue(value, saved.current.value)) return;
-		if (inFlight.current && sameLiveValue(value, inFlight.current.value)) return;
-
-		const mine = { value };
-		inFlight.current = mine;
+	const send = async (save: LiveSave, value: LiveValue) => {
+		inFlight.current = { value };
 		setSaving(true);
 		setError(null);
+		let failure: string | null = null;
 		try {
-			await liveSave(path, value);
-			saved.current = mine;
+			await save(path, value);
+			saved.current = { value };
 		} catch (err) {
-			store.set(path, saved.current?.value);
-			setError(err instanceof Error ? err.message : "Couldn't save this change.");
-		} finally {
-			if (inFlight.current === mine) {
-				inFlight.current = null;
-				setSaving(false);
-			}
+			failure = err instanceof Error ? err.message : "Couldn't save this change.";
 		}
+
+		const next = queued.current;
+		queued.current = null;
+		inFlight.current = null;
+		if (next != null && !sameLiveValue(next.value, saved.current?.value)) {
+			send(save, next.value);
+			return;
+		}
+		setSaving(false);
+		if (failure != null && next == null) {
+			if (sameLiveValue(store.get(path), value)) {
+				store.set(path, saved.current?.value);
+			}
+			setError(failure);
+		}
+	};
+
+	const commit = (value: LiveValue) => {
+		if (liveSave == null) return;
+		saved.current ??= { value: current };
+		if (inFlight.current != null) {
+			queued.current = sameLiveValue(value, inFlight.current.value) ? null : { value };
+			return;
+		}
+		if (!sameLiveValue(value, saved.current.value)) send(liveSave, value);
 	};
 
 	return { editable: live === true && liveSave != null, saving, error, begin, commit };
@@ -531,6 +567,7 @@ export function useRepeaterRows(name: string): {
 	append: () => void;
 	removeAt: (index: number) => void;
 	ensureCount: (count: number) => void;
+	setCount: (count: number) => void;
 } {
 	const store = useSheetStore();
 	const path = useScopedPath(name);
@@ -567,7 +604,18 @@ export function useRepeaterRows(name: string): {
 		},
 		[store, path],
 	);
-	return { rows, append, removeAt, ensureCount };
+	const setCount = useCallback(
+		(count: number) => {
+			const cur = (store.get(path) as ScopeValues[] | undefined) ?? [];
+			if (cur.length === count) return;
+			store.set(
+				path,
+				Array.from({ length: count }, (_, i) => cur[i] ?? ({} as ScopeValues)),
+			);
+		},
+		[store, path],
+	);
+	return { rows, append, removeAt, ensureCount, setCount };
 }
 
 // Stable empty array so useSyncExternalStore's snapshot doesn't churn when a

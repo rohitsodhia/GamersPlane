@@ -179,14 +179,16 @@ export function resolveStyles(
 
 	const resolved: Record<string, string> = {};
 	for (const [key, value] of Object.entries(styles)) {
-		const rule = STYLE_RULES[key as StyleProp];
+		const rule = Object.hasOwn(STYLE_RULES, key)
+			? STYLE_RULES[key as StyleProp]
+			: undefined;
 		if (!rule || value == null) {
 			if (import.meta.env.DEV) {
 				console.warn(`[sheet] ${context}: style "${key}" is not allowed`);
 			}
 			continue;
 		}
-		if (!rule.valid(value)) {
+		if (typeof value !== "string" || !rule.valid(value)) {
 			if (import.meta.env.DEV) {
 				console.warn(
 					`[sheet] ${context}: style "${key}" has an invalid value "${value}"`,
@@ -248,7 +250,8 @@ export function resolveElementStyles(
 	const merged: Record<string, string | undefined> = {};
 
 	for (const token of classAttr?.split(/\s+/).filter(Boolean) ?? []) {
-		const bundle = bundles?.[token];
+		const bundle =
+			bundles && Object.hasOwn(bundles, token) ? bundles[token] : undefined;
 		if (bundle) Object.assign(merged, bundle);
 		else looseTokens.push(token);
 	}

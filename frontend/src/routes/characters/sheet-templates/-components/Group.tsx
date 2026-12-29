@@ -16,6 +16,8 @@ interface GroupProps extends DesignNodeProps {
 	 * labels render without an association.
 	 */
 	labelFor?: string;
+	/** The group has a `label` child. */
+	hasLabel?: boolean;
 	/** Makes the whole group a rollable row (display mode only; see `RollSpec`). */
 	roll?: RollSpec;
 	/** The group's first `label` / `text` child's text: the roll's default reason. */
@@ -33,14 +35,16 @@ export function Group({
 	className,
 	style,
 	labelFor,
+	hasLabel,
 	roll,
 	rollReason,
 	children,
 	"data-sheet-node": sheetNode,
 }: GroupProps) {
 	const id = useId();
+	const labelId = hasLabel ? `${id}-label` : undefined;
 	return (
-		<FieldDomIdContext.Provider value={{ id, ownerName: labelFor }}>
+		<FieldDomIdContext.Provider value={{ id, ownerName: labelFor, labelId }}>
 			{roll == null ? (
 				<div
 					className={clsx(styles["group"], className)}

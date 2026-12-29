@@ -95,6 +95,15 @@
 	grid-column: 1 / -1;
 }
 
+/* Stands in for a block that threw while rendering. */
+.block-error {
+	padding: 0.25rem 0.5rem;
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius);
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
 /* --- Size tokens (`size` on input, select, computed text) ------------------- */
 
 .size-xs {
@@ -304,14 +313,33 @@
 /* Body height animates via the grid-rows 0fr/1fr trick — widely supported, no
    interpolate-size / discrete-transition dependency. The inner wrapper clips the
    content while the row track collapses. */
+.collapsible {
+	--collapse-duration: 0.2s;
+}
+
 .collapsible-body {
 	display: grid;
 	grid-template-rows: 0fr;
-	transition: grid-template-rows 0.2s ease;
+	transition: grid-template-rows var(--collapse-duration) ease;
 }
 
-.collapsible[data-open="true"] .collapsible-body {
+/* Child selectors, so a closed collapsible nested in an open one stays closed. */
+.collapsible[data-open="true"] > .collapsible-body {
 	grid-template-rows: 1fr;
+}
+
+/* Open content may spill (roll icons, the builder's outline), but not until the
+   height has finished growing; the animation holds the clip for that long. */
+.collapsible[data-open="true"] > .collapsible-body > .collapsible-body-inner {
+	overflow: visible;
+	animation: collapsible-clip var(--collapse-duration);
+}
+
+@keyframes collapsible-clip {
+	from,
+	to {
+		overflow: hidden;
+	}
 }
 
 /* Lays its content out like a section does. Otherwise an inline-flex `group`
@@ -327,6 +355,10 @@
 @media (prefers-reduced-motion: reduce) {
 	.collapsible-body {
 		transition: none;
+	}
+
+	.collapsible[data-open="true"] > .collapsible-body > .collapsible-body-inner {
+		animation: none;
 	}
 }
 

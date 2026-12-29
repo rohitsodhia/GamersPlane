@@ -7,7 +7,14 @@ import { dependsOnItself, formulaReads, registerComputed } from "./computed-cycl
 import type { Expr } from "./formula";
 import { evaluate } from "./formula";
 import { createRefResolver } from "./loop-context";
-import { gridRowNodes, sameScopeChildren, scopeKeysFor, storeKey } from "./scope-keys";
+import {
+	gridRowNodes,
+	isNode,
+	nodeList,
+	sameScopeChildren,
+	scopeKeysFor,
+	storeKey,
+} from "./scope-keys";
 import {
 	createSheetStore,
 	type Path,
@@ -46,10 +53,11 @@ export function completeDisplayValues(
 
 	function walkScope(nodes: readonly SheetElement[], path: Path) {
 		const scope: Scope = { path, keys: scopeKeysFor(nodes), root: rootKeys };
-		for (const node of nodes) visit(node, scope, false);
+		for (const node of nodeList(nodes)) visit(node, scope, false);
 	}
 
 	function visit(node: SheetElement, scope: Scope, inLoop: boolean) {
+		if (!isNode(node)) return;
 		const name = (node as { name?: unknown }).name;
 		if (typeof name === "string") {
 			const path = [...scope.path, storeKey(scope.keys, name)];
@@ -91,7 +99,7 @@ export function completeDisplayValues(
 		}
 	}
 
-	walkScope(elements, []);
+	walkScope(nodeList(elements), []);
 	fillComputed(store, computed);
 	return store.snapshot();
 }

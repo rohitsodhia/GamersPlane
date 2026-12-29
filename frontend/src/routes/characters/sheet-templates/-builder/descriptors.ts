@@ -313,6 +313,8 @@ const TEXTAREA_LIVE_FIELD: FieldDescriptor = {
 	visible: (node) =>
 		node.type === "textarea" && (node.richtext !== true || node.live === true),
 };
+const isPlainTextarea = (node: SheetElement) =>
+	node.type === "textarea" && node.richtext !== true;
 const RICHTEXT_FIELD = bool("richtext", "Rich text", {
 	default: false,
 	virtual: {
@@ -563,10 +565,10 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		template: (ctx) => ({ type: "textarea", name: ctx.uniqueName("textarea") }),
 		fields: [
 			NAME_FIELD,
-			number("rows", "Rows"),
-			number("maxlength", "Max length"),
+			number("rows", "Rows", { visible: isPlainTextarea }),
+			number("maxlength", "Max length", { visible: isPlainTextarea }),
 			RICHTEXT_FIELD,
-			text("default", "Default"),
+			text("default", "Default", { visible: isPlainTextarea }),
 			TEXTAREA_LIVE_FIELD,
 			ATTACH_LABEL_FIELD,
 			CLASS_FIELD,

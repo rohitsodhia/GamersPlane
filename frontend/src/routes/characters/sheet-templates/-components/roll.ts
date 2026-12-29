@@ -7,7 +7,11 @@ import type { RollSpec, SheetElement } from "./types";
 /** A group's default roll reason: the text of its first `label` / `text` child. */
 export function groupRollReason(content: SheetElement[]): string {
 	for (const child of content) {
-		if ((child.type === "label" || child.type === "text") && child.text) {
+		if (
+			(child?.type === "label" || child?.type === "text") &&
+			typeof child.text === "string" &&
+			child.text
+		) {
 			return child.text;
 		}
 	}

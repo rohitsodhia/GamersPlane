@@ -1,4 +1,3 @@
-import type { JSONContent } from "@tiptap/core";
 import clsx from "clsx";
 import type { CSSProperties } from "react";
 import Editor, { emptyContent } from "#/components/Editor";
@@ -6,7 +5,8 @@ import { TiptapContent } from "#/components/TiptapContent";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
 import { LiveError } from "./LiveError";
-import { useControlBinding, useLiveField } from "./sheet-values";
+import { useControlBinding, useGroupLabelId, useLiveField } from "./sheet-values";
+import { plainTextValue, richTextValue } from "./textarea-value";
 
 interface TextareaProps extends DesignNodeProps {
 	name: string;
@@ -47,9 +47,14 @@ function PlainTextarea({
 	style,
 	"data-sheet-node": sheetNode,
 }: TextareaProps) {
-	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
-		string | undefined
-	>(name, defaultValue);
+	const {
+		domId,
+		mode,
+		ariaLabelledBy,
+		value: stored,
+		setValue,
+	} = useControlBinding<unknown>(name, defaultValue);
+	const value = plainTextValue(stored);
 	const live = useLiveField(name, liveField, value);
 
 	if (mode === "display" && !live.editable) {
@@ -100,9 +105,15 @@ function RichTextarea({
 	style,
 	"data-sheet-node": sheetNode,
 }: TextareaProps) {
-	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<
-		JSONContent | undefined
-	>(name);
+	const {
+		domId,
+		mode,
+		ariaLabelledBy,
+		value: stored,
+		setValue,
+	} = useControlBinding<unknown>(name);
+	const value = richTextValue(stored);
+	const groupLabelId = useGroupLabelId(name);
 
 	return mode === "display" ? (
 		<div
@@ -123,7 +134,7 @@ function RichTextarea({
 				id={domId}
 				value={value}
 				onChange={setValue}
-				ariaLabelledBy={ariaLabelledBy}
+				ariaLabelledBy={ariaLabelledBy ?? groupLabelId}
 			/>
 		</div>
 	);

@@ -7,7 +7,12 @@ import type { NodePath } from "../-builder/paths";
 import { pathKey } from "../-builder/paths";
 import { DesignCanvas, nodeSelector, parsePathKey } from "./design-canvas";
 import { SheetRenderer } from "./SheetRenderer";
-import { type SheetMode, SheetValuesProvider } from "./sheet-values";
+import {
+	type SheetMode,
+	type SheetStore,
+	SheetValuesProvider,
+	useSheetStore,
+} from "./sheet-values";
 import type { SheetSchema } from "./types";
 
 beforeEach(() => {
@@ -369,6 +374,56 @@ describe("design-mode rendering", () => {
 		const tagged = nodesAt(container, "elements.0");
 		expect(tagged).toHaveLength(1);
 		expect(tagged[0]).toHaveTextContent("Perception");
+	});
+});
+
+let store: SheetStore;
+function StoreProbe() {
+	store = useSheetStore();
+	return null;
+}
+
+describe("design mode with a changing layout", () => {
+	const canvas = (elements: unknown[]) => (
+		<SheetValuesProvider mode="edit">
+			<SheetRenderer schema={schemaOf(elements)} design />
+			<StoreProbe />
+		</SheetValuesProvider>
+	);
+
+	it("follows a field's default, including its removal", () => {
+		const fields = (extra: object) => [
+			{ type: "input", name: "a", value_type: "int", ...extra },
+			{
+				type: "text",
+				name: "twice",
+				formula: { op: "*", args: [{ ref: "a" }, 2] },
+			},
+		];
+		const { rerender } = render(canvas(fields({ default: 3 })));
+
+		rerender(canvas(fields({ default: 4 })));
+		expect(screen.getByRole("textbox")).toHaveValue("4");
+		expect(screen.getByText("8")).toBeInTheDocument();
+
+		rerender(canvas(fields({})));
+		expect(screen.getByRole("textbox")).toHaveValue("");
+		expect(screen.getByText("0")).toBeInTheDocument();
+	});
+
+	it("shows a repeater's min rows as min goes up and down", () => {
+		const rows = (min: number) => [
+			{ type: "repeater", name: "r", min, content: [{ type: "input", name: "f" }] },
+		];
+		const { rerender } = render(canvas(rows(1)));
+
+		rerender(canvas(rows(3)));
+		expect(screen.getAllByRole("textbox")).toHaveLength(3);
+		expect(store.get(["r"])).toHaveLength(3);
+
+		rerender(canvas(rows(0)));
+		expect(screen.getAllByRole("textbox")).toHaveLength(1);
+		expect(store.get(["r"])).toHaveLength(1);
 	});
 });
 

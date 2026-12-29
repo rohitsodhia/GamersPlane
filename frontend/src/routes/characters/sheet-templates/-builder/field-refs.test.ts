@@ -99,6 +99,29 @@ describe("availableRefs", () => {
 		expect(offered(TOP)).toEqual({ sheet: SHEET_REFS });
 	});
 
+	it("labels a group's input when the group also has a calculated field", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "group",
+					content: [
+						{ type: "label", text: "Strength" },
+						{ type: "input", name: "str" },
+						{ type: "text", name: "mod", formula: 1 },
+					],
+				},
+			],
+		} as unknown as SheetSchema;
+
+		const [{ fields }] = availableRefs(refContext(layout, TOP, "roll"));
+
+		expect(fields.map((field) => [field.ref, field.label])).toEqual([
+			["str", "Strength"],
+			["mod", undefined],
+		]);
+	});
+
 	it("offers the repeater row, including a grid nested in it", () => {
 		expect(offered(ROW)).toEqual({
 			row: ["$row.bonus", "$row.ranges.near.feet"],

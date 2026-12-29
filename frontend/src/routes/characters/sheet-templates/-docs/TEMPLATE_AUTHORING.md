@@ -184,6 +184,9 @@ The renderer (`SheetRenderer`) walks `elements` in order and maps each node's
 warning). The whole tree is rendered inside a **value store** provider that every
 input binds to.
 
+A block the renderer can't handle (a `select` with no `values`, say) shows "This
+block can't be shown." in its place, and the rest of the sheet renders as usual.
+
 ### 1.3 Edit mode vs. display mode
 
 The sheet renders in one of two modes:
@@ -262,7 +265,7 @@ Regardless of `type`, any node may include:
 | `styles` | object | Inline style overrides, restricted to an allowlist of properties and value formats (§8.2). Authored kebab-case like CSS. |
 | `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.4) |
 | `style_when` | array | Conditional inline styles — `[ { "when": <formula>, "styles": { ... } } ]`. Merged on while `when` is truthy. (§7.4) |
-| `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column. Ignored elsewhere. |
+| `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column, and it names the field in that column (§5.1, §5.3). On a `repeater` it needs `columns`. Ignored elsewhere. |
 
 ---
 
@@ -491,7 +494,7 @@ A read-only value derived from other fields. Use `formula` + `name` and **not**
 |---|---|---|
 | `formula` | expression | Required. An expression tree (§7) that reads other fields by ref path (§7.2); recomputed whenever a referenced field changes. |
 | `name` | string | Required with `formula`. The result is written back into the store under this key (edit mode) so other formulas and the saved character can read it. |
-| `format` | string | Optional. `"number"` (default) → the number as-is; `"signed"` → non-negatives get a leading `+`; `"text"` → stringified. Booleans render `yes` / `no`. |
+| `format` | string | Optional. `"number"` (default) → the number as-is; `"signed"` → non-negatives get a leading `+`; `"text"` → stringified. Booleans render `yes` / `no`. Decimals are shown to about 12 significant digits, so `3 × 0.1` reads `0.3`. |
 | `size` | string | Optional. A width token (§4.1). Default: the value's natural width. Not allowed on a literal `text`. |
 
 A formula that reads its own result, directly or through other computed fields
@@ -584,6 +587,11 @@ Multi-line text field. Display mode preserves newlines.
 { "type": "textarea", "name": "bio", "richtext": true }
 ```
 
+You can switch `richtext` on or off on a published field. Characters keep what
+they had: plain text shows in a rich box one paragraph per line, and rich text
+shows in a plain box as its text alone. Formatting is lost once the character is
+saved again after an edit in the plain box.
+
 ### 4.3 `select`
 
 Single-choice dropdown (built on the shared React-Aria `Select`; the trigger
@@ -655,7 +663,8 @@ update immediately.
   loses focus. Nothing is sent if the value is the same as the last saved one.
   The field dims while the save is in flight.
 - **If a save fails** an error message appears beside the field and the field
-  goes back to its last saved value.
+  goes back to its last saved value. If you have typed something else since, that
+  stays and saves next. A change made while a save is in flight is sent after it.
 - **Repeaters:** rows still can't be added or removed in display mode, and a
   live field in a repeater can only change a row that already exists.
 - **Edit mode** is unchanged; it saves the whole sheet with the Save button.
@@ -689,6 +698,10 @@ is an array of row records, each keyed by its child elements' own `name`s.
 `select`, `checkbox`, `text`. An add/remove `button` (§5.2),
 `collapsible-toggle`, and `collapsible` consume no header slot and don't shift
 column alignment.
+
+A header also names its field for screen readers. Headers go to those cells in
+order; with `columns`, one with `col` names the cell in that column (counting
+every cell), and the headers after it carry on from there.
 
 ```jsonc
 {
@@ -757,6 +770,11 @@ Keys common to both:
 | `name` | string | Required. Storage key (holds the object). |
 | `columns` | string[] | Optional. Grid track list (§8.4), one entry per column. Falls back to a label column + one flexible column. |
 | `row_class` | string | Optional. Extra class on every row wrapper. |
+
+A field in a table is named, for screen readers, by its row's label (a first
+cell that is a `label` or literal `text`) and its column's header. Each cell takes
+one column, so headers run from the first column (the label column included)
+unless `col` pins them. A `group` cell with its own `label` keeps that name.
 
 #### `template_grid` — `items` + `template`
 

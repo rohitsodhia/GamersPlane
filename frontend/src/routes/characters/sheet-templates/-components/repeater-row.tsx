@@ -22,16 +22,15 @@ export interface RepeaterRowParams {
 	addRow: () => void;
 	canRemove: boolean;
 	removeRow: (rowKey: string, rowIndex: number) => void;
-	/** From `useHeaderCellIds`: which header id (if any) each headerable cell picks up. */
 	headerIds: string[];
-	isHeaderable: (type: string) => boolean;
+	/** From `matchHeaderCells`: the header index naming each template node. */
+	cellHeaders: (number | undefined)[];
 	renderCell: (cell: SheetElement, rowKey: string, cellIndex: number) => ReactNode;
 }
 
 /**
- * Walks `template` in order, wiring headerable cells to their header's
- * `aria-labelledby` id, then wraps the row in its value scope and
- * add/remove-action context.
+ * Walks `template` in order, wiring each cell to its header's `aria-labelledby`
+ * id, then wraps the row in its value scope and add/remove-action context.
  */
 export function buildRepeaterRow({
 	name,
@@ -49,25 +48,17 @@ export function buildRepeaterRow({
 	canRemove,
 	removeRow,
 	headerIds,
-	isHeaderable,
+	cellHeaders,
 	renderCell,
 }: RepeaterRowParams): ReactNode {
-	const cells: ReactNode[] = [];
-	// Advances only on headerable cells, so toggles/collapsibles/action buttons
-	// in between don't shift the column alignment with `headerIds`.
-	let fieldPos = 0;
-
-	template.forEach((node, i) => {
-		if (isHeaderable(node.type)) {
-			const headerId = headerIds[fieldPos++];
-			cells.push(
-				<CellHeaderIdProvider key={node.id ?? `cell-${i}`} headerId={headerId}>
-					{renderCell(node, rowKey, i)}
-				</CellHeaderIdProvider>,
-			);
-			return;
-		}
-		cells.push(renderCell(node, rowKey, i));
+	const cells: ReactNode[] = template.map((node, i) => {
+		const header = cellHeaders[i];
+		if (header == null) return renderCell(node, rowKey, i);
+		return (
+			<CellHeaderIdProvider key={node?.id || `cell-${i}`} headerId={headerIds[header]}>
+				{renderCell(node, rowKey, i)}
+			</CellHeaderIdProvider>
+		);
 	});
 
 	if (isLast && addButtonPos === "row-end" && addButton) {

@@ -303,6 +303,15 @@ describe("visibleFields", () => {
 		);
 	});
 
+	it("hides what a rich text box ignores", () => {
+		const shown = keys({ type: "textarea", name: "t", richtext: true, default: "x" });
+
+		for (const key of ["rows", "maxlength", "default"]) {
+			expect(shown).not.toContain(key);
+			expect(keys({ type: "textarea", name: "t" })).toContain(key);
+		}
+	});
+
 	it("gives every enum field its options", () => {
 		for (const type of ELEMENT_TYPES) {
 			for (const field of DESCRIPTORS[type].fields) {
