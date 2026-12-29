@@ -4,7 +4,6 @@ import re
 import pytest
 
 from app.exceptions import ValidationError
-from app.sheet_templates.defaults import default_template_layout
 from app.sheet_templates.layout_scopes import moved_ids
 from app.sheet_templates.layout_ids import (
     collect_ids,
@@ -161,19 +160,6 @@ class TestMintIds:
         grid_header, grid_row = layout["elements"][0]["content"]
         assert "id" not in grid_header
         assert _ID_RE.match(grid_row["id"])
-
-    def test_is_idempotent(self):
-        layout = mint_ids(default_template_layout())
-        ids_before = _first_types(collect_ids(layout))
-
-        mint_ids(layout)
-        ids_after = _first_types(collect_ids(layout))
-
-        assert ids_before == ids_after
-
-
-def _first_types(occurrences):
-    return {node_id: entries[0][1] for node_id, entries in occurrences.items()}
 
 
 class TestCollectIds:

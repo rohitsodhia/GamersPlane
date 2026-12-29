@@ -293,9 +293,9 @@ it out.
 
 **Publishing** also needs a `name` on every value field (`input`, `textarea`,
 `select`, `checkbox`, computed `text`, `repeater`, `grid`, and
-`template_grid`), and a `key` on every `grid_row` and `template_grid` item,
-unique within its table. It checks names (§1.4) and formulas and refs (§7.2)
-too.
+`template_grid`), a `key` on every `grid_row` and `template_grid` item,
+unique within its table, and `values` on every `select`. It checks names (§1.4)
+and formulas and refs (§7.2) too.
 
 ---
 

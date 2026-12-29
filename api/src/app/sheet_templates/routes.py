@@ -41,17 +41,10 @@ def _template_response(
 
     return schemas.GetSheetTemplateResponse(
         id=sheet_template.id,
-        creator=schemas.UserData(
-            id=sheet_template.creator.id,
-            username=sheet_template.creator.username,
-        ),
+        creator=schemas.UserData.model_validate(sheet_template.creator),
         forked_from_id=sheet_template.forked_from_id,
         name=sheet_template.name,
-        system=schemas.SystemData(
-            id=sheet_template.system.id,
-            name=sheet_template.system.name,
-            has_logo=sheet_template.system.has_logo,
-        ),
+        system=schemas.SystemData.model_validate(sheet_template.system),
         description=sheet_template.description,
         version_id=version.id,
         version_number=version.number,
@@ -151,15 +144,8 @@ async def get_sheet_templates(
             schemas.BasicSheetTemplateData(
                 id=sheet_template.id,
                 name=sheet_template.name,
-                creator=schemas.UserData(
-                    id=sheet_template.creator.id,
-                    username=sheet_template.creator.username,
-                ),
-                system=schemas.SystemData(
-                    id=sheet_template.system.id,
-                    name=sheet_template.system.name,
-                    has_logo=sheet_template.system.has_logo,
-                ),
+                creator=schemas.UserData.model_validate(sheet_template.creator),
+                system=schemas.SystemData.model_validate(sheet_template.system),
                 description=sheet_template.description,
                 status=sheet_template.status,
                 favorited=favorited,
@@ -186,10 +172,7 @@ async def get_sheet_template_systems(
     )
 
     return schemas.GetMySheetTemplateSystemsResponse(
-        systems=[
-            schemas.SystemData(id=system.id, name=system.name, has_logo=system.has_logo)
-            for system in systems
-        ]
+        systems=[schemas.SystemData.model_validate(system) for system in systems]
     )
 
 
@@ -215,15 +198,8 @@ async def get_library(
             schemas.LibrarySheetTemplateData(
                 id=sheet_template.id,
                 name=sheet_template.name,
-                system=schemas.SystemData(
-                    id=sheet_template.system.id,
-                    name=sheet_template.system.name,
-                    has_logo=sheet_template.system.has_logo,
-                ),
-                creator=schemas.LibraryUserData(
-                    id=sheet_template.creator.id,
-                    username=sheet_template.creator.username,
-                ),
+                system=schemas.SystemData.model_validate(sheet_template.system),
+                creator=schemas.UserData.model_validate(sheet_template.creator),
                 description=sheet_template.description,
                 status=sheet_template.status,
                 favorited=favorited,

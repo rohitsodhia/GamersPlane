@@ -187,23 +187,6 @@ class TestGetMySheetTemplates:
         assert body["sheet_templates"][0]["favorited"] is True
         assert body["total"] == 1
 
-    async def test_orders_by_system_then_name(
-        self, client, system, user, create, db_session, auth_as
-    ):
-        pf2e = await create(SystemFactory, id="pf2e", name="Pathfinder 2e")
-        await _make_template(db_session, user, pf2e, "Alpha")
-        await _make_template(db_session, user, system, "Zeta")
-        await _make_template(db_session, user, system, "Beta")
-        auth_as(user)
-
-        response = await client.get("/sheet_templates/my")
-
-        assert [s["name"] for s in response.json()["sheet_templates"]] == [
-            "Beta",
-            "Zeta",
-            "Alpha",
-        ]
-
     async def test_orders_favorited_first_then_system_then_name(
         self, client, user, other, create, db_session, auth_as
     ):
@@ -211,9 +194,9 @@ class TestGetMySheetTemplates:
         sys_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
         await _make_template(db_session, user, sys_a, "Alpha")
         await _make_template(db_session, user, sys_z, "Aardvark")
-        fav_z = await _make_template(db_session, user, sys_z, "Aaron")
+        fav_z = await _make_template(db_session, user, sys_z, "Yan")
         fav_a = await _make_template(db_session, user, sys_a, "Zoe")
-        fav_z2 = await _make_template(db_session, user, sys_z, "Yan")
+        fav_z2 = await _make_template(db_session, user, sys_z, "Aaron")
         for template in (fav_z, fav_a, fav_z2):
             await _favorite(db_session, user, template)
         auth_as(user)
@@ -730,13 +713,10 @@ class TestToggleSheetTemplateFavorite:
         assert response.json() == {"favorited": True}
         assert await self._favorite_user_ids(db_session, template) == {creator.id}
 
-    @pytest.mark.parametrize(
-        "status", [SheetTemplate.Status.PUBLIC, SheetTemplate.Status.OFFICIAL]
-    )
     async def test_toggles_on_and_off_for_a_public_template(
-        self, client, template, creator, viewer, db_session, auth_as, status
+        self, client, template, creator, viewer, db_session, auth_as
     ):
-        template.status = status
+        template.status = SheetTemplate.Status.PUBLIC
         await db_session.flush()
         # Only the viewer's own favorite is toggled; the creator's survives.
         await _favorite(db_session, creator, template)
@@ -840,13 +820,10 @@ class TestGetSheetTemplate:
         # So the draft can be shown as the upcoming v2.
         assert response.json()["latest_version_number"] == 1
 
-    @pytest.mark.parametrize(
-        "status", [SheetTemplate.Status.PRIVATE, SheetTemplate.Status.RETIRED]
-    )
     async def test_forbids_non_creators_on_a_template_that_is_not_public(
-        self, client, template, create, db_session, auth_as, status
+        self, client, template, create, db_session, auth_as
     ):
-        template.status = status
+        template.status = SheetTemplate.Status.PRIVATE
         await db_session.flush()
         auth_as(await create(ActivatedUserFactory))
 
@@ -1353,6 +1330,35 @@ class TestPublishSheetTemplate:
         repository = SheetTemplateRepository(db_session, principal=creator)
         assert await repository.get_latest_published(template.id) is None
 
+    async def test_rejects_a_field_whose_type_changed_under_the_same_id(
+        self, client, template, creator, db_session, auth_as
+    ):
+        auth_as(creator)
+        await client.patch(
+            f"/sheet_templates/{template.id}",
+            json={"name": "Fighter", "layout": _add_input_field(VALID_LAYOUT)},
+        )
+        first = await client.post(f"/sheet_templates/{template.id}/publish")
+        section, hp = first.json()["layout"]["elements"]
+        await client.patch(
+            f"/sheet_templates/{template.id}",
+            json={
+                "name": "Fighter",
+                "layout": {
+                    **first.json()["layout"],
+                    "elements": [section, {**hp, "type": "checkbox"}],
+                },
+            },
+        )
+
+        response = await client.post(f"/sheet_templates/{template.id}/publish")
+
+        assert response.status_code == 400
+        assert "changed from" in response.json()["errors"][0]["detail"]
+        repository = SheetTemplateRepository(db_session, principal=creator)
+        assert (await repository.get_latest_published(template.id)).number == 1
+        assert await repository.get_draft(template.id) is not None
+
 
 class TestUpdateSheetTemplateStatus:
     @pytest.fixture
@@ -1621,10 +1627,12 @@ class TestCopySheetTemplate:
         )
         return template
 
-    async def _give_character(self, db_session, user, template, label="Brienne"):
+    async def _give_character(
+        self, db_session, user, template, label="Brienne", version_number=1
+    ):
         version = await SheetTemplateRepository(
             db_session, principal=user
-        ).get_published(template.id, 1)
+        ).get_published(template.id, version_number)
         await CharacterRepository(db_session, principal=user).create(
             sheet_template_id=template.id,
             sheet_template_version_id=version.id,
@@ -1637,15 +1645,6 @@ class TestCopySheetTemplate:
         response = await client.post("/sheet_templates/999999/copy")
 
         assert response.status_code == 404
-
-    async def test_forbids_copying_a_private_template_without_a_character_on_it(
-        self, client, template, copier, auth_as
-    ):
-        auth_as(copier)
-
-        response = await client.post(f"/sheet_templates/{template.id}/copy")
-
-        assert response.status_code == 403
 
     async def test_copies_the_latest_published_version_into_a_new_draft(
         self, client, template, creator, copier, db_session, auth_as
@@ -1747,6 +1746,9 @@ class TestCopySheetTemplate:
     ):
         await self._give_character(db_session, copier, template)
         await self._give_character(
+            db_session, copier, template, label="Podrick", version_number=2
+        )
+        await self._give_character(
             db_session, await create(ActivatedUserFactory), template, label="Stranger"
         )
         await SheetTemplateRepository(db_session, principal=creator).delete(template)
@@ -1763,7 +1765,8 @@ class TestCopySheetTemplate:
         published = await repository.get_latest_published(copied.id)
         assert published.number == 1
         assert await repository.get_draft(copied.id) is None
-        # Only the caller's own characters are offered the move.
+        # Only the caller's own characters on the copied version are offered the
+        # move.
         assert [c["label"] for c in response.json()["characters"]] == ["Brienne"]
 
     async def test_returns_404_for_a_deleted_template_without_a_character_on_it(

@@ -465,7 +465,7 @@ _KEY_RULE = "a key uses only letters, numbers, and underscores"
 _NAMED_TYPES = SCALAR_FIELD_TYPES | {"repeater", "grid", "template_grid"}
 
 
-def _validate_names(nodes: list, *, path: str) -> None:
+def _validate_publishable_nodes(nodes: list, *, path: str) -> None:
     for index, node in enumerate(nodes):
         node_path = f"{path}[{index}]"
         node_type = node["type"]
@@ -485,6 +485,11 @@ def _validate_names(nodes: list, *, path: str) -> None:
                 f"Invalid name '{name}' at {node_path}.name: {_NAME_RULE}"
             )
 
+        if node_type == "select" and node.get("values") is None:
+            raise ValidationError(
+                f"Template select at {node_path} needs 'values' (a list of options)"
+            )
+
         if node_type == "grid_row":
             _validate_key(node.get("key"), path=f"{node_path}.key")
 
@@ -497,7 +502,9 @@ def _validate_names(nodes: list, *, path: str) -> None:
 
         for child_key in _CHILD_ELEMENT_KEYS:
             if child_key in node:
-                _validate_names(node[child_key], path=f"{node_path}.{child_key}")
+                _validate_publishable_nodes(
+                    node[child_key], path=f"{node_path}.{child_key}"
+                )
 
 
 def _validate_item_keys(items: list, *, path: str) -> None:
@@ -526,7 +533,8 @@ def _validate_key(key: object, *, path: str) -> None:
 
 
 def validate_publishable_layout(layout: object) -> None:
-    """Shape check, naming rules, and the fields every published template must have.
+    """Shape check, per-element publish rules (names, keys, and `select` values), and
+    the fields every published template must have.
 
     Drafts only need :func:`validate_template_layout`; this is the stricter gate
     for publishing. Each required field must appear exactly once in the root
@@ -534,7 +542,7 @@ def validate_publishable_layout(layout: object) -> None:
     """
 
     validate_template_layout(layout)
-    _validate_names(layout["elements"], path="elements")  # type: ignore[index]
+    _validate_publishable_nodes(layout["elements"], path="elements")  # type: ignore[index]
 
     found: dict[str, list[str]] = {name: [] for name in REQUIRED_FIELDS}
     _collect_root_fields(layout["elements"], found, path="elements")  # type: ignore[index]

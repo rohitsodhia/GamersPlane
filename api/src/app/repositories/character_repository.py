@@ -155,7 +155,7 @@ class CharacterRepository:
         query = (
             select(Character)
             .where(Character.game_id == game_id)
-            .order_by(Character.label.asc())
+            .order_by(Character.label.asc(), Character.id.asc())
         )
         return list(await self.db_session.scalars(query))
 
@@ -264,7 +264,7 @@ class CharacterRepository:
             select(Character)
             .where(Character.user_id == self.principal.id)
             .where(Character.sheet_template_version_id == version_id)
-            .order_by(Character.label.asc())
+            .order_by(Character.label.asc(), Character.id.asc())
         )
         return list(await self.db_session.scalars(query))
 
@@ -347,7 +347,12 @@ class CharacterRepository:
                 ),
             )
             .join(SheetTemplate.system)
-            .order_by(favorited.desc(), System.sort_name.asc(), Character.label.asc())
+            .order_by(
+                favorited.desc(),
+                System.sort_name.asc(),
+                Character.label.asc(),
+                Character.id.asc(),
+            )
             .options(
                 selectinload(Character.sheet_template).selectinload(
                     SheetTemplate.system
@@ -418,7 +423,7 @@ class CharacterRepository:
                 ),
             )
             .join(SheetTemplate.system)
-            .order_by(System.sort_name.asc(), Character.label.asc())
+            .order_by(System.sort_name.asc(), Character.label.asc(), Character.id.asc())
             .options(
                 selectinload(Character.user),
                 selectinload(Character.sheet_template).selectinload(

@@ -71,16 +71,11 @@ class GetMySheetTemplateSystemsResponse(SchemaBase):
     systems: list[SystemData]
 
 
-class LibraryUserData(SchemaBase):
-    id: int
-    username: str
-
-
 class LibrarySheetTemplateData(SchemaBase):
     id: int
     name: str
     system: SystemData
-    creator: LibraryUserData
+    creator: UserData
     description: dict | None
     status: SheetTemplate.Status
     favorited: bool
