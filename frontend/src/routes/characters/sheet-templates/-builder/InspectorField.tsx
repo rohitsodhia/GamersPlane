@@ -8,7 +8,7 @@ import type { FieldDescriptor, Parsed } from "./descriptors";
 import type { Layout } from "./paths";
 import { REQUIRED_EXPLANATION } from "./required";
 import { SyncedInput, SyncedTextarea } from "./SyncedField";
-import { formatStyles, parseStyles, stylesProblem } from "./style-text";
+import { formatStyles, keepsStyles, parseStyles, stylesProblem } from "./style-text";
 import { useDraft } from "./use-draft";
 
 const UNSET = "__unset__";
@@ -232,12 +232,7 @@ export function TextField({ field, node, schema, selection, onWrite }: FieldProp
 		}
 		const raw = box.value;
 		let parsed = parseField(field, raw, node);
-		// Leaving styles as they were must not rewrite or re-judge the stored object.
-		if (
-			field.kind === "styles" &&
-			(raw === stored ||
-				(parsed.ok && JSON.stringify(parsed.value) === JSON.stringify(value)))
-		) {
+		if (field.kind === "styles" && keepsStyles(raw, value)) {
 			draft.accept();
 			return;
 		}

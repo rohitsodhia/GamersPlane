@@ -173,6 +173,15 @@ describe("complexKeysFor", () => {
 		).toEqual(["label_roll"]);
 	});
 
+	it("leaves even editable style_when rules to the Code tab where they're ignored", () => {
+		const rules = [{ when: true, styles: {} }];
+		const row = (type: string) =>
+			el({ type, key: "a", content: [], style_when: rules });
+		expect(complexKeysFor(row("grid_row"))).toEqual(["style_when"]);
+		expect(complexKeysFor(row("grid_header"))).toEqual(["style_when"]);
+		expect(complexKeysFor(row("section"))).toEqual([]);
+	});
+
 	it("flags a loop's count only when it is a formula", () => {
 		expect(complexKeysFor(el({ type: "loop", count: 3, content: [] }))).toEqual([]);
 		expect(

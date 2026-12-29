@@ -3,6 +3,10 @@ import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
 import { ColumnsEditor, widestRowCells } from "./ColumnsEditor";
 import {
+	ConditionalStylesEditor,
+	hasConditionalStylesEditor,
+} from "./ConditionalStylesEditor";
+import {
 	complexKeysFor,
 	type FieldDescriptor,
 	isGridItemList,
@@ -124,6 +128,14 @@ export function Inspector({
 				{fields.filter((field) => !isAdvanced(field)).map(renderField)}
 				{hasRollEditor(node) ? (
 					<RollEditor
+						schema={schema}
+						selection={selection}
+						node={node}
+						onSetKey={onSetKey}
+					/>
+				) : null}
+				{hasConditionalStylesEditor(node) ? (
+					<ConditionalStylesEditor
 						schema={schema}
 						selection={selection}
 						node={node}

@@ -832,6 +832,36 @@ describe("history and shortcuts", () => {
 		expect(texts(onChange)).toEqual(["b"]);
 	});
 
+	it("undoes one conditional-style edit at a time", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "header", text: "Stats" })}
+				onChange={onChange}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+		await user.click(inPane().getByRole("button", { name: "Add rule" }));
+		await user.type(
+			inPane().getByRole("textbox", { name: "CSS styles, rule 1" }),
+			"color: red{Enter}",
+		);
+
+		await user.click(screen.getByRole("button", { name: "Undo" }));
+
+		expect(lastChange(onChange)).toEqual(
+			layout({
+				type: "header",
+				text: "Stats",
+				style_when: [{ when: true, styles: {} }],
+			}),
+		);
+		expect(inPane().getByRole("textbox", { name: "CSS styles, rule 1" })).toHaveValue(
+			"",
+		);
+	});
+
 	it("leaves keys alone while typing in a pane field", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
