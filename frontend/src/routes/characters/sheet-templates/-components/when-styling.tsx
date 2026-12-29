@@ -6,7 +6,7 @@ import {
 	useRef,
 	useSyncExternalStore,
 } from "react";
-import { type Expr, evaluate, FormulaError } from "./formula";
+import { type Expr, evaluateOr } from "./formula";
 import { useRefResolver } from "./loop-context";
 import { useSheetSubscribe } from "./sheet-values";
 import { prefixClassTokens, resolveStyles } from "./style-allowlist";
@@ -23,16 +23,8 @@ export function resolveWhen(
 	resolve: (ref: string) => unknown,
 	context: string,
 ): { classes: string[]; styleBundle: StyleBundle } {
-	const truthy = (expr: Expr): boolean => {
-		try {
-			return Boolean(evaluate(expr, resolve));
-		} catch (err) {
-			if (import.meta.env.DEV && err instanceof FormulaError) {
-				console.warn(`[sheet] ${context}: when-condition: ${err.message}`);
-			}
-			return false;
-		}
-	};
+	const truthy = (expr: Expr): boolean =>
+		Boolean(evaluateOr(expr, resolve, false, `${context}: when-condition`));
 
 	const classes = classWhen
 		? prefixClassTokens(

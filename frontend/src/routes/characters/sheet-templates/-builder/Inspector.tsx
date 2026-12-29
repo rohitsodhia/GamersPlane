@@ -1,3 +1,4 @@
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
 import { ColumnsEditor, widestRowCells } from "./ColumnsEditor";
@@ -18,7 +19,7 @@ import {
 	TextField,
 } from "./InspectorField";
 import { ItemsEditor } from "./ItemsEditor";
-import { getNode, type Layout, type NodePath, parentOf } from "./paths";
+import { getNode, type Layout, parentOf } from "./paths";
 import { hasRollEditor, RollEditor } from "./RollEditor";
 import type { RequiredName } from "./required";
 import type { OpResult } from "./tree-ops";

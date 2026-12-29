@@ -43,6 +43,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import styles from "./char-sheet.module.css";
 import { DesignContext } from "./design-node";
 import { type ScopeKeys, scopeKeysFor, storeKey } from "./scope-keys";
 import type { SheetElement } from "./types";
@@ -69,8 +70,7 @@ export interface SheetStore {
 }
 
 // Unit-separator: safe between path segments, won't collide with field names.
-const PATH_SEP = "\x1f";
-const keyOf = (path: Path) => path.join(PATH_SEP);
+export const storePathKey = (path: Path) => path.join("\x1f");
 
 export function createSheetStore(initial: ScopeValues = {}): SheetStore {
 	// Deep-clone in so callers can't mutate our tree (and vice versa on snapshot).
@@ -110,7 +110,7 @@ export function createSheetStore(initial: ScopeValues = {}): SheetStore {
 		// ["classes"] and must hear about a row splice, while ["classes", 0, "x"]
 		// changing should also wake anything watching the row or the array.
 		for (let i = path.length; i >= 0; i--) {
-			const subs = listeners.get(keyOf(path.slice(0, i)));
+			const subs = listeners.get(storePathKey(path.slice(0, i)));
 			if (subs) for (const cb of subs) cb();
 		}
 	}
@@ -122,7 +122,7 @@ export function createSheetStore(initial: ScopeValues = {}): SheetStore {
 			notify(path);
 		},
 		subscribe(path, cb) {
-			const k = keyOf(path);
+			const k = storePathKey(path);
 			let subs = listeners.get(k);
 			if (!subs) {
 				subs = new Set();
@@ -311,7 +311,7 @@ interface FieldDomId {
 
 export const FieldDomIdContext = createContext<FieldDomId | null>(null);
 
-export function useControlDomId(name: string): string {
+function useControlDomId(name: string): string {
 	const fallback = useId();
 	const ctx = useContext(FieldDomIdContext);
 	return ctx != null && ctx.ownerName === name ? ctx.id : fallback;
@@ -386,7 +386,7 @@ export function useHeaderCellIds(header: readonly unknown[] | undefined): string
 	return (header ?? []).map((_, i) => `${headerBaseId}-h${i}`);
 }
 
-export function scopedPath(scope: Scope, name: string): Path {
+function scopedPath(scope: Scope, name: string): Path {
 	return [...scope.path, storeKey(scope.keys, name)];
 }
 
@@ -422,7 +422,7 @@ const EMPTY_PATH: Path = [];
  * `completeDisplayValues`. An explicit stored `null` or `""` is left alone.
  * On the builder canvas nobody types, so the store follows the default.
  */
-export function useField<T = unknown>(
+function useField<T = unknown>(
 	name: string,
 	defaultValue?: T,
 ): [T, (value: T) => void] {
@@ -474,12 +474,18 @@ export function useControlBinding<T = unknown>(
 
 export interface LiveField {
 	editable: boolean;
-	saving: boolean;
+	/** Class for the control while a save is in flight. */
+	savingClass: string | undefined;
+	controlAria: {
+		"aria-busy": true | undefined;
+		"aria-invalid": true | undefined;
+	};
 	/** Why the last save failed, until the next edit. */
 	error: string | null;
 	/**
 	 * Call when an edit starts or changes, BEFORE writing the new value to the
 	 * store: it remembers the last saved value to compare against and revert to.
+	 * Does nothing unless `editable`, as does `commit`.
 	 */
 	begin: () => void;
 	/**
@@ -511,8 +517,10 @@ export function useLiveField(
 	const queued = useRef<{ value: LiveValue } | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const editable = live === true && liveSave != null;
 
 	const begin = () => {
+		if (!editable) return;
 		saved.current ??= { value: current };
 		if (error !== null) setError(null);
 	};
@@ -546,7 +554,8 @@ export function useLiveField(
 	};
 
 	const commit = (value: LiveValue) => {
-		if (liveSave == null) return;
+		// `liveSave == null` is implied by `editable`; it is there to narrow the type.
+		if (!editable || liveSave == null) return;
 		saved.current ??= { value: current };
 		if (inFlight.current != null) {
 			queued.current = sameLiveValue(value, inFlight.current.value) ? null : { value };
@@ -555,7 +564,17 @@ export function useLiveField(
 		if (!sameLiveValue(value, saved.current.value)) send(liveSave, value);
 	};
 
-	return { editable: live === true && liveSave != null, saving, error, begin, commit };
+	return {
+		editable,
+		savingClass: saving ? styles["live--saving"] : undefined,
+		controlAria: {
+			"aria-busy": saving || undefined,
+			"aria-invalid": error !== null || undefined,
+		},
+		error,
+		begin,
+		commit,
+	};
 }
 
 /**

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Button } from "react-aria-components";
 import { DesignCanvas, nodeSelector, parsePathKey } from "../-components/design-canvas";
+import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import { SheetRenderer } from "../-components/SheetRenderer";
 import { SheetValuesProvider } from "../-components/sheet-values";
 import type { SheetSchema } from "../-components/types";
@@ -28,15 +29,7 @@ import {
 	layerTree,
 	pruneKeys,
 } from "./layers";
-import {
-	getNode,
-	isValidPath,
-	type Layout,
-	type NodePath,
-	parentOf,
-	pathKey,
-	ROOT_SLOT,
-} from "./paths";
+import { getNode, isValidPath, type Layout, parentOf } from "./paths";
 import { type RequiredName, requiredFieldFor, requiredLoss } from "./required";
 import { requiredNotice } from "./required-notice";
 import { SelectionHandles } from "./SelectionHandles";

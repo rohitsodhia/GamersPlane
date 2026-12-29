@@ -1,5 +1,6 @@
 import type { Expr } from "../-components/formula";
 import { printFormula } from "../-components/formula-text";
+import type { NodePath } from "../-components/node-path";
 import { sectionKind } from "../-components/section-kind";
 import { isNonNegativeLength } from "../-components/style-allowlist";
 import type {
@@ -20,7 +21,7 @@ import {
 	namedFieldIndex,
 } from "./group-field";
 import { keyError, nameError, namesInScope } from "./names";
-import { getAt, getNode, type Layout, type NodePath, parentOf } from "./paths";
+import { getAt, getNode, type Layout, parentOf } from "./paths";
 import { type ElementType, rowRemoveButtonPaths } from "./placement";
 import type { RequiredName } from "./required";
 import { isTextStyles } from "./style-text";

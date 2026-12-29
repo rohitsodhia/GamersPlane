@@ -61,7 +61,7 @@ export function Input({
 		draft && Object.is(draft.value, value) ? draft.text : String(value ?? "");
 
 	const change = (next: string | number) => {
-		if (live.editable) live.begin();
+		live.begin();
 		setValue(next);
 	};
 
@@ -79,9 +79,7 @@ export function Input({
 		if (stored !== undefined) change(stored);
 	};
 
-	const commit = () => {
-		if (live.editable) live.commit(value ?? "");
-	};
+	const commit = () => live.commit(value ?? "");
 
 	if (mode === "display" && !live.editable) {
 		const signed =
@@ -106,7 +104,7 @@ export function Input({
 				type="text"
 				// iOS number pads have no minus key.
 				inputMode={wholeNumber && !allowNegative ? "numeric" : undefined}
-				className={clsx(live.saving && styles["live--saving"], className) || undefined}
+				className={clsx(live.savingClass, className) || undefined}
 				style={style}
 				data-sheet-node={sheetNode}
 				maxLength={maxlength}
@@ -122,8 +120,7 @@ export function Input({
 					commit();
 				}}
 				aria-labelledby={ariaLabelledBy}
-				aria-busy={live.saving || undefined}
-				aria-invalid={live.error !== null || undefined}
+				{...live.controlAria}
 			/>
 			<LiveError error={live.error} />
 		</>

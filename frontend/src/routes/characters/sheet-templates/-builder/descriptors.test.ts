@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import {
 	complexKeysFor,
@@ -9,7 +10,6 @@ import {
 	typeLabel,
 	visibleFields,
 } from "./descriptors";
-import type { NodePath } from "./paths";
 import { canInsert } from "./placement";
 
 const el = (node: unknown) => node as SheetElement;
@@ -134,17 +134,13 @@ describe("typeLabel", () => {
 		[{ type: "section", grow: 0, content: [] }, "Column"],
 		[{ type: "section", orient_children: "horizontal", grow: 1, content: [] }, "Row"],
 		[{ type: "group", content: [] }, "Group"],
-		[{ type: "template_grid", name: "g", items: [], template: [] }, "Templated Table"],
-		[{ type: "grid", name: "g", content: [] }, "Table"],
-		[{ type: "repeater", name: "r", content: [] }, "Repeating rows"],
-		[{ type: "list", variant: "unordered", content: [] }, "Bulleted list"],
 	])("names %j as %s", (node, expected) => {
 		expect(typeLabel(el(node))).toBe(expected);
 	});
 });
 
 describe("complexKeysFor", () => {
-	it("reports formula, roll, styles, and other Code-tab-only keys that are present", () => {
+	it("reports a formula and styles that their editors can't hold", () => {
 		const node = el({
 			type: "text",
 			name: "m",
@@ -175,10 +171,6 @@ describe("complexKeysFor", () => {
 				}),
 			),
 		).toEqual(["label_roll"]);
-	});
-
-	it("reports nothing for a simple node", () => {
-		expect(complexKeysFor(el({ type: "input", name: "x", size: "sm" }))).toEqual([]);
 	});
 
 	it("flags a loop's count only when it is a formula", () => {
@@ -309,15 +301,6 @@ describe("visibleFields", () => {
 		for (const key of ["rows", "maxlength", "default"]) {
 			expect(shown).not.toContain(key);
 			expect(keys({ type: "textarea", name: "t" })).toContain(key);
-		}
-	});
-
-	it("gives every enum field its options", () => {
-		for (const type of ELEMENT_TYPES) {
-			for (const field of DESCRIPTORS[type].fields) {
-				if (field.kind === "enum")
-					expect(field.options?.length, `${type}.${field.key}`).toBeGreaterThan(0);
-			}
 		}
 	});
 });

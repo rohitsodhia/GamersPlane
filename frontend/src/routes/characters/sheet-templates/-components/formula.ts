@@ -161,6 +161,26 @@ export function evaluate(expr: Expr, resolve: RefResolver): FormulaValue {
 	}
 }
 
+/**
+ * `evaluate`, or `fallback` if it throws. A `FormulaError` is DEV-warned, led by
+ * `context`.
+ */
+export function evaluateOr<T>(
+	expr: Expr,
+	resolve: RefResolver,
+	fallback: T,
+	context: string,
+): FormulaValue | T {
+	try {
+		return evaluate(expr, resolve);
+	} catch (err) {
+		if (import.meta.env.DEV && err instanceof FormulaError) {
+			console.warn(`[sheet] ${context}: ${err.message}`);
+		}
+		return fallback;
+	}
+}
+
 const NUMERIC_BINARY: Record<string, (a: number, b: number) => number> = {
 	"+": (a, b) => a + b,
 	"-": (a, b) => a - b,

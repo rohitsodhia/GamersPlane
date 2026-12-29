@@ -1,4 +1,5 @@
-import { CHILD_KEYS, ROOT_SLOT } from "./paths";
+import { ROOT_SLOT } from "../-components/node-path";
+import { CHILD_KEYS } from "./paths";
 
 export interface Malformed {
 	/** Written as the API writes it, such as `elements[0].content[2]`. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import { PALETTE } from "./descriptors";
-import type { NodePath } from "./paths";
 import {
 	canInsertEntry,
 	describeTarget,
@@ -90,7 +90,7 @@ describe("describeTarget", () => {
 		);
 	});
 
-	it("says before or after in a vertical parent", () => {
+	it("says after, not right of, in a vertical parent", () => {
 		expect(describeTarget(insertTarget(COLUMN, CHILD, "after"))).toBe(
 			'Adds after Text field "dex".',
 		);

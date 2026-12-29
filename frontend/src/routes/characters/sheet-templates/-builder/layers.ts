@@ -1,15 +1,8 @@
+import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import { DESCRIPTORS, typeLabel } from "./descriptors";
 import { boundControlIndex } from "./group-field";
-import {
-	ancestorsOf,
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	pathKey,
-	ROOT_SLOT,
-} from "./paths";
+import { ancestorsOf, getAt, getNode, type Layout } from "./paths";
 import { slotsOf } from "./placement";
 import { collectRequired, REQUIRED_NAMES } from "./required";
 

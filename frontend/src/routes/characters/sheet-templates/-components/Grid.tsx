@@ -3,6 +3,7 @@ import { type CSSProperties, type ReactNode, useId } from "react";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import type { DesignNodeProps } from "./design-node";
+import { HeaderCells } from "./HeaderCells";
 import { matchHeaderCells } from "./header-match";
 import { nodeList } from "./scope-keys";
 import {
@@ -12,6 +13,7 @@ import {
 	useCellAriaLabelledBy,
 	useHeaderCellIds,
 } from "./sheet-values";
+import { withColumns } from "./style-allowlist";
 import type { SheetElement } from "./types";
 
 export interface GridRow {
@@ -85,7 +87,7 @@ const hasOwnLabel = (cell: SheetElement | undefined) =>
 /**
  * Each row renders into its own keyed sub-scope, so values nest as
  * `<grid id>: { <row id>: { <field id>: value } }`. The header and each row are
- * subgrids (see `char-sheet.css`) so cells align across rows; a header cell may
+ * subgrids (see `char-sheet.module.css`) so cells align across rows; a header cell may
  * pin itself with `col`.
  */
 export function Grid({
@@ -136,16 +138,10 @@ export function Grid({
 		});
 	};
 
-	// Applied after the author's `styles`, and inline, so neither a schema
-	// `styles` nor a helper class can override the track list.
-	const gridStyle: CSSProperties | undefined = gridTemplateColumns
-		? { ...style, gridTemplateColumns }
-		: style;
-
 	return (
 		<div
 			className={clsx(styles["grid"], className)}
-			style={gridStyle}
+			style={withColumns(style, gridTemplateColumns)}
 			data-sheet-node={sheetNode}
 		>
 			{header != null && (header.cells.length > 0 || header.empty != null) && (
@@ -155,17 +151,11 @@ export function Grid({
 					data-sheet-node={header["data-sheet-node"]}
 				>
 					{header.empty}
-					{header.cells.map((cell, i) => (
-						<div
-							key={cell?.id || `h${i}`}
-							id={headerIds[i]}
-							style={
-								typeof cell?.col === "number" ? { gridColumn: cell.col } : undefined
-							}
-						>
-							{renderHeaderCell(cell, i)}
-						</div>
-					))}
+					<HeaderCells
+						cells={header.cells}
+						ids={headerIds}
+						renderCell={renderHeaderCell}
+					/>
 				</div>
 			)}
 			{rows.map((row, rowIndex) => (

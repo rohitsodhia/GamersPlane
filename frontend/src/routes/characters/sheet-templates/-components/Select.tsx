@@ -92,11 +92,7 @@ export function Select({
 			<RACSelect
 				id={domId}
 				name={name}
-				className={clsx(
-					styles["select"],
-					live.saving && styles["live--saving"],
-					className,
-				)}
+				className={clsx(styles["select"], live.savingClass, className)}
 				style={style}
 				dataAttributes={{ "data-sheet-node": sheetNode }}
 				items={items}
@@ -105,9 +101,9 @@ export function Select({
 				selectedId={value == null || value === "" ? BLANK : value}
 				onChange={(id) => {
 					const next = id === BLANK ? "" : id;
-					if (live.editable) live.begin();
+					live.begin();
 					setValue(next);
-					if (live.editable) live.commit(next);
+					live.commit(next);
 				}}
 				ariaLabelledBy={ariaLabelledBy}
 			/>

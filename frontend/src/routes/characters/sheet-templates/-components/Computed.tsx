@@ -10,13 +10,7 @@ import {
 import styles from "./char-sheet.module.css";
 import { dependsOnItself, formulaReads, registerComputed } from "./computed-cycles";
 import type { DesignNodeProps } from "./design-node";
-import {
-	type Expr,
-	evaluate,
-	FormulaError,
-	type FormulaValue,
-	formatSigned,
-} from "./formula";
+import { type Expr, evaluateOr, type FormulaValue, formatSigned } from "./formula";
 import { useLoopContext, useRefResolver } from "./loop-context";
 import {
 	useScope,
@@ -55,16 +49,10 @@ export function Computed({
 	const resolve = useRefResolver();
 	const subscribe = useSheetSubscribe();
 
-	const getSnapshot = useCallback((): FormulaValue => {
-		try {
-			return evaluate(formula, resolve);
-		} catch (err) {
-			if (import.meta.env.DEV && err instanceof FormulaError) {
-				console.warn(`[sheet] computed "${name}": ${err.message}`);
-			}
-			return 0;
-		}
-	}, [resolve, formula, name]);
+	const getSnapshot = useCallback(
+		(): FormulaValue => evaluateOr(formula, resolve, 0, `computed "${name}"`),
+		[resolve, formula, name],
+	);
 
 	// Primitive result — useSyncExternalStore's Object.is check makes it stable
 	// across renders when nothing changed, so no extra memo is needed.

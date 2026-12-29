@@ -1,8 +1,9 @@
 import { Fragment, type ReactNode } from "react";
 import { Tabs } from "#/components/Tabs";
+import { type NodePath, pathKey } from "../-components/node-path";
 import styles from "./builder.module.css";
 import { hasInspectorLists, Inspector, InspectorLists } from "./Inspector";
-import { ancestorsOf, getNode, type Layout, type NodePath, pathKey } from "./paths";
+import { ancestorsOf, getNode, type Layout } from "./paths";
 import { slotsOf } from "./placement";
 import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
 import { type BlockActions, type InsertMode, nodeLabel } from "./targets";

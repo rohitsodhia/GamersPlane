@@ -2,10 +2,11 @@
 // The renderer's `computed-cycles.ts` guards the same thing on live values; this
 // one counts every ref in a formula, taken branch or not.
 
+import { type NodePath, ROOT_SLOT } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import { refContext, refTargets } from "./field-refs";
 import { isComputed } from "./group-field";
-import { CHILD_KEYS, getNode, type Layout, type NodePath, ROOT_SLOT } from "./paths";
+import { CHILD_KEYS, getNode, type Layout } from "./paths";
 
 /** Every ref in a formula tree, which may be malformed. */
 export function formulaRefs(expr: unknown): string[] {

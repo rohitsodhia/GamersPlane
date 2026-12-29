@@ -17,6 +17,21 @@ interface BlockBoundaryState {
 	bundles: unknown;
 }
 
+export function warnBlockFailed(context: string, error: unknown) {
+	if (import.meta.env.DEV) {
+		console.warn(`[sheet] ${context}: couldn't show this block: ${String(error)}`);
+	}
+}
+
+/** Stands in for a block that couldn't be rendered. */
+export function BlockError({ "data-sheet-node": sheetNode }: DesignNodeProps) {
+	return (
+		<div className={styles["block-error"]} data-sheet-node={sheetNode}>
+			This block can't be shown.
+		</div>
+	);
+}
+
 /** Keeps a block that throws from taking the rest of the sheet with it. */
 export class BlockBoundary extends Component<BlockBoundaryProps, BlockBoundaryState> {
 	state: BlockBoundaryState = {
@@ -38,22 +53,11 @@ export class BlockBoundary extends Component<BlockBoundaryProps, BlockBoundarySt
 	}
 
 	componentDidCatch(error: unknown) {
-		if (import.meta.env.DEV) {
-			console.warn(
-				`[sheet] ${this.props.context}: couldn't show this block: ${String(error)}`,
-			);
-		}
+		warnBlockFailed(this.props.context, error);
 	}
 
 	render() {
 		if (!this.state.failed) return this.props.children;
-		return (
-			<div
-				className={styles["block-error"]}
-				data-sheet-node={this.props["data-sheet-node"]}
-			>
-				This block can't be shown.
-			</div>
-		);
+		return <BlockError data-sheet-node={this.props["data-sheet-node"]} />;
 	}
 }

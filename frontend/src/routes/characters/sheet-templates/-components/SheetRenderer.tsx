@@ -7,8 +7,7 @@ import {
 	useRef,
 } from "react";
 import "./char-sheet.css";
-import { type NodePath, pathKey, ROOT_SLOT } from "../-builder/paths";
-import { BlockBoundary } from "./BlockBoundary";
+import { BlockBoundary, BlockError, warnBlockFailed } from "./BlockBoundary";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
@@ -25,6 +24,7 @@ import { Input } from "./Input";
 import { Label } from "./Label";
 import { List } from "./List";
 import { Loop } from "./Loop";
+import { type NodePath, pathKey, ROOT_SLOT } from "./node-path";
 import { Repeater } from "./Repeater";
 import { groupRollReason } from "./roll";
 import { type OnRoll, RollBlockedContext, RollContext } from "./roll-context";
@@ -195,16 +195,10 @@ function tryRowDomProps(node: BaseElement, context: string, bundles: StyleBundle
 	try {
 		return rowDomProps(node, context, bundles);
 	} catch (err) {
-		if (import.meta.env.DEV) {
-			console.warn(`[sheet] ${context}: couldn't show this block: ${String(err)}`);
-		}
+		warnBlockFailed(context, err);
 		return null;
 	}
 }
-
-const blockError = () => (
-	<div className={styles["block-error"]}>This block can't be shown.</div>
-);
 
 interface NormalizedGrid {
 	header?: GridHeader;
@@ -285,7 +279,7 @@ function normalizeGrid(
 		const dom = tryRowDomProps(c, `grid_row "${c.key}"`, bundles);
 		const cells = dom ? rowContent : nodeList(undefined);
 		let empty: ReactNode;
-		if (!dom) empty = blockError();
+		if (!dom) empty = <BlockError />;
 		else if (design && cells.length === 0) empty = emptyFor(base, "row");
 		rows.push({
 			key: c.key,
@@ -304,7 +298,7 @@ function normalizeGrid(
 		const headerContent = nodeList(headerNode.content);
 		const dom = tryRowDomProps(headerNode, "grid_header", bundles);
 		let empty: ReactNode;
-		if (!dom) empty = blockError();
+		if (!dom) empty = <BlockError />;
 		else if (design && headerContent.length === 0) {
 			empty = emptyFor(headerBase, "header");
 		}

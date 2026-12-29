@@ -1,13 +1,7 @@
+import { type NodePath, ROOT_SLOT } from "../-components/node-path";
 import { sameScopeChildren, scopeKeysFor } from "../-components/scope-keys";
 import type { SheetElement } from "../-components/types";
-import {
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	outerLists,
-	ROOT_SLOT,
-} from "./paths";
+import { getAt, getNode, type Layout, outerLists } from "./paths";
 
 /** The element types that hold values apart from the scope around them. */
 export type ScopeOwner = "repeater" | "template_grid" | "grid_row";

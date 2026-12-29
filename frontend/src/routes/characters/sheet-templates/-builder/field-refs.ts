@@ -1,6 +1,7 @@
 // What a `${ref}` can name from a given place in a layout. `refProblem` follows
 // `api/src/app/sheet_templates/layout_refs.py`; keep the two in step.
 
+import { type NodePath, ROOT_SLOT } from "../-components/node-path";
 import {
 	type FieldEntry,
 	gridRowNodes,
@@ -13,14 +14,7 @@ import type {
 	TemplateGridElement,
 } from "../-components/types";
 import { namedFieldIndex } from "./group-field";
-import {
-	CHILD_KEYS,
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	ROOT_SLOT,
-} from "./paths";
+import { CHILD_KEYS, getAt, getNode, type Layout } from "./paths";
 
 interface Loop {
 	/** The `items` entries, or `null` for a `count` loop. */

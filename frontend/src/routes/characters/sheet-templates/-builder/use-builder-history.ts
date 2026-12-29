@@ -1,7 +1,7 @@
 import { useState } from "react";
+import type { NodePath } from "../-components/node-path";
 import type { SheetSchema } from "../-components/types";
 import type { ListChange } from "./layers";
-import type { NodePath } from "./paths";
 
 const DEFAULT_LIMIT = 100;
 

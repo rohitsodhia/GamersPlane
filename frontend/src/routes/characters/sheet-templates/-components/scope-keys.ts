@@ -42,9 +42,7 @@ export interface GridRowNodes {
 	nodes: readonly SheetElement[];
 }
 
-export function isGridNode(
-	node: SheetElement,
-): node is GridElement | TemplateGridElement {
+function isGridNode(node: SheetElement): node is GridElement | TemplateGridElement {
 	return node.type === "grid" || node.type === "template_grid";
 }
 

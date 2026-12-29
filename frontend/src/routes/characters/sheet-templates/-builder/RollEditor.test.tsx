@@ -2,9 +2,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetSchema } from "../-components/types";
 import { Inspector } from "./Inspector";
-import { getNode, type NodePath } from "./paths";
+import { getNode } from "./paths";
 import { setKey } from "./tree-ops";
 import { useBuilderHistory } from "./use-builder-history";
 

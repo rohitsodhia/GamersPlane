@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseFormula } from "../-components/formula-text";
+import type { NodePath } from "../-components/node-path";
 import type { SheetSchema } from "../-components/types";
 import { formulaCycle } from "./formula-cycles";
-import type { NodePath } from "./paths";
 
 const layout = (...elements: unknown[]) =>
 	({ schema_version: 1, elements }) as SheetSchema;

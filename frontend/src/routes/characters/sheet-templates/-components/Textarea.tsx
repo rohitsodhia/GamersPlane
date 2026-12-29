@@ -75,24 +75,19 @@ function PlainTextarea({
 			<textarea
 				id={domId}
 				name={name}
-				className={clsx(
-					styles["textarea"],
-					live.saving && styles["live--saving"],
-					className,
-				)}
+				className={clsx(styles["textarea"], live.savingClass, className)}
 				style={style}
 				data-sheet-node={sheetNode}
 				rows={rows}
 				maxLength={maxlength}
 				value={value ?? ""}
 				onChange={(e) => {
-					if (live.editable) live.begin();
+					live.begin();
 					setValue(e.target.value);
 				}}
-				onBlur={() => live.editable && live.commit(value ?? "")}
+				onBlur={() => live.commit(value ?? "")}
 				aria-labelledby={ariaLabelledBy}
-				aria-busy={live.saving || undefined}
-				aria-invalid={live.error !== null || undefined}
+				{...live.controlAria}
 			/>
 			<LiveError error={live.error} />
 		</>

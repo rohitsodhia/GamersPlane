@@ -3,9 +3,8 @@ import { resolve } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { NodePath } from "../-builder/paths";
-import { pathKey } from "../-builder/paths";
 import { DesignCanvas, nodeSelector, parsePathKey } from "./design-canvas";
+import { type NodePath, pathKey } from "./node-path";
 import { SheetRenderer } from "./SheetRenderer";
 import {
 	type SheetMode,

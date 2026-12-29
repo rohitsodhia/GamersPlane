@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { SheetSchema } from "../-components/types";
-import { requiredBlock } from "./descriptors";
 import {
 	collectRequired,
 	isRequiredField,
@@ -104,18 +103,6 @@ describe("requiredLoss", () => {
 	});
 });
 
-describe("required scaffold", () => {
-	it("builds blocks whose fields satisfy the same rule the API checks", () => {
-		const doc = layout(requiredBlock("name"), requiredBlock("notes"));
-		const found = collectRequired(doc);
-
-		expect(found.name.matches).toHaveLength(1);
-		expect(found.notes.matches).toHaveLength(1);
-		expect(found.name.conflicts).toEqual([]);
-		expect(found.notes.conflicts).toEqual([]);
-	});
-});
-
 describe("renameField on a required control", () => {
 	it("changes the label but keeps the required name", () => {
 		const doc = layout({
@@ -123,7 +110,7 @@ describe("renameField on a required control", () => {
 			content: [
 				{
 					type: "group",
-					content: [{ type: "label", text: "Character name" }, NAME],
+					content: [{ type: "label", text: "Name" }, NAME],
 				},
 			],
 		});

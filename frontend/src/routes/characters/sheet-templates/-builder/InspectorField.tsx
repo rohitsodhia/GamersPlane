@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { Select } from "#/components/Select";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
 import type { FieldDescriptor, Parsed } from "./descriptors";
-import type { Layout, NodePath } from "./paths";
+import type { Layout } from "./paths";
 import { REQUIRED_EXPLANATION } from "./required";
 import { SyncedInput, SyncedTextarea } from "./SyncedField";
 import { formatStyles, parseStyles, stylesProblem } from "./style-text";

@@ -1,15 +1,9 @@
+import { type NodePath, ROOT_SLOT } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import { type PalettePreset, typeLabel } from "./descriptors";
 import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
 import { type ScopeOwner, uniqueName, uniqueRowKey } from "./names";
-import {
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	parentOf,
-	ROOT_SLOT,
-} from "./paths";
+import { getAt, getNode, type Layout, parentOf } from "./paths";
 import { type Axis, canOffer, slotAxis, slotsOf } from "./placement";
 import { requiredLoss } from "./required";
 import {

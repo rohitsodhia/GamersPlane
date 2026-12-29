@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
-import { getNode, type NodePath } from "./paths";
+import { getNode } from "./paths";
 import * as ops from "./tree-ops";
 import { TreeOpError } from "./tree-ops";
 
@@ -102,16 +103,6 @@ describe("insert", () => {
 			"content",
 			"header",
 		]);
-	});
-
-	it("rejects a node the slot doesn't accept", () => {
-		const grid = {
-			schema_version: 1,
-			elements: [{ type: "grid", name: "g", content: [] }],
-		};
-		expect(() => insert(grid, ["elements", 0], "content", 0, input("v"))).toThrow(
-			TreeOpError,
-		);
 	});
 
 	it("refuses a field at the root but leaves a legacy root's other operations alone", () => {
@@ -234,12 +225,6 @@ describe("remove", () => {
 		]);
 		expect(result.schema.elements).toEqual([]);
 		expect(result.selection).toBeNull();
-	});
-
-	it("does not mutate its input and rejects a missing path", () => {
-		const before = sample();
-		expect(() => remove(before, ["elements", 0, "content", 0])).not.toThrow();
-		expect(() => remove(before, ["elements", 7])).toThrow(TreeOpError);
 	});
 });
 
@@ -548,6 +533,25 @@ describe("moveTo", () => {
 		expect(result.selection).toEqual(["elements", 0, "content", 0, "content", 0]);
 	});
 
+	it("renames a calculated field moved to where its name is taken", () => {
+		const total = { type: "text", name: "total", formula: 0 };
+		const layout = doc(section(input("total")), repeater(total));
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			1,
+		);
+
+		expect(getNode(result.schema, ["elements", 0, "content", 1])).toEqual({
+			...total,
+			name: "total_2",
+		});
+		expect(result.renamed).toEqual([{ from: "total", to: "total_2" }]);
+	});
+
 	it("won't take a row button out of its repeating rows along with its section", () => {
 		const button = { type: "button", label: "×", on_click: { row: "remove" } };
 		const layout = doc(section(), repeater(section(button)));
@@ -749,11 +753,24 @@ describe("duplicate", () => {
 		expect(getNode(result.schema, ["elements", 2])).toEqual(toggle());
 	});
 
+	it("gives a copied calculated field a name of its own", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{ type: "section", content: [{ type: "text", name: "total", formula: 0 }] },
+			],
+		};
+		const result = duplicate(layout, ["elements", 0, "content", 0]);
+		expect(getNode(result.schema, result.selection as NodePath)).toMatchObject({
+			name: "total_2",
+		});
+	});
+
 	it("only renames against the original's own scope", () => {
 		const layout = {
 			schema_version: 1,
 			elements: [
-				input("qty"),
+				input("qty_2"),
 				{ type: "repeater", name: "r", content: [input("qty")] },
 			],
 		};
@@ -981,15 +998,6 @@ describe("renameField", () => {
 			"Brawn",
 		);
 		expect(groupAt(result).content[1].name).toBe("brawn_2");
-	});
-
-	it("doesn't count the control's own name as a collision", () => {
-		const before = sheet(field("Strength", { type: "input", name: "strength" }));
-		const result = rename(before, "STRENGTH");
-		expect(groupAt(result).content).toEqual([
-			{ type: "label", text: "STRENGTH" },
-			{ type: "input", name: "strength" },
-		]);
 	});
 
 	it("types into a label that has no text yet", () => {

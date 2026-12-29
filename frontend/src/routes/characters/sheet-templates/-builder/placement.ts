@@ -1,16 +1,11 @@
 // What may go where: each element type's slots, and the rules for placing a node.
 
 import { CONTROL_TYPES } from "../-components/control-types";
+import { type NodePath, ROOT_SLOT } from "../-components/node-path";
+import { isRepeaterRowAction } from "../-components/repeater-context";
 import type { SheetElement } from "../-components/types";
 import { hasClassToken, isComputed } from "./group-field";
-import {
-	CHILD_KEYS,
-	getNode,
-	type Layout,
-	type NodePath,
-	outerLists,
-	ROOT_SLOT,
-} from "./paths";
+import { CHILD_KEYS, getNode, type Layout, outerLists } from "./paths";
 
 export type ElementType = SheetElement["type"];
 
@@ -136,12 +131,7 @@ const ROOT_SLOT_DESCRIPTOR: SlotDescriptor = {
 
 /** The `on_click` of a button that acts on its row, else `null`. */
 const rowAction = (node: SheetElement) =>
-	node.type === "button" &&
-	typeof node.on_click === "object" &&
-	node.on_click !== null &&
-	"row" in node.on_click
-		? (node.on_click as { row?: unknown })
-		: null;
+	node.type === "button" && isRepeaterRowAction(node.on_click) ? node.on_click : null;
 
 const isRowButton = (node: SheetElement) => rowAction(node) !== null;
 

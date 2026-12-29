@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import { Select } from "#/components/Select";
+import type { NodePath } from "../-components/node-path";
 import {
 	groupRollReason,
 	parseTemplate,
@@ -12,7 +13,7 @@ import type { RollIconAnchor, RollSpec, SheetElement } from "../-components/type
 import styles from "./builder.module.css";
 import { isRollValue } from "./descriptors";
 import { availableRefs, type FieldRef, refContext, refProblem } from "./field-refs";
-import type { Layout, NodePath } from "./paths";
+import type { Layout } from "./paths";
 import { TemplateField } from "./TemplateField";
 import { useDraft } from "./use-draft";
 

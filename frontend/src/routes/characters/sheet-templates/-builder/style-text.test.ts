@@ -92,7 +92,10 @@ describe("isTextStyles", () => {
 		["a value with surrounding space", { color: " red" }],
 		["a value with a line break", { padding: "0\n0" }],
 		["a key with a colon", { "a:b": "c" }],
-		["an empty value list that would swallow the next", { top: "f(", color: "red" }],
+		[
+			"an unclosed parenthesis that would swallow the next",
+			{ top: "f(", color: "red" },
+		],
 	])("rejects %s", (_name, styles) => {
 		expect(isTextStyles(styles)).toBe(false);
 	});

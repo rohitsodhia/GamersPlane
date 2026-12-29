@@ -6,8 +6,8 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { type NodePath, type PathSegment, pathKey } from "../-builder/paths";
 import { GRID_ITEM_ATTR, SHEET_NODE_ATTR } from "./design-node";
+import { type NodePath, type PathSegment, pathKey } from "./node-path";
 
 const FOCUSABLE =
 	'a[href], button, input, select, textarea, summary, [contenteditable="true"], [tabindex]';

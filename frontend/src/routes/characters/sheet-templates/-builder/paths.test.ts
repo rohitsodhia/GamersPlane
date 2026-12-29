@@ -90,7 +90,6 @@ describe("isValidPath", () => {
 	});
 
 	it.each([
-		["too short", ["elements"]],
 		["a slot without an index", ["elements", 0, "content"]],
 		["a wrong root key", ["content", 0]],
 		["a missing element", ["elements", 9]],

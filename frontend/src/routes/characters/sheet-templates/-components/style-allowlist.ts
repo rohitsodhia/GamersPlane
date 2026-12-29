@@ -404,6 +404,17 @@ export function resolveOrient(
 export const isValidColumnTrack = (entry: string): boolean => isTrackToken(entry);
 
 /**
+ * `style` plus a validated track list. Inline, and applied after the author's
+ * `styles`, so neither those nor a helper class can override the tracks.
+ */
+export function withColumns(
+	style: CSSProperties | undefined,
+	gridTemplateColumns: string | undefined,
+): CSSProperties | undefined {
+	return gridTemplateColumns ? { ...style, gridTemplateColumns } : style;
+}
+
+/**
  * Returns `undefined` for an empty or all-invalid list so the element falls back
  * to its CSS default tracks instead of breaking the layout.
  */

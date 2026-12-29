@@ -8,7 +8,7 @@ import {
 } from "react";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
-import { type Expr, evaluate, FormulaError, type RefResolver } from "./formula";
+import { type Expr, evaluateOr, type RefResolver } from "./formula";
 import { LoopIterationProvider, useListMode, useRefResolver } from "./loop-context";
 import { useSheetSubscribe } from "./sheet-values";
 import type { SheetElement, StyleWhen } from "./types";
@@ -26,19 +26,10 @@ export function resolveLoopCount(
 	resolve: RefResolver,
 	context: string,
 ): number {
-	let raw: number;
-	if (typeof count === "number") {
-		raw = count;
-	} else {
-		try {
-			raw = Number(evaluate(count, resolve));
-		} catch (err) {
-			if (import.meta.env.DEV && err instanceof FormulaError) {
-				console.warn(`[sheet] ${context}: loop count: ${err.message}`);
-			}
-			return 0;
-		}
-	}
+	const raw =
+		typeof count === "number"
+			? count
+			: Number(evaluateOr(count, resolve, 0, `${context}: loop count`));
 	if (!Number.isFinite(raw) || raw <= 0) return 0;
 	return Math.min(Math.floor(raw), MAX_LOOP_ITERATIONS);
 }

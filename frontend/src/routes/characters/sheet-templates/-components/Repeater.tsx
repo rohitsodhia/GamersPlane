@@ -9,10 +9,12 @@ import {
 } from "react";
 import styles from "./char-sheet.module.css";
 import { DesignContext, type DesignNodeProps } from "./design-node";
+import { HeaderCells } from "./HeaderCells";
 import { matchHeaderCells } from "./header-match";
 import { templatePlacesAddButton } from "./repeater-context";
 import { buildRepeaterRow } from "./repeater-row";
 import { useHeaderCellIds, useRepeaterRows, useSheetMode } from "./sheet-values";
+import { withColumns } from "./style-allowlist";
 import type { AddButtonPos, RowLayout, SheetElement } from "./types";
 
 interface RepeaterProps extends DesignNodeProps {
@@ -92,11 +94,7 @@ export function Repeater({
 
 	const headerIds = useHeaderCellIds(header);
 
-	// Applied after the author's `styles` so they can't clobber the track list.
 	const isGrid = gridTemplateColumns != null;
-	const gridStyle: CSSProperties | undefined = isGrid
-		? { ...style, gridTemplateColumns }
-		: style;
 
 	const isEdit = useSheetMode() === "edit";
 
@@ -196,7 +194,7 @@ export function Repeater({
 				isGrid && styles["repeater--grid"],
 				className,
 			)}
-			style={gridStyle}
+			style={withColumns(style, gridTemplateColumns)}
 			data-sheet-node={sheetNode}
 		>
 			{showHeader && (
@@ -206,18 +204,12 @@ export function Repeater({
 						isGrid && styles["repeater-header--grid"],
 					)}
 				>
-					{header?.map((cell, i) => (
-						<div
-							key={cell?.id || `h${i}`}
-							id={headerIds[i]}
-							className={styles["repeater-header-cell"]}
-							style={
-								typeof cell?.col === "number" ? { gridColumn: cell.col } : undefined
-							}
-						>
-							{renderHeaderCell(cell, i)}
-						</div>
-					))}
+					<HeaderCells
+						cells={header ?? []}
+						ids={headerIds}
+						cellClassName={styles["repeater-header-cell"]}
+						renderCell={renderHeaderCell}
+					/>
 					{addButtonPos === "header" && !inlineAdd && addButton}
 				</div>
 			)}

@@ -6,7 +6,7 @@
 
 import { type Expr, evaluate } from "./formula";
 import { createRefResolver } from "./loop-context";
-import type { Path, Scope, SheetStore } from "./sheet-values";
+import { type Path, type Scope, type SheetStore, storePathKey } from "./sheet-values";
 
 type LoopCtx = Parameters<typeof createRefResolver>[2];
 
@@ -14,8 +14,6 @@ type LoopCtx = Parameters<typeof createRefResolver>[2];
 type Reads = () => Path[];
 
 const registries = new WeakMap<SheetStore, Map<string, Set<Reads>>>();
-
-const keyOf = (path: Path) => path.join("\x1f");
 
 export function formulaReads(
 	store: SheetStore,
@@ -50,7 +48,7 @@ export function registerComputed(
 ): () => void {
 	const fields = registries.get(store) ?? new Map<string, Set<Reads>>();
 	registries.set(store, fields);
-	const key = keyOf(path);
+	const key = storePathKey(path);
 	const mine = fields.get(key) ?? new Set<Reads>();
 	fields.set(key, mine.add(reads));
 	return () => {
@@ -62,13 +60,13 @@ export function registerComputed(
 export function dependsOnItself(store: SheetStore, path: Path): boolean {
 	const fields = registries.get(store);
 	if (!fields) return false;
-	const target = keyOf(path);
+	const target = storePathKey(path);
 	const seen = new Set<string>();
 	const pending = [target];
 	for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
 		for (const reads of fields.get(key) ?? []) {
 			for (const read of reads()) {
-				const next = keyOf(read);
+				const next = storePathKey(read);
 				if (next === target) return true;
 				if (!seen.has(next)) {
 					seen.add(next);

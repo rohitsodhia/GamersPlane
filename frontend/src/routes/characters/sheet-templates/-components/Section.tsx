@@ -15,8 +15,8 @@ interface SectionProps extends DesignNodeProps {
 	children?: ReactNode;
 }
 
-export const SECTION_WIDTH_VAR = "--char-sheet-section-width";
-export const SECTION_GROW_VAR = "--char-sheet-section-grow";
+const SECTION_WIDTH_VAR = "--char-sheet-section-width";
+const SECTION_GROW_VAR = "--char-sheet-section-grow";
 
 export function Section({
 	className,

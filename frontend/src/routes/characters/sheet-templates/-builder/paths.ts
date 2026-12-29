@@ -1,18 +1,8 @@
+import { type NodePath, type PathSegment, ROOT_SLOT } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
-
-export type PathSegment = string | number;
-
-/**
- * JSON path to an element, as alternating slot keys and indexes from the layout
- * root: `["elements", 0, "content", 2]`. A path to a slot's array (a "list
- * path") is the same without the trailing index.
- */
-export type NodePath = readonly PathSegment[];
 
 /** A layout as the builder may receive it: `{}` and half-written documents included. */
 export type Layout = Partial<SheetSchema>;
-
-export const ROOT_SLOT = "elements";
 
 /** The keys of an element that can hold child elements. */
 export const CHILD_KEYS = ["content", "header", "template"] as const;
@@ -75,11 +65,6 @@ export function outerLists(listPath: NodePath): NodePath[] {
 		list = list.slice(0, -2);
 	}
 	return lists;
-}
-
-/** Stable string for DOM attributes and React keys. */
-export function pathKey(path: NodePath): string {
-	return path.join(".");
 }
 
 export function isValidPath(layout: Layout, path: NodePath): boolean {

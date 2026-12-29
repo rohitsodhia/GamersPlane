@@ -1,7 +1,7 @@
 import { useState } from "react";
+import type { NodePath } from "../-components/node-path";
 import type { PaneTab } from "./EditPane";
 import { invertChange, type ListChange, shiftKeys, withAncestors } from "./layers";
-import type { NodePath } from "./paths";
 import type { EditContext } from "./use-builder-history";
 
 // The tab a closed pane reopens on when a block is selected.

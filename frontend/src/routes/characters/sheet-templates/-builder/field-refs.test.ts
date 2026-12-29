@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import { parseTemplate } from "../-components/roll";
 import type { SheetSchema } from "../-components/types";
 import { availableRefs, refContext, refProblem } from "./field-refs";
-import type { NodePath } from "./paths";
 
 const roll = { dice: "1d20" };
 

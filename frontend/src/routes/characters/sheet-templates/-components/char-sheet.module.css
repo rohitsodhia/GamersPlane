@@ -18,6 +18,10 @@
 	   (all but `char-sheet--stacked`) and any `grid` whose `columns`
 	   references it, so a stack of both lines up. Sheets may re-set it on a `section`. */
 	--char-sheet-label-col: 11rem;
+	/* Matches the height of a text input (1.5em line, 0.3em padding, 1px borders),
+	   so a checkbox or a link beside inputs centers on their line instead of
+	   hanging from the top or bottom of the row. */
+	--char-sheet-control-h: calc(2.1em + 2px);
 
 	display: flex;
 	flex-direction: column;
@@ -158,13 +162,6 @@
 .field {
 	display: inline-flex;
 	gap: 0.35rem;
-}
-
-/* Matches the height of a text input (1.5em line, 0.3em padding, 1px borders),
-   so a checkbox or a link beside inputs centers on their line instead of
-   hanging from the top or bottom of the row. */
-.root {
-	--char-sheet-control-h: calc(2.1em + 2px);
 }
 
 .field--checkbox {
@@ -342,8 +339,8 @@
 	}
 }
 
-/* Lays its content out like a section does. Otherwise an inline-flex `group`
-   inside shrinks to its content and a full-width textarea collapses with it. */
+/* Lays its content out like a vertical section does, so blocks inside stretch to
+   its width and are spaced alike. */
 .collapsible-body-inner {
 	display: flex;
 	flex-direction: column;
@@ -427,19 +424,10 @@
 
 /* Grid mode (schema sets `columns`): header and rows become subgrids of the
    repeater's own tracks, so header text actually sits over its column's
-   inputs instead of just flexing next to whatever's nearby. Overrides the
-   plain flex layout above — declared after it so these classes win. */
+   inputs instead of just flexing next to whatever's nearby. */
 .repeater--grid {
 	display: grid;
 	gap: 0.4rem 0.75rem;
-}
-
-.repeater-header--grid,
-.repeater-row--grid {
-	display: grid;
-	grid-column: 1 / -1;
-	grid-template-columns: subgrid;
-	align-items: center;
 }
 
 /* Drops out of the box tree so each row is a direct grid item of
@@ -500,8 +488,11 @@
 	gap: 0.4rem 0.75rem;
 }
 
-/* Header and each row are subgrids so their cells align to the grid's columns
-   while every row stays its own styleable box. */
+/* Header and each row, of a grid or a grid-mode repeater, are subgrids so their
+   cells align to the columns while every row stays its own styleable box. Must
+   follow the repeater's flex layout, which it overrides. */
+.repeater-header--grid,
+.repeater-row--grid,
 .grid-header,
 .grid-row {
 	display: grid;
@@ -514,10 +505,7 @@
 	margin-bottom: 0.15rem;
 	font-weight: 600;
 	font-size: var(--font-size-sm);
-}
-
-/* Set on the row, not its cells, so a `grid_header`'s `text-align` reaches them. */
-.grid-header {
+	/* Set on the row, not its cells, so a `grid_header`'s `text-align` reaches them. */
 	text-align: center;
 }
 
@@ -542,12 +530,6 @@
 }
 
 .grid-row > input[type="text"] {
-	width: 100%;
-	box-sizing: border-box;
-	text-align: center;
-}
-
-.grid-row > .field > input[type="text"] {
 	width: 100%;
 	box-sizing: border-box;
 	text-align: center;

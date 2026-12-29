@@ -1,3 +1,4 @@
+import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import { scopeKeysFor } from "../-components/scope-keys";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import { parseWholeNumber } from "../-components/whole-number";
@@ -26,10 +27,7 @@ import {
 	getNode,
 	isValidPath,
 	type Layout,
-	type NodePath,
 	parentOf,
-	pathKey,
-	ROOT_SLOT,
 } from "./paths";
 import {
 	canInsert,

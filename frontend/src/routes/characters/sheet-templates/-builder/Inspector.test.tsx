@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetSchema } from "../-components/types";
 import { Inspector, InspectorLists } from "./Inspector";
-import type { NodePath } from "./paths";
 import type { OpResult } from "./tree-ops";
 
 const layout = (...elements: unknown[]) =>

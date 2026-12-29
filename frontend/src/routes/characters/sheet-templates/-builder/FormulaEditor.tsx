@@ -1,11 +1,12 @@
 import type { Expr } from "../-components/formula";
 import { parseFormula, printFormula } from "../-components/formula-text";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import { FormulaSyntaxHelp } from "./FormulaSyntaxHelp";
 import { availableRefs, refContext, refProblem } from "./field-refs";
 import { formulaCycle, formulaRefs } from "./formula-cycles";
 import { isComputed } from "./group-field";
-import { getNode, type Layout, type NodePath } from "./paths";
+import { getNode, type Layout } from "./paths";
 import { TemplateField } from "./TemplateField";
 import { useDraft } from "./use-draft";
 

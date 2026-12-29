@@ -1,5 +1,6 @@
+import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import { boundControlIndex } from "./group-field";
-import { getNode, type Layout, type NodePath, pathKey, ROOT_SLOT } from "./paths";
+import { getNode, type Layout } from "./paths";
 
 // Mirrors REQUIRED_FIELDS, _ROOT_SCOPE_CONTAINERS, and _collect_root_fields in
 // api/src/app/sheet_templates/layout_validation.py; keep them in step.

@@ -11,9 +11,9 @@ import {
 	useDragAndDrop,
 } from "react-aria-components";
 import { parsePathKey } from "../-components/design-canvas";
+import type { NodePath } from "../-components/node-path";
 import styles from "./builder.module.css";
 import { allRows, type DropPosition, type LayerRow } from "./layers";
-import type { NodePath } from "./paths";
 
 const rowElement = (tree: Element, key: Key) =>
 	tree.querySelector<HTMLElement>(`[data-key="${key}"]`);
