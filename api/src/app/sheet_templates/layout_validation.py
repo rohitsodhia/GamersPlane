@@ -5,11 +5,11 @@ malformed formula renders nothing (with a dev-console warning) rather than
 breaking the template. That is fine at render time, but it means a PATCH could
 quietly persist a layout that is broken for everyone who opens the template later.
 
-This module runs a shape check on the write path. It does not port every
-renderer rule (per-type required keys, formula trees, the style allowlist) --
-it only confirms the document matches the *general profile* of a template: the
-top-level keys, and that every element node is an object carrying a known
-``type`` with well-formed child arrays.
+This module runs a shape check on the write path: the top-level keys, that
+every element node is an object carrying a known ``type`` with well-formed child
+arrays, and that the values the renderer reads have the right types (see
+`layout_shapes.py`). It does not check per-type required keys, formula trees, or
+the style allowlist, so unfinished drafts can be saved.
 
 Anything that fails raises :class:`app.exceptions.ValidationError` with a
 pointer to the offending node.
@@ -22,6 +22,11 @@ import re
 
 from app.exceptions import ValidationError
 from app.sheet_templates.layout_scopes import SCALAR_FIELD_TYPES
+from app.sheet_templates.layout_shapes import (
+    check_json,
+    check_node_shapes,
+    check_style_bundle,
+)
 from app.sheet_templates.roll_template import (
     TemplateSyntaxError,
     has_single_d20,
@@ -80,13 +85,18 @@ def validate_template_layout(layout: object) -> None:
     if not isinstance(layout, dict):
         raise ValidationError("Template layout must be a JSON object")
 
+    check_json(layout)
+
     if layout.get("schema_version") != SCHEMA_VERSION:
         raise ValidationError(
             f"Template layout 'schema_version' must be {SCHEMA_VERSION}"
         )
 
-    if "classes" in layout and not isinstance(layout["classes"], dict):
-        raise ValidationError("Template layout 'classes' must be a JSON object")
+    if "classes" in layout:
+        if not isinstance(layout["classes"], dict):
+            raise ValidationError("Template layout 'classes' must be a JSON object")
+        for name, bundle in layout["classes"].items():
+            check_style_bundle(bundle, f"classes.{name}")
 
     elements = layout.get("elements")
     if not isinstance(elements, list):
@@ -146,6 +156,8 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
 
     if node_type == "input" and "format" in node:
         _validate_input_format(node["format"], path=f"{path}.format")
+
+    check_node_shapes(node, path=path)
 
     for key in _CHILD_ELEMENT_KEYS:
         if key not in node:
@@ -448,6 +460,10 @@ _NAME_RULE = (
 )
 _KEY_RULE = "a key uses only letters, numbers, and underscores"
 
+# Element types whose value a character stores under their id. A computed `text`
+# does too.
+_NAMED_TYPES = SCALAR_FIELD_TYPES | {"repeater", "grid", "template_grid"}
+
 
 def _validate_names(nodes: list, *, path: str) -> None:
     for index, node in enumerate(nodes):
@@ -455,10 +471,15 @@ def _validate_names(nodes: list, *, path: str) -> None:
         node_type = node["type"]
 
         name = node.get("name")
+        computed = node_type == "text" and node.get("formula") is not None
+        # Without one the renderer stores the value under a key no save accepts.
+        if name is None and (computed or node_type in _NAMED_TYPES):
+            what = "computed text" if computed else node_type
+            raise ValidationError(
+                f"Template {what} at {node_path} needs a 'name' (a non-empty string)"
+            )
         if name is not None and (
-            not isinstance(name, str)
-            or not _NAME_RE.fullmatch(name)
-            or name in _RESERVED_NAMES
+            not _NAME_RE.fullmatch(name) or name in _RESERVED_NAMES
         ):
             raise ValidationError(
                 f"Invalid name '{name}' at {node_path}.name: {_NAME_RULE}"
@@ -467,21 +488,36 @@ def _validate_names(nodes: list, *, path: str) -> None:
         if node_type == "grid_row":
             _validate_key(node.get("key"), path=f"{node_path}.key")
 
-        items = node.get("items")
-        if node_type in ("template_grid", "loop") and isinstance(items, list):
-            for item_index, item in enumerate(items):
-                if not isinstance(item, dict):
-                    continue
-                item_path = f"{node_path}.items[{item_index}]"
-                if node_type == "template_grid":
-                    _validate_key(item.get("key"), path=f"{item_path}.key")
-                else:
-                    for key in item:
-                        _validate_key(key, path=item_path)
+        if node_type == "template_grid":
+            _validate_item_keys(node.get("items") or [], path=node_path)
+        elif node_type == "loop":
+            for item_index, item in enumerate(node.get("items") or []):
+                for key in item:
+                    _validate_key(key, path=f"{node_path}.items[{item_index}]")
 
         for child_key in _CHILD_ELEMENT_KEYS:
             if child_key in node:
                 _validate_names(node[child_key], path=f"{node_path}.{child_key}")
+
+
+def _validate_item_keys(items: list, *, path: str) -> None:
+    """A template grid's rows store their values by item, so each needs its own key."""
+    seen: dict[str, int] = {}
+    for index, item in enumerate(items):
+        item_path = f"{path}.items[{index}]"
+        key = item.get("key")
+        if key is None or not key.strip():
+            raise ValidationError(
+                f"Template template_grid item at {item_path} needs a 'key' "
+                "(a non-empty string)"
+            )
+        _validate_key(key, path=f"{item_path}.key")
+        if key in seen:
+            raise ValidationError(
+                f"Template template_grid item at {item_path}: key '{key}' is already "
+                f"used by another item of this grid at {path}.items[{seen[key]}]"
+            )
+        seen[key] = index
 
 
 def _validate_key(key: object, *, path: str) -> None:

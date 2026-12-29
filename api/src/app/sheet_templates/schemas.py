@@ -19,8 +19,19 @@ class SystemData(SchemaBase):
     has_logo: bool
 
 
-class CreateSheetTemplateInput(SchemaBase):
-    name: str = filtered_str()
+class _NamedInput(SchemaBase):
+    # The default is validated, so a missing name gets the same message as a blank one.
+    name: str = filtered_str(default="", validate_default=True)
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name_required(cls, value: object) -> object:
+        if value is None or (isinstance(value, str) and not value.strip()):
+            raise ValueError("Name is required.")
+        return value
+
+
+class CreateSheetTemplateInput(_NamedInput):
     system_id: str
 
 
@@ -85,8 +96,7 @@ class ToggleSheetTemplateFavoriteResponse(SchemaBase):
     favorited: bool
 
 
-class UpdateSheetTemplateInput(SchemaBase):
-    name: str = filtered_str()
+class UpdateSheetTemplateInput(_NamedInput):
     description: dict | None = None
     layout: dict
     # Saved on the draft; ignored when the save doesn't start or update one.
@@ -109,6 +119,8 @@ class RemovedFieldData(SchemaBase):
     id: str
     # The field's value path in the published layout, e.g. `abilities.str`.
     label: str
+    # Still in the draft, but its saved values are stored somewhere else now.
+    moved: bool = False
 
 
 class GetSheetTemplateResponse(SchemaBase):
@@ -128,7 +140,8 @@ class GetSheetTemplateResponse(SchemaBase):
     layout: dict
     status: SheetTemplate.Status
     # Only set on a draft: fields in the latest published version that the
-    # draft no longer has, so the author can be warned before publishing.
+    # draft no longer has, or has moved, so the author can be warned before
+    # publishing.
     removed_fields: list[RemovedFieldData] = []
     # Only filled by the GET; the creator-only write routes leave it out.
     favorited: bool | None = None

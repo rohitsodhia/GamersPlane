@@ -21,6 +21,7 @@ import { SheetValuesProvider } from "../-components/sheet-values";
 import type { SheetSchema } from "../-components/types";
 import { jsonErrorLocation } from "./-json-error-location";
 import { LibraryListing } from "./-library-listing";
+import { draftWarning, publishWarning } from "./-removed-fields-text";
 import { SlideConfirm } from "./-slide-confirm";
 import styles from "./-template-editor.module.css";
 import { useTemplateDraft } from "./-use-template-draft";
@@ -160,10 +161,7 @@ export function TemplateEditor({
 			) : null}
 
 			{isDraft && removedFields.length > 0 ? (
-				<p className="banner warning-banner">
-					This draft removes {removedFields.length === 1 ? "a field" : "fields"} from
-					the published version: {removedFields.map((field) => field.label).join(", ")}
-				</p>
+				<p className="banner warning-banner">{draftWarning(removedFields)}</p>
 			) : null}
 
 			{system.has_logo && (
@@ -362,13 +360,7 @@ export function TemplateEditor({
 					onConfirm={publish.confirm}
 					onCancel={publish.cancel}
 				>
-					<p>
-						Publishing will remove{" "}
-						{publish.fieldsToConfirm.length === 1 ? "this field" : "these fields"}:{" "}
-						{publish.fieldsToConfirm.map((field) => field.label).join(", ")}. Characters
-						moved to the new version will lose their values in{" "}
-						{publish.fieldsToConfirm.length === 1 ? "it" : "them"}.
-					</p>
+					<p>{publishWarning(publish.fieldsToConfirm)}</p>
 				</SlideConfirm>
 			) : null}
 

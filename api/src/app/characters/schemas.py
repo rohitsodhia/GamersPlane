@@ -26,10 +26,20 @@ class UserData(SchemaBase):
     avatar: str
 
 
+def _require_label(value: object) -> object:
+    if value is None or (isinstance(value, str) and not value.strip()):
+        raise ValueError("Label is required.")
+    return value
+
+
 class CreateCharacterInput(SchemaBase):
-    label: str = filtered_str()
+    # The default is validated, so a missing label gets the same message as a
+    # blank one.
+    label: str = filtered_str(default="", validate_default=True)
     sheet_template_id: int
     type: Character.Type = Character.Type.PC
+
+    _label_required = field_validator("label", mode="before")(_require_label)
 
 
 class CreateCharacterResponse(SchemaBase):
@@ -40,6 +50,11 @@ class UpdateCharacterInput(SchemaBase):
     label: str | None = filtered_str(default=None)
     type: Character.Type | None = None
     values: dict | None = None
+
+    @field_validator("label")
+    @classmethod
+    def _label_not_blank(cls, value: str | None) -> str | None:
+        return value if value is None else _require_label(value)
 
     @field_validator("values")
     @classmethod

@@ -14,6 +14,7 @@ from app.repositories import (
 )
 from app.sheet_templates import schemas
 from app.sheet_templates.layout_ids import collect_ids, field_labels
+from app.sheet_templates.layout_scopes import moved_ids
 from app.sheet_templates.layout_validation import validate_template_layout
 
 sheet_templates = APIRouter(prefix="/sheet_templates")
@@ -26,15 +27,16 @@ def _template_response(
     latest_published: SheetTemplateVersion | None = None,
 ) -> schemas.GetSheetTemplateResponse:
     """`latest_published` is only needed when `version` is a draft: the fields
-    the draft drops are worked out against it."""
+    the draft drops or moves are worked out against it."""
     removed_fields = []
     if version.is_draft and latest_published is not None:
         published_labels = field_labels(latest_published.layout)
         draft_ids = collect_ids(version.layout)
+        moved = moved_ids(latest_published.layout, version.layout, draft_ids)
         removed_fields = [
-            schemas.RemovedFieldData(id=field_id, label=label)
+            schemas.RemovedFieldData(id=field_id, label=label, moved=field_id in moved)
             for field_id, label in sorted(published_labels.items(), key=lambda f: f[1])
-            if field_id not in draft_ids
+            if field_id not in draft_ids or field_id in moved
         ]
 
     return schemas.GetSheetTemplateResponse(

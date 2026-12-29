@@ -36,6 +36,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from itertools import product
+from math import prod
 
 from app.exceptions import ValidationError
 from app.sheet_templates.layout_scopes import Field, Scope, dicts, scope_for
@@ -54,6 +55,10 @@ _OP_ARITY: dict[str, tuple[int, int | None]] = {
     **dict.fromkeys(["min", "max"], (1, None)),
     "sum": (0, None),
 }
+
+
+# Every path a dynamic ref can spell is checked, and they multiply per segment.
+_MAX_COMBINATIONS = 10_000
 
 
 @dataclass(frozen=True)
@@ -281,6 +286,12 @@ def _resolve(ref: str, context: _Context, *, target: bool) -> Field | None:
         [segment] if isinstance(segment, str) else _names_for(segment, context)
         for segment in segments
     ]
+    combinations = prod(len(names) for names in choices)
+    if combinations > _MAX_COMBINATIONS:
+        raise _Unresolved(
+            f"its '$(...)' segments can spell {combinations:,} paths, and at most "
+            f"{_MAX_COMBINATIONS:,} can be checked; use fewer segments or options"
+        )
     field = None
     for names in product(*choices):
         try:

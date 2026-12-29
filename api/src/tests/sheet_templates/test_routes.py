@@ -22,6 +22,21 @@ def _strip_ids(node):
 
 
 class TestCreateSheetTemplate:
+    @pytest.mark.parametrize(
+        "body", [{}, {"name": None}, {"name": "  "}], ids=["missing", "null", "blank"]
+    )
+    async def test_requires_a_name(self, authed_client, body):
+        client, _user = authed_client
+
+        response = await client.post(
+            "/sheet_templates/", json={**body, "system_id": "dnd5e"}
+        )
+
+        assert response.status_code == 422
+        assert response.json()["errors"] == [
+            {"field": "name", "code": "validation_error", "detail": "Name is required."}
+        ]
+
     async def test_returns_404_when_system_missing(self, authed_client):
         client, _user = authed_client
 
@@ -975,6 +990,14 @@ class TestGetSheetTemplate:
 
 
 class TestUpdateSheetTemplate:
+    async def test_requires_a_name(self, authed_client):
+        client, _user = authed_client
+
+        response = await client.patch("/sheet_templates/1", json={"name": " "})
+
+        assert response.status_code == 422
+        assert response.json()["errors"][0]["detail"] == "Name is required."
+
     @pytest.fixture
     async def creator(self, create):
         return await create(ActivatedUserFactory)
@@ -1286,6 +1309,28 @@ class TestPublishSheetTemplate:
         repository = SheetTemplateRepository(db_session, principal=creator)
         assert await repository.get_latest_published(template.id) is None
         assert (await repository.get_draft(template.id)).is_draft
+
+    async def test_the_deepest_layout_a_save_allows_survives_publishing(
+        self, client, template, creator, auth_as
+    ):
+        auth_as(creator)
+        formula = {"ref": "name"}
+        # 200 levels of JSON, counting the layout, its elements, and the node.
+        for _ in range(98):
+            formula = {"op": "neg", "args": [formula]}
+        layout = _layout_with({"type": "text", "name": "deep", "formula": formula})
+
+        saved = await client.patch(
+            f"/sheet_templates/{template.id}",
+            json={"name": "Fighter", "layout": layout},
+        )
+        draft = await client.get(f"/sheet_templates/{template.id}")
+        published = await client.post(f"/sheet_templates/{template.id}/publish")
+        fetched = await client.get(f"/sheet_templates/{template.id}")
+
+        for response in (saved, draft, published, fetched):
+            assert response.status_code == 200
+        assert _strip_ids(fetched.json()["layout"]) == layout
 
     async def test_rejects_a_draft_with_an_unresolved_ref(
         self, client, template, creator, db_session, auth_as
@@ -1739,6 +1784,10 @@ def _layout_with(*elements):
     }
 
 
+def _layout_with_only(*elements):
+    return {"schema_version": 1, "elements": list(elements)}
+
+
 _REQUIRED_NAME = {"type": "input", "name": "name"}
 _REQUIRED_NOTES = {"type": "textarea", "name": "notes"}
 
@@ -1820,7 +1869,9 @@ class TestDraftRemovedFields:
         )
 
         assert response.status_code == 200
-        assert response.json()["removed_fields"] == [{"id": hp_el["id"], "label": "hp"}]
+        assert response.json()["removed_fields"] == [
+            {"id": hp_el["id"], "label": "hp", "moved": False}
+        ]
 
     async def test_fetching_the_draft_reports_the_dropped_fields(
         self, client, template, creator, db_session, auth_as
@@ -1839,7 +1890,30 @@ class TestDraftRemovedFields:
         response = await client.get(f"/sheet_templates/{template.id}")
 
         assert response.json()["is_draft"] is True
-        assert response.json()["removed_fields"] == [{"id": hp_el["id"], "label": "hp"}]
+        assert response.json()["removed_fields"] == [
+            {"id": hp_el["id"], "label": "hp", "moved": False}
+        ]
+
+    async def test_reports_a_field_moved_into_a_repeater(
+        self, client, template, creator, db_session, auth_as
+    ):
+        name_el, notes_el, hp_el = await self._published_elements(
+            db_session, creator, template
+        )
+        auth_as(creator)
+        repeater = {"type": "repeater", "name": "rows", "content": [hp_el]}
+
+        response = await client.patch(
+            f"/sheet_templates/{template.id}",
+            json={
+                "name": "Fighter",
+                "layout": _layout_with_only(name_el, notes_el, repeater),
+            },
+        )
+
+        assert response.json()["removed_fields"] == [
+            {"id": hp_el["id"], "label": "hp", "moved": True}
+        ]
 
     async def test_a_published_version_reports_nothing(
         self, client, template, creator, db_session, auth_as

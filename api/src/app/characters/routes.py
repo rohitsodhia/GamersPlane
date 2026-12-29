@@ -249,7 +249,7 @@ async def update_character_live_value(
     """Change one `live: true` field. Open to the owner and the GMs of the game
     the character is approved in, not just the owner like a full save."""
     character_repository = CharacterRepository(db_session, principal)
-    character = await character_repository.get(character_id)
+    character = await character_repository.get_for_update(character_id)
     if character is None:
         raise NotFoundException("Character not found")
     if not await _can_edit_live(db_session, character, principal):

@@ -267,6 +267,36 @@ Regardless of `type`, any node may include:
 | `style_when` | array | Conditional inline styles — `[ { "when": <formula>, "styles": { ... } } ]`. Merged on while `when` is truthy. (§7.4) |
 | `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column, and it names the field in that column (§5.1, §5.3). On a `repeater` it needs `columns`. Ignored elsewhere. |
 
+### 1.6 What saving and publishing refuse
+
+**Saving a draft** refuses JSON it can't use, and says where it is:
+
+- A value of the wrong type. `name`, `key`, `id`, `class`, `text`, button and
+  item labels, `target`, `row_class`, `add_label`, and `add_class` are strings.
+  `col`, `min`, `max`, `maxlength`, and `rows` are numbers, and a loop's `count`
+  is a number or a formula. `attach_label`, `headerbar`, `collapsed`, and
+  `richtext` are booleans.
+- `styles`, each `classes` bundle, and each `style_when` entry's `styles` are
+  objects whose values are strings or numbers. `class_when` is an object, and
+  `style_when` is a list of `{ "when", "styles" }`.
+- `items` is a list of objects, `columns` is a list of strings, `values` is a
+  list of strings or `{ "value", "label" }` pairs of strings, and `on_click` is
+  `{ "set", "to" }` or `{ "row": "add" | "remove" }`.
+- A `default` of the wrong type: a string or number for `input` and `textarea`
+  (a rich text box also takes a document), a string for `select`, and a boolean
+  for `checkbox`.
+- JSON nested more than 200 levels deep (elements nest at most 64 deep), or a
+  number that isn't finite.
+
+Unknown keys are ignored, and `null` for one of the keys above reads as leaving
+it out.
+
+**Publishing** also needs a `name` on every value field (`input`, `textarea`,
+`select`, `checkbox`, computed `text`, `repeater`, `grid`, and
+`template_grid`), and a `key` on every `grid_row` and `template_grid` item,
+unique within its table. It checks names (§1.4) and formulas and refs (§7.2)
+too.
+
 ---
 
 ## 2. Containers & layout
@@ -780,7 +810,7 @@ unless `col` pins them. A `group` cell with its own `label` keeps that name.
 
 | Key | Type | Notes |
 |---|---|---|
-| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `template`, scoped under `name[key]`. |
+| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `template`, scoped under `name[key]`. Publishing needs each `key`, unique within the table. |
 | `template` | array | The shared row template. Child `name`s are row-relative. |
 | `header` | array | Optional. Rendered once on the tracks. A child may carry `col` to pin it over a column. |
 | `label_roll` | object | Optional. A `roll` (§9.3) applied to every generated row label. `${$row.*}` resolves per row, and the reason defaults to the row's label. |
@@ -984,7 +1014,8 @@ hold strings (`"1"`, not `1`), since publishing only checks those.
 
 Publishing checks a dynamic ref with **every** value a `select` or a loop's
 `items` can give it (blank options aside), so each option must be a name in the
-spot the `$(…)` sits in. An `input`'s value can be anything, so only the part
+spot the `$(…)` sits in. A ref whose `$(…)` segments combine into more than
+10,000 paths is rejected. An `input`'s value can be anything, so only the part
 of the path before it is checked.
 
 **Publishing checks every ref.** A draft with a ref that doesn't resolve — in a
@@ -1618,7 +1649,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
         ] },
         { "type": "group", "content": [
           { "type": "label", "text": "Harm" },
-          { "type": "text", "name": "harm_readout", "formula": { "ref": "harm" } },
+          { "type": "input", "name": "harm", "value_type": "int", "default": 0, "size": "xs" },
           { "type": "button", "label": "Reset", "on_click": { "set": "harm", "to": 0 } }
         ] }
       ]
@@ -1663,7 +1694,6 @@ Resulting value document (after some editing):
     { "skill": "Arcana", "bonus": "+4" }
   ],
   "harm": 2,
-  "harm_readout": 2,
   "notes": "Owes the guild a favour.",
   "gm_notes": "Secretly the baron's heir."
 }

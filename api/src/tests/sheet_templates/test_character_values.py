@@ -301,3 +301,34 @@ class TestHiddenValues:
             ("hp1", "hp"),
             ("dex1", "stats.dex"),
         ]
+
+    def test_lists_a_field_moved_into_a_repeater_once(self):
+        def rows(*content):
+            return {
+                "type": "repeater",
+                "name": "rows",
+                "id": "rws1",
+                "content": list(content),
+            }
+
+        hp = {"type": "input", "name": "hp", "id": "hp1"}
+        current = {"elements": [hp, rows()]}
+        target = {"elements": [rows(hp)]}
+
+        assert hidden_values({"hp1": "5"}, current, target) == [("hp1", "hp")]
+        # And out again, filled in on more than one row.
+        assert hidden_values(
+            {"rws1": [{"hp1": "5"}, {"hp1": "6"}]}, target, current
+        ) == [("hp1", "rows.hp")]
+
+    def test_a_moved_container_is_listed_rather_than_its_fields(self):
+        inner = LAYOUT["elements"][2]
+        target = {
+            "elements": [
+                {"type": "repeater", "name": "o", "id": "out1", "content": [inner]}
+            ]
+        }
+
+        assert hidden_values(
+            {"cls1": [{"lvl1": 3}]}, {"elements": [inner]}, target
+        ) == [("cls1", "classes")]

@@ -5,6 +5,7 @@ import pytest
 
 from app.exceptions import ValidationError
 from app.sheet_templates.defaults import default_template_layout
+from app.sheet_templates.layout_scopes import moved_ids
 from app.sheet_templates.layout_ids import (
     collect_ids,
     field_labels,
@@ -350,3 +351,87 @@ class TestValidatePublishIds:
         added_id = new["elements"][1]["id"]
         assert diff.added == [added_id]
         assert diff.removed == [removed_id]
+
+
+def _field(field_id):
+    return {"type": "input", "name": field_id, "id": field_id}
+
+
+def _repeater(field_id, *content):
+    return {
+        "type": "repeater",
+        "name": field_id,
+        "id": field_id,
+        "content": list(content),
+    }
+
+
+def _rows_grid(**rows):
+    return {
+        "type": "grid",
+        "name": "g",
+        "id": "g",
+        "content": [
+            {"type": "grid_row", "key": key, "id": key, "content": cells}
+            for key, cells in rows.items()
+        ],
+    }
+
+
+def _item_grid(*items):
+    return {
+        "type": "template_grid",
+        "name": "g",
+        "id": "g",
+        "items": [{"key": item, "id": item} for item in items],
+        "template": [_field("t")],
+    }
+
+
+class TestMovedIds:
+    @pytest.mark.parametrize(
+        ("old", "new", "moved"),
+        [
+            ([_field("a"), _repeater("r")], [_repeater("r", _field("a"))], {"a"}),
+            ([_field("a")], [{"type": "section", "content": [_field("a")]}], set()),
+            ([_repeater("r", _field("a"))], [_field("a")], {"a"}),
+            (
+                [_repeater("r", _field("a")), _repeater("o")],
+                [_repeater("o", _repeater("r", _field("a")))],
+                {"r"},
+            ),
+            (
+                [_rows_grid(x=[_field("a")]), _repeater("o")],
+                [_repeater("o", _rows_grid(x=[_field("a")]))],
+                {"g"},
+            ),
+            ([_item_grid("x", "y")], [_item_grid("x")], set()),
+            ([_item_grid("x")], [_item_grid()], set()),
+            ([_rows_grid(x=[], y=[])], [_item_grid("x", "y")], set()),
+            # The removed row is reported itself.
+            ([_rows_grid(x=[_field("a")], y=[])], [_rows_grid(y=[_field("a")])], set()),
+            (
+                [_rows_grid(x=[_field("a")], y=[])],
+                [_rows_grid(x=[], y=[_field("a")])],
+                {"a"},
+            ),
+            ([_rows_grid(x=[_field("a")])], [_rows_grid(), _field("a")], {"a"}),
+        ],
+        ids=[
+            "into-repeater",
+            "between-sections",
+            "out-of-removed-repeater",
+            "whole-repeater",
+            "whole-grid",
+            "one-item-removed",
+            "every-item-removed",
+            "grid-to-template-grid",
+            "between-rows-from-a-removed-row",
+            "between-rows",
+            "out-of-removed-row",
+        ],
+    )
+    def test_lists_what_left_its_place(self, old, new, moved):
+        layouts = [{"elements": old}, {"elements": new}]
+
+        assert moved_ids(*layouts, collect_ids(layouts[1])) == moved

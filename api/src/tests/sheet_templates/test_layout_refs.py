@@ -526,6 +526,15 @@ class TestDynamicRefs:
         with pytest.raises(ValidationError, match=re.escape(reason)):
             validate_layout_refs(_dynamic_root(_computed(f"stats.$({inner}).score")))
 
+    def test_rejects_more_combinations_than_it_will_check(self):
+        layout = _layout(
+            {"type": "select", "name": "s", "values": [str(n) for n in range(101)]},
+            _computed("g.$(s).$(s)"),
+        )
+
+        with pytest.raises(ValidationError, match="can spell 10,201 paths"):
+            validate_layout_refs(layout)
+
     def test_rejects_index_as_an_inner_ref(self):
         with pytest.raises(ValidationError, match="'\\$index' is a number"):
             validate_layout_refs(

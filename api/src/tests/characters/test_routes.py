@@ -188,6 +188,25 @@ class TestCreateCharacter:
             }
         ]
 
+    @pytest.mark.parametrize(
+        "body", [{}, {"label": None}, {"label": "  "}], ids=["missing", "null", "blank"]
+    )
+    async def test_requires_a_label(self, authed_client, body):
+        client, _user = authed_client
+
+        response = await client.post(
+            "/characters/", json={**body, "sheet_template_id": 1}
+        )
+
+        assert response.status_code == 422
+        assert response.json()["errors"] == [
+            {
+                "field": "label",
+                "code": "validation_error",
+                "detail": "Label is required.",
+            }
+        ]
+
     async def test_forbids_a_private_template_owned_by_someone_else(
         self, client, private_template, create, auth_as
     ):
@@ -1374,6 +1393,21 @@ class TestUpdateCharacter:
         ]
         await db_session.refresh(character, ["values"])
         assert character.values is None
+
+    async def test_rejects_a_blank_label(
+        self, client, character, owner, db_session, auth_as
+    ):
+        label = character.label
+        auth_as(owner)
+
+        response = await client.patch(
+            f"/characters/{character.id}", json={"label": "  "}
+        )
+
+        assert response.status_code == 422
+        assert response.json()["errors"][0]["detail"] == "Label is required."
+        await db_session.refresh(character, ["label"])
+        assert character.label == label
 
     async def test_a_body_level_422_has_no_field(
         self, client, character, owner, auth_as

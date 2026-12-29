@@ -108,7 +108,7 @@ const savesRemoving = (...ids: string[]) =>
 	vi.mocked(updateSheetTemplate).mockImplementationOnce(async (_id, data) =>
 		saved(
 			data,
-			ids.map((id) => ({ id, label: `field_${id}` })),
+			ids.map((id) => ({ id, label: `field_${id}`, moved: false })),
 		),
 	);
 
