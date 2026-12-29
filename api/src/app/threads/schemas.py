@@ -14,7 +14,7 @@ from app.posts.schemas import (
     NewRollInput,
 )
 from app.posts.schemas import PostData as PostsPostData
-from app.schema_base import SchemaBase, filtered_str
+from app.schema_base import SchemaBase, required_str
 from app.threads.option_schemas import ThreadOptionsUpdate, clean_discord_webhook
 from app.threads.poll_schemas import PollData, PollInput
 
@@ -153,7 +153,7 @@ class MarkThreadViewedInput(SchemaBase):
 
 class NewThreadInput(SchemaBase):
     forum_id: int
-    title: str = filtered_str()
+    title: str = required_str("Title", max_length=100)
     body: dict
     posted_as_id: int | None = None
     posted_avatar_id: int | None = None

@@ -16,6 +16,7 @@ import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
 import { DEFAULT_BACKGROUND_SETTINGS } from "#/lib/game-background";
+import { titleError } from "#/lib/titles";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import {
@@ -206,11 +207,7 @@ export function GameForm({
 					<form.Field
 						name="title"
 						validators={{
-							onBlur: ({ value }) => {
-								if (!value) return "Title is required.";
-								if (value.length > 50) return "Title must be 50 characters or fewer.";
-								return undefined;
-							},
+							onBlur: ({ value }) => titleError(value, 50),
 						}}
 					>
 						{(field) => (
@@ -233,7 +230,7 @@ export function GameForm({
 										)}
 									/>
 									{field.state.meta.errors[0] && (
-										<div className="error">
+										<div className="error" role="alert">
 											<FieldError message={field.state.meta.errors[0]} />
 										</div>
 									)}

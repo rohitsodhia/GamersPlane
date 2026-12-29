@@ -6,7 +6,13 @@ from datetime import datetime
 from pydantic import Field, field_validator
 
 from app.models import Character
-from app.schema_base import SchemaBase, filtered_str
+from app.schema_base import (
+    DEFAULT_PIPELINES,
+    SchemaBase,
+    filtered_str,
+    not_blank,
+    required_str,
+)
 
 # Serialized size cap on a character's `values` document, measured as the
 # `json.dumps` length (non-ASCII is escaped, so this over- rather than
@@ -26,20 +32,10 @@ class UserData(SchemaBase):
     avatar: str
 
 
-def _require_label(value: object) -> object:
-    if value is None or (isinstance(value, str) and not value.strip()):
-        raise ValueError("Label is required.")
-    return value
-
-
 class CreateCharacterInput(SchemaBase):
-    # The default is validated, so a missing label gets the same message as a
-    # blank one.
-    label: str = filtered_str(default="", validate_default=True)
+    label: str = required_str("Label")
     sheet_template_id: int
     type: Character.Type = Character.Type.PC
-
-    _label_required = field_validator("label", mode="before")(_require_label)
 
 
 class CreateCharacterResponse(SchemaBase):
@@ -47,14 +43,9 @@ class CreateCharacterResponse(SchemaBase):
 
 
 class UpdateCharacterInput(SchemaBase):
-    label: str | None = filtered_str(default=None)
+    label: str | None = filtered_str([*DEFAULT_PIPELINES, not_blank("Label")])
     type: Character.Type | None = None
     values: dict | None = None
-
-    @field_validator("label")
-    @classmethod
-    def _label_not_blank(cls, value: str | None) -> str | None:
-        return value if value is None else _require_label(value)
 
     @field_validator("values")
     @classmethod

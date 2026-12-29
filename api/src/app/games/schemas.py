@@ -8,7 +8,7 @@ from annotated_types import Len
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from app.models import Character
-from app.schema_base import SchemaBase, filtered_str
+from app.schema_base import SchemaBase, required_str
 
 AllowedSystems = Annotated[list[str], Len(min_length=1)]
 
@@ -141,7 +141,7 @@ class AdvancedOptionsData(SchemaBase):
 
 
 class NewGameInput(SchemaBase):
-    title: str = filtered_str()
+    title: str = required_str("Title", max_length=50)
     system_id: str
     allowed_systems: AllowedSystems
     post_frequency: str
@@ -272,7 +272,7 @@ class SubmitCharacterInput(SchemaBase):
 
 
 class UpdateGameInput(SchemaBase):
-    title: str = filtered_str()
+    title: str = required_str("Title", max_length=50)
     system_id: str
     allowed_systems: AllowedSystems
     post_frequency: str
