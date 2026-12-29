@@ -58,6 +58,8 @@ const SHEET = {
 			content: [{ type: "label", text: "Die", roll }],
 		},
 		{ type: "loop", count: 2, content: [{ type: "label", text: "Tick", roll }] },
+		{ type: "text", name: "total", formula: 1 },
+		{ type: "select", name: "blank", values: [""] },
 	],
 } as unknown as SheetSchema;
 
@@ -88,6 +90,8 @@ const SHEET_REFS = [
 	"inspired",
 	"abilities.str.mod",
 	"abilities.dex.mod",
+	"total",
+	"blank",
 ];
 
 describe("availableRefs", () => {
@@ -157,46 +161,90 @@ describe("refProblem", () => {
 		[ROW, "bonus", "use '$row.bonus'"],
 		[ITEMS_LOOP, "$item.nope", "'nope' key"],
 		[COUNT_LOOP, "$item.sides", "uses 'count'"],
+		[ROW, "$row", "name a field after '$row'"],
+		[ITEMS_LOOP, "$item", "name a key after '$item'"],
+		[TOP, "abilities.$(pick", "never closed"],
+		[TOP, "abilities.$().mod", "'$()' is empty"],
+		[TOP, "$(a.$(b))", "can't be nested"],
+		[COUNT_LOOP, "$($index)", "'$index' is a number"],
+		[TOP, "abilities.$(total).mod", "'total' is a computed value"],
+		[TOP, "abilities.$(blank).mod", "'blank' has no options"],
+		[ITEMS_LOOP, "abilities.$($item.sides).mod", "no 'sides' in the enclosing loop"],
 	] as const)("explains %j %s", (path, ref, message) => {
 		expect(problemAt(path, ref)).toContain(message);
 	});
 });
 
-describe("seed templates", () => {
-	const dir = resolve(process.cwd(), "..", "cli", "data", "sheet_templates");
+/** Every ref a formula reads. */
+const formulaRefs = (expr: unknown): string[] => {
+	if (typeof expr !== "object" || expr === null) return [];
+	const { ref, args } = expr as { ref?: string; args?: unknown[] };
+	return ref !== undefined ? [ref] : (args ?? []).flatMap(formulaRefs);
+};
 
-	it.each(readdirSync(dir).filter((file) => file.endsWith(".json")))(
-		"%s: every roll ref resolves",
-		(file) => {
-			const schema = JSON.parse(
-				readFileSync(resolve(dir, file), "utf8"),
-			) as SheetSchema;
-			const broken: string[] = [];
-			let checked = 0;
-			const visit = (list: unknown, path: NodePath) => {
-				if (!Array.isArray(list)) return;
-				list.forEach((node, i) => {
-					const here = [...path, i];
-					for (const key of ["roll", "label_roll"] as const) {
-						const context = node[key] && refContext(schema, here, key);
-						for (const template of [node[key]?.dice, node[key]?.reason]) {
-							for (const part of parseTemplate(template ?? "")) {
-								if (!("ref" in part)) continue;
-								checked++;
-								if (refProblem(part.ref, context)) {
-									broken.push(`${here.join(".")}: ${part.ref}`);
-								}
-							}
-						}
-					}
-					for (const slot of ["content", "header", "template"]) {
-						visit(node[slot], [...here, slot]);
-					}
-				});
-			};
-			visit(schema.elements, ["elements"]);
-			expect(broken).toEqual([]);
-			expect(checked).toBeGreaterThan(0);
-		},
-	);
+describe("seed templates", () => {
+	const dir = resolve(process.cwd(), "..", "cli", "data");
+	const files = [
+		...readdirSync(resolve(dir, "sheet_templates"))
+			.filter((file) => file.endsWith(".json"))
+			.map((file) => `sheet_templates/${file}`),
+		"test_sheet_layout.json",
+	];
+
+	it.each(files)("%s: every formula and roll ref resolves", (file) => {
+		const schema = JSON.parse(readFileSync(resolve(dir, file), "utf8")) as SheetSchema;
+		const broken: string[] = [];
+		const checked = { formula: 0, roll: 0 };
+		const check = (
+			kind: keyof typeof checked,
+			refs: string[],
+			path: NodePath,
+			key: Parameters<typeof refContext>[2],
+		) => {
+			for (const ref of refs) {
+				checked[kind]++;
+				if (refProblem(ref, refContext(schema, path, key))) {
+					broken.push(`${path.join(".")}: ${ref}`);
+				}
+			}
+		};
+		const visit = (list: unknown, path: NodePath) => {
+			if (!Array.isArray(list)) return;
+			list.forEach((node, i) => {
+				const here = [...path, i];
+				for (const key of ["roll", "label_roll"] as const) {
+					const refs = [node[key]?.dice, node[key]?.reason].flatMap((template) =>
+						parseTemplate(template ?? "").flatMap((part) =>
+							"ref" in part ? [part.ref] : [],
+						),
+					);
+					check("roll", refs, here, key);
+				}
+				// A loop's styling is evaluated inside it, and its `count` outside.
+				const styled = node.type === "loop" ? [...here, "content", 0] : here;
+				const whens = [
+					...Object.values(node.class_when ?? {}),
+					...(node.style_when ?? []).map((rule: { when: unknown }) => rule.when),
+				];
+				check("formula", whens.flatMap(formulaRefs), styled, "formula");
+				const { set, to } = node.on_click ?? {};
+				check(
+					"formula",
+					[
+						...[node.formula, node.count, to].flatMap(formulaRefs),
+						...(set === undefined ? [] : [set]),
+					],
+					here,
+					"formula",
+				);
+				for (const slot of ["content", "header", "template"]) {
+					visit(node[slot], [...here, slot]);
+				}
+			});
+		};
+		visit(schema.elements, ["elements"]);
+		expect(broken).toEqual([]);
+		expect(checked.formula).toBeGreaterThan(0);
+		expect(checked.roll).toBeGreaterThan(0);
+	});
 });

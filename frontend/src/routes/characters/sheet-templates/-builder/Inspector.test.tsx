@@ -647,22 +647,6 @@ describe("virtual fields", () => {
 			]);
 		});
 	});
-
-	it("edits a group's first label from the label's own Text field through the same op", async () => {
-		const { onSetKey, edits, user } = setup(fieldGroup(), [...GROUP, "content", 0]);
-
-		const text = screen.getByLabelText("Text");
-		await user.clear(text);
-		await user.type(text, "Brawn");
-		await user.tab();
-
-		expect(onSetKey).not.toHaveBeenCalled();
-		expect(groupOf(edits[0]).content).toEqual([
-			{ type: "label", text: "Brawn" },
-			{ type: "input", name: "brawn" },
-		]);
-		expect(edits[0].selection).toEqual([...GROUP, "content", 0]);
-	});
 });
 
 describe("template grid items", () => {

@@ -80,9 +80,6 @@ describe("isTextStyles", () => {
 	it("accepts an object the text reads back, even with values that aren't allowed", () => {
 		const styles = { color: "red-ish", Font: "x", "background-image": "url(a;b)" };
 		expect(isTextStyles(styles)).toBe(true);
-	});
-
-	it("is written as a semicolon-separated list", () => {
 		expect(formatStyles({ color: "red", top: "0" })).toBe("color: red; top: 0");
 	});
 

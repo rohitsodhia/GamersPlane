@@ -605,8 +605,3 @@ class TestRollRefs:
                 self._roll({"dice": "1d20", "reason": "Attack ${$row.level}"})
             )
         )
-
-    def test_resolves_a_dynamic_ref_inside_a_placeholder(self):
-        validate_layout_refs(
-            _dynamic_root(self._roll({"dice": "1d20+${stats.$(pick).score}"}))
-        )

@@ -67,4 +67,37 @@ describe("Button set action", () => {
 		expect(pick).toHaveValue("hp");
 		expect(hp).toHaveValue("10");
 	});
+
+	it("names a $(inner) segment from a whole number field, in a formula and in `set`", async () => {
+		const schema: SheetSchema = {
+			schema_version: 1,
+			elements: [
+				{ type: "input", id: "f1", name: "level", value_type: "int" },
+				{
+					type: "template_grid",
+					name: "levels",
+					items: [{ key: "1", label: "1st" }],
+					template: [{ type: "input", name: "slots" }],
+				},
+				{ type: "text", name: "out", formula: { ref: "levels.$(level).slots" } },
+				{
+					type: "button",
+					label: "Fill",
+					on_click: { set: "levels.$(level).slots", to: 4 },
+				},
+			],
+		};
+		render(
+			<SheetValuesProvider initialValues={{}}>
+				<SheetRenderer schema={schema} />
+			</SheetValuesProvider>,
+		);
+		const [level, slots] = screen.getAllByRole("textbox");
+
+		await userEvent.type(level, "1");
+		await userEvent.click(screen.getByRole("button", { name: "Fill" }));
+
+		expect(slots).toHaveValue("4");
+		expect(screen.getByText("4")).toBeInTheDocument();
+	});
 });

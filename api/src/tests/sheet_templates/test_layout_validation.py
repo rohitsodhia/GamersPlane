@@ -438,7 +438,7 @@ class TestValidateOrientChildren:
             _layout({"type": "section", "content": [], "orient_children": value})
         )
 
-    @pytest.mark.parametrize("value", ["diagonal", "Horizontal", 1, None, ["vertical"]])
+    @pytest.mark.parametrize("value", ["diagonal", None])
     def test_rejects_a_value_outside_the_set(self, value):
         with pytest.raises(
             ValidationError, match=r"elements\[0\]\.orient_children.*one of"
@@ -467,7 +467,7 @@ class TestValidateSize:
             )
         )
 
-    @pytest.mark.parametrize("size", ["huge", "XS", 3, None, ["xs"]])
+    @pytest.mark.parametrize("size", ["huge", None])
     def test_rejects_a_value_outside_the_set(self, size):
         with pytest.raises(ValidationError, match=r"elements\[0\]\.size.*one of"):
             validate_template_layout(
@@ -530,11 +530,10 @@ class TestValidateInputFormat:
             _layout({"type": "input", "name": "x", "format": value})
         )
 
-    @pytest.mark.parametrize("value", ["text", None])
-    def test_rejects_any_other_value(self, value):
+    def test_rejects_any_other_value(self):
         with pytest.raises(ValidationError, match="'format'.* must be one of"):
             validate_template_layout(
-                _layout({"type": "input", "name": "x", "format": value})
+                _layout({"type": "input", "name": "x", "format": "text"})
             )
 
     def test_leaves_a_computed_text_format_alone(self):

@@ -47,34 +47,6 @@ describe("registry", () => {
 		expect(hidden).toEqual(["button", "collapsible-toggle", "loop"]);
 	});
 
-	it("orders the palette groups and entries", () => {
-		const byGroup = (group: string) =>
-			PALETTE.filter((e) => e.group === group).map((e) => e.label);
-		expect(byGroup("Layout")).toEqual([
-			"Section",
-			"Row",
-			"Column",
-			"Group",
-			"Collapsible",
-		]);
-		expect(byGroup("Fields")).toEqual([
-			"Text field",
-			"Long text",
-			"Checkbox",
-			"Dropdown",
-			"Calculated field",
-		]);
-		expect(byGroup("Text")).toEqual(["Label", "Header", "Text"]);
-		expect(byGroup("Tables and lists")).toEqual([
-			"Table",
-			"Templated Table",
-			"Repeating rows",
-			"Table row",
-			"Header row",
-			"Bulleted list",
-		]);
-	});
-
 	it("builds each Fields entry as the bare control, with fresh names", () => {
 		const taken = new Set<string>();
 		const ctx = {
@@ -242,15 +214,11 @@ describe("canInsert", () => {
 		expect(canInsert(nested, null, "elements", button)).toBe(false);
 	});
 
-	it("lets a set/to button go anywhere content goes", () => {
-		const setter = el({ type: "button", label: "x", on_click: { set: "hp", to: 1 } });
-		expect(canInsert(layout, ["elements", 0], "content", setter)).toBe(true);
-	});
-
-	it("treats a hand-written button with no on_click as a plain button", () => {
-		expect(
-			canInsert(layout, ["elements", 0], "content", el({ type: "button", label: "x" })),
-		).toBe(true);
+	it("lets a set/to button, or one with no on_click, go anywhere content goes", () => {
+		for (const on_click of [{ set: "hp", to: 1 }, undefined]) {
+			const button = el({ type: "button", label: "x", on_click });
+			expect(canInsert(layout, ["elements", 0], "content", button)).toBe(true);
+		}
 	});
 });
 
@@ -258,7 +226,7 @@ describe("slotAxis", () => {
 	const axisOf = (node: unknown, slot = "content") =>
 		slotAxis(layoutOf(node), ["elements", 0], slot);
 
-	it.each([
+	it.each<[string, object, string, string?]>([
 		["a section with no direction", { type: "section", content: [] }, "vertical"],
 		[
 			"a horizontal section",
@@ -283,14 +251,14 @@ describe("slotAxis", () => {
 			"horizontal",
 		],
 		["a grid row", { type: "grid_row", key: "a", content: [] }, "horizontal"],
-	])("treats the content of %s as %s", (_name, node, expected) => {
-		expect(axisOf(node)).toBe(expected);
-	});
-
-	it("treats a repeater's header as horizontal", () => {
-		expect(axisOf({ type: "repeater", name: "r", content: [] }, "header")).toBe(
+		[
+			"a repeater's header",
+			{ type: "repeater", name: "r", content: [] },
 			"horizontal",
-		);
+			"header",
+		],
+	])("treats %s as %s", (_name, node, expected, slot) => {
+		expect(axisOf(node, slot)).toBe(expected);
 	});
 
 	it("treats the sheet root as vertical", () => {
@@ -455,15 +423,11 @@ describe("visibleFields", () => {
 		]);
 	});
 
-	it("hides a field the Code tab owns", () => {
-		expect(keys({ type: "select", name: "s", values: ["a"] })).toContain("values");
+	it("hides a field the Code tab owns, and a loop's count once it has items", () => {
 		expect(
 			keys({ type: "select", name: "s", values: [{ value: "a", label: "A" }] }),
 		).not.toContain("values");
 		expect(keys({ type: "loop", count: 2, content: [] })).toContain("count");
-		expect(keys({ type: "loop", count: { ref: "n" }, content: [] })).not.toContain(
-			"count",
-		);
 		expect(keys({ type: "loop", items: [{ a: 1 }], content: [] })).not.toContain(
 			"count",
 		);

@@ -495,7 +495,8 @@ A read-only value derived from other fields. Use `formula` + `name` and **not**
 
 A formula that reads its own result, directly or through other computed fields
 (`total` reads `bonus`, which reads `total`), still shows a value, but the result
-isn't written to the store (dev-console warning), so fields that read it see `0`.
+isn't written to the store (dev-console warning). Fields that read it see the
+value stored for it earlier, or `0` if there is none.
 
 ```jsonc
 // In a grid row, next to that row's `score` input:
@@ -957,7 +958,10 @@ be a whole segment (`stats.$($row.stat).mod`, not `stats.x$($row.stat)`), can't
 be nested, and doesn't work in an `$item.…` ref. The inner ref must point at a
 `select` (its option values should be names), an `input` / `textarea`, or a
 loop's `$item.<key>`; a value that doesn't name anything (including a blank
-select) reads as `0`.
+select) reads as `0`. A whole number field (`value_type: "int"`, §4.1) works
+too, naming a row by its digits: with `level` at `1`,
+`levels.$(level).slots` reads `levels.1.slots`. A loop's `$item.<key>` should
+hold strings (`"1"`, not `1`), since publishing only checks those.
 
 Publishing checks a dynamic ref with **every** value a `select` or a loop's
 `items` can give it (blank options aside), so each option must be a name in the

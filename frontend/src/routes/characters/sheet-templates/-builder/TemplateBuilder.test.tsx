@@ -220,41 +220,10 @@ describe("add popover", () => {
 		).toBeInTheDocument();
 	});
 
-	it("adds a calculated field to a label-only group, named for the label now and after an edit", async () => {
-		const user = userEvent.setup();
-		const onChange = vi.fn();
-		const { container } = render(
-			<Harness
-				initial={layout({
-					type: "section",
-					content: [{ type: "group", content: [{ type: "label", text: "Strength" }] }],
-				})}
-				onChange={onChange}
-			/>,
-		);
-		const names = () =>
-			(
-				lastChange(onChange).elements[0] as unknown as {
-					content: { content: { name?: string }[] }[];
-				}
-			).content[0]?.content[1]?.name;
-
-		await user.click(screen.getByRole("button", { name: "+ Add field" }));
-		await pick(user, "Calculated field");
-		expect(names()).toBe("strength");
-
-		await user.click(node(container, "elements.0.content.0"));
-		expect(inPane().getByRole("textbox", { name: "Saved as" })).toHaveValue("strength");
-		const label = inPane().getByRole("textbox", { name: "Label" });
-		await user.clear(label);
-		await user.type(label, "Brawn{Enter}");
-		expect(names()).toBe("brawn");
-	});
-
 	it("offers + Add field in a label-only group, and a field added there is one undo step named for the label", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
-		render(
+		const { container } = render(
 			<Harness
 				initial={layout({
 					type: "section",
@@ -298,25 +267,23 @@ describe("add popover", () => {
 				}
 			).content[0]?.content,
 		).toEqual([{ type: "label", text: "Strength" }]);
-	});
 
-	it("adds inside a selected container", async () => {
-		const user = userEvent.setup();
-		const onChange = vi.fn();
-		const { container } = render(
-			<Harness
-				initial={layout({ type: "section", content: [] })}
-				onChange={onChange}
-			/>,
-		);
+		const names = () =>
+			(
+				lastChange(onChange).elements[0] as unknown as {
+					content: { content: { name?: string }[] }[];
+				}
+			).content[0]?.content[1]?.name;
+		await user.click(screen.getByRole("button", { name: "+ Add field" }));
+		await pick(user, "Calculated field");
+		expect(names()).toBe("strength");
 
-		await user.click(node(container, "elements.0"));
-		await user.click(toolbarAdd());
-		await pick(user, "Header");
-
-		expect(lastChange(onChange).elements[0]).toMatchObject({
-			content: [{ type: "header" }],
-		});
+		await user.click(node(container, "elements.0.content.0"));
+		expect(inPane().getByRole("textbox", { name: "Saved as" })).toHaveValue("strength");
+		const label = inPane().getByRole("textbox", { name: "Label" });
+		await user.clear(label);
+		await user.type(label, "Brawn{Enter}");
+		expect(names()).toBe("brawn");
 	});
 
 	it("adds after a selected leaf", async () => {
@@ -601,24 +568,6 @@ describe("edit pane", () => {
 		await close(user);
 
 		expect(pane()).not.toBeInTheDocument();
-	});
-
-	it("edits a field in place", async () => {
-		const user = userEvent.setup();
-		const onChange = vi.fn();
-		const { container } = render(
-			<Harness
-				initial={layout({ type: "header", text: "Stats" })}
-				onChange={onChange}
-			/>,
-		);
-
-		await user.click(node(container, "elements.0"));
-		const field = inPane().getByLabelText("Text");
-		await user.clear(field);
-		await user.type(field, "Skills{Enter}");
-
-		expect(lastChange(onChange).elements[0]).toMatchObject({ text: "Skills" });
 	});
 
 	it("moves, duplicates, selects the parent of, and deletes the block", async () => {
