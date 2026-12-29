@@ -28,6 +28,7 @@ import {
 	ROOT_SLOT,
 } from "./paths";
 import type { RequiredName } from "./required";
+import { isTextStyles } from "./style-text";
 import {
 	type OpResult,
 	renameField,
@@ -45,7 +46,8 @@ type ElementOf<K extends ElementType> = Extract<SheetElement, { type: K }>;
 
 export type PaletteGroup = "Layout" | "Fields" | "Text" | "Tables and lists";
 
-export type FieldKind = "text" | "number" | "boolean" | "enum" | "stringList";
+export type FieldKind =
+	"text" | "number" | "boolean" | "enum" | "stringList" | "styles";
 
 export type FieldOption = string | { value: string; label: string };
 
@@ -277,6 +279,12 @@ const choice = (
 ): FieldDescriptor => ({ key, label, kind: "enum", options, ...extra });
 
 const CLASS_FIELD = text("class", "CSS classes");
+// Not listed in any descriptor's `fields`: it follows `CLASS_FIELD` wherever that is.
+const STYLES_FIELD: FieldDescriptor = {
+	key: "styles",
+	label: "CSS styles",
+	kind: "styles",
+};
 const BASE_COMPLEX = ["styles", "class_when", "style_when"] as const;
 
 const NAME_FIELD = text("name", "Saved as", { required: true, advanced: true });
@@ -919,6 +927,7 @@ const CONDITIONALLY_COMPLEX: Record<
 	string,
 	(value: unknown, node: SheetElement) => boolean
 > = {
+	styles: (value) => !isTextStyles(value),
 	formula: (value) => printFormula(value as Expr) === null,
 	roll: (value) => !isRollValue(value),
 	label_roll: (value) => !isRollValue(value),
@@ -970,7 +979,10 @@ export function visibleFields(
 	context?: FieldContext,
 ): FieldDescriptor[] {
 	const complex = complexKeysFor(node);
-	return [...descriptorFor(node).fields, COL_FIELD].filter(
+	const fields = descriptorFor(node).fields.flatMap((field) =>
+		field === CLASS_FIELD ? [field, STYLES_FIELD] : [field],
+	);
+	return [...fields, COL_FIELD].filter(
 		(field) => !complex.includes(field.key) && (field.visible?.(node, context) ?? true),
 	);
 }

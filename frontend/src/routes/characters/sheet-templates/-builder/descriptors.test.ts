@@ -321,7 +321,7 @@ describe("complexKeysFor", () => {
 			type: "text",
 			name: "m",
 			formula: { op: "+", args: [1, 2, 3] },
-			styles: { color: "red" },
+			styles: { color: 5 },
 		});
 		expect(complexKeysFor(node).sort()).toEqual(["formula", "styles"]);
 	});
@@ -445,12 +445,13 @@ describe("visibleFields", () => {
 	const keys = (node: unknown) => visibleFields(el(node)).map((f) => f.key);
 
 	it("shows the text field of a literal text and the name/format/size of a computed one", () => {
-		expect(keys({ type: "text", text: "hi" })).toEqual(["text", "class"]);
+		expect(keys({ type: "text", text: "hi" })).toEqual(["text", "class", "styles"]);
 		expect(keys({ type: "text", name: "m", formula: 1 })).toEqual([
 			"name",
 			"format",
 			"size",
 			"class",
+			"styles",
 		]);
 	});
 

@@ -566,6 +566,11 @@
 	> .field[data-kind="boolean"] {
 		flex: 0 0 auto;
 	}
+
+	> .field[data-kind="styles"] {
+		flex: 2 1 16rem;
+		max-width: 32rem;
+	}
 }
 
 /* A checkbox has no label above it, so it takes a control's place: down by the

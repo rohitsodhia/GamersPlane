@@ -24,6 +24,7 @@ export interface GridRow {
 	template: SheetElement[];
 	/** Extra author class (prefixed like `class`) for this one row (a `grid_row`'s class). */
 	rowClass?: string;
+	style?: CSSProperties;
 	/** Design mode: a `grid_row` node key; a template grid's rows are not nodes. */
 	"data-sheet-node"?: string;
 	/** Design mode: a template grid row's index in `items`. */
@@ -34,6 +35,8 @@ export interface GridRow {
 
 export interface GridHeader {
 	cells: SheetElement[];
+	className?: string;
+	style?: CSSProperties;
 	/** Design mode: a `grid_header` node key. */
 	"data-sheet-node"?: string;
 	/** Design mode: the placeholder shown in place of `cells` while the header is empty. */
@@ -96,14 +99,14 @@ export function Grid({
 		>
 			{header != null && (header.cells.length > 0 || header.empty != null) && (
 				<div
-					className={styles["grid-header"]}
+					className={clsx(styles["grid-header"], header.className)}
+					style={header.style}
 					data-sheet-node={header["data-sheet-node"]}
 				>
 					{header.empty}
 					{header.cells.map((cell, i) => (
 						<div
 							key={cell.id ?? `h${i}`}
-							className={styles["grid-header-cell"]}
 							style={
 								typeof cell.col === "number" ? { gridColumn: cell.col } : undefined
 							}
@@ -123,6 +126,7 @@ export function Grid({
 					<CollapsibleScopeProvider>
 						<div
 							className={clsx(styles["grid-row"], rowClass, row.rowClass)}
+							style={row.style}
 							data-sheet-node={row["data-sheet-node"]}
 							data-grid-item={row["data-grid-item"]}
 						>

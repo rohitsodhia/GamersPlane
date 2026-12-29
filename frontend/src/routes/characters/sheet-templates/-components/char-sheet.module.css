@@ -237,6 +237,21 @@
 	max-width: 100%;
 }
 
+/* A button centres its own text and the value is only as wide as itself, so
+   without both an author's `text-align` does nothing. */
+.select :global(.react-aria-Button) {
+	text-align: inherit;
+}
+
+.select :global(.react-aria-SelectValue) {
+	flex-grow: 1;
+}
+
+/* Likewise for a sized computed value's wrapper, which is a flex box. */
+.field--text > .value {
+	flex-grow: 1;
+}
+
 .root input[type="text"] {
 	max-width: 100%;
 }
@@ -253,7 +268,10 @@
 	field-sizing: fixed;
 }
 
+/* As wide as the textarea it stands in for, so `text-align` has room to act. */
 .value--multiline {
+	display: block;
+	width: 100%;
 	white-space: pre-wrap;
 }
 
@@ -466,8 +484,8 @@
 	font-size: var(--font-size-sm);
 }
 
-/* Header cells auto-flow from column 1 unless the schema pins them with `col`. */
-.grid-header-cell {
+/* Set on the row, not its cells, so a `grid_header`'s `text-align` reaches them. */
+.grid-header {
 	text-align: center;
 }
 
@@ -482,6 +500,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	text-align: center;
 }
 
 /* Display mode: a stored value (the span that replaces an input) sits centered

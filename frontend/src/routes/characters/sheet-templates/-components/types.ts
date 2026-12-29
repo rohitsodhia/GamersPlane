@@ -42,6 +42,10 @@ export type StyleProp =
 	| "border-color"
 	| "border-radius"
 	| "color"
+	| "font-size"
+	| "font-weight"
+	| "font-style"
+	| "text-align"
 	| "--char-sheet-label-col";
 
 /**

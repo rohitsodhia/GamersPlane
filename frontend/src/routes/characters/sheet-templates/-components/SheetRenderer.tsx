@@ -174,6 +174,16 @@ function groupLabelTarget(content: SheetElement[]): string | undefined {
 	return bound.length === 1 ? bound[0].name : undefined;
 }
 
+function rowDomProps(node: BaseElement, context: string, bundles: StyleBundles) {
+	const { className, style } = resolveElementStyles(
+		node.class,
+		node.styles,
+		bundles,
+		context,
+	);
+	return { rowClass: className, style };
+}
+
 interface NormalizedGrid {
 	header?: GridHeader;
 	rows: GridRow[];
@@ -193,6 +203,7 @@ function normalizeGrid(
 	node: GridElement | TemplateGridElement,
 	jsonPath: NodePath,
 	design: boolean,
+	bundles: StyleBundles,
 	emptyFor: (path: NodePath, label: string) => ReactNode,
 ): NormalizedGrid {
 	const nodeKey = (path: NodePath) => (design ? pathKey(path) : undefined);
@@ -249,7 +260,7 @@ function normalizeGrid(
 			storeKey: c.id || c.key,
 			template: c.content,
 			cells: c.content,
-			rowClass: sanitizeClassAttr(c.class, `grid_row "${c.key}"`),
+			...rowDomProps(c, `grid_row "${c.key}"`, bundles),
 			"data-sheet-node": nodeKey(base),
 			empty: design && c.content.length === 0 ? emptyFor(base, "row") : undefined,
 		});
@@ -259,6 +270,12 @@ function normalizeGrid(
 			headerNode?.type === "grid_header"
 				? {
 						cells: headerNode.content,
+						...resolveElementStyles(
+							headerNode.class,
+							headerNode.styles,
+							bundles,
+							"grid_header",
+						),
 						"data-sheet-node": nodeKey(headerBase),
 						empty:
 							design && headerNode.content.length === 0
@@ -420,6 +437,7 @@ function renderNode(
 			node,
 			jsonPath,
 			ctx.design,
+			bundles,
 			(emptyPath, label) => designEmpty(ctx, emptyPath, label),
 		);
 		return maybeWrapWhen(

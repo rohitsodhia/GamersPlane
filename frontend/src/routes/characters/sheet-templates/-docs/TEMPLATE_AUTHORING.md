@@ -132,11 +132,20 @@ the builder.
   dice icons.
 - The builder covers adding, deleting, moving, and duplicating elements, plus
   basic keys such as `name`, text, and sizes. Keys that need more than a plain
-  value (`styles`, `class_when`, `style_when`, `on_click`, and
+  value (`class_when`, `style_when`, `on_click`, and
   select options given as `{value, label}` pairs) are listed in the edit pane
   and edited in the Code tab. So are a `columns` that isn't a list of
   strings and a loop's `items`; a table's `columns` list and a template grid's
   `{key, label}` rows have their own editors in the pane.
+- Beside **CSS classes**, **CSS styles** edits the block's `styles` (§8.2) as a
+  semicolon-separated list, such as `color: red; padding: 0.5rem`. It saves when
+  you leave the box or press `Enter`, and emptying it removes the key. If any
+  part isn't a `property: value` pair, names a property that isn't allowed, or
+  has a value that wouldn't work, nothing is saved and the pane says why. A
+  repeated property keeps its last value. A problem already in the JSON shows
+  under the box. A `styles` the box can't hold (a value that isn't a string, or
+  has a `;` outside parentheses, say) is edited in the Code tab. `row_class` and
+  `add_class` have no styles box.
 - The first builder edit normalises the JSON's formatting (four-space
   indentation), so the Code tab may show whitespace changes beyond the edit.
 - Renaming a field does not yet rewrite references to it (formulas, `target`,
@@ -1060,6 +1069,10 @@ dropped (dev-warned), never sent to the DOM.
 | `width` `height` | a length, or `auto` |
 | `padding` | 1–4 space-separated lengths |
 | `margin` | 1–4 space-separated lengths (each may be `auto`) |
+| `font-size` | a non-negative `<n>px`/`rem`/`em`/`%`, or `0` |
+| `font-weight` | `normal` \| `bold` \| `bolder` \| `lighter` \| `100`–`900` in hundreds |
+| `font-style` | `normal` \| `italic` \| `oblique` |
+| `text-align` | `left` \| `right` \| `center` \| `justify` \| `start` \| `end` |
 | `background-color` `color` `border-color` | `#rgb`–`#rrggbbaa` hex, `rgb()/rgba()`, `hsl()/hsla()`, or a bare CSS color name. **No `var()` / `oklch()`.** |
 | `background-image` | `url(...)` — **https:// or a root-relative `/path` only**. No `data:` / other schemes, no protocol-relative `//host` URLs, and no backslashes or spaces in the URL. |
 | `background-size` | 1–2 tokens of `cover` \| `contain` \| `auto` \| length |
@@ -1086,6 +1099,11 @@ Notes:
   ] }
   ```
 
+- Font properties and `text-align` set on a container only partly reach its
+  children: a `group`'s label and a `header` keep their own font size, and text
+  boxes keep their own alignment. Set those on the element itself. `text-align`
+  has no visible effect on a box only as wide as its content (a computed `text`
+  with no `size`, a `button`, or a `collapsible-toggle`).
 - `z-index` is not settable. Setting `position: "absolute"` automatically stamps
   `z-index: 5` — enough to overlay fields on a `background-image` without manual
   stacking fights.

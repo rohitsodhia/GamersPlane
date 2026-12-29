@@ -21,6 +21,7 @@ import { getAt, getNode, type Layout, type NodePath, parentOf, pathKey } from ".
 import { hasRollEditor, RollEditor } from "./RollEditor";
 import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
 import { SyncedInput, SyncedTextarea } from "./SyncedField";
+import { formatStyles, parseStyles, stylesProblem } from "./style-text";
 import type { OpResult } from "./tree-ops";
 
 const UNSET = "__unset__";
@@ -226,7 +227,18 @@ function InspectorFields({
 
 	const commitText = (field: FieldDescriptor, raw: string) => {
 		let parsed: Parsed;
-		if (wholeNumber && field.key === "default") {
+		if (field.kind === "styles") {
+			parsed = parseStyles(raw);
+			// Leaving the box as it was must not rewrite or re-judge the stored object.
+			if (
+				raw === formatStyles(record[field.key]) ||
+				(parsed.ok &&
+					JSON.stringify(parsed.value) === JSON.stringify(record[field.key]))
+			) {
+				setErrors(({ [field.key]: _cleared, ...rest }) => rest);
+				return;
+			}
+		} else if (wholeNumber && field.key === "default") {
 			parsed = parseWholeDefault(raw, node.allow_negative === true);
 		} else if (field.kind === "number") parsed = parseNumber(field, raw);
 		else if (field.kind === "stringList") parsed = parseStringList(raw);
@@ -245,9 +257,10 @@ function InspectorFields({
 	const renderField = (field: FieldDescriptor) => {
 		const id = `builder-field-${field.key}`;
 		const domName = fieldDomName(node, field);
-		const error = errors[field.key];
-		const errorId = `${id}-error`;
 		const value = field.virtual ? field.virtual.read(node) : record[field.key];
+		const error =
+			errors[field.key] ?? (field.kind === "styles" ? stylesProblem(value) : null);
+		const errorId = `${id}-error`;
 		if (required && isSavedName(field)) {
 			return (
 				<div key={field.key} className={styles["field"]}>
@@ -346,16 +359,28 @@ function InspectorFields({
 				/>
 			);
 		} else {
-			const current = value === undefined || value === null ? "" : String(value);
+			const current =
+				field.kind === "styles"
+					? formatStyles(value)
+					: value === undefined || value === null
+						? ""
+						: String(value);
 			control = (
 				<SyncedInput
 					id={id}
 					name={domName}
 					type={field.kind === "number" ? "number" : "text"}
+					spellCheck={field.kind === "styles" ? false : undefined}
 					step={field.kind === "number" ? "any" : undefined}
 					className={error ? "field-invalid" : undefined}
 					value={current}
-					placeholder={field.default === undefined ? undefined : String(field.default)}
+					placeholder={
+						field.kind === "styles"
+							? "color: red; padding: 0.5rem"
+							: field.default === undefined
+								? undefined
+								: String(field.default)
+					}
 					aria-invalid={error ? true : undefined}
 					aria-describedby={describedBy}
 					onBlur={(e) => commitText(field, e.currentTarget.value)}

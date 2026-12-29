@@ -871,3 +871,61 @@ describe("Code-tab-only keys", () => {
 		expect(onOpenCode).toHaveBeenCalled();
 	});
 });
+
+describe("CSS styles", () => {
+	const styled = (styles?: unknown) =>
+		layout({ type: "header", text: "Stats", styles });
+	const box = () => screen.getByLabelText("CSS styles");
+
+	it("commits the text as a styles object, and drops the key when emptied", async () => {
+		const { onSetKey, rerenderWith, user } = setup(styled(), FIRST);
+
+		await user.type(box(), "color:red; font-size: 2em{Enter}");
+		expect(onSetKey).toHaveBeenLastCalledWith("styles", {
+			color: "red",
+			"font-size": "2em",
+		});
+
+		rerenderWith("styles", { color: "red" });
+		expect(box()).toHaveValue("color: red");
+
+		await user.clear(box());
+		await user.tab();
+		expect(onSetKey).toHaveBeenLastCalledWith("styles", undefined);
+	});
+
+	it("shows why text was rejected and writes nothing when the old styles are typed back", async () => {
+		const { onSetKey, user } = setup(styled({ color: "red" }), FIRST);
+
+		await user.type(box(), "; z-index: 2");
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent('"z-index" isn\'t allowed.');
+		expect(box()).toHaveAttribute("aria-invalid", "true");
+
+		await user.clear(box());
+		await user.type(box(), "color:red");
+		await user.tab();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(onSetKey).not.toHaveBeenCalled();
+	});
+
+	it("shows a stored value's problem, and leaves it alone on blur", async () => {
+		const { onSetKey, user } = setup(styled({ color: "red-ish" }), FIRST);
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			'"red-ish" isn\'t a valid "color".',
+		);
+		await user.click(box());
+		await user.tab();
+
+		expect(onSetKey).not.toHaveBeenCalled();
+		expect(screen.getByRole("alert")).toBeInTheDocument();
+	});
+
+	it("leaves styles the text can't hold to the Code tab", () => {
+		setup(styled({ width: 5 }), FIRST);
+
+		expect(screen.queryByLabelText("CSS styles")).not.toBeInTheDocument();
+		expect(screen.getByText(/Set in the Code tab: styles/)).toBeInTheDocument();
+	});
+});

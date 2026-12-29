@@ -15,6 +15,8 @@ const NONNEG_LENGTH_RE = /^(\d+(\.\d+)?(px|rem|em)|0)$/;
 const isLength = (v: string) => LENGTH_RE.test(v);
 export const isNonNegativeLength = (v: string) => NONNEG_LENGTH_RE.test(v);
 const isLengthOrAuto = (v: string) => LENGTH_OR_AUTO_RE.test(v);
+const FONT_SIZE_RE = /^(\d+(\.\d+)?(px|rem|em|%)|0)$/;
+const isFontSize = (v: string) => FONT_SIZE_RE.test(v);
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 const RGB_COLOR_RE =
@@ -117,11 +119,54 @@ const STYLE_RULES: Record<StyleProp, StyleRule> = {
 		valid: isSpaceSeparated(isLength, 4),
 	},
 	color: { cssProperty: "color", valid: isColor },
+	"font-size": { cssProperty: "fontSize", valid: isFontSize },
+	"font-weight": {
+		cssProperty: "fontWeight",
+		valid: isEnum([
+			"normal",
+			"bold",
+			"bolder",
+			"lighter",
+			"100",
+			"200",
+			"300",
+			"400",
+			"500",
+			"600",
+			"700",
+			"800",
+			"900",
+		]),
+	},
+	"font-style": {
+		cssProperty: "fontStyle",
+		valid: isEnum(["normal", "italic", "oblique"]),
+	},
+	"text-align": {
+		cssProperty: "textAlign",
+		valid: isEnum(["left", "right", "center", "justify", "start", "end"]),
+	},
 	"--char-sheet-label-col": {
 		cssProperty: "--char-sheet-label-col",
 		valid: isNonNegativeLength,
 	},
 };
+
+/**
+ * Why a declaration would have no effect, or `null`. `CSS.supports` catches what
+ * the rules let through but the browser rejects (a made-up color name, a
+ * negative padding).
+ */
+export function styleProblem(property: string, value: unknown): string | null {
+	if (!Object.hasOwn(STYLE_RULES, property)) {
+		return `"${property}" isn't allowed.`;
+	}
+	const valid =
+		typeof value === "string" &&
+		STYLE_RULES[property as StyleProp].valid(value) &&
+		(globalThis.CSS?.supports?.(property, value) ?? true);
+	return valid ? null : `"${String(value)}" isn't a valid "${property}".`;
+}
 
 /**
  * `position: "absolute"` gets `z-index: 5`; see `StyleProp` in `types.ts`.
@@ -232,14 +277,14 @@ const TRACK_KEYWORDS = new Set(["auto", "min-content", "max-content"]);
 /** A non-negative `<length-percentage>` (reuses the length rule, bars a leading `-`). */
 const isTrackLength = (v: string) => v === "0" || (isLength(v) && !v.startsWith("-"));
 
-function splitTopLevel(input: string, sep: "," | " "): string[] {
+export function splitTopLevel(input: string, sep: "," | ";" | " "): string[] {
 	const out: string[] = [];
 	let depth = 0;
 	let cur = "";
 	for (const ch of input) {
 		if (ch === "(") depth++;
 		else if (ch === ")") depth = Math.max(0, depth - 1);
-		if (depth === 0 && (sep === "," ? ch === "," : /\s/.test(ch))) {
+		if (depth === 0 && (sep === " " ? /\s/.test(ch) : ch === sep)) {
 			if (cur.trim()) out.push(cur.trim());
 			cur = "";
 		} else {
