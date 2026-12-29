@@ -28,6 +28,7 @@ import {
 	isValidPath,
 	type Layout,
 	parentOf,
+	setIn,
 } from "./paths";
 import {
 	canInsert,
@@ -35,12 +36,15 @@ import {
 	rowRemoveButtonPaths,
 	strandsRowButton,
 } from "./placement";
+import { followRename, type RenameSummary } from "./rename-refs";
 import { isRequiredField, requiredLoss } from "./required";
 
 export interface OpResult {
 	schema: SheetSchema;
 	/** Where the selection should land; `null` when nothing is left to select. */
 	selection: NodePath | null;
+	/** Set when a rename had references to follow. */
+	refs?: RenameSummary;
 }
 
 export class TreeOpError extends Error {
@@ -48,24 +52,6 @@ export class TreeOpError extends Error {
 		super(message);
 		this.name = "TreeOpError";
 	}
-}
-
-// Copies only the objects along `path`, so every untouched subtree keeps its identity.
-function setIn(node: unknown, path: NodePath, depth: number, value: unknown): unknown {
-	if (depth === path.length) return value;
-	const segment = path[depth];
-	const next = setIn(
-		(node as Record<string | number, unknown> | undefined)?.[segment],
-		path,
-		depth + 1,
-		value,
-	);
-	if (Array.isArray(node)) {
-		const copy = node.slice();
-		copy[segment as number] = next;
-		return copy;
-	}
-	return { ...(node as object), [segment]: next };
 }
 
 function withBase(layout: Layout): SheetSchema {
@@ -105,7 +91,7 @@ function placeAt(
 	}
 	const next = [...list.slice(0, index), node, ...list.slice(index)];
 	return {
-		schema: setIn(layout, listPath, 0, next) as SheetSchema,
+		schema: setIn(layout, listPath, next) as SheetSchema,
 		selection: [...listPath, index],
 	};
 }
@@ -202,7 +188,7 @@ export function remove(layout: Layout, path: NodePath): OpResult {
 	if (ref.index < next.length) selection = [...listPath, ref.index];
 	else if (ref.index > 0) selection = [...listPath, ref.index - 1];
 	else selection = ref.parentPath;
-	return { schema: setIn(layout, listPath, 0, next) as SheetSchema, selection };
+	return { schema: setIn(layout, listPath, next) as SheetSchema, selection };
 }
 
 /** Moves one step within the same slot. At either end it returns `layout` itself. */
@@ -220,7 +206,7 @@ export function move(layout: Layout, path: NodePath, delta: -1 | 1): OpResult {
 	const next = list.slice();
 	[next[ref.index], next[target]] = [next[target], next[ref.index]];
 	return {
-		schema: setIn(layout, listPath, 0, next) as SheetSchema,
+		schema: setIn(layout, listPath, next) as SheetSchema,
 		selection: [...listPath, target],
 	};
 }
@@ -266,7 +252,7 @@ function planMove(
 			schema:
 				at === ref.index
 					? (layout as SheetSchema)
-					: (setIn(layout, listPath, 0, placed) as SheetSchema),
+					: (setIn(layout, listPath, placed) as SheetSchema),
 			selection: [...listPath, at],
 			node,
 			sameList: true,
@@ -275,7 +261,7 @@ function planMove(
 		};
 	}
 
-	const removed = setIn(layout, listPath, 0, others) as SheetSchema;
+	const removed = setIn(layout, listPath, others) as SheetSchema;
 	// Taking the block out shifts every later sibling, and whatever is inside them.
 	const depth = listPath.length;
 	const shifted = [...destList];
@@ -297,7 +283,7 @@ function planMove(
 	const at = gridRowIndex(target, node, index);
 	const placed = [...target.slice(0, at), node, ...target.slice(at)];
 	return {
-		schema: setIn(removed, shifted, 0, placed) as SheetSchema,
+		schema: setIn(removed, shifted, placed) as SheetSchema,
 		selection: [...shifted, at],
 		node,
 		sameList: false,
@@ -350,7 +336,7 @@ export function moveTo(
 		scopeKeysFor([plan.node], { quiet: true }).size > 0;
 	return {
 		schema: claimLabelFor(
-			setIn(plan.schema, selection, 0, node) as SheetSchema,
+			setIn(plan.schema, selection, node) as SheetSchema,
 			selection,
 		),
 		selection,
@@ -490,7 +476,10 @@ export function setRichText(layout: Layout, path: NodePath, on: boolean): OpResu
 	return { schema, selection: path };
 }
 
-/** Sets `key` on the element at `path`, or removes it when `value` is `undefined`. */
+/**
+ * Sets `key` on the element at `path`, or removes it when `value` is `undefined`.
+ * Changing a `name` or a row key takes its references along.
+ */
 export function setKey(
 	layout: Layout,
 	path: NodePath,
@@ -507,7 +496,9 @@ export function setKey(
 		value === undefined
 			? Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
 			: { ...record, [key]: value };
-	return { schema: setIn(layout, path, 0, next) as SheetSchema, selection: path };
+	const changed = setIn(layout, path, next) as SheetSchema;
+	const { schema, refs } = followRename(layout, changed, path, key);
+	return { schema, selection: path, ...(refs && { refs }) };
 }
 
 function requireGroup(layout: Layout, path: NodePath): SheetElement {
@@ -524,7 +515,6 @@ function requireGroup(layout: Layout, path: NodePath): SheetElement {
  * matches neither, so it is left alone; there is no stored "auto" flag, which
  * keeps hand-written JSON working. An unusable slug (empty, or starting with a
  * digit) also leaves the name alone, as does a required field (`name`, `notes`).
- * References to the old name aren't updated.
  */
 export function renameField(
 	layout: Layout,
@@ -550,6 +540,7 @@ export function renameField(
 	const ref = parentOf(groupPath);
 	const slug = slugName(label);
 	const oldName = (content[controlIndex] as { name?: unknown } | undefined)?.name;
+	let refs: RenameSummary | undefined;
 	if (
 		controlIndex >= 0 &&
 		ref &&
@@ -564,15 +555,15 @@ export function renameField(
 			PLACEHOLDER_NAME.test(oldName) ||
 			(oldSlug !== "" && oldName === nextFreeName(oldSlug, taken));
 		if (generated) {
-			schema = setKey(
+			({ schema, refs } = setKey(
 				schema,
 				[...groupPath, "content", controlIndex],
 				"name",
 				nextFreeName(slug, taken),
-			).schema;
+			));
 		}
 	}
-	return { schema, selection: groupPath };
+	return { schema, selection: groupPath, ...(refs && { refs }) };
 }
 
 /** Edits a `label`'s text; the first label of a group goes through `renameField`. */

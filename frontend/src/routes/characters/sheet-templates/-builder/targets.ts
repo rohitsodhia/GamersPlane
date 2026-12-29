@@ -5,6 +5,7 @@ import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
 import { type ScopeOwner, uniqueName, uniqueRowKey } from "./names";
 import { getAt, getNode, type Layout, parentOf } from "./paths";
 import { type Axis, canOffer, slotAxis, slotsOf } from "./placement";
+import type { RenameSummary } from "./rename-refs";
 import { requiredLoss } from "./required";
 import {
 	canDuplicate,
@@ -150,6 +151,34 @@ export function moveNotice(node: SheetElement, result: MoveResult): string | nul
 		sentences.push(`Renamed ${list.format(changes)}.`);
 	}
 	return sentences.length > 0 ? sentences.join(" ") : null;
+}
+
+const MAX_NAMED_BLOCKS = 3;
+
+/** What to tell the author about the references a rename had. */
+export function renameNotice(summary: RenameSummary): string {
+	const { from, to, updated, options, missed } = summary;
+	const count = updated === 1 ? "1 reference" : `${updated} references`;
+	const sentences = [
+		updated > 0
+			? `Renamed "${from}" to "${to}" and updated ${count}.`
+			: `Renamed "${from}" to "${to}".`,
+	];
+	if (options) {
+		sentences.push(
+			"Characters who had picked the old option will need to pick it again after upgrading.",
+		);
+	}
+	if (missed.length > 0) {
+		const blocks = [...new Set(missed.map(nodeLabel))];
+		const more = blocks.length - MAX_NAMED_BLOCKS;
+		const named =
+			more > 0 ? [...blocks.slice(0, MAX_NAMED_BLOCKS), `${more} more`] : blocks;
+		sentences.push(
+			`Some references couldn't be updated in ${list.format(named)}. Update them in the Code tab.`,
+		);
+	}
+	return sentences.join(" ");
 }
 
 function listLength(layout: Layout, listPath: NodePath): number {

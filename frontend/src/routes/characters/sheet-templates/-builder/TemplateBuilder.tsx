@@ -42,6 +42,7 @@ import {
 	moveNotice,
 	newNode,
 	nodeLabel,
+	renameNotice,
 	slotTarget,
 } from "./targets";
 import {
@@ -140,6 +141,9 @@ export function TemplateBuilder({
 	const undo = () => travel("undo");
 	const redo = () => travel("redo");
 
+	const showNotice = (message: string, next: SheetSchema) =>
+		ui.showNotice(message, serializeLayout(next));
+
 	const apply = <R extends OpResult>(
 		run: () => R,
 		changeOf?: (result: R) => ListChange | null,
@@ -157,6 +161,7 @@ export function TemplateBuilder({
 				reopen: change?.type === "remove" ? keysWithin(expanded, change.path) : [],
 			});
 			ui.edited(result.selection, change);
+			if (result.refs) showNotice(renameNotice(result.refs), result.schema);
 			return result;
 		} catch (err) {
 			if (!(err instanceof TreeOpError)) throw err;
@@ -224,8 +229,6 @@ export function TemplateBuilder({
 					to: result.selection,
 				},
 		);
-	const showNotice = (message: string, next: SheetSchema) =>
-		ui.showNotice(message, serializeLayout(next));
 	const canDrop = (from: NodePath, row: LayerRow, position: DropPosition) => {
 		const to = dropDestination(schema, row, position);
 		return (

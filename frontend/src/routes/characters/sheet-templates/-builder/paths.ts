@@ -35,6 +35,26 @@ export function getNode(layout: Layout, path: NodePath): SheetElement | undefine
 		: undefined;
 }
 
+/**
+ * `node` with `value` at `path`. Copies only the objects along `path`, so every
+ * untouched subtree keeps its identity.
+ */
+export function setIn(node: unknown, path: NodePath, value: unknown): unknown {
+	if (path.length === 0) return value;
+	const [segment, ...rest] = path;
+	const next = setIn(
+		(node as Record<PathSegment, unknown> | undefined)?.[segment],
+		rest,
+		value,
+	);
+	if (Array.isArray(node)) {
+		const copy = node.slice();
+		copy[segment as number] = next;
+		return copy;
+	}
+	return { ...(node as object), [segment]: next };
+}
+
 export function parentOf(path: NodePath): ParentRef | null {
 	if (path.length < 2 || path.length % 2 !== 0) return null;
 	const slot = path[path.length - 2];
