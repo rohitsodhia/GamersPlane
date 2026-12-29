@@ -1,21 +1,22 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import type { GridItem } from "../-components/types";
 import styles from "./builder.module.css";
+import { type Identity, ListEditor, useRowBox } from "./ListEditor";
 import { keyError, nextFreeName } from "./names";
-import { SyncedInput } from "./SyncedField";
 
-const slugify = (label: string) =>
-	label
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "_")
-		.replace(/^_+|_+$/g, "") || "item";
+// Nothing on an item never changes: a save mints the id, and the rest is editable.
+const IDENTITIES: readonly Identity<GridItem>[] = [
+	(item) => item.id,
+	(item) => item.key,
+	(item) => item.label,
+];
 
 function newItem(items: readonly GridItem[]): GridItem {
 	const labels = new Set(items.map((item) => item.label));
 	let n = items.length + 1;
 	while (labels.has(`Item ${n}`)) n++;
-	const label = `Item ${n}`;
-	return { key: nextFreeName(slugify(label), new Set(items.map((i) => i.key))), label };
+	const taken = new Set(items.map((item) => item.key));
+	return { key: nextFreeName(`item_${n}`, taken), label: `Item ${n}` };
 }
 
 function validateKey(raw: string, others: readonly string[]): string | null {
@@ -26,49 +27,50 @@ function validateKey(raw: string, others: readonly string[]): string | null {
 	return null;
 }
 
-interface Row {
-	/** The `<li>` key, so a row's inputs stay with it. */
-	token: number;
+function ItemRow({
+	item,
+	index,
+	otherKeys,
+	labelRef,
+	onChange,
+	actions,
+}: {
 	item: GridItem;
-}
-
-/**
- * Carries each row's token over to the new list. An item has nothing that never
- * changes (a save mints the id, and the key and label are editable), so match on
- * each in turn, then on position for what is left.
- */
-function matchRows(previous: readonly Row[], items: readonly GridItem[]): Row[] {
-	const unused = new Set(previous);
-	const matches: (Row | undefined)[] = items.map(() => undefined);
-	const claim = (fits: (row: Row, item: GridItem, index: number) => boolean) => {
-		items.forEach((item, index) => {
-			if (matches[index]) return;
-			const found = [...unused].find((row) => fits(row, item, index));
-			if (!found) return;
-			matches[index] = found;
-			unused.delete(found);
-		});
-	};
-	claim((row, item) => item.id !== undefined && row.item.id === item.id);
-	claim((row, item) => row.item.key === item.key);
-	claim((row, item) => row.item.label === item.label);
-	claim((row, _item, index) => previous.indexOf(row) === index);
-
-	let next = Math.max(-1, ...previous.map((row) => row.token));
-	return items.map((item, index) => ({
-		token: matches[index]?.token ?? ++next,
-		item,
-	}));
-}
-
-function useRowTokens(items: readonly GridItem[]): number[] {
-	const [state, setState] = useState(() => ({ items, rows: matchRows([], items) }));
-	let { rows } = state;
-	if (state.items !== items) {
-		rows = matchRows(rows, items);
-		setState({ items, rows });
-	}
-	return rows.map((row) => row.token);
+	index: number;
+	otherKeys: readonly string[];
+	labelRef: Ref<HTMLInputElement>;
+	onChange: (patch: Partial<GridItem>) => void;
+	actions: ReactNode;
+}) {
+	const label = useRowBox({
+		ref: labelRef,
+		name: `grid_item_label_${index}`,
+		"aria-label": `Row ${index + 1} label`,
+		errorId: `item-label-error-${index}`,
+		value: item.label,
+		check: (text) => (text === "" ? "Label is required." : null),
+		onChange: (next) => onChange({ label: next }),
+	});
+	const key = useRowBox({
+		name: `grid_item_key_${index}`,
+		"aria-label": `Row ${index + 1} key`,
+		className: styles["item-key"],
+		errorId: `item-key-error-${index}`,
+		value: item.key,
+		check: (text) => validateKey(text, otherKeys),
+		onChange: (next) => onChange({ key: next }),
+	});
+	return (
+		<>
+			<div className={styles["item-fields"]}>
+				{label.input}
+				{key.input}
+			</div>
+			{actions}
+			{label.error}
+			{key.error}
+		</>
+	);
 }
 
 /**
@@ -85,9 +87,7 @@ export function ItemsEditor({
 	focusItem?: { index: number } | null;
 	onChange: (next: GridItem[]) => void;
 }) {
-	const [errors, setErrors] = useState<Record<string, string>>({});
 	const labelInputs = useRef<(HTMLInputElement | null)[]>([]);
-	const tokens = useRowTokens(items);
 
 	useEffect(() => {
 		if (!focusItem) return;
@@ -96,146 +96,36 @@ export function ItemsEditor({
 		input?.select();
 	}, [focusItem]);
 
-	const setError = (id: string, message: string | null) =>
-		setErrors((current) => {
-			const { [id]: _cleared, ...rest } = current;
-			return message === null ? rest : { ...rest, [id]: message };
-		});
-
-	const restructure = (next: GridItem[]) => {
-		setErrors({});
-		onChange(next);
-	};
-
-	const edit = (index: number, patch: Partial<GridItem>) =>
-		onChange(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
-
-	const commitLabel = (index: number, raw: string) => {
-		const label = raw.trim();
-		const id = `label-${index}`;
-		if (label === "") {
-			setError(id, "Label is required.");
-			return;
-		}
-		setError(id, null);
-		if (label !== items[index]?.label) edit(index, { label });
-	};
-
-	const commitKey = (index: number, raw: string) => {
-		const key = raw.trim();
-		const id = `key-${index}`;
-		const message = validateKey(
-			key,
-			items.filter((_, i) => i !== index).map((item) => item.key),
-		);
-		if (message) {
-			setError(id, message);
-			return;
-		}
-		setError(id, null);
-		if (key !== items[index]?.key) edit(index, { key });
-	};
-
-	const move = (index: number, delta: -1 | 1) => {
-		const next = [...items];
-		const [item] = next.splice(index, 1);
-		if (item) next.splice(index + delta, 0, item);
-		restructure(next);
-	};
-
-	const commitOnEnter =
-		(commit: (index: number, raw: string) => void, index: number) =>
-		(e: KeyboardEvent<HTMLInputElement>) => {
-			if (e.key !== "Enter") return;
-			e.preventDefault();
-			commit(index, e.currentTarget.value);
-		};
-
 	return (
-		<fieldset className={styles["items-editor"]}>
-			<legend className={styles["items-heading"]}>Items</legend>
-			<ul className={styles["items-list"]}>
-				{items.map((item, index) => {
-					const labelError = errors[`label-${index}`];
-					const keyError = errors[`key-${index}`];
-					return (
-						<li key={tokens[index]} className={styles["item-row"]}>
-							<div className={styles["item-fields"]}>
-								<SyncedInput
-									ref={(el) => {
-										labelInputs.current[index] = el;
-									}}
-									name={`grid_item_label_${index}`}
-									aria-label={`Row ${index + 1} label`}
-									className={labelError ? "field-invalid" : undefined}
-									value={item.label}
-									aria-invalid={labelError ? true : undefined}
-									aria-describedby={
-										labelError ? `item-label-error-${index}` : undefined
-									}
-									onBlur={(e) => commitLabel(index, e.currentTarget.value)}
-									onKeyDown={commitOnEnter(commitLabel, index)}
-								/>
-								<SyncedInput
-									name={`grid_item_key_${index}`}
-									aria-label={`Row ${index + 1} key`}
-									className={`${styles["item-key"]} ${keyError ? "field-invalid" : ""}`}
-									value={item.key}
-									aria-invalid={keyError ? true : undefined}
-									aria-describedby={keyError ? `item-key-error-${index}` : undefined}
-									onBlur={(e) => commitKey(index, e.currentTarget.value)}
-									onKeyDown={commitOnEnter(commitKey, index)}
-								/>
-							</div>
-							<div className={styles["item-actions"]}>
-								<button
-									type="button"
-									aria-label={`Move row ${index + 1} up`}
-									disabled={index === 0}
-									onClick={() => move(index, -1)}
-								>
-									↑
-								</button>
-								<button
-									type="button"
-									aria-label={`Move row ${index + 1} down`}
-									disabled={index === items.length - 1}
-									onClick={() => move(index, 1)}
-								>
-									↓
-								</button>
-								<button
-									type="button"
-									aria-label={`Remove row ${index + 1}`}
-									onClick={() => restructure(items.filter((_, i) => i !== index))}
-								>
-									×
-								</button>
-							</div>
-							{labelError ? (
-								<div className="error" role="alert" id={`item-label-error-${index}`}>
-									{labelError}
-								</div>
-							) : null}
-							{keyError ? (
-								<div className="error" role="alert" id={`item-key-error-${index}`}>
-									{keyError}
-								</div>
-							) : null}
-						</li>
-					);
-				})}
-			</ul>
-			<div className={styles["item-add"]}>
-				<button type="button" onClick={() => restructure([...items, newItem(items)])}>
-					Add row
-				</button>
-			</div>
+		<ListEditor
+			legend="Items"
+			noun="row"
+			entries={items}
+			identities={IDENTITIES}
+			newEntry={() => newItem(items)}
+			onChange={onChange}
+			renderRow={(item, index, actions) => (
+				<ItemRow
+					item={item}
+					index={index}
+					otherKeys={items.filter((_, i) => i !== index).map((other) => other.key)}
+					labelRef={(el) => {
+						labelInputs.current[index] = el;
+					}}
+					onChange={(patch) =>
+						onChange(
+							items.map((other, i) => (i === index ? { ...other, ...patch } : other)),
+						)
+					}
+					actions={actions}
+				/>
+			)}
+		>
 			<p className={styles["field-note"]}>
 				The second box is each row's key. Saved values are stored under it, so changing
 				a key detaches them, and references to the old key aren't updated. Fix them in
 				the Code tab.
 			</p>
-		</fieldset>
+		</ListEditor>
 	);
 }

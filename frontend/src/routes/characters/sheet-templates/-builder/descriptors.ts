@@ -12,14 +12,16 @@ import type {
 	SheetElement,
 	SheetSize,
 } from "../-components/types";
+import { parseWholeNumber } from "../-components/whole-number";
 import {
 	firstLabelIndex,
 	hasClassToken,
 	isComputed,
 	namedFieldIndex,
 } from "./group-field";
-import { keyError } from "./names";
+import { keyError, nameError, namesInScope } from "./names";
 import {
+	getAt,
 	getNode,
 	type Layout,
 	type NodePath,
@@ -70,7 +72,10 @@ export interface FieldDescriptor {
 	label: string;
 	kind: FieldKind;
 	virtual?: VirtualBinding;
-	/** Holds a `name` the author sees as "Saved as": same uniqueness check and note. */
+	/**
+	 * Holds a field's saved name: trimmed, noted as unreferenced on rename, and
+	 * read-only for a required field.
+	 */
 	savedName?: true;
 	/** `enum` only. An object option writes `value` to the JSON and shows `label`. */
 	options?: readonly FieldOption[];
@@ -81,11 +86,20 @@ export interface FieldDescriptor {
 	advanced?: true;
 	/** A note shown under the field. */
 	hint?: string;
-	/** An error message for a non-empty value the renderer would reject, else `null`. */
-	validate?: (value: string | number) => string | null;
+	/** An error message for a non-empty value that can't be saved, else `null`. */
+	validate?: (value: string | number, layout: Layout, path: NodePath) => string | null;
+	/** Reads typed text in place of the kind's own parsing. */
+	parse?: (raw: string, node: SheetElement) => Parsed;
+	/** A rejected draft is dropped when this changes, though the value may not. */
+	draftScope?: (node: SheetElement) => string;
+	/** Announced for a few seconds after ticking, when the group has other controls. */
+	tickedNotice?: string;
 	/** Hide the field for nodes it doesn't apply to (the literal form of `text`, say). */
 	visible?: (node: SheetElement, context?: FieldContext) => boolean;
 }
+
+/** What typed text reads as: a value to write (`undefined` drops the key) or why not. */
+export type Parsed = { ok: true; value: unknown } | { ok: false; error: string };
 
 /** Where the selected node sits, for fields that depend on more than the node. */
 export interface FieldContext {
@@ -287,10 +301,76 @@ const STYLES_FIELD: FieldDescriptor = {
 };
 const BASE_COMPLEX = ["styles", "class_when", "style_when"] as const;
 
-const NAME_FIELD = text("name", "Saved as", { required: true, advanced: true });
+// Why `value` can't be the name of the field at `path`, whose name is now `own`.
+function savedNameError(
+	own: (node: SheetElement) => unknown,
+): NonNullable<FieldDescriptor["validate"]> {
+	return (value, layout, path) => {
+		const name = String(value);
+		const invalid = nameError(name);
+		if (invalid) return invalid;
+		const ref = parentOf(path);
+		const node = getNode(layout, path);
+		if (!ref || !node || name === own(node)) return null;
+		return namesInScope(layout, ref.parentPath, ref.slot).has(name)
+			? `"${name}" is already used by another field here.`
+			: null;
+	};
+}
+
+function rowKeyError(
+	value: string | number,
+	layout: Layout,
+	path: NodePath,
+): string | null {
+	const key = String(value);
+	const invalid = keyError(key);
+	if (invalid) return invalid;
+	const siblings = getAt(layout, path.slice(0, -1));
+	const taken =
+		Array.isArray(siblings) &&
+		(siblings as SheetElement[]).some(
+			(row, i) =>
+				i !== path[path.length - 1] && row.type === "grid_row" && row.key === key,
+		);
+	return taken ? `"${key}" is already used by another row.` : null;
+}
+
+function parseWholeDefault(raw: string, allowNegative: boolean): Parsed {
+	if (raw.trim() === "") return { ok: true, value: undefined };
+	const value = parseWholeNumber(raw);
+	if (value === undefined || (value < 0 && !allowNegative)) {
+		return {
+			ok: false,
+			error: allowNegative
+				? "Default must be a whole number."
+				: "Default must be a whole number, 0 or higher.",
+		};
+	}
+	return { ok: true, value };
+}
+
+const isWholeInput = (node: SheetElement) =>
+	node.type === "input" && node.value_type === "int";
+
+const INPUT_DEFAULT_FIELD = text("default", "Default", {
+	draftScope: (node) => (isWholeInput(node) ? "int" : "text"),
+	parse: (raw, node) =>
+		node.type === "input" && node.value_type === "int"
+			? parseWholeDefault(raw, node.allow_negative === true)
+			: { ok: true, value: raw === "" ? undefined : raw },
+});
+
+const NAME_FIELD = text("name", "Saved as", {
+	required: true,
+	advanced: true,
+	savedName: true,
+	validate: savedNameError((node) => (node as { name?: unknown }).name),
+});
 const LIVE_FIELD = bool("live", "Editable during play", { advanced: true });
 const ATTACH_LABEL_FIELD = bool("attach_label", "Label targets this field", {
 	advanced: true,
+	tickedNotice: "Only this field will be targeted",
 	visible: (_node, context) => context?.inGroup === true,
 	virtual: {
 		read: (node) => (node as { attach_label?: boolean }).attach_label,
@@ -333,6 +413,9 @@ const signedField = (extra: Partial<FieldDescriptor>): FieldDescriptor =>
 const childAt = (node: SheetElement, index: number): SheetElement | undefined =>
 	index < 0 ? undefined : (node as { content?: SheetElement[] }).content?.[index];
 
+const boundName = (group: SheetElement) =>
+	(childAt(group, namedFieldIndex(group)) as { name?: string } | undefined)?.name;
+
 const LABEL_POSITIONS: readonly Labeled<"beside" | "above">[] = [
 	{ value: "beside", label: "Beside" },
 	{ value: "above", label: "Above" },
@@ -373,10 +456,10 @@ const GROUP_FIELDS: readonly FieldDescriptor[] = [
 		required: true,
 		advanced: true,
 		savedName: true,
+		validate: savedNameError(boundName),
 		visible: (node) => namedFieldIndex(node) >= 0,
 		virtual: {
-			read: (node) =>
-				(childAt(node, namedFieldIndex(node)) as { name?: string } | undefined)?.name,
+			read: boundName,
 			write: (layout, path, value) =>
 				setGroupControlName(
 					layout,
@@ -533,7 +616,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 				visible: (node) => node.type === "input" && node.value_type === "int",
 			}),
 			number("maxlength", "Max length"),
-			text("default", "Default"),
+			INPUT_DEFAULT_FIELD,
 			SIZE_FIELD,
 			LIVE_FIELD,
 			ATTACH_LABEL_FIELD,
@@ -657,7 +740,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		],
 		fields: [
 			text("text", "Text", { visible: (node) => !isComputed(node) }),
-			text("name", "Saved as", { required: true, advanced: true, visible: isComputed }),
+			{ ...NAME_FIELD, visible: isComputed },
 			signedField({ visible: isComputed }),
 			choice("size", "Size", SIZES, { visible: isComputed }),
 			CLASS_FIELD,
@@ -761,10 +844,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			return { type: "grid_row", key, content: cells };
 		},
 		fields: [
-			text("key", "Key", {
-				required: true,
-				validate: (value) => keyError(String(value)),
-			}),
+			text("key", "Key", { required: true, validate: rowKeyError }),
 			CLASS_FIELD,
 		],
 		complexKeys: BASE_COMPLEX,

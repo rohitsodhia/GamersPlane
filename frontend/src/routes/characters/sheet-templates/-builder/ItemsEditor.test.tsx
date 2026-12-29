@@ -55,3 +55,36 @@ describe("item row identity", () => {
 		expect(box("Row 2 label")).toBe(strength);
 	});
 });
+
+describe("a rejected key", () => {
+	const rejectFirstKey = async () => {
+		const user = userEvent.setup();
+		render(<Harness />);
+		await user.clear(box("Row 1 key"));
+		await user.type(box("Row 1 key"), "dex{Enter}");
+		return user;
+	};
+	const click = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+		user.click(screen.getByRole("button", { name }));
+	const expectRejected = (row: number) => {
+		expect(box(`Row ${row} key`)).toHaveValue("dex");
+		expect(box(`Row ${row} key`)).toHaveAccessibleDescription(
+			'"dex" is already used by another row.',
+		);
+		expect(screen.getAllByRole("alert")).toHaveLength(1);
+	};
+
+	it("survives an added row, follows its row on a move, and goes with its row", async () => {
+		const user = await rejectFirstKey();
+
+		await click(user, "Add row");
+		expectRejected(1);
+
+		await click(user, "Move row 1 down");
+		expectRejected(2);
+
+		await click(user, "Remove row 2");
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(box("Row 1 key")).toHaveValue("dex");
+	});
+});

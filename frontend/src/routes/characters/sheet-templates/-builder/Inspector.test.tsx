@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SheetSchema } from "../-components/types";
-import { Inspector } from "./Inspector";
+import { Inspector, InspectorLists } from "./Inspector";
 import type { NodePath } from "./paths";
 import type { OpResult } from "./tree-ops";
 
@@ -18,13 +18,20 @@ function setup(schema: SheetSchema, selection: NodePath) {
 		edits.push(run());
 	});
 	const ui = (current: SheetSchema) => (
-		<Inspector
-			schema={current}
-			selection={selection}
-			onSetKey={onSetKey}
-			onEdit={onEdit}
-			onOpenCode={onOpenCode}
-		/>
+		<>
+			<Inspector
+				schema={current}
+				selection={selection}
+				onSetKey={onSetKey}
+				onEdit={onEdit}
+			/>
+			<InspectorLists
+				schema={current}
+				selection={selection}
+				onSetKey={onSetKey}
+				onOpenCode={onOpenCode}
+			/>
+		</>
 	);
 	const { rerender } = render(ui(schema));
 	// Stands in for the page applying a committed key back to the document.
@@ -556,6 +563,27 @@ describe("virtual fields", () => {
 
 		expect(screen.queryByLabelText("Label")).not.toBeInTheDocument();
 		expect(screen.queryByLabelText("Saved as")).not.toBeInTheDocument();
+	});
+
+	it("drops a rejected label for good once the stored one changes, as on undo", async () => {
+		const committed = fieldGroup();
+		const earlier = structuredClone(committed);
+		Object.assign(groupOf({ schema: earlier } as OpResult).content[0], {
+			text: "Str",
+		});
+		const { rerenderAll, user } = setup(committed, GROUP);
+		const label = screen.getByLabelText("Label");
+		await user.clear(label);
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("Label is required.");
+
+		rerenderAll(earlier);
+		expect(label).toHaveValue("Str");
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+		rerenderAll(committed);
+		expect(label).toHaveValue("Strength");
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 	});
 
 	it("reads Label position from the stacked token and writes it back keeping other tokens", async () => {

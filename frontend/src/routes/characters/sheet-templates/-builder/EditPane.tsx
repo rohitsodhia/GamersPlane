@@ -178,12 +178,9 @@ export function EditPane({
 			<Inspector
 				schema={schema}
 				selection={selection}
-				focusItem={focusItem}
 				required={required}
-				withLists={false}
 				onSetKey={onSetKey}
 				onEdit={onEdit}
-				onOpenCode={onOpenCode}
 			/>
 		</div>
 	) : null;

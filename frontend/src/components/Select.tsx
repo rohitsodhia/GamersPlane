@@ -22,6 +22,7 @@ export function Select<T>({
 	style,
 	ariaLabel,
 	ariaLabelledBy,
+	ariaDescribedBy,
 	dataAttributes,
 }: {
 	id: string;
@@ -35,6 +36,7 @@ export function Select<T>({
 	isDisabled?: boolean;
 	ariaLabel?: string;
 	ariaLabelledBy?: string;
+	ariaDescribedBy?: string;
 	/** Extra classes on the RAC Select wrapper (the RAC default class is kept). */
 	className?: string;
 	style?: CSSProperties;
@@ -46,6 +48,7 @@ export function Select<T>({
 			className={clsx("react-aria-Select", className)}
 			style={style}
 			name={name}
+			aria-describedby={ariaDescribedBy}
 			selectedKey={selectedId}
 			isDisabled={isDisabled}
 			onSelectionChange={(key) => onChange(key as string)}

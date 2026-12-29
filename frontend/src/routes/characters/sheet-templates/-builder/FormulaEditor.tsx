@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { Expr } from "../-components/formula";
 import { parseFormula, printFormula } from "../-components/formula-text";
 import type { SheetElement } from "../-components/types";
@@ -8,6 +7,7 @@ import { formulaCycle, formulaRefs } from "./formula-cycles";
 import { isComputed } from "./group-field";
 import { getNode, type Layout, type NodePath } from "./paths";
 import { TemplateField } from "./TemplateField";
+import { useDraft } from "./use-draft";
 
 const writeRef = (ref: string) => ref;
 
@@ -33,10 +33,9 @@ export function FormulaEditor({
 	selection: NodePath;
 	onSetKey: (key: string, value: unknown) => void;
 }) {
-	// `at` is the stored text the draft was rejected against; an undo drops it.
-	const [rejected, setRejected] = useState<{ at: string; error: string } | null>(null);
 	const node = getNode(schema, selection);
 	const text = node ? formulaText(node) : null;
+	const draft = useDraft(text ?? "");
 	if (!node || text === null) return null;
 
 	const context = refContext(schema, selection, "formula");
@@ -55,15 +54,15 @@ export function FormulaEditor({
 
 	const commit = (raw: string) => {
 		if (raw.trim() === text) {
-			setRejected(null);
+			draft.accept();
 			return;
 		}
 		const result = check(raw);
 		if ("error" in result) {
-			setRejected({ at: text, error: result.error });
+			draft.reject(raw, result.error);
 			return;
 		}
-		setRejected(null);
+		draft.accept();
 		onSetKey("formula", result.expr);
 	};
 
@@ -78,10 +77,10 @@ export function FormulaEditor({
 			id="builder-field-formula"
 			name="builder_text_formula"
 			label="Formula"
-			value={text}
+			value={draft.value}
 			required
 			// A formula written in the Code tab is checked too.
-			error={rejected?.at === text ? rejected.error : cycleError(formula)}
+			error={draft.error ?? cycleError(formula)}
 			warnings={warnings}
 			validate={(raw) => {
 				const result = check(raw);

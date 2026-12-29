@@ -176,6 +176,7 @@ describe("rejected values", () => {
 
 		await user.click(advantage());
 		expect(screen.getByRole("alert")).toHaveTextContent("no single d20");
+		expect(advantage()).toHaveAccessibleDescription(/no single d20/);
 		expect(advantage()).not.toBeChecked();
 		expect(writes).not.toHaveBeenCalled();
 

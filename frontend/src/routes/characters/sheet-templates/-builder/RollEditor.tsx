@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Checkbox } from "#/components/Checkbox";
 import { DiceSyntaxHelp } from "#/components/dice/DiceSyntaxHelp";
 import { Select } from "#/components/Select";
@@ -14,6 +14,7 @@ import { isRollValue } from "./descriptors";
 import { availableRefs, type FieldRef, refContext, refProblem } from "./field-refs";
 import type { Layout, NodePath } from "./paths";
 import { TemplateField } from "./TemplateField";
+import { useDraft } from "./use-draft";
 
 type RollKey = "roll" | "label_roll";
 
@@ -152,14 +153,13 @@ function RollFields({
 	placeholder: string | undefined;
 	onWrite: (next: RollSpec) => void;
 }) {
-	const [errors, setErrors] = useState<{
-		dice?: string | null;
-		reason?: string | null;
-		advantage?: string | null;
-	}>({});
 	const diceRef = useRef<HTMLInputElement>(null);
 	const advantage = spec.advantage === true;
 	const reason = typeof spec.reason === "string" ? spec.reason : "";
+	const diceDraft = useDraft(spec.dice);
+	const reasonDraft = useDraft(reason);
+	// A refused tick of the advantage box, which holds only for these dice.
+	const advantageDraft = useDraft(spec.dice);
 	const context = refContext(schema, selection, rollKey);
 
 	const write = (changes: Partial<RollSpec>) => {
@@ -170,28 +170,42 @@ function RollFields({
 	const commitDice = (raw: string) => {
 		const dice = raw.trim();
 		const error = diceInputError(dice, advantage);
-		setErrors({ ...errors, dice: error, advantage: null });
-		if (!error) write({ dice });
+		advantageDraft.accept();
+		if (error) {
+			diceDraft.reject(raw, error);
+			return;
+		}
+		diceDraft.accept();
+		write({ dice });
 	};
 
 	const commitReason = (raw: string) => {
 		const next = raw.trim();
 		const error = reasonError(next);
-		setErrors({ ...errors, reason: error });
-		if (!error) write({ reason: next });
+		if (error) {
+			reasonDraft.reject(raw, error);
+			return;
+		}
+		reasonDraft.accept();
+		write({ reason: next });
 	};
 
 	const setAdvantage = (on: boolean) => {
 		// A rejected draft may be fine under the new setting.
 		const draft = diceRef.current?.value.trim() ?? spec.dice;
 		if (!diceInputError(draft, on)) {
-			setErrors({ ...errors, dice: null, advantage: null });
+			diceDraft.accept();
+			advantageDraft.accept();
 			write({ advantage: on, dice: draft });
 			return;
 		}
 		const error = on ? rollTemplateError(spec.dice, true) : null;
-		setErrors({ ...errors, advantage: error });
-		if (!error) write({ advantage: on });
+		if (error) {
+			advantageDraft.reject(spec.dice, error);
+			return;
+		}
+		advantageDraft.accept();
+		write({ advantage: on });
 	};
 
 	const warnings = (template: string) => {
@@ -226,10 +240,10 @@ function RollFields({
 				id={`${idPrefix}-dice`}
 				name={`${namePrefix}_dice`}
 				label="Dice"
-				value={spec.dice}
+				value={diceDraft.value}
 				required
 				// A value written in the Code tab is checked too: it blocks draft saves.
-				error={errors.dice ?? rollTemplateError(spec.dice, advantage)}
+				error={diceDraft.error ?? rollTemplateError(spec.dice, advantage)}
 				warnings={warnings(spec.dice)}
 				validate={(raw) => diceInputError(raw.trim(), advantage)}
 				onCommit={commitDice}
@@ -243,9 +257,9 @@ function RollFields({
 				id={`${idPrefix}-reason`}
 				name={`${namePrefix}_reason`}
 				label="Reason"
-				value={reason}
+				value={reasonDraft.value}
 				placeholder={placeholder}
-				error={errors.reason ?? reasonError(reason)}
+				error={reasonDraft.error ?? reasonError(reason)}
 				warnings={warnings(reason)}
 				validate={(raw) => reasonError(raw.trim())}
 				onCommit={commitReason}
@@ -259,12 +273,13 @@ function RollFields({
 						name={`${namePrefix}_advantage`}
 						checked={advantage}
 						onChange={setAdvantage}
+						ariaDescribedBy={advantageDraft.error ? `${advantageId}-error` : undefined}
 					/>
 					<label htmlFor={advantageId}>Offer advantage and disadvantage</label>
 				</span>
-				{errors.advantage ? (
-					<div className="error" role="alert">
-						{errors.advantage}
+				{advantageDraft.error ? (
+					<div className="error" role="alert" id={`${advantageId}-error`}>
+						{advantageDraft.error}
 					</div>
 				) : null}
 			</div>
