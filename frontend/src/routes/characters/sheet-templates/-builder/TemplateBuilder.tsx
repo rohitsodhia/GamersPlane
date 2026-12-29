@@ -6,7 +6,6 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
-	useState,
 } from "react";
 import { Button } from "react-aria-components";
 import { DesignCanvas, nodeSelector, parsePathKey } from "../-components/design-canvas";
@@ -23,18 +22,17 @@ import {
 	slotAxis,
 	slotsOf,
 } from "./descriptors";
-import { EditPane, type PaneTab } from "./EditPane";
+import { EditPane } from "./EditPane";
 import { hasInspectorLists } from "./Inspector";
 import { LayersTree } from "./LayersTree";
 import {
 	type DropPosition,
 	dropDestination,
+	keysWithin,
 	type LayerRow,
 	type ListChange,
 	layerTree,
 	pruneKeys,
-	shiftKeys,
-	withAncestors,
 } from "./layers";
 import {
 	getNode,
@@ -82,24 +80,21 @@ import {
 	useBuilderHistory,
 } from "./use-builder-history";
 import { useBuilderShortcuts } from "./use-builder-shortcuts";
+import { useBuilderState } from "./use-builder-state";
 
 const SLOT_ATTR = "data-add-slot";
 const TOOLBAR_ADD = "toolbar";
-
-// The tab a closed pane reopens on when a block is selected.
-const DEFAULT_TAB: PaneTab = "settings";
 
 // A click on bare page background closes the pane. Anything here is part of the
 // builder or a control that does its own thing, and popovers portal out of it.
 const KEEP_SELECTION_SELECTOR = [
 	"[data-builder-pane]",
+	"[data-builder-messages]",
 	"[data-sheet-node]",
 	`[${SLOT_ATTR}]`,
 	"button, a, input, select, textarea, label",
 	"[role='dialog'], [role='menu'], [role='listbox'], [role='toolbar'], [role='alert']",
 ].join(", ");
-
-const inLayersTree = (el: Element | null) => el?.closest("[data-layers-tree]") != null;
 
 const slotKeyAt = (target: EventTarget | null): string | null =>
 	target instanceof Element
@@ -119,27 +114,16 @@ export function TemplateBuilder({
 	/** Lets the caller keep the undo stack alive while this builder is unmounted. */
 	history?: BuilderHistory;
 }) {
-	const [selection, setSelection] = useState<NodePath | null>(null);
-	const [focusItem, setFocusItem] = useState<{ index: number } | null>(null);
-	// Which add popover is open: at most one, named by where it was opened.
-	const [openAdd, setOpenAdd] = useState<string | null>(null);
-	const [error, setError] = useState<string | null>(null);
 	// The hook can't be skipped when a history is passed in, so it is created
 	// regardless and left unused.
 	const ownHistory = useBuilderHistory(schema as SheetSchema, onChange);
 	const history = sharedHistory ?? ownHistory;
-	// Tied to the layout it produced, so any later edit (even an undo) drops it.
-	const [notice, setNotice] = useState<{ message: string; layout: string } | null>(
-		null,
-	);
-	const [tab, setTab] = useState<PaneTab>(DEFAULT_TAB);
 	// The compiler skips this component, and React Aria rebuilds the whole tree
 	// whenever the row objects change.
 	const layers = useMemo(() => layerTree(schema), [schema]);
-	const [expanded, setExpanded] = useState<ReadonlySet<string>>(
-		() => new Set(layers.map((row) => row.key)),
-	);
-	const [treeFocus, setTreeFocus] = useState<object | null>(null);
+	const ui = useBuilderState(() => new Set(layers.map((row) => row.key)));
+	const { selection, focusItem, openAdd, tab, treeFocus, error, expanded } = ui;
+	const { select, close, setOpenAdd } = ui;
 	const wrapRef = useRef<HTMLDivElement>(null);
 	const slotAnchor = useRef<HTMLElement | null>(null);
 	const slotWasOpen = useRef(false);
@@ -148,97 +132,39 @@ export function TemplateBuilder({
 	let selected = selection;
 	if (selection && !isValidPath(schema, selection)) {
 		selected = null;
-		setSelection(null);
-		setOpenAdd(null);
+		ui.dropSelection();
 	}
 
 	// Layers is the only tab that needs no selection, so it alone keeps the pane open.
 	const paneOpen = selected !== null || tab === "layers";
-	if (!paneOpen && tab !== DEFAULT_TAB) setTab(DEFAULT_TAB);
 	const selectedNode = selected ? getNode(schema, selected) : undefined;
 	if (tab === "lists" && selectedNode && !hasInspectorLists(selectedNode)) {
-		setTab("settings");
+		ui.showSettings();
 	}
 
-	let activeNotice = notice;
-	if (notice && notice.layout !== serializeLayout(schema as SheetSchema)) {
-		activeNotice = null;
-		setNotice(null);
-	}
+	const notice =
+		ui.notice?.layout === serializeLayout(schema as SheetSchema) ? ui.notice : null;
 
-	// Row keys are positions, so undo and Code tab edits can leave some naming nothing.
+	// Row keys are positions, so Code tab edits can leave some naming nothing.
 	const pruned = pruneKeys(expanded, layers);
-	if (pruned !== expanded) setExpanded(pruned);
-
-	const select = (path: NodePath | null, item?: number) => {
-		// The canvas swallows mousedown, so focus stays in an inspector field that
-		// would otherwise be unmounted without ever committing its edit. The tree
-		// selects as focus moves through it, so it has to keep focus.
-		const active = document.activeElement;
-		if (active instanceof HTMLElement && !inLayersTree(active)) active.blur();
-		if (path) setExpanded((keys) => withAncestors(keys, path));
-		setSelection(path);
-		// A fresh object each time, so clicking the same label again refocuses it.
-		setFocusItem(item === undefined ? null : { index: item });
-		if (item !== undefined) setTab("lists");
-		setOpenAdd(null);
-		setError(null);
-		setNotice(null);
-	};
-
-	// Arrowing through the Layers tree selects blocks, so that tab has to stay put.
-	const startOnSettings = () =>
-		setTab((current) => (current === "layers" ? current : "settings"));
-
-	const closePane = () => {
-		select(null);
-		setTab(DEFAULT_TAB);
-		setTreeFocus(null);
-	};
-
-	const showTab = (next: PaneTab) => {
-		// A tab is selected before it takes focus, so the field being typed in would
-		// be unmounted without committing. Only fields: arrow keys keep tab focus.
-		const active = document.activeElement;
-		if (
-			active instanceof HTMLElement &&
-			active.matches("input, textarea, [contenteditable]")
-		) {
-			active.blur();
-		}
-		// Returning to Lists would otherwise refocus the item clicked earlier.
-		setFocusItem(null);
-		setTab(next);
-	};
+	if (pruned !== expanded) ui.setExpanded(pruned);
 
 	const selectOnCanvas = (path: NodePath, item?: number) => {
 		// An item label click sends focus to its field instead.
-		if (item === undefined && inLayersTree(document.activeElement)) setTreeFocus({});
+		if (item === undefined) ui.followTreeFocus();
 		select(path, item);
 		if (item === undefined && (!selected || pathKey(path) !== pathKey(selected))) {
-			startOnSettings();
+			ui.showSettings();
 		}
 	};
 
-	// The focused row's key will name a different block once the layout changes.
-	const followTreeFocus = () => {
-		if (inLayersTree(document.activeElement)) setTreeFocus({});
+	const travel = (direction: "undo" | "redo") => {
+		ui.followTreeFocus();
+		const context = history[direction]();
+		if (context) ui.restore(context, direction);
 	};
-
-	const undo = () => {
-		followTreeFocus();
-		history.undo();
-	};
-	const redo = () => {
-		followTreeFocus();
-		history.redo();
-	};
-
-	const showLayers = () => {
-		showTab("layers");
-		setTreeFocus({});
-		if (selected) setExpanded((keys) => withAncestors(keys, selected));
-	};
+	const undo = () => travel("undo");
+	const redo = () => travel("redo");
 
 	const apply = <R extends OpResult>(
 		run: () => R,
@@ -248,22 +174,19 @@ export function TemplateBuilder({
 			const result = run();
 			const lost = requiredLoss(schema, result.schema);
 			if (lost) throw new TreeOpError(lost);
-			followTreeFocus();
-			history.commit(result.schema);
-			const change = changeOf?.(result);
-			setExpanded((keys) => {
-				const shifted = change ? shiftKeys(keys, change) : keys;
-				return result.selection ? withAncestors(shifted, result.selection) : shifted;
+			ui.followTreeFocus();
+			const change = changeOf?.(result) ?? null;
+			history.commit(result.schema, {
+				before: selected,
+				after: result.selection,
+				change,
+				reopen: change?.type === "remove" ? keysWithin(expanded, change.path) : [],
 			});
-			setSelection(result.selection);
-			setFocusItem(null);
-			setOpenAdd(null);
-			setError(null);
-			setNotice(null);
+			ui.edited(result.selection, change);
 			return result;
 		} catch (err) {
 			if (!(err instanceof TreeOpError)) throw err;
-			setError(err.message);
+			ui.fail(err.message);
 			return null;
 		}
 	};
@@ -283,7 +206,7 @@ export function TemplateBuilder({
 				),
 			inserted,
 		);
-		if (result) startOnSettings();
+		if (result) ui.showSettings();
 		return result;
 	};
 
@@ -298,6 +221,8 @@ export function TemplateBuilder({
 		}
 	}, [selectedKey]);
 
+	// Re-attached every render: closing commits the field being typed in, which
+	// has to see the current layout.
 	useEffect(() => {
 		if (!paneOpen) return;
 		// Not `click`: opening a react-aria popover makes the page inert on
@@ -305,14 +230,11 @@ export function TemplateBuilder({
 		const onPagePress = (e: globalThis.PointerEvent) => {
 			if (!(e.target instanceof Element)) return;
 			if (e.target.closest(KEEP_SELECTION_SELECTOR)) return;
-			setSelection(null);
-			setTab(DEFAULT_TAB);
-			setOpenAdd(null);
-			setNotice(null);
+			close();
 		};
 		document.addEventListener("pointerdown", onPagePress);
 		return () => document.removeEventListener("pointerdown", onPagePress);
-	}, [paneOpen]);
+	});
 
 	const parent = selected ? parentOf(selected) : null;
 	const moveSelected = (delta: -1 | 1) =>
@@ -327,7 +249,7 @@ export function TemplateBuilder({
 				},
 		);
 	const showNotice = (message: string, next: SheetSchema) =>
-		setNotice({ message, layout: serializeLayout(next) });
+		ui.showNotice(message, serializeLayout(next));
 	const canDrop = (from: NodePath, row: LayerRow, position: DropPosition) => {
 		const to = dropDestination(schema, row, position);
 		return (
@@ -344,7 +266,7 @@ export function TemplateBuilder({
 			({ selection }) => ({ type: "move", path: from, to: selection }),
 		);
 		if (!result) return;
-		setTreeFocus({});
+		ui.focusTree();
 		const message = moveNotice(node, result);
 		if (message) showNotice(message, result.schema);
 	};
@@ -368,10 +290,12 @@ export function TemplateBuilder({
 			onMove: moveSelected,
 			onDuplicate: duplicateSelected,
 			onDelete: deleteSelected,
-			onClose: closePane,
+			onClose: close,
 		},
 		{
-			hasSelection: selected !== null,
+			// In Lists the author is working on rows, and removing one leaves focus on
+			// the page, where Delete would take the whole table.
+			canEditBlock: selected !== null && tab !== "lists",
 			paneOpen,
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
@@ -498,35 +422,42 @@ export function TemplateBuilder({
 
 	return (
 		<div className={clsx(styles["builder"], paneOpen && styles["docked"])}>
-			<BuilderToolbar
-				canUndo={history.canUndo}
-				canRedo={history.canRedo}
-				onUndo={history.undo}
-				onRedo={history.redo}
-				onShowLayers={showLayers}
-				addElement={addControl(
-					TOOLBAR_ADD,
-					insertTarget(schema, selected, null),
-					"+ Add element",
-					styles["add-button"],
-				)}
-			/>
-			{activeNotice ? (
-				<div role="status" className={styles["notice"]}>
-					<span className={styles["notice-text"]}>{activeNotice.message}</span>
-					<button type="button" onClick={history.undo}>
-						Undo
-					</button>
-					<button type="button" aria-label="Dismiss" onClick={() => setNotice(null)}>
-						×
-					</button>
+			<div className={styles["top"]}>
+				<BuilderToolbar
+					canUndo={history.canUndo}
+					canRedo={history.canRedo}
+					onUndo={undo}
+					onRedo={redo}
+					onShowLayers={ui.showLayers}
+					addElement={addControl(
+						TOOLBAR_ADD,
+						insertTarget(schema, selected, null),
+						"+ Add element",
+						styles["add-button"],
+					)}
+				/>
+				<div className={styles["messages"]} data-builder-messages>
+					{notice ? (
+						<div role="status" className={styles["notice"]}>
+							<span className={styles["notice-text"]}>{notice.message}</span>
+							<button type="button" onClick={undo}>
+								Undo
+							</button>
+							<button type="button" aria-label="Dismiss" onClick={ui.dismissNotice}>
+								×
+							</button>
+						</div>
+					) : null}
+					{error ? (
+						<div role="alert" className={clsx(styles["notice"], styles["alert"])}>
+							<span className={styles["notice-text"]}>{error}</span>
+							<button type="button" aria-label="Dismiss" onClick={ui.dismissError}>
+								×
+							</button>
+						</div>
+					) : null}
 				</div>
-			) : null}
-			{error ? (
-				<div className="error" role="alert">
-					{error}
-				</div>
-			) : null}
+			</div>
 			{requiredNotice ? (
 				<div role="note" className={styles["notice"]}>
 					<span className={styles["notice-text"]}>{requiredNotice}</span>
@@ -546,7 +477,7 @@ export function TemplateBuilder({
 					onPointerDownCapture={onSlotPointerDown}
 					onMouseDownCapture={onSlotPointerDown}
 					onClickCapture={onSlotClick}
-					onClick={closePane}
+					onClick={close}
 				>
 					{hasElements ? (
 						<SheetValuesProvider mode="edit">
@@ -602,7 +533,7 @@ export function TemplateBuilder({
 					schema={schema}
 					selection={selected}
 					tab={tab}
-					onTabChange={showTab}
+					onTabChange={ui.showTab}
 					onSelect={select}
 					focusItem={focusItem}
 					required={requiredInfo}
@@ -612,14 +543,14 @@ export function TemplateBuilder({
 							rows={layers}
 							selectedKey={selectedKey}
 							expandedKeys={expanded}
-							onExpandedChange={setExpanded}
+							onExpandedChange={ui.setExpanded}
 							onSelect={select}
-							onDeselect={closePane}
+							onDeselect={close}
 							onMove={moveSelected}
 							canDrop={canDrop}
 							onDrop={dropBlock}
 							focusRequest={treeFocus}
-							onFocused={() => setTreeFocus(null)}
+							onFocused={ui.treeFocused}
 						/>
 					}
 					actions={{
@@ -627,7 +558,7 @@ export function TemplateBuilder({
 						onDuplicate: duplicateSelected,
 						onDelete: deleteSelected,
 						onSelectParent: selectParent,
-						onClose: closePane,
+						onClose: close,
 					}}
 					renderAdd={(mode, label) =>
 						addControl(

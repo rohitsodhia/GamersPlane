@@ -221,6 +221,26 @@ export function shiftKeys(keys: ReadonlySet<string>, change: ListChange): Set<st
 	return next;
 }
 
+/** The change that puts the indexes back. */
+export function invertChange(change: ListChange): ListChange {
+	switch (change.type) {
+		case "insert":
+			return { type: "remove", path: change.path };
+		case "remove":
+			return { type: "insert", path: change.path };
+		case "move":
+			// `path` counts before the element leaves and `to` after, which is what
+			// makes swapping them the reverse move, even across lists.
+			return { type: "move", path: change.to, to: change.path };
+	}
+}
+
+/** The keys of the row at `path` and of everything inside it. */
+export function keysWithin(keys: ReadonlySet<string>, path: NodePath): string[] {
+	const root = pathKey(path);
+	return [...keys].filter((key) => key === root || key.startsWith(`${root}.`));
+}
+
 /** `keys` plus every row that has to be open for the node at `path` to show. */
 export function withAncestors(keys: ReadonlySet<string>, path: NodePath): Set<string> {
 	const next = new Set(keys);

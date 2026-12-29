@@ -1,6 +1,7 @@
 .builder {
 	--dock-height: min(45vh, 22rem);
 	--handle-size: 1.6rem;
+	--overlay-shadow: rgb(0 0 0 / 0.2);
 
 	display: grid;
 	gap: 0.5rem;
@@ -36,10 +37,30 @@
 	font-size: var(--font-size-sm);
 }
 
-.toolbar {
+/* Above the selection handles (10), below the site header and the edit pane. */
+.top {
 	position: sticky;
 	top: var(--header-height);
 	z-index: 30;
+}
+
+/* Overlaid, so the canvas doesn't move when a message appears or goes. */
+.messages {
+	position: absolute;
+	inset: 100% 0 auto;
+	display: grid;
+	gap: 0.25rem;
+	padding-top: 0.25rem;
+	/* The empty padding must not eat presses on the canvas under it. */
+	pointer-events: none;
+
+	> * {
+		pointer-events: auto;
+		box-shadow: 0 2px 8px var(--overlay-shadow);
+	}
+}
+
+.toolbar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -88,6 +109,12 @@
 
 .notice-text {
 	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.alert {
+	color: var(--gp-red-text);
 }
 
 .add-button {
@@ -208,7 +235,7 @@
 	height: var(--dock-height);
 	border-top: 1px solid var(--border-subtle);
 	background: var(--bg);
-	box-shadow: 0 -2px 8px rgb(0 0 0 / 0.2);
+	box-shadow: 0 -2px 8px var(--overlay-shadow);
 }
 
 .pane-layers {

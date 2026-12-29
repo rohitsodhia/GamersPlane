@@ -26,6 +26,51 @@ function validateKey(raw: string, others: readonly string[]): string | null {
 	return null;
 }
 
+interface Row {
+	/** The `<li>` key, so a row's inputs stay with it. */
+	token: number;
+	item: GridItem;
+}
+
+/**
+ * Carries each row's token over to the new list. An item has nothing that never
+ * changes (a save mints the id, and the key and label are editable), so match on
+ * each in turn, then on position for what is left.
+ */
+function matchRows(previous: readonly Row[], items: readonly GridItem[]): Row[] {
+	const unused = new Set(previous);
+	const matches: (Row | undefined)[] = items.map(() => undefined);
+	const claim = (fits: (row: Row, item: GridItem, index: number) => boolean) => {
+		items.forEach((item, index) => {
+			if (matches[index]) return;
+			const found = [...unused].find((row) => fits(row, item, index));
+			if (!found) return;
+			matches[index] = found;
+			unused.delete(found);
+		});
+	};
+	claim((row, item) => item.id !== undefined && row.item.id === item.id);
+	claim((row, item) => row.item.key === item.key);
+	claim((row, item) => row.item.label === item.label);
+	claim((row, _item, index) => previous.indexOf(row) === index);
+
+	let next = Math.max(-1, ...previous.map((row) => row.token));
+	return items.map((item, index) => ({
+		token: matches[index]?.token ?? ++next,
+		item,
+	}));
+}
+
+function useRowTokens(items: readonly GridItem[]): number[] {
+	const [state, setState] = useState(() => ({ items, rows: matchRows([], items) }));
+	let { rows } = state;
+	if (state.items !== items) {
+		rows = matchRows(rows, items);
+		setState({ items, rows });
+	}
+	return rows.map((row) => row.token);
+}
+
 /**
  * The rows of a template grid. Keys name where each row's saved values live, so
  * they change only when edited here, never as a side effect of a label edit.
@@ -42,6 +87,7 @@ export function ItemsEditor({
 }) {
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const labelInputs = useRef<(HTMLInputElement | null)[]>([]);
+	const tokens = useRowTokens(items);
 
 	useEffect(() => {
 		if (!focusItem) return;
@@ -113,7 +159,7 @@ export function ItemsEditor({
 					const labelError = errors[`label-${index}`];
 					const keyError = errors[`key-${index}`];
 					return (
-						<li key={item.id ?? item.key} className={styles["item-row"]}>
+						<li key={tokens[index]} className={styles["item-row"]}>
 							<div className={styles["item-fields"]}>
 								<SyncedInput
 									ref={(el) => {

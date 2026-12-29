@@ -845,6 +845,171 @@ describe("selection", () => {
 	});
 });
 
+describe("selection through undo and redo", () => {
+	const labels = (...texts: string[]) =>
+		layout(...texts.map((text) => ({ type: "label", text })));
+	const texts = (fn: ReturnType<typeof vi.fn>) =>
+		(lastChange(fn).elements as unknown as { text: string }[]).map((el) => el.text);
+	const toolbar = () => within(screen.getByRole("toolbar", { name: /builder/i }));
+
+	it.each([
+		[
+			"the toolbar",
+			(user: ReturnType<typeof userEvent.setup>) =>
+				user.click(toolbar().getByRole("button", { name: "Undo" })),
+		],
+		[
+			"the notice",
+			(user: ReturnType<typeof userEvent.setup>) =>
+				user.click(
+					within(screen.getByRole("status")).getByRole("button", { name: "Undo" }),
+				),
+		],
+		[
+			"the shortcut",
+			(user: ReturnType<typeof userEvent.setup>) =>
+				user.keyboard("{Control>}z{/Control}"),
+		],
+	])("reselects the deleted block on undo from %s", async (_name, undo) => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness initial={labels("a", "b")} onChange={onChange} />,
+		);
+		await user.click(node(container, "elements.1"));
+		await user.keyboard("{Delete}");
+
+		await undo(user);
+		await user.keyboard("{Delete}");
+
+		expect(texts(onChange)).toEqual(["a"]);
+	});
+
+	it("restores the selection after the edit on redo, whatever was selected since", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness initial={labels("a", "b", "c")} onChange={onChange} />,
+		);
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+		await user.click(toolbar().getByRole("button", { name: "Undo" }));
+		await user.click(node(container, "elements.2"));
+
+		await user.click(toolbar().getByRole("button", { name: "Redo" }));
+		await user.keyboard("{Delete}");
+
+		expect(texts(onChange)).toEqual(["b", "c"]);
+	});
+
+	it("selects nothing when nothing was selected", async () => {
+		const user = userEvent.setup();
+		const { container } = render(<Harness initial={labels("a", "b")} />);
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Delete}{Escape}");
+
+		await user.click(toolbar().getByRole("button", { name: "Undo" }));
+
+		expect(pane()).not.toBeInTheDocument();
+	});
+
+	it("keeps each Layers block open or collapsed", async () => {
+		const user = userEvent.setup();
+		const titled = (text: string) => ({
+			type: "section",
+			content: [{ type: "header", text }],
+		});
+		render(<Harness initial={layout(titled("A"), titled("B"), titled("C"))} />);
+		const tree = () => within(screen.getByRole("treegrid", { name: "Layers" }));
+		const header = (text: string) =>
+			tree().queryByRole("row", { name: `Header · ${text}` });
+		await user.click(screen.getByRole("button", { name: "Layers" }));
+		await user.click(tree().getByRole("row", { name: "Section · A" }));
+		await user.keyboard("{Delete}");
+		await user.click(
+			within(tree().getByRole("row", { name: "Section · B" })).getByRole("button", {
+				name: /Collapse/,
+			}),
+		);
+
+		await user.click(toolbar().getByRole("button", { name: "Undo" }));
+		expect(header("A")).toBeInTheDocument();
+		expect(header("B")).not.toBeInTheDocument();
+		expect(header("C")).toBeInTheDocument();
+
+		await user.click(toolbar().getByRole("button", { name: "Redo" }));
+		expect(header("B")).not.toBeInTheDocument();
+		expect(header("C")).toBeInTheDocument();
+	});
+});
+
+describe("keys in the Lists area", () => {
+	it("edits no block after a row is removed, but still undoes, redoes, and closes", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout(
+					{
+						type: "template_grid",
+						name: "stats",
+						items: [
+							{ key: "str", label: "Strength" },
+							{ key: "dex", label: "Dexterity" },
+						],
+						template: [{ type: "input", name: "v" }],
+					},
+					{ type: "label", text: "after" },
+				)}
+				onChange={onChange}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+		await openTab(user, "Lists");
+		await user.click(inPane().getByRole("button", { name: "Remove row 2" }));
+		onChange.mockClear();
+
+		expect(document.body).toHaveFocus();
+		await user.keyboard(
+			"{Delete}{Backspace}{Control>}d{/Control}{Alt>}{ArrowDown}{/Alt}{Alt>}{ArrowUp}{/Alt}",
+		);
+		expect(onChange).not.toHaveBeenCalled();
+
+		const items = () =>
+			(lastChange(onChange).elements[0] as unknown as { items: unknown[] }).items;
+		await user.keyboard("{Control>}z{/Control}");
+		expect(items()).toHaveLength(2);
+		await user.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
+		expect(items()).toHaveLength(1);
+		await user.keyboard("{Escape}");
+		expect(pane()).not.toBeInTheDocument();
+	});
+});
+
+describe("messages", () => {
+	it("stay with the pane open when pressed, and an error can be dismissed", async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<Harness
+				initial={layout(NAME_FIELD, NOTES_FIELD, { type: "label", text: "a" })}
+			/>,
+		);
+		await user.click(node(container, "elements.2"));
+		await user.keyboard("{Delete}");
+
+		await user.click(screen.getByText("Deleted Label.", { exact: false }));
+		expect(pane()).toBeInTheDocument();
+
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Delete}");
+		await user.click(
+			within(screen.getByRole("alert")).getByRole("button", { name: "Dismiss" }),
+		);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(pane()).toBeInTheDocument();
+	});
+});
+
 describe("template grid item label click", () => {
 	it("selects the grid and focuses that item's label field in the pane", async () => {
 		const user = userEvent.setup();
@@ -1466,6 +1631,10 @@ describe("layers", () => {
 		await waitFor(() => expect(row("Section · Moved")).toHaveFocus());
 		expect(row("Header · Moved")).toBeInTheDocument();
 		expect(queryRow("Header · After")).not.toBeInTheDocument();
+
+		await user.keyboard("{Control>}z{/Control}");
+		expect(row("Header · Moved")).toBeInTheDocument();
+		expect(queryRow("Header · After")).not.toBeInTheDocument();
 	});
 
 	it("switches from Settings to Layers, and stays there when the tree selects", async () => {
@@ -1483,6 +1652,29 @@ describe("layers", () => {
 });
 
 describe("click outside", () => {
+	it("saves the field being typed in before closing", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<>
+				<Harness
+					initial={layout({ type: "header", text: "Stats" })}
+					onChange={onChange}
+				/>
+				<p>elsewhere</p>
+			</>,
+		);
+		await user.click(node(container, "elements.0"));
+		const text = inPane().getByRole("textbox", { name: "Text" });
+		await user.clear(text);
+		await user.type(text, "Skills");
+
+		await user.click(screen.getByText("elsewhere"));
+
+		expect(pane()).not.toBeInTheDocument();
+		expect(lastChange(onChange)).toEqual(layout({ type: "header", text: "Skills" }));
+	});
+
 	it("closes the pane on a press inside an unrelated aside", async () => {
 		const user = userEvent.setup();
 		const { container } = render(

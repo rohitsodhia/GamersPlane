@@ -5,6 +5,7 @@ import {
 	allRows,
 	type DropPosition,
 	dropDestination,
+	invertChange,
 	type LayerRow,
 	type ListChange,
 	layerLabel,
@@ -224,6 +225,25 @@ describe("expanded keys", () => {
 			"elements.1.content.0.content.0",
 			"elements.1.content.1",
 		]);
+	});
+
+	it("puts the keys back after a move that shifted its own destination", () => {
+		const keys = new Set([
+			"elements.0",
+			"elements.0.content.0",
+			"elements.1",
+			"elements.1.content.0",
+		]);
+		// The second section is at index 0 once the first has left the list.
+		const change: ListChange = {
+			type: "move",
+			path: ["elements", 0],
+			to: ["elements", 0, "content", 1],
+		};
+
+		const back = shiftKeys(shiftKeys(keys, change), invertChange(change));
+
+		expect([...back].sort()).toEqual([...keys]);
 	});
 
 	it("leaves other lists alone", () => {

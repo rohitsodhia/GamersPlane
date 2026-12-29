@@ -187,6 +187,35 @@ describe("DesignCanvas selection", () => {
 		);
 	});
 
+	it("outlines a templated grid once, and a template cell in every row", () => {
+		const elements = [
+			{
+				type: "template_grid",
+				name: "stats",
+				items: [
+					{ key: "str", label: "Strength" },
+					{ key: "dex", label: "Dexterity" },
+				],
+				template: [{ type: "input", name: "v" }],
+			},
+		];
+		const outlined = (selected: NodePath) => {
+			const { container, unmount } = renderDesign(elements, { selected });
+			const selector = container.querySelector("style")?.textContent?.split(" {")[0];
+			const matches = [...container.querySelectorAll(selector ?? "")];
+			const nodes = [...nodesAt(container, pathKey(selected))];
+			unmount();
+			return { matches, nodes };
+		};
+
+		const grid = outlined(["elements", 0]);
+		expect(grid.nodes.length).toBeGreaterThan(1);
+		expect(grid.matches).toEqual([grid.nodes[0]]);
+
+		const cell = outlined(["elements", 0, "template", 0]);
+		expect(cell.matches).toHaveLength(2);
+	});
+
 	it("escapes quotes and backslashes in a selector value", () => {
 		expect(nodeSelector('a"b\\c')).toBe('[data-sheet-node="a\\"b\\\\c"]');
 	});
