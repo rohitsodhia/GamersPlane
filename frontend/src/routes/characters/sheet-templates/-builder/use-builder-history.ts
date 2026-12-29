@@ -1,5 +1,7 @@
 import { useState } from "react";
+import type { NodePath } from "../-components/node-path";
 import type { SheetSchema } from "../-components/types";
+import type { ListChange } from "./layers";
 
 const DEFAULT_LIMIT = 100;
 
@@ -8,9 +10,26 @@ export function serializeLayout(schema: SheetSchema): string {
 	return JSON.stringify(schema, null, 4);
 }
 
+/** What the builder needs to put its position-based state back around an edit. */
+export interface EditContext {
+	/** The selection on either side of the edit. */
+	before: NodePath | null;
+	after: NodePath | null;
+	/** How the edit shifted list indexes, if it did. */
+	change: ListChange | null;
+	/** Layers rows that were open inside a block the edit removed. */
+	reopen: string[];
+}
+
+interface Entry {
+	/** The layout to go back (or forward) to. */
+	schema: SheetSchema;
+	context: EditContext | undefined;
+}
+
 interface HistoryState {
-	past: SheetSchema[];
-	future: SheetSchema[];
+	past: Entry[];
+	future: Entry[];
 	/** Serialized layout the history was last in step with; `null` before the first action. */
 	synced: string | null;
 }
@@ -19,9 +38,11 @@ const EMPTY: HistoryState = { past: [], future: [], synced: null };
 
 export interface BuilderHistory {
 	/** Applies a builder edit: pushes the current layout to the undo stack and calls `onChange`. */
-	commit: (next: SheetSchema) => void;
-	undo: () => void;
-	redo: () => void;
+	commit: (next: SheetSchema, context?: EditContext) => void;
+	/** Returns the undone edit's context. */
+	undo: () => EditContext | undefined;
+	/** Returns the redone edit's context. */
+	redo: () => EditContext | undefined;
 	canUndo: boolean;
 	canRedo: boolean;
 }
@@ -49,22 +70,42 @@ export function useBuilderHistory(
 	};
 
 	return {
-		commit: (next) => {
+		commit: (next, context) => {
 			if (serializeLayout(next) === serialized) return;
-			apply({ past: [...past, schema].slice(-limit), future: [], synced: null }, next);
-		},
-		undo: () => {
-			const previous = past[past.length - 1];
-			if (!previous) return;
 			apply(
-				{ past: past.slice(0, -1), future: [schema, ...future], synced: null },
-				previous,
+				{
+					past: [...past, { schema, context }].slice(-limit),
+					future: [],
+					synced: null,
+				},
+				next,
 			);
 		},
+		undo: () => {
+			const entry = past[past.length - 1];
+			if (!entry) return;
+			apply(
+				{
+					past: past.slice(0, -1),
+					future: [{ schema, context: entry.context }, ...future],
+					synced: null,
+				},
+				entry.schema,
+			);
+			return entry.context;
+		},
 		redo: () => {
-			const [next, ...rest] = future;
-			if (!next) return;
-			apply({ past: [...past, schema], future: rest, synced: null }, next);
+			const [entry, ...rest] = future;
+			if (!entry) return;
+			apply(
+				{
+					past: [...past, { schema, context: entry.context }],
+					future: rest,
+					synced: null,
+				},
+				entry.schema,
+			);
+			return entry.context;
 		},
 		canUndo: past.length > 0,
 		canRedo: future.length > 0,

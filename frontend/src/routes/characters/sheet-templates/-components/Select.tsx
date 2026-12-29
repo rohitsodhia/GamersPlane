@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import { Select as RACSelect } from "#/components/Select";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
@@ -54,6 +54,7 @@ export function Select({
 		string | undefined
 	>(name, defaultValue);
 	const live = useLiveField(name, liveField, value);
+	const errorId = useId();
 
 	const options = values.map(normalize);
 
@@ -92,11 +93,7 @@ export function Select({
 			<RACSelect
 				id={domId}
 				name={name}
-				className={clsx(
-					styles["select"],
-					live.saving && styles["live--saving"],
-					className,
-				)}
+				className={clsx(styles["select"], live.savingClass, className)}
 				style={style}
 				dataAttributes={{ "data-sheet-node": sheetNode }}
 				items={items}
@@ -105,13 +102,16 @@ export function Select({
 				selectedId={value == null || value === "" ? BLANK : value}
 				onChange={(id) => {
 					const next = id === BLANK ? "" : id;
-					if (live.editable) live.begin();
+					live.begin();
 					setValue(next);
-					if (live.editable) live.commit(next);
+					live.commit(next);
 				}}
 				ariaLabelledBy={ariaLabelledBy}
+				isBusy={live.controlAria["aria-busy"] ?? false}
+				isInvalid={live.error !== null}
+				ariaDescribedBy={live.error ? errorId : undefined}
 			/>
-			<LiveError error={live.error} />
+			<LiveError id={errorId} error={live.error} />
 		</>
 	);
 }

@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { requireAuth } from "#/lib/auth-route";
 import { pageTitle } from "#/lib/page-title";
+import { toReplyTitle } from "#/lib/titles";
 import { meQueryOptions } from "#/queries/me";
 import { pmQueryOptions } from "#/queries/pms";
 import { PmHistory } from "#/routes/pms/-history-pm";
@@ -39,7 +40,7 @@ function RouteComponent() {
 	const { data: me } = useSuspenseQuery(meQueryOptions);
 
 	const replyTo = pm.sender.id === me.id ? pm.recipient : pm.sender;
-	const replyTitle = pm.title.startsWith("Re: ") ? pm.title : `Re: ${pm.title}`;
+	const replyTitle = toReplyTitle(pm.title);
 
 	return (
 		<>

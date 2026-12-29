@@ -1,9 +1,19 @@
 import clsx from "clsx";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import type { DesignNodeProps } from "./design-node";
-import { KeyedScopeProvider } from "./sheet-values";
+import { HeaderCells } from "./HeaderCells";
+import { matchHeaderCells } from "./header-match";
+import { nodeList } from "./scope-keys";
+import {
+	CellHeaderIdProvider,
+	KeyedScopeProvider,
+	NodeDomIdProvider,
+	useCellAriaLabelledBy,
+	useHeaderCellIds,
+} from "./sheet-values";
+import { withColumns } from "./style-allowlist";
 import type { SheetElement } from "./types";
 
 export interface GridRow {
@@ -24,6 +34,7 @@ export interface GridRow {
 	template: SheetElement[];
 	/** Extra author class (prefixed like `class`) for this one row (a `grid_row`'s class). */
 	rowClass?: string;
+	style?: CSSProperties;
 	/** Design mode: a `grid_row` node key; a template grid's rows are not nodes. */
 	"data-sheet-node"?: string;
 	/** Design mode: a template grid row's index in `items`. */
@@ -34,6 +45,8 @@ export interface GridRow {
 
 export interface GridHeader {
 	cells: SheetElement[];
+	className?: string;
+	style?: CSSProperties;
 	/** Design mode: a `grid_header` node key. */
 	"data-sheet-node"?: string;
 	/** Design mode: the placeholder shown in place of `cells` while the header is empty. */
@@ -64,10 +77,17 @@ interface GridProps extends DesignNodeProps {
 	renderHeaderCell: (cell: SheetElement, index: number) => ReactNode;
 }
 
+const isLiteralLabel = (cell: SheetElement | undefined) =>
+	cell?.type === "label" || (cell?.type === "text" && cell.formula == null);
+
+const hasOwnLabel = (cell: SheetElement | undefined) =>
+	cell?.type === "group" &&
+	nodeList(cell.content).some((child) => child?.type === "label");
+
 /**
  * Each row renders into its own keyed sub-scope, so values nest as
  * `<grid id>: { <row id>: { <field id>: value } }`. The header and each row are
- * subgrids (see `char-sheet.css`) so cells align across rows; a header cell may
+ * subgrids (see `char-sheet.module.css`) so cells align across rows; a header cell may
  * pin itself with `col`.
  */
 export function Grid({
@@ -82,38 +102,63 @@ export function Grid({
 	renderHeaderCell,
 	"data-sheet-node": sheetNode,
 }: GridProps) {
-	// Applied after the author's `styles`, and inline, so neither a schema
-	// `styles` nor a helper class can override the track list.
-	const gridStyle: CSSProperties | undefined = gridTemplateColumns
-		? { ...style, gridTemplateColumns }
-		: style;
+	const baseId = useId();
+	const outerLabelledBy = useCellAriaLabelledBy();
+	const headerIds = useHeaderCellIds(header?.cells);
+	const headerCols = (header?.cells ?? []).map((cell) => cell?.col);
+
+	const renderRowCells = (row: GridRow, rowIndex: number) => {
+		const rowLabelId = isLiteralLabel(row.cells[0])
+			? `${baseId}-r${rowIndex}`
+			: undefined;
+		const cellHeaders = matchHeaderCells(headerCols, row.cells.length, () => true);
+		return row.cells.map((cell, ci) => {
+			const content = renderCell(cell, row.key, ci);
+			const key = cell?.id || `cell-${ci}`;
+			if (ci === 0 && rowLabelId != null) {
+				return (
+					<NodeDomIdProvider key={key} id={rowLabelId}>
+						{content}
+					</NodeDomIdProvider>
+				);
+			}
+			const headerIndex = cellHeaders[ci];
+			const labelledBy =
+				[rowLabelId, headerIndex == null ? undefined : headerIds[headerIndex]]
+					.filter(Boolean)
+					.join(" ") || outerLabelledBy;
+			return (
+				<CellHeaderIdProvider
+					key={key}
+					headerId={hasOwnLabel(cell) ? undefined : labelledBy}
+				>
+					{content}
+				</CellHeaderIdProvider>
+			);
+		});
+	};
 
 	return (
 		<div
 			className={clsx(styles["grid"], className)}
-			style={gridStyle}
+			style={withColumns(style, gridTemplateColumns)}
 			data-sheet-node={sheetNode}
 		>
 			{header != null && (header.cells.length > 0 || header.empty != null) && (
 				<div
-					className={styles["grid-header"]}
+					className={clsx(styles["grid-header"], header.className)}
+					style={header.style}
 					data-sheet-node={header["data-sheet-node"]}
 				>
 					{header.empty}
-					{header.cells.map((cell, i) => (
-						<div
-							key={cell.id ?? `h${i}`}
-							className={styles["grid-header-cell"]}
-							style={
-								typeof cell.col === "number" ? { gridColumn: cell.col } : undefined
-							}
-						>
-							{renderHeaderCell(cell, i)}
-						</div>
-					))}
+					<HeaderCells
+						cells={header.cells}
+						ids={headerIds}
+						renderCell={renderHeaderCell}
+					/>
 				</div>
 			)}
-			{rows.map((row) => (
+			{rows.map((row, rowIndex) => (
 				<KeyedScopeProvider
 					key={row.key}
 					name={name}
@@ -123,11 +168,12 @@ export function Grid({
 					<CollapsibleScopeProvider>
 						<div
 							className={clsx(styles["grid-row"], rowClass, row.rowClass)}
+							style={row.style}
 							data-sheet-node={row["data-sheet-node"]}
 							data-grid-item={row["data-grid-item"]}
 						>
 							{row.empty}
-							{row.cells.map((cell, ci) => renderCell(cell, row.key, ci))}
+							{renderRowCells(row, rowIndex)}
 						</div>
 					</CollapsibleScopeProvider>
 				</KeyedScopeProvider>

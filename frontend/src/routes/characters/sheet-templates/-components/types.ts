@@ -42,6 +42,10 @@ export type StyleProp =
 	| "border-color"
 	| "border-radius"
 	| "color"
+	| "font-size"
+	| "font-weight"
+	| "font-style"
+	| "text-align"
 	| "--char-sheet-label-col";
 
 /**
@@ -204,8 +208,20 @@ export interface InputElement extends BaseElement, LiveCapable {
 	name: string;
 	maxlength?: number;
 	/**
+	 * `"int"` takes whole numbers only and stores them as numbers. Default
+	 * `"text"`, which stores a string.
+	 */
+	value_type?: "int" | "text";
+	/** With `value_type: "int"`, lets the value be negative. Default false. */
+	allow_negative?: boolean;
+	/**
+	 * With `value_type: "int"`, `"signed"` shows non-negatives with a `+` where
+	 * the value is read, never in the edit box.
+	 */
+	format?: "number" | "signed";
+	/**
 	 * Seed value used while nothing is stored (and written into the value
-	 * document on first mount, in edit mode). Coerced to a string.
+	 * document on first mount, in edit mode). Coerced to the `value_type`.
 	 */
 	default?: string | number;
 	/** Default `"full"`. */

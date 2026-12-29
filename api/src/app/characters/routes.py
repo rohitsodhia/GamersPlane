@@ -97,17 +97,13 @@ async def get_characters(
                 name=character.name,
                 type=character.type,
                 in_library=character.in_library,
-                user=schemas.LibraryUserData(
-                    id=character.user.id, username=character.user.username
-                ),
+                user=schemas.LibraryUserData.model_validate(character.user),
                 sheet_template_id=character.sheet_template_id,
                 sheet_template=schemas.CharacterListTemplateData(
                     id=character.sheet_template.id,
                     name=character.sheet_template.name,
-                    system=schemas.SystemData(
-                        id=character.sheet_template.system.id,
-                        name=character.sheet_template.system.name,
-                        has_logo=character.sheet_template.system.has_logo,
+                    system=schemas.SystemData.model_validate(
+                        character.sheet_template.system
                     ),
                 ),
                 template_deleted=character.sheet_template.deleted is not None,
@@ -145,14 +141,10 @@ async def get_library(
             schemas.LibraryCharacterData(
                 id=character.id,
                 label=character.label,
-                system=schemas.SystemData(
-                    id=character.sheet_template.system.id,
-                    name=character.sheet_template.system.name,
-                    has_logo=character.sheet_template.system.has_logo,
+                system=schemas.SystemData.model_validate(
+                    character.sheet_template.system
                 ),
-                user=schemas.LibraryUserData(
-                    id=character.user.id, username=character.user.username
-                ),
+                user=schemas.LibraryUserData.model_validate(character.user),
                 favorited=favorited,
             )
             for character, favorited in characters
@@ -249,7 +241,7 @@ async def update_character_live_value(
     """Change one `live: true` field. Open to the owner and the GMs of the game
     the character is approved in, not just the owner like a full save."""
     character_repository = CharacterRepository(db_session, principal)
-    character = await character_repository.get(character_id)
+    character = await character_repository.get_for_update(character_id)
     if character is None:
         raise NotFoundException("Character not found")
     if not await _can_edit_live(db_session, character, principal):
@@ -299,10 +291,7 @@ async def get_character_template_moves(
             schemas.TemplateMoveCopyData(
                 id=sheet_template.id,
                 name=sheet_template.name,
-                creator=schemas.LibraryUserData(
-                    id=sheet_template.creator.id,
-                    username=sheet_template.creator.username,
-                ),
+                creator=schemas.LibraryUserData.model_validate(sheet_template.creator),
                 latest_version_number=latest_number,
             )
             for sheet_template, latest_number in copies
@@ -567,16 +556,8 @@ def _character_response(
         sheet_template=schemas.SheetTemplateData(
             id=template.id,
             name=template.name,
-            creator=schemas.UserData(
-                id=template.creator.id,
-                username=template.creator.username,
-                avatar=template.creator.avatar,
-            ),
-            system=schemas.SystemData(
-                id=template.system.id,
-                name=template.system.name,
-                has_logo=template.system.has_logo,
-            ),
+            creator=schemas.UserData.model_validate(template.creator),
+            system=schemas.SystemData.model_validate(template.system),
         ),
         template_deleted=template.deleted is not None,
         version_id=character.sheet_template_version.id,

@@ -1,14 +1,13 @@
+import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import { scopeKeysFor } from "../-components/scope-keys";
 import type { SheetElement, SheetSchema } from "../-components/types";
+import { parseWholeNumber } from "../-components/whole-number";
 import {
-	canInsert,
-	canOffer,
-	rowRemoveButtonPaths,
-	strandsRowButton,
-} from "./descriptors";
-import {
-	boundControlIndex,
+	controlIndexes,
 	firstLabelIndex,
+	isControl,
+	isLabelTarget,
+	namedFieldIndex,
 	PLACEHOLDER_NAME,
 	slugName,
 	withClassToken,
@@ -18,19 +17,24 @@ import {
 	nextFreeName,
 	type Rename,
 	renameCollisions,
+	rowKeys,
 	type ScopeOwner,
 	scopeOf,
 } from "./names";
 import {
+	CHILD_KEYS,
 	getAt,
 	getNode,
 	isValidPath,
 	type Layout,
-	type NodePath,
 	parentOf,
-	pathKey,
-	ROOT_SLOT,
 } from "./paths";
+import {
+	canInsert,
+	canOffer,
+	rowRemoveButtonPaths,
+	strandsRowButton,
+} from "./placement";
 import { isRequiredField, requiredLoss } from "./required";
 
 export interface OpResult {
@@ -45,8 +49,6 @@ export class TreeOpError extends Error {
 		this.name = "TreeOpError";
 	}
 }
-
-const CHILD_KEYS = ["content", "header", "template"] as const;
 
 // Copies only the objects along `path`, so every untouched subtree keeps its identity.
 function setIn(node: unknown, path: NodePath, depth: number, value: unknown): unknown {
@@ -108,6 +110,38 @@ function placeAt(
 	};
 }
 
+/**
+ * Keeps a group's label on the field it already had. With none flagged, the flag
+ * goes to the group's earlier field, even if `added` now sits ahead of it.
+ */
+function claimLabel(
+	layout: SheetSchema,
+	groupPath: NodePath,
+	added?: number,
+): SheetSchema {
+	const group = getNode(layout, groupPath);
+	if (group?.type !== "group") return layout;
+	const controls = controlIndexes(group);
+	const taken = controls.some((i) => i !== added && isLabelTarget(group, i));
+	const target = taken ? undefined : (controls.find((i) => i !== added) ?? added);
+	const flag = (schema: SheetSchema, index: number, value: true | undefined) =>
+		setKey(schema, [...groupPath, "content", index], "attach_label", value).schema;
+
+	let next = layout;
+	if (added !== undefined && added !== target) next = flag(next, added, undefined);
+	if (target !== undefined) next = flag(next, target, true);
+	return next;
+}
+
+/** Applies `claimLabel` when the block now at `path` is a field in a group. */
+function claimLabelFor(schema: SheetSchema, path: NodePath): SheetSchema {
+	const ref = parentOf(path);
+	const node = getNode(schema, path);
+	return ref?.parentPath && node && isControl(node)
+		? claimLabel(schema, ref.parentPath, ref.index)
+		: schema;
+}
+
 export function insert(
 	layout: Layout,
 	parentPath: NodePath | null,
@@ -128,7 +162,15 @@ export function insert(
 		throw new TreeOpError(`"${slot}" is not a list`);
 	}
 	const list = (existing as SheetElement[] | undefined) ?? [];
-	return placeAt(base, listPath, list, gridRowIndex(list, node, index), node);
+	const placed = placeAt(base, listPath, list, gridRowIndex(list, node, index), node);
+	const at = placed.selection as NodePath;
+	return {
+		...placed,
+		schema:
+			node.type === "group"
+				? claimLabel(placed.schema, at)
+				: claimLabelFor(placed.schema, at),
+	};
 }
 
 // The renderer reads a grid's first header, so a header goes first and a row never ahead of it.
@@ -143,6 +185,15 @@ function gridRowIndex(
 	}
 	return index;
 }
+
+/** Whether a block inserted ahead of the one at `path` would stay ahead of it. */
+export function canInsertBefore(layout: Layout, path: NodePath): boolean {
+	const { ref, list } = siblingsOf(layout, path);
+	const row = { type: "grid_row" } as SheetElement;
+	return gridRowIndex(list, row, ref.index) === ref.index;
+}
+
+export const canDuplicate = (node: SheetElement) => node.type !== "grid_header";
 
 export function remove(layout: Layout, path: NodePath): OpResult {
 	const { ref, listPath, list } = siblingsOf(layout, path);
@@ -281,10 +332,7 @@ export function moveTo(
 	const node = structuredClone(plan.node);
 	let renamed: Rename[] = [];
 	if (node.type === "grid_row") {
-		const taken = new Set<string>();
-		for (const sibling of (getAt(layout, plan.destList) ?? []) as SheetElement[]) {
-			if (sibling.type === "grid_row") taken.add(sibling.key);
-		}
+		const taken = rowKeys((getAt(layout, plan.destList) ?? []) as SheetElement[]);
 		const key = nextFreeName(node.key, taken);
 		if (key !== node.key) renamed = [{ from: node.key, to: key }];
 		node.key = key;
@@ -301,7 +349,10 @@ export function moveTo(
 		(scopeChanged || changesTable) &&
 		scopeKeysFor([plan.node], { quiet: true }).size > 0;
 	return {
-		schema: setIn(plan.schema, selection, 0, node) as SheetSchema,
+		schema: claimLabelFor(
+			setIn(plan.schema, selection, 0, node) as SheetSchema,
+			selection,
+		),
 		selection,
 		renamed,
 		valuesLeft: leaves ? { from: before.owner, to: after.owner } : null,
@@ -354,22 +405,89 @@ export function stripIds(node: SheetElement): void {
  */
 export function duplicate(layout: Layout, path: NodePath): OpResult {
 	const { ref, listPath, list } = siblingsOf(layout, path);
-	if (list[ref.index].type === "grid_header") {
+	if (!canDuplicate(list[ref.index])) {
 		throw new TreeOpError("A table has only one header");
 	}
 	const copy = structuredClone(list[ref.index]);
 	stripIds(copy);
 	// A table row's fields are a scope of their own; only its key can collide.
 	if (copy.type === "grid_row") {
-		const keys = new Set<string>();
-		for (const sibling of list) {
-			if (sibling.type === "grid_row") keys.add(sibling.key);
-		}
-		copy.key = nextFreeName(copy.key, keys);
+		copy.key = nextFreeName(copy.key, rowKeys(list));
 	} else {
 		renameCollisions([copy], namesInScope(layout, ref.parentPath, ref.slot));
 	}
-	return placeAt(layout, listPath, list, ref.index + 1, copy);
+	const placed = placeAt(layout, listPath, list, ref.index + 1, copy);
+	return {
+		...placed,
+		schema: claimLabelFor(placed.schema, placed.selection as NodePath),
+	};
+}
+
+/** Ticking a field in a group unticks its other fields, in the same result. */
+export function setAttachLabel(layout: Layout, path: NodePath, on: boolean): OpResult {
+	let { schema } = setKey(layout, path, "attach_label", on ? true : undefined);
+	const ref = parentOf(path);
+	const parent = ref?.parentPath ? getNode(layout, ref.parentPath) : undefined;
+	if (on && ref?.parentPath && parent?.type === "group") {
+		for (const index of controlIndexes(parent)) {
+			if (index === ref.index) continue;
+			const sibling = [...ref.parentPath, "content", index];
+			schema = setKey(schema, sibling, "attach_label", undefined).schema;
+		}
+	}
+	return { schema, selection: path };
+}
+
+const isNegative = (value: unknown) => (parseWholeNumber(value) ?? 0) < 0;
+
+/**
+ * Switches an `input` between text and whole number, converting its `default`
+ * to match in the same result. A default the new type can't hold is removed:
+ * unparseable text, or a negative number where negatives aren't allowed.
+ */
+export function setValueType(
+	layout: Layout,
+	path: NodePath,
+	wholeNumber: boolean,
+): OpResult {
+	const { default: current, allow_negative } = requireNode(layout, path) as {
+		default?: unknown;
+		allow_negative?: unknown;
+	};
+	let { schema } = setKey(layout, path, "value_type", wholeNumber ? "int" : undefined);
+	if (!wholeNumber) {
+		schema = setKey(schema, path, "allow_negative", undefined).schema;
+		schema = setKey(schema, path, "format", undefined).schema;
+		if (typeof current === "number") {
+			schema = setKey(schema, path, "default", String(current)).schema;
+		}
+	} else {
+		const next = typeof current === "string" ? parseWholeNumber(current) : current;
+		const kept = allow_negative !== true && isNegative(next) ? undefined : next;
+		schema = setKey(schema, path, "default", kept).schema;
+	}
+	return { schema, selection: path };
+}
+
+/** Disallowing negatives drops a negative `default` in the same result. */
+export function setAllowNegative(
+	layout: Layout,
+	path: NodePath,
+	on: boolean,
+): OpResult {
+	const { default: current } = requireNode(layout, path) as { default?: unknown };
+	let { schema } = setKey(layout, path, "allow_negative", on ? true : undefined);
+	if (!on && isNegative(current)) {
+		schema = setKey(schema, path, "default", undefined).schema;
+	}
+	return { schema, selection: path };
+}
+
+/** The API rejects a rich text box that is `live`, so turning rich text on drops it. */
+export function setRichText(layout: Layout, path: NodePath, on: boolean): OpResult {
+	let { schema } = setKey(layout, path, "richtext", on ? true : undefined);
+	if (on) schema = setKey(schema, path, "live", undefined).schema;
+	return { schema, selection: path };
 }
 
 /** Sets `key` on the element at `path`, or removes it when `value` is `undefined`. */
@@ -417,7 +535,8 @@ export function renameField(
 	const content = (group as { content: SheetElement[] }).content;
 	const labelIndex = firstLabelIndex(group);
 	if (labelIndex < 0) throw new TreeOpError("This group has no label");
-	const oldLabel = (content[labelIndex] as { text: string }).text;
+	const { text } = content[labelIndex] as { text?: unknown };
+	const oldLabel = typeof text === "string" ? text : "";
 	if (oldLabel === label)
 		return { schema: layout as SheetSchema, selection: groupPath };
 
@@ -427,7 +546,7 @@ export function renameField(
 		"text",
 		label,
 	).schema;
-	const controlIndex = boundControlIndex(group);
+	const controlIndex = namedFieldIndex(group);
 	const ref = parentOf(groupPath);
 	const slug = slugName(label);
 	const oldName = (content[controlIndex] as { name?: unknown } | undefined)?.name;
@@ -480,7 +599,7 @@ export function setGroupControlName(
 	name: string | undefined,
 ): OpResult {
 	const group = requireGroup(layout, groupPath);
-	const index = boundControlIndex(group);
+	const index = namedFieldIndex(group);
 	if (index < 0) throw new TreeOpError("This group has no single field to name");
 	const result = setKey(layout, [...groupPath, "content", index], "name", name);
 	return { ...result, selection: groupPath };

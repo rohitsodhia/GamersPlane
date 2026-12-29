@@ -18,6 +18,10 @@
 	   (all but `char-sheet--stacked`) and any `grid` whose `columns`
 	   references it, so a stack of both lines up. Sheets may re-set it on a `section`. */
 	--char-sheet-label-col: 11rem;
+	/* Matches the height of a text input (1.5em line, 0.3em padding, 1px borders),
+	   so a checkbox or a link beside inputs centers on their line instead of
+	   hanging from the top or bottom of the row. */
+	--char-sheet-control-h: calc(2.1em + 2px);
 
 	display: flex;
 	flex-direction: column;
@@ -95,6 +99,15 @@
 	grid-column: 1 / -1;
 }
 
+/* Stands in for a block that threw while rendering. */
+.block-error {
+	padding: 0.25rem 0.5rem;
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius);
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+}
+
 /* --- Size tokens (`size` on input, select, computed text) ------------------- */
 
 .size-xs {
@@ -149,13 +162,6 @@
 .field {
 	display: inline-flex;
 	gap: 0.35rem;
-}
-
-/* Matches the height of a text input (1.5em line, 0.3em padding, 1px borders),
-   so a checkbox or a link beside inputs centers on their line instead of
-   hanging from the top or bottom of the row. */
-.root {
-	--char-sheet-control-h: calc(2.1em + 2px);
 }
 
 .field--checkbox {
@@ -237,6 +243,21 @@
 	max-width: 100%;
 }
 
+/* A button centres its own text and the value is only as wide as itself, so
+   without both an author's `text-align` does nothing. */
+.select :global(.react-aria-Button) {
+	text-align: inherit;
+}
+
+.select :global(.react-aria-SelectValue) {
+	flex-grow: 1;
+}
+
+/* Likewise for a sized computed value's wrapper, which is a flex box. */
+.field--text > .value {
+	flex-grow: 1;
+}
+
 .root input[type="text"] {
 	max-width: 100%;
 }
@@ -253,7 +274,10 @@
 	field-sizing: fixed;
 }
 
+/* As wide as the textarea it stands in for, so `text-align` has room to act. */
 .value--multiline {
+	display: block;
+	width: 100%;
 	white-space: pre-wrap;
 }
 
@@ -286,18 +310,37 @@
 /* Body height animates via the grid-rows 0fr/1fr trick — widely supported, no
    interpolate-size / discrete-transition dependency. The inner wrapper clips the
    content while the row track collapses. */
+.collapsible {
+	--collapse-duration: 0.2s;
+}
+
 .collapsible-body {
 	display: grid;
 	grid-template-rows: 0fr;
-	transition: grid-template-rows 0.2s ease;
+	transition: grid-template-rows var(--collapse-duration) ease;
 }
 
-.collapsible[data-open="true"] .collapsible-body {
+/* Child selectors, so a closed collapsible nested in an open one stays closed. */
+.collapsible[data-open="true"] > .collapsible-body {
 	grid-template-rows: 1fr;
 }
 
-/* Lays its content out like a section does. Otherwise an inline-flex `group`
-   inside shrinks to its content and a full-width textarea collapses with it. */
+/* Open content may spill (roll icons, the builder's outline), but not until the
+   height has finished growing; the animation holds the clip for that long. */
+.collapsible[data-open="true"] > .collapsible-body > .collapsible-body-inner {
+	overflow: visible;
+	animation: collapsible-clip var(--collapse-duration);
+}
+
+@keyframes collapsible-clip {
+	from,
+	to {
+		overflow: hidden;
+	}
+}
+
+/* Lays its content out like a vertical section does, so blocks inside stretch to
+   its width and are spaced alike. */
 .collapsible-body-inner {
 	display: flex;
 	flex-direction: column;
@@ -309,6 +352,10 @@
 @media (prefers-reduced-motion: reduce) {
 	.collapsible-body {
 		transition: none;
+	}
+
+	.collapsible[data-open="true"] > .collapsible-body > .collapsible-body-inner {
+		animation: none;
 	}
 }
 
@@ -377,19 +424,10 @@
 
 /* Grid mode (schema sets `columns`): header and rows become subgrids of the
    repeater's own tracks, so header text actually sits over its column's
-   inputs instead of just flexing next to whatever's nearby. Overrides the
-   plain flex layout above — declared after it so these classes win. */
+   inputs instead of just flexing next to whatever's nearby. */
 .repeater--grid {
 	display: grid;
 	gap: 0.4rem 0.75rem;
-}
-
-.repeater-header--grid,
-.repeater-row--grid {
-	display: grid;
-	grid-column: 1 / -1;
-	grid-template-columns: subgrid;
-	align-items: center;
 }
 
 /* Drops out of the box tree so each row is a direct grid item of
@@ -450,8 +488,11 @@
 	gap: 0.4rem 0.75rem;
 }
 
-/* Header and each row are subgrids so their cells align to the grid's columns
-   while every row stays its own styleable box. */
+/* Header and each row, of a grid or a grid-mode repeater, are subgrids so their
+   cells align to the columns while every row stays its own styleable box. Must
+   follow the repeater's flex layout, which it overrides. */
+.repeater-header--grid,
+.repeater-row--grid,
 .grid-header,
 .grid-row {
 	display: grid;
@@ -464,10 +505,7 @@
 	margin-bottom: 0.15rem;
 	font-weight: 600;
 	font-size: var(--font-size-sm);
-}
-
-/* Header cells auto-flow from column 1 unless the schema pins them with `col`. */
-.grid-header-cell {
+	/* Set on the row, not its cells, so a `grid_header`'s `text-align` reaches them. */
 	text-align: center;
 }
 
@@ -482,6 +520,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	text-align: center;
 }
 
 /* Display mode: a stored value (the span that replaces an input) sits centered
@@ -491,12 +530,6 @@
 }
 
 .grid-row > input[type="text"] {
-	width: 100%;
-	box-sizing: border-box;
-	text-align: center;
-}
-
-.grid-row > .field > input[type="text"] {
 	width: 100%;
 	box-sizing: border-box;
 	text-align: center;
@@ -557,6 +590,9 @@ span.rollable {
 	left: var(--roll-x, 0%);
 	top: var(--roll-y, 50%);
 	transform: translate(-50%, -50%);
+	/* Shrink-to-fit gives it no width at `--roll-x: 100%`: the svg's
+	   percentage max-width leaves it no minimum. */
+	width: max-content;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;

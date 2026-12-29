@@ -3,11 +3,15 @@ import { resolve } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { NodePath } from "../-builder/paths";
-import { pathKey } from "../-builder/paths";
 import { DesignCanvas, nodeSelector, parsePathKey } from "./design-canvas";
+import { type NodePath, pathKey } from "./node-path";
 import { SheetRenderer } from "./SheetRenderer";
-import { type SheetMode, SheetValuesProvider } from "./sheet-values";
+import {
+	type SheetMode,
+	type SheetStore,
+	SheetValuesProvider,
+	useSheetStore,
+} from "./sheet-values";
 import type { SheetSchema } from "./types";
 
 beforeEach(() => {
@@ -177,14 +181,34 @@ describe("DesignCanvas selection", () => {
 		});
 	});
 
-	it("outlines the selected node with a rule keyed on its escaped path", () => {
-		const { container } = renderDesign(
-			[{ type: "section", content: [{ type: "text", text: "x" }] }],
-			{ selected: ["elements", 0, "content", 0] },
-		);
-		expect(container.querySelector("style")?.textContent).toContain(
-			'[data-sheet-node="elements.0.content.0"]',
-		);
+	it("outlines a templated grid once, and a template cell in every row", () => {
+		const elements = [
+			{
+				type: "template_grid",
+				name: "stats",
+				items: [
+					{ key: "str", label: "Strength" },
+					{ key: "dex", label: "Dexterity" },
+				],
+				template: [{ type: "input", name: "v" }],
+			},
+		];
+		const outlined = (selected: NodePath) => {
+			const { container, unmount } = renderDesign(elements, { selected });
+			const selector = container.querySelector("style")?.textContent?.split(" {")[0];
+			const matches = [...container.querySelectorAll(selector ?? "")];
+			const nodes = [...nodesAt(container, pathKey(selected))];
+			unmount();
+			return { matches, nodes };
+		};
+
+		const grid = outlined(["elements", 0]);
+		expect(grid.nodes.length).toBeGreaterThan(1);
+		expect(grid.matches).toEqual([grid.nodes[0]]);
+
+		const cell = outlined(["elements", 0, "template", 0]);
+		expect(cell.matches).toHaveLength(2);
+		expect(cell.matches).toEqual(cell.nodes);
 	});
 
 	it("escapes quotes and backslashes in a selector value", () => {
@@ -340,6 +364,102 @@ describe("design-mode rendering", () => {
 		const tagged = nodesAt(container, "elements.0");
 		expect(tagged).toHaveLength(1);
 		expect(tagged[0]).toHaveTextContent("Perception");
+	});
+});
+
+let store: SheetStore;
+function StoreProbe() {
+	store = useSheetStore();
+	return null;
+}
+
+describe("design mode with a changing layout", () => {
+	const canvas = (elements: unknown[]) => (
+		<SheetValuesProvider mode="edit">
+			<SheetRenderer schema={schemaOf(elements)} design />
+			<StoreProbe />
+		</SheetValuesProvider>
+	);
+
+	it("follows a field's default, including its removal", () => {
+		const fields = (extra: object) => [
+			{ type: "input", name: "a", value_type: "int", ...extra },
+			{
+				type: "text",
+				name: "twice",
+				formula: { op: "*", args: [{ ref: "a" }, 2] },
+			},
+		];
+		const { rerender } = render(canvas(fields({ default: 3 })));
+
+		rerender(canvas(fields({ default: 4 })));
+		expect(screen.getByRole("textbox")).toHaveValue("4");
+		expect(screen.getByText("8")).toBeInTheDocument();
+
+		rerender(canvas(fields({})));
+		expect(screen.getByRole("textbox")).toHaveValue("");
+		expect(screen.getByText("0")).toBeInTheDocument();
+	});
+
+	it("shows a repeater's min rows as min goes up and down", () => {
+		const rows = (min: number) => [
+			{ type: "repeater", name: "r", min, content: [{ type: "input", name: "f" }] },
+		];
+		const { rerender } = render(canvas(rows(1)));
+
+		rerender(canvas(rows(3)));
+		expect(screen.getAllByRole("textbox")).toHaveLength(3);
+		expect(store.get(["r"])).toHaveLength(3);
+
+		rerender(canvas(rows(0)));
+		expect(screen.getAllByRole("textbox")).toHaveLength(1);
+		expect(store.get(["r"])).toHaveLength(1);
+	});
+});
+
+describe("roll icon", () => {
+	const elements = [
+		{ type: "label", text: "Perception", roll: { dice: "1d20" } },
+		{
+			type: "group",
+			content: [{ type: "label", text: "Save" }],
+			roll: { dice: "1d20" },
+		},
+		{
+			type: "template_grid",
+			name: "stats",
+			items: [{ key: "str", label: "Strength" }],
+			template: [{ type: "input", name: "mod" }],
+			label_roll: { dice: "1d20+${$row.mod}" },
+		},
+	];
+	const icons = (container: HTMLElement) =>
+		container.querySelectorAll('span[aria-hidden="true"]:has(> svg)');
+
+	it("marks each rollable block in design mode without becoming a control", async () => {
+		const user = userEvent.setup();
+		const { container, onSelect } = renderDesign(elements);
+
+		expect(icons(container)).toHaveLength(3);
+		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.queryByRole("img")).toBeNull();
+		for (const icon of icons(container)) expect(icon).not.toHaveAttribute("tabindex");
+
+		await user.click(icons(container)[0]);
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 0]);
+		await user.click(icons(container)[2]);
+		expect(onSelect).toHaveBeenLastCalledWith(["elements", 2], 0);
+	});
+
+	it("is absent in plain edit mode", () => {
+		const { container } = render(
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer schema={schemaOf(elements)} onRoll={vi.fn()} />
+			</SheetValuesProvider>,
+		);
+		expect(icons(container)).toHaveLength(0);
+		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.queryByRole("img")).toBeNull();
 	});
 });
 

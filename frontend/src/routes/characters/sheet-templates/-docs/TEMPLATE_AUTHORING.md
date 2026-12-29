@@ -20,14 +20,18 @@ the builder.
 
 - In Edit layout mode, click a block to select it. An edit pane docks along the
   bottom of the window, so the template keeps its full width and scrolls to keep
-  the selected block visible above it. It shows the block's simple keys, its path
-  in the template, and actions (insert before or after, add inside, move, duplicate,
-  delete, select parent), with lists such as a Templated Table's items and
-  columns in their own area. On a narrow screen the areas become Block,
-  Settings, and Lists tabs. Close it with the close button, `Esc`, or a click on
-  blank canvas. The pane's add-inside button is named for what it adds: **Add
-  column** on a Templated Table, **Add row** on a Table, **Add cell** on a Table
-  row or Header row, **Add field** on a Group, and **Add inside** elsewhere.
+  the selected block visible above it. The pane is tabbed: **Layers** (an outline
+  of the whole template), **Block** (the block's path in the template, and the
+  actions insert before or after, add inside, move, duplicate, delete, and select
+  parent), **Settings** (its simple keys), and, for blocks that have them,
+  **Lists** (such as a Templated Table's items and columns). It opens on Settings,
+  and returns there when you click or add another block, unless you are on
+  Layers. **Select parent** and the path links keep you on Block. **Layers** in
+  the toolbar opens the pane on the Layers tab, with or without a block
+  selected. Close the pane with the close button, `Esc`, or a click on blank
+  canvas. The pane's add-inside button is named for what it adds: **Add column** on a Templated
+  Table, **Add row** on a Table, **Add cell** on a Table row or Header row, **Add
+  field** on a Group, and **Add inside** elsewhere.
 - **Add element** in the toolbar opens a popover grouped as Layout, Fields,
   Text, and Tables and lists; entries the target can't hold are disabled, and
   a group with nothing the target can hold is left out. Fields adds just the
@@ -55,11 +59,41 @@ the builder.
   `grow` and `width`. The builder labels a section "Row" when it is horizontal
   and "Column" when it has `width` or `grow`; the JSON never says `row` or
   `column`.
+- A **Text field** has a **Type**: **Text** or **Whole number**
+  (`value_type: "int"`, §4.1). Whole number adds an **Allow negative** checkbox
+  (`allow_negative`), and its **Default** takes only whole numbers. Changing the
+  type converts the default in the same undo step, and a default that isn't a
+  whole number is removed. A negative default is removed too, unless **Allow
+  negative** is on. Whole number also adds **Show + sign**
+  (`format: "signed"`, §4.1).
+- **Calculated field**, under Fields, adds a `text` with a `name` and
+  `formula: 0`. Its **Saved as** behaves like any field's: in a group whose only
+  field it is, the name follows the label and is edited from the group, and
+  outside a group **Saved as** isn't under Advanced. **Show + sign** writes
+  `format: "signed"` (§3.4), and turning it off removes the key.
+- A calculated field's **Formula** is typed as text (§7.1), such as
+  `floor(($row.score - 10) / 2)`, and saved as the JSON tree. Text that can't be
+  read isn't saved, and the pane says why. So is a formula that depends on
+  itself, directly or through other calculated fields; the error names the path
+  (`total → bonus → total`). A name that isn't a field is saved with a warning,
+  so you can write the formula first (publishing still requires it to resolve).
+  **Insert field** puts a ref at the cursor, adding a `+` when it follows a
+  value and replacing the `0` a new field starts with, and leaves out long text
+  fields and the field itself. The **?** button lists the operators and
+  functions. A formula that can't be written as text (a malformed tree, or a ref
+  to a hyphenated name) is edited in the Code tab.
 - On a field's `group`, the pane's **Label** edits its first `label`, and
   the field's saved `name` follows the label until you edit the name by hand
   (a name still generated from the old label, or a preset placeholder such as
   `field_2`, is renamed). **Label position** sets or clears the `stacked` token
   in the group's `class`.
+- The first field added to a `group` gets **Label targets this field**
+  (`attach_label: true`, under **Advanced**) automatically, and fields added
+  after it don't. This covers adding, moving, dragging, and duplicating a field
+  into a group. In a group where no field is checked, adding one checks the
+  group's first existing field. Ticking the box on one field unticks it on the
+  group's others in a single undo step. Unticking or removing a field doesn't
+  check another one.
 - **Repeating rows** has a "Show a remove button on each row" toggle. Turning
   it on adds a `button` with `on_click: { "row": "remove" }` to the end of the
   row template, and turning it off removes every such button.
@@ -77,14 +111,42 @@ the builder.
   their label doesn't change the name.
 - Shortcuts (outside text fields): `Delete` removes the selected block,
   `Ctrl`/`Cmd`+`Z` undoes, `Ctrl`/`Cmd`+`Shift`+`Z` redoes, `Ctrl`/`Cmd`+`D`
-  duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects.
+  duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects and closes
+  the edit pane.
+- A **Text**, **Label**, or **Group** has a **Rollable** checkbox, and a
+  Templated Table has **Rollable row labels**. Turning it on adds
+  `{ "dice": "1d20" }` as `roll` (`label_roll` on a table), and turning it off
+  removes it. The form edits every key in §9.3: **Dice**, **Reason**, **Offer
+  advantage and disadvantage**, **When rolled** (`mode`), and **Icon
+  position**, leaving defaults out of the JSON. Dice the roller wouldn't accept
+  aren't saved; the pane says why. A `${…}` that names no field is saved with a
+  warning, so you can write the roll before adding the field (publishing still
+  requires it to resolve). A `roll` without a `dice` string is left to the Code
+  tab.
+- **Insert field**, beside Dice and Reason, lists the fields the roll can read
+  from where it sits (this row, the loop, and the sheet), with a filter box, and
+  puts the chosen `${…}` at the cursor. In Dice, a field inserted after a number
+  or another field is added to it with a `+`. Dice leaves out long text fields,
+  and Reason leaves out rich text ones. `$(…)` segments can be typed by hand.
+- In Edit layout a rollable block shows its dice icon where the roll will put
+  it. It only marks the spot: clicking it selects the block. Preview shows no
+  dice icons.
 - The builder covers adding, deleting, moving, and duplicating elements, plus
   basic keys such as `name`, text, and sizes. Keys that need more than a plain
-  value (`formula`, `roll`, `styles`, `class_when`, `style_when`, `on_click`,
-  and select options given as `{value, label}` pairs) are listed in the edit
-  pane and edited in the Code tab. So are a `columns` that isn't a list of
+  value (`class_when`, `style_when`, `on_click`, and
+  select options given as `{value, label}` pairs) are listed in the edit pane
+  and edited in the Code tab. So are a `columns` that isn't a list of
   strings and a loop's `items`; a table's `columns` list and a template grid's
   `{key, label}` rows have their own editors in the pane.
+- Beside **CSS classes**, **CSS styles** edits the block's `styles` (§8.2) as a
+  semicolon-separated list, such as `color: red; padding: 0.5rem`. It saves when
+  you leave the box or press `Enter`, and emptying it removes the key. If any
+  part isn't a `property: value` pair, names a property that isn't allowed, or
+  has a value that wouldn't work, nothing is saved and the pane says why. A
+  repeated property keeps its last value. A problem already in the JSON shows
+  under the box. A `styles` the box can't hold (a value that isn't a string, or
+  has a `;` outside parentheses, say) is edited in the Code tab. `row_class` and
+  `add_class` have no styles box.
 - The first builder edit normalises the JSON's formatting (four-space
   indentation), so the Code tab may show whitespace changes beyond the edit.
 - Renaming a field does not yet rewrite references to it (formulas, `target`,
@@ -122,6 +184,9 @@ The renderer (`SheetRenderer`) walks `elements` in order and maps each node's
 warning). The whole tree is rendered inside a **value store** provider that every
 input binds to.
 
+A block the renderer can't handle (a `select` with no `values`, say) shows "This
+block can't be shown." in its place, and the rest of the sheet renders as usual.
+
 ### 1.3 Edit mode vs. display mode
 
 The sheet renders in one of two modes:
@@ -153,6 +218,17 @@ nesting, not its visual nesting:
 - A `template_grid` or `grid` contributes one key holding an **object**, one
   entry per fixed row,
   keyed by the row's `key`: `name → { str: { ...row }, dex: { ...row } }`.
+
+**Naming rule.** Names and keys use only letters, numbers, and underscores (no
+spaces or hyphens):
+
+- Every element's `name` must also start with a letter, and can't be `true` or
+  `false`.
+- A `grid_row`'s `key`, a `template_grid` item's `key`, and the keys of a
+  `loop`'s `items` entries may start with a digit (`levels.1.slots`).
+
+Publishing rejects a template that breaks the rule. A draft that breaks it can
+still be saved.
 
 So a template with a top-level `name` input, a `classes` repeater, and a `stats`
 grid produces:
@@ -189,7 +265,37 @@ Regardless of `type`, any node may include:
 | `styles` | object | Inline style overrides, restricted to an allowlist of properties and value formats (§8.2). Authored kebab-case like CSS. |
 | `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.4) |
 | `style_when` | array | Conditional inline styles — `[ { "when": <formula>, "styles": { ... } } ]`. Merged on while `when` is truthy. (§7.4) |
-| `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column. Ignored elsewhere. |
+| `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column, and it names the field in that column (§5.1, §5.3). On a `repeater` it needs `columns`. Ignored elsewhere. |
+
+### 1.6 What saving and publishing refuse
+
+**Saving a draft** refuses JSON it can't use, and says where it is:
+
+- A value of the wrong type. `name`, `key`, `id`, `class`, `text`, button and
+  item labels, `target`, `row_class`, `add_label`, and `add_class` are strings.
+  `col`, `min`, `max`, `maxlength`, and `rows` are numbers, and a loop's `count`
+  is a number or a formula. `attach_label`, `headerbar`, `collapsed`, and
+  `richtext` are booleans.
+- `styles`, each `classes` bundle, and each `style_when` entry's `styles` are
+  objects whose values are strings or numbers. `class_when` is an object, and
+  `style_when` is a list of `{ "when", "styles" }`.
+- `items` is a list of objects, `columns` is a list of strings, `values` is a
+  list of strings or `{ "value", "label" }` pairs of strings, and `on_click` is
+  `{ "set", "to" }` or `{ "row": "add" | "remove" }`.
+- A `default` of the wrong type: a string or number for `input` and `textarea`
+  (a rich text box also takes a document), a string for `select`, and a boolean
+  for `checkbox`.
+- JSON nested more than 200 levels deep (elements nest at most 64 deep), or a
+  number that isn't finite.
+
+Unknown keys are ignored, and `null` for one of the keys above reads as leaving
+it out.
+
+**Publishing** also needs a `name` on every value field (`input`, `textarea`,
+`select`, `checkbox`, computed `text`, `repeater`, `grid`, and
+`template_grid`), a `key` on every `grid_row` and `template_grid` item,
+unique within its table, and `values` on every `select`. It checks names (§1.4)
+and formulas and refs (§7.2) too.
 
 ---
 
@@ -418,8 +524,13 @@ A read-only value derived from other fields. Use `formula` + `name` and **not**
 |---|---|---|
 | `formula` | expression | Required. An expression tree (§7) that reads other fields by ref path (§7.2); recomputed whenever a referenced field changes. |
 | `name` | string | Required with `formula`. The result is written back into the store under this key (edit mode) so other formulas and the saved character can read it. |
-| `format` | string | Optional. `"number"` (default) → the number as-is; `"signed"` → non-negatives get a leading `+`; `"text"` → stringified. Booleans render `yes` / `no`. |
+| `format` | string | Optional. `"number"` (default) → the number as-is; `"signed"` → non-negatives get a leading `+`; `"text"` → stringified. Booleans render `yes` / `no`. Decimals are shown to about 12 significant digits, so `3 × 0.1` reads `0.3`. |
 | `size` | string | Optional. A width token (§4.1). Default: the value's natural width. Not allowed on a literal `text`. |
+
+A formula that reads its own result, directly or through other computed fields
+(`total` reads `bonus`, which reads `total`), still shows a value, but the result
+isn't written to the store (dev-console warning). Fields that read it see the
+value stored for it earlier, or `0` if there is none.
 
 ```jsonc
 // In a grid row, next to that row's `score` input:
@@ -448,14 +559,26 @@ Single-line text field.
 | Key | Type | Notes |
 |---|---|---|
 | `name` | string | Required. Storage key. |
+| `value_type` | string | Optional. `"int"` for a whole number; `"text"` (the default, usually left out) for anything. |
+| `allow_negative` | boolean | Optional, default `false`. Only meaningful with `value_type: "int"`. |
+| `format` | string | Optional. `"number"` (default) or `"signed"`. `"signed"`, with `value_type: "int"`, shows non-negatives with a leading `+` (`+3`, `+0`) where the value is read; the edit box, the stored value, and formulas are unaffected. Any other value is rejected when the template is saved. |
 | `maxlength` | number | Optional. Forwarded to the input's `maxLength`. |
-| `default` | string \| number | Optional. Coerced to a string. |
+| `default` | string \| number | Optional. Coerced to the `value_type`: a string, or a number for `"int"`. |
 | `size` | string | Optional. A width token, below. Default `full`. |
 | `attach_label` | boolean | Optional. See §2.2. |
 
 ```jsonc
-{ "type": "input", "name": "score", "maxlength": 2, "default": 10, "size": "xs" }
+{ "type": "input", "name": "score", "value_type": "int", "maxlength": 2, "default": 10, "size": "xs" }
 ```
+
+**Whole numbers.** A `value_type: "int"` input takes digits only, with an
+optional leading `+`, and saves a number (`+3` is saved and shown as `3`).
+Without `allow_negative` a phone shows its number pad. With it, a leading `-` is
+also accepted and the phone shows its normal keyboard, since iOS number pads
+have no minus key. A value saved while the field was text stays as it is until
+edited: one that isn't a whole number (`12 (+1)`) still shows, and can be
+deleted from, have digits changed, or be replaced. These rules apply in the
+browser only; stored values aren't checked when saved.
 
 **Sizes.** `input`, `select`, and computed `text` (§3.4) take one `size` token
 from this closed set; anything else is ignored (dev-warned) and rejected when
@@ -493,6 +616,11 @@ Multi-line text field. Display mode preserves newlines.
 { "type": "textarea", "name": "backstory", "rows": 4 }
 { "type": "textarea", "name": "bio", "richtext": true }
 ```
+
+You can switch `richtext` on or off on a published field. Characters keep what
+they had: plain text shows in a rich box one paragraph per line, and rich text
+shows in a plain box as its text alone. Formatting is lost once the character is
+saved again after an edit in the plain box.
 
 ### 4.3 `select`
 
@@ -565,7 +693,8 @@ update immediately.
   loses focus. Nothing is sent if the value is the same as the last saved one.
   The field dims while the save is in flight.
 - **If a save fails** an error message appears beside the field and the field
-  goes back to its last saved value.
+  goes back to its last saved value. If you have typed something else since, that
+  stays and saves next. A change made while a save is in flight is sent after it.
 - **Repeaters:** rows still can't be added or removed in display mode, and a
   live field in a repeater can only change a row that already exists.
 - **Edit mode** is unchanged; it saves the whole sheet with the Save button.
@@ -599,6 +728,12 @@ is an array of row records, each keyed by its child elements' own `name`s.
 `select`, `checkbox`, `text`. An add/remove `button` (§5.2),
 `collapsible-toggle`, and `collapsible` consume no header slot and don't shift
 column alignment.
+
+A header also names its field for screen readers. Headers go to those cells in
+order; with `columns`, one with `col` names the cell in that column (counting
+every cell), and the headers after it carry on from there. With `columns`, each
+header sits over the cell it names, so a button placed before a field keeps its
+own column with nothing above it.
 
 ```jsonc
 {
@@ -668,11 +803,16 @@ Keys common to both:
 | `columns` | string[] | Optional. Grid track list (§8.4), one entry per column. Falls back to a label column + one flexible column. |
 | `row_class` | string | Optional. Extra class on every row wrapper. |
 
+A field in a table is named, for screen readers, by its row's label (a first
+cell that is a `label` or literal `text`) and its column's header. Each cell takes
+one column, so headers run from the first column (the label column included)
+unless `col` pins them. A `group` cell with its own `label` keeps that name.
+
 #### `template_grid` — `items` + `template`
 
 | Key | Type | Notes |
 |---|---|---|
-| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `template`, scoped under `name[key]`. |
+| `items` | array | `[ { "key", "label" } ]`. Each becomes a row: first cell is a literal `text` of `label`, remaining cells are `template`, scoped under `name[key]`. Publishing needs each `key`, unique within the table. |
 | `template` | array | The shared row template. Child `name`s are row-relative. |
 | `header` | array | Optional. Rendered once on the tracks. A child may carry `col` to pin it over a column. |
 | `label_roll` | object | Optional. A `roll` (§9.3) applied to every generated row label. `${$row.*}` resolves per row, and the reason defaults to the row's label. |
@@ -795,10 +935,10 @@ A `loop` has no wrapper of its own — its `class` / `styles` / `class_when` /
 
 ## 7. Formulas (expression trees)
 
-A formula is a small **expression tree** authored directly as JSON. There is no
-string syntax — you write the tree. It appears in: computed `text` (`formula`),
-`class_when` / `style_when` conditions (`when`), a `loop`'s `count`, and a
-`button`'s `on_click.to`.
+A formula is a small **expression tree** saved as JSON. It appears in: computed
+`text` (`formula`), `class_when` / `style_when` conditions (`when`), a `loop`'s
+`count`, and a `button`'s `on_click.to`. In the Code tab you write the tree; the
+visual builder also takes a computed field's formula as text (§7.1).
 
 ### 7.1 Node forms
 
@@ -810,10 +950,29 @@ Expr :=
   | { "op": "<name>", "args": [ Expr, ... ] }
 ```
 
+**Text form.** The visual builder's **Formula** box reads and shows the same
+tree as text. The text is never stored, so `floor((score - 10) / 2)` is saved as
+`{ "op": "floor", "args": [ { "op": "/", "args": [ ... ] } ] }`.
+
+| Piece | Form |
+|---|---|
+| Values | `10`, `1.5`, `-2`, `true`, `false` |
+| Fields | bare refs (§7.2): `hp`, `stats.str.mod`, `levels.1.slots`, `$row.score`, `$item.sides`, `$index`, `stats.$($row.stat).mod` |
+| Operators, loosest first | `\|\|`; `&&`; `==` `!=` `<` `<=` `>` `>=`; `+` `-`; `*` `/` `%`; unary `-` (`neg`) and `!` |
+| Functions | `if(test, then, else)`, `floor`, `ceil`, `round`, `abs`, `min`, `max`, `clamp(value, low, high)`, `sum` |
+
+- Parentheses group. `a + b + c` becomes two nested `+` nodes.
+- A single `=` is read as `==`. Comparisons don't chain: write
+  `1 < x && x < 5`, not `1 < x < 5`.
+- A function name counts as one only before `(`, so a field may still be called
+  `floor`.
+
 ### 7.2 References
 
 A ref is a dotted **path** of field `name`s and grid row `key`s, following the
-value document's nesting (§1.4):
+value document's nesting (§1.4). Each segment follows the naming rule in §1.4,
+which publishing enforces: a field `name` can't hold a hyphen or start with a
+digit, while a row `key` can start with one.
 
 - `{ "ref": "harm" }` — the root-level field `harm`. A path always starts at the
   **template root**, even inside a repeater/grid row — a single name is *not* looked
@@ -850,11 +1009,15 @@ be a whole segment (`stats.$($row.stat).mod`, not `stats.x$($row.stat)`), can't
 be nested, and doesn't work in an `$item.…` ref. The inner ref must point at a
 `select` (its option values should be names), an `input` / `textarea`, or a
 loop's `$item.<key>`; a value that doesn't name anything (including a blank
-select) reads as `0`.
+select) reads as `0`. A whole number field (`value_type: "int"`, §4.1) works
+too, naming a row by its digits: with `level` at `1`,
+`levels.$(level).slots` reads `levels.1.slots`. A loop's `$item.<key>` should
+hold strings (`"1"`, not `1`), since publishing only checks those.
 
 Publishing checks a dynamic ref with **every** value a `select` or a loop's
 `items` can give it (blank options aside), so each option must be a name in the
-spot the `$(…)` sits in. An `input`'s value can be anything, so only the part
+spot the `$(…)` sits in. A ref whose `$(…)` segments combine into more than
+10,000 paths is rejected. An `input`'s value can be anything, so only the part
 of the path before it is checked.
 
 **Publishing checks every ref.** A draft with a ref that doesn't resolve — in a
@@ -862,6 +1025,11 @@ formula, a `class_when` / `style_when`, a loop `count`, or a button's `on_click`
 — can't be published; the error names the ref, where it is, and why. Drafts
 themselves save regardless, and while previewing a draft an unresolved ref just
 reads as `0` (§7.4).
+
+**Publishing also checks every formula's shape.** Each node must be a number, a
+boolean, a ref, or a known `op` with the number of `args` in §7.3. So `a + b + c`
+is written as two nested `+` nodes, not one with three args. A draft with a
+malformed formula can still be saved.
 
 ### 7.3 Operators
 
@@ -957,6 +1125,10 @@ dropped (dev-warned), never sent to the DOM.
 | `width` `height` | a length, or `auto` |
 | `padding` | 1–4 space-separated lengths |
 | `margin` | 1–4 space-separated lengths (each may be `auto`) |
+| `font-size` | a non-negative `<n>px`/`rem`/`em`/`%`, or `0` |
+| `font-weight` | `normal` \| `bold` \| `bolder` \| `lighter` \| `100`–`900` in hundreds |
+| `font-style` | `normal` \| `italic` \| `oblique` |
+| `text-align` | `left` \| `right` \| `center` \| `justify` \| `start` \| `end` |
 | `background-color` `color` `border-color` | `#rgb`–`#rrggbbaa` hex, `rgb()/rgba()`, `hsl()/hsla()`, or a bare CSS color name. **No `var()` / `oklch()`.** |
 | `background-image` | `url(...)` — **https:// or a root-relative `/path` only**. No `data:` / other schemes, no protocol-relative `//host` URLs, and no backslashes or spaces in the URL. |
 | `background-size` | 1–2 tokens of `cover` \| `contain` \| `auto` \| length |
@@ -983,6 +1155,11 @@ Notes:
   ] }
   ```
 
+- Font properties and `text-align` set on a container only partly reach its
+  children: a `group`'s label and a `header` keep their own font size, and text
+  boxes keep their own alignment. Set those on the element itself. `text-align`
+  has no visible effect on a box only as wide as its content (a computed `text`
+  with no `size`, a `button`, or a `collapsible-toggle`).
 - `z-index` is not settable. Setting `position: "absolute"` automatically stamps
   `z-index: 5` — enough to overlay fields on a `background-image` without manual
   stacking fights.
@@ -1168,7 +1345,8 @@ independently.
 `text`, `label` and `group` elements can carry a `roll`. In **display mode** the
 element gets a small dice icon; clicking the icon (or anywhere on the element)
 hands the roll to the post composer, which **prefills** it — nothing ever rolls
-by itself. `roll` does nothing in edit mode (no icon, no click), and nothing on a
+by itself. `roll` does nothing in edit mode (no icon, no click; the builder's
+Edit layout alone shows where the icon will sit), and nothing on a
 page with no post composer to receive it (such as the character's own page): the
 icon only appears where a roll can be taken, or where the page can say why it
 can't (a thread with rolls turned off). A `group` with a `roll` makes the whole
@@ -1473,7 +1651,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
         ] },
         { "type": "group", "content": [
           { "type": "label", "text": "Harm" },
-          { "type": "text", "name": "harm_readout", "formula": { "ref": "harm" } },
+          { "type": "input", "name": "harm", "value_type": "int", "default": 0, "size": "xs" },
           { "type": "button", "label": "Reset", "on_click": { "set": "harm", "to": 0 } }
         ] }
       ]
@@ -1518,7 +1696,6 @@ Resulting value document (after some editing):
     { "skill": "Arcana", "bonus": "+4" }
   ],
   "harm": 2,
-  "harm_readout": 2,
   "notes": "Owes the guild a favour.",
   "gm_notes": "Secretly the baron's heir."
 }

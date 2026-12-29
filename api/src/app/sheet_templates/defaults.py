@@ -1,16 +1,9 @@
 import json
 from pathlib import Path
 
-from app.sheet_templates.layout_validation import SCHEMA_VERSION
-
 _DEFAULT_LAYOUT_TEXT = (Path(__file__).parent / "default_layout.json").read_text(
     encoding="utf-8"
 )
-
-
-def empty_template_layout() -> dict:
-    """The minimal valid layout: the keys the renderer expects, no elements."""
-    return {"schema_version": SCHEMA_VERSION, "classes": {}, "elements": []}
 
 
 def default_template_layout() -> dict:

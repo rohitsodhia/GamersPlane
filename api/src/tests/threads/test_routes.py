@@ -285,6 +285,23 @@ class TestCreateThread:
         assert thread["first_post"]["id"] == thread["last_post"]["id"]
         assert thread["first_post"]["author"]["id"] == user.id
 
+    async def test_create_thread_null_title_returns_422(self, authed_client, create):
+        client, _user = authed_client
+        forum = await create(ForumFactory, heritage=[SITE_ROOT_FORUM_ID])
+
+        response = await client.post(
+            "/threads", json=new_thread_payload(forum_id=forum.id, title=None)
+        )
+
+        assert response.status_code == 422
+        assert response.json()["errors"] == [
+            {
+                "field": "title",
+                "code": "validation_error",
+                "detail": "Title is required.",
+            }
+        ]
+
     async def test_create_thread_sets_options(self, authed_client, create, db_session):
         client, user = authed_client
         forum = await create(ForumFactory, heritage=[SITE_ROOT_FORUM_ID])

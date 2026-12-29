@@ -14,13 +14,20 @@
 
 .character-meta {
 	display: flex;
-	gap: 2em;
+	flex-wrap: wrap;
+	gap: 0.5em 2em;
+	min-width: 0;
 	margin-bottom: 1em;
 
 	> div {
 		display: flex;
 		align-items: center;
 		gap: 0.5em;
+		min-width: 0;
+	}
+
+	input {
+		min-width: 0;
 	}
 
 	label,
@@ -89,6 +96,8 @@ h1:has(+ .top-links) {
 
 .character-details {
 	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em 1em;
 	align-items: center;
 	justify-content: space-between;
 	margin-bottom: 1em;

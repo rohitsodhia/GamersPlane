@@ -63,13 +63,13 @@ export function shouldRenderRowAction(
 export function templatePlacesAddButton(nodes: SheetElement[]): boolean {
 	return nodes.some((node) => {
 		if (
-			node.type === "button" &&
+			node?.type === "button" &&
 			isRepeaterRowAction(node.on_click) &&
 			node.on_click.row === "add"
 		) {
 			return true;
 		}
-		const children = (node as { content?: SheetElement[] }).content;
+		const children = (node as { content?: SheetElement[] } | null)?.content;
 		return Array.isArray(children) && templatePlacesAddButton(children);
 	});
 }

@@ -1,23 +1,19 @@
+import { type NodePath, ROOT_SLOT } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
-import {
-	type Axis,
-	canOffer,
-	type PalettePreset,
-	slotAxis,
-	slotsOf,
-	typeLabel,
-} from "./descriptors";
+import { type PalettePreset, typeLabel } from "./descriptors";
 import { firstLabelIndex, PLACEHOLDER_NAME, slugName } from "./group-field";
 import { type ScopeOwner, uniqueName, uniqueRowKey } from "./names";
+import { getAt, getNode, type Layout, parentOf } from "./paths";
+import { type Axis, canOffer, slotAxis, slotsOf } from "./placement";
+import { requiredLoss } from "./required";
 import {
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	parentOf,
-	ROOT_SLOT,
-} from "./paths";
-import { type MoveResult, stripIds } from "./tree-ops";
+	canDuplicate,
+	canInsertBefore,
+	type MoveResult,
+	move,
+	remove,
+	stripIds,
+} from "./tree-ops";
 
 export type InsertMode = "before" | "after" | "inside";
 
@@ -38,16 +34,16 @@ interface InsertWording {
 }
 
 /** The button glyph, accessible label, and note wording for an insert mode. */
-export function insertWording(axis: Axis, mode: InsertMode): InsertWording {
+function insertWording(axis: Axis, mode: InsertMode): InsertWording {
 	if (mode === "inside") return { glyph: "↳+", label: "Add inside", verb: "inside" };
 	if (axis === "horizontal") {
 		return mode === "before"
-			? { glyph: "←+", label: "Add to the left", verb: "left of" }
-			: { glyph: "→+", label: "Add to the right", verb: "right of" };
+			? { glyph: "←+", label: "Insert left", verb: "left of" }
+			: { glyph: "→+", label: "Insert right", verb: "right of" };
 	}
 	return mode === "before"
-		? { glyph: "↑+", label: "Add before", verb: "before" }
-		: { glyph: "↓+", label: "Add after", verb: "after" };
+		? { glyph: "↑+", label: "Insert before", verb: "before" }
+		: { glyph: "↓+", label: "Insert after", verb: "after" };
 }
 
 const INSIDE_LABELS: Partial<Record<string, string>> = {
@@ -61,6 +57,50 @@ const INSIDE_LABELS: Partial<Record<string, string>> = {
 /** The pane's inside-add button label, named for what the container's main slot holds. */
 export function insideLabel(node: SheetElement): string {
 	return INSIDE_LABELS[node.type] ?? "Add inside";
+}
+
+export interface BlockActions {
+	/** Only the insertions the block allows, in `before`, `after`, `inside` order. */
+	inserts: { mode: InsertMode; glyph: string; label: string }[];
+	moves: { delta: -1 | 1; label: string; enabled: boolean }[];
+	sideBySide: boolean;
+	canDuplicate: boolean;
+	/** Why Delete is unavailable, or `null` when it is. */
+	deleteBlock: string | null;
+	canSelectParent: boolean;
+}
+
+/** What can be done with the block at `path`, and what each action is called. */
+export function blockActions(layout: Layout, path: NodePath): BlockActions | null {
+	const node = getNode(layout, path);
+	const ref = parentOf(path);
+	if (!node || !ref) return null;
+	const axis = slotAxis(layout, ref.parentPath, ref.slot);
+
+	const modes: InsertMode[] = ["after"];
+	if (canInsertBefore(layout, path)) modes.unshift("before");
+	if (slotsOf(node).length > 0) modes.push("inside");
+
+	const sideBySide = axis === "horizontal";
+	const [back, forward] = sideBySide
+		? ["Move left", "Move right"]
+		: ["Move up", "Move down"];
+	const canMove = (delta: -1 | 1) => move(layout, path, delta).schema !== layout;
+
+	return {
+		inserts: modes.map((mode) => {
+			const { glyph, label } = insertWording(axis, mode);
+			return { mode, glyph, label: mode === "inside" ? insideLabel(node) : label };
+		}),
+		moves: [
+			{ delta: -1, label: back, enabled: canMove(-1) },
+			{ delta: 1, label: forward, enabled: canMove(1) },
+		],
+		sideBySide,
+		canDuplicate: canDuplicate(node),
+		deleteBlock: requiredLoss(layout, remove(layout, path).schema),
+		canSelectParent: ref.parentPath !== null,
+	};
 }
 
 export function describeTarget(target: InsertTarget): string {
@@ -210,8 +250,8 @@ function lastRow(content: readonly SheetElement[] | undefined) {
 function groupLabelSlug(group: SheetElement): string {
 	const content = (group as { content?: SheetElement[] }).content ?? [];
 	const label = content[firstLabelIndex(group)];
-	if (label?.type !== "label" || label.text === "Label") return "";
-	return slugName(label.text);
+	if (label?.type !== "label" || typeof label.text !== "string") return "";
+	return label.text === "Label" ? "" : slugName(label.text);
 }
 
 export function canInsertEntry(

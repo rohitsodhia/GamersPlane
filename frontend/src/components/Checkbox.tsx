@@ -8,7 +8,9 @@ export function Checkbox({
 	disabled,
 	indeterminate,
 	className,
+	ariaDescribedBy,
 }: {
+	ariaDescribedBy?: string;
 	id: string;
 	name: string;
 	checked: boolean;
@@ -22,6 +24,7 @@ export function Checkbox({
 		<RACCheckbox
 			id={id}
 			name={name}
+			aria-describedby={ariaDescribedBy}
 			isSelected={checked}
 			isIndeterminate={indeterminate}
 			onChange={onChange}

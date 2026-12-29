@@ -1,6 +1,6 @@
 from pydantic import ConfigDict
 
-from app.schema_base import SchemaBase, filtered_str
+from app.schema_base import SchemaBase, filtered_str, required_str, strip_whitespace
 
 
 class UserDetails(SchemaBase):
@@ -41,7 +41,7 @@ class GetPMResponse(SchemaBase):
 class NewPM(SchemaBase):
     username: str
     reply_to_id: int | None = None
-    title: str
+    title: str = required_str("Title", max_length=100, pipelines=[strip_whitespace])
     message: dict
 
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import { PALETTE } from "./descriptors";
-import type { NodePath } from "./paths";
 import {
 	canInsertEntry,
 	describeTarget,
@@ -69,6 +69,17 @@ describe("insideLabel", () => {
 	});
 });
 
+describe("newNode in a group whose label has no text", () => {
+	it("names the field as it would in an unlabelled group", () => {
+		const layout = layoutOf({ type: "group", content: [{ type: "label" }] });
+		const target = insertTarget(layout, ["elements", 0], null);
+		const entry = PALETTE.find((candidate) => candidate.id === "input");
+		if (!entry) throw new Error("no input preset");
+
+		expect(newNode(layout, target, entry)).toEqual({ type: "input", name: "field" });
+	});
+});
+
 describe("describeTarget", () => {
 	it("says left of or right of in a horizontal parent", () => {
 		expect(describeTarget(insertTarget(ROW, CHILD, "before"))).toBe(
@@ -79,7 +90,7 @@ describe("describeTarget", () => {
 		);
 	});
 
-	it("says before or after in a vertical parent", () => {
+	it("says after, not right of, in a vertical parent", () => {
 		expect(describeTarget(insertTarget(COLUMN, CHILD, "after"))).toBe(
 			'Adds after Text field "dex".',
 		);

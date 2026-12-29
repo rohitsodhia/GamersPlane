@@ -1,15 +1,9 @@
+import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
-import { DESCRIPTORS, slotsOf, typeLabel } from "./descriptors";
+import { DESCRIPTORS, typeLabel } from "./descriptors";
 import { boundControlIndex } from "./group-field";
-import {
-	ancestorsOf,
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	pathKey,
-	ROOT_SLOT,
-} from "./paths";
+import { ancestorsOf, getAt, getNode, type Layout } from "./paths";
+import { slotsOf } from "./placement";
 import { collectRequired, REQUIRED_NAMES } from "./required";
 
 export interface LayerRow {
@@ -221,6 +215,26 @@ export function shiftKeys(keys: ReadonlySet<string>, change: ListChange): Set<st
 	return next;
 }
 
+/** The change that puts the indexes back. */
+export function invertChange(change: ListChange): ListChange {
+	switch (change.type) {
+		case "insert":
+			return { type: "remove", path: change.path };
+		case "remove":
+			return { type: "insert", path: change.path };
+		case "move":
+			// `path` counts before the element leaves and `to` after, which is what
+			// makes swapping them the reverse move, even across lists.
+			return { type: "move", path: change.to, to: change.path };
+	}
+}
+
+/** The keys of the row at `path` and of everything inside it. */
+export function keysWithin(keys: ReadonlySet<string>, path: NodePath): string[] {
+	const root = pathKey(path);
+	return [...keys].filter((key) => key === root || key.startsWith(`${root}.`));
+}
+
 /** `keys` plus every row that has to be open for the node at `path` to show. */
 export function withAncestors(keys: ReadonlySet<string>, path: NodePath): Set<string> {
 	const next = new Set(keys);
@@ -229,22 +243,4 @@ export function withAncestors(keys: ReadonlySet<string>, path: NodePath): Set<st
 		next.add(pathKey(path.slice(0, ancestor.length + 1)));
 	}
 	return next;
-}
-
-export const LAYERS_STORAGE_KEY = "sheet-template-builder:layers";
-
-export function loadLayersOpen(): boolean {
-	try {
-		return localStorage.getItem(LAYERS_STORAGE_KEY) === "true";
-	} catch {
-		return false;
-	}
-}
-
-export function saveLayersOpen(open: boolean) {
-	try {
-		localStorage.setItem(LAYERS_STORAGE_KEY, String(open));
-	} catch {
-		// Storage unavailable: the choice just isn't remembered.
-	}
 }

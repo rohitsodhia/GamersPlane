@@ -99,8 +99,9 @@ export type SheetTemplate = {
 	layout: SheetSchema;
 	status: SheetTemplateStatus;
 	// Only filled on a draft: fields in the latest published version the draft
-	// no longer has. `label` is the field's value path, e.g. `abilities.str`.
-	removed_fields: { id: string; label: string }[];
+	// no longer has, or has `moved` so saved values won't follow. `label` is the
+	// field's value path, e.g. `abilities.str`.
+	removed_fields: { id: string; label: string; moved: boolean }[];
 	// Only filled by the GET; the save/publish/discard responses leave it out.
 	favorited?: boolean | null;
 };

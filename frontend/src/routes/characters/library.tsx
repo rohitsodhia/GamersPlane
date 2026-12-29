@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { z } from "zod";
 import {
 	ListFilters,
@@ -10,6 +10,7 @@ import {
 import LoadingSpinner from "#/components/LoadingSpinner";
 import Paginate from "#/components/Paginate";
 import { requireAuth } from "#/lib/auth-route";
+import { errorText } from "#/lib/error-text";
 import { pageHead } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -70,8 +71,11 @@ function LibraryResults() {
 	// invalidating: a refetch sets isFetching, which would swap the list for
 	// the spinner.
 	const queryClient = useQueryClient();
+	const [actionError, setActionError] = useState<string | null>(null);
 	const toggleFavoriteMutation = useMutation({
 		mutationFn: toggleCharacterFavorite,
+		onMutate: () => setActionError(null),
+		onError: (error) => setActionError(errorText(error)),
 		onSuccess: ({ favorited }, characterId) => {
 			queryClient.setQueriesData<GetLibraryResponse>(
 				{ queryKey: ["characters", "library"] },
@@ -88,6 +92,11 @@ function LibraryResults() {
 
 	return (
 		<div className={styles["library-results"]}>
+			{actionError !== null && (
+				<div className="banner error-banner sticky-banner" role="alert">
+					{actionError}
+				</div>
+			)}
 			{isFetching ? (
 				<LoadingSpinner />
 			) : isError ? (

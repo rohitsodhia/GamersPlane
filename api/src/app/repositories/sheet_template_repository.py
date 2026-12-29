@@ -399,7 +399,10 @@ class SheetTemplateRepository:
             )
             .join(SheetTemplate.system)
             .order_by(
-                favorited.desc(), System.sort_name.asc(), SheetTemplate.name.asc()
+                favorited.desc(),
+                System.sort_name.asc(),
+                SheetTemplate.name.asc(),
+                SheetTemplate.id.asc(),
             )
             .options(
                 selectinload(SheetTemplate.creator),
@@ -422,7 +425,7 @@ class SheetTemplateRepository:
         query = (
             select(System)
             .where(System.id.in_(template_systems))
-            .order_by(System.sort_name.asc())
+            .order_by(System.sort_name.asc(), System.id.asc())
         )
         return list(await self.db_session.scalars(query))
 
@@ -479,7 +482,9 @@ class SheetTemplateRepository:
                 ),
             )
             .join(SheetTemplate.system)
-            .order_by(System.sort_name.asc(), SheetTemplate.name.asc())
+            .order_by(
+                System.sort_name.asc(), SheetTemplate.name.asc(), SheetTemplate.id.asc()
+            )
             .options(
                 selectinload(SheetTemplate.creator),
                 selectinload(SheetTemplate.system),
@@ -547,32 +552,6 @@ class SheetTemplateRepository:
         back as it was; favorites, cleared on delete, don't."""
         sheet_template.deleted = None
         await self.db_session.flush()
-
-    async def get_by_creator_id(self, creator_id: int) -> list[SheetTemplate]:
-        query = (
-            select(SheetTemplate)
-            .where(SheetTemplate.creator_id == creator_id)
-            .options(
-                selectinload(SheetTemplate.creator),
-                selectinload(SheetTemplate.system),
-            )
-        )
-        return list(await self.db_session.scalars(query))
-
-    async def get_favorited_by_user_id(self, user_id: int) -> list[SheetTemplate]:
-        query = (
-            select(SheetTemplate)
-            .join(
-                SheetTemplateFavorite,
-                SheetTemplateFavorite.sheet_template_id == SheetTemplate.id,
-            )
-            .where(SheetTemplateFavorite.user_id == user_id)
-            .options(
-                selectinload(SheetTemplate.creator),
-                selectinload(SheetTemplate.system),
-            )
-        )
-        return list(await self.db_session.scalars(query))
 
     async def get(self, id: int, include_deleted: bool = False) -> SheetTemplate | None:
         query = (

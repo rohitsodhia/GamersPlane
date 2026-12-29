@@ -2,7 +2,12 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
-import { RepeaterRowActionsProvider } from "./repeater-context";
+import {
+	isRepeaterRowAction,
+	type RepeaterRowActions,
+	RepeaterRowActionsProvider,
+	shouldRenderRowAction,
+} from "./repeater-context";
 import { CellHeaderIdProvider, ScopeProvider } from "./sheet-values";
 import type { AddButtonPos, RowLayout, SheetElement } from "./types";
 
@@ -22,16 +27,15 @@ export interface RepeaterRowParams {
 	addRow: () => void;
 	canRemove: boolean;
 	removeRow: (rowKey: string, rowIndex: number) => void;
-	/** From `useHeaderCellIds`: which header id (if any) each headerable cell picks up. */
 	headerIds: string[];
-	isHeaderable: (type: string) => boolean;
+	/** From `matchHeaderCells`: the header index naming each template node. */
+	cellHeaders: (number | undefined)[];
 	renderCell: (cell: SheetElement, rowKey: string, cellIndex: number) => ReactNode;
 }
 
 /**
- * Walks `template` in order, wiring headerable cells to their header's
- * `aria-labelledby` id, then wraps the row in its value scope and
- * add/remove-action context.
+ * Walks `template` in order, wiring each cell to its header's `aria-labelledby`
+ * id, then wraps the row in its value scope and add/remove-action context.
  */
 export function buildRepeaterRow({
 	name,
@@ -49,25 +53,38 @@ export function buildRepeaterRow({
 	canRemove,
 	removeRow,
 	headerIds,
-	isHeaderable,
+	cellHeaders,
 	renderCell,
 }: RepeaterRowParams): ReactNode {
-	const cells: ReactNode[] = [];
-	// Advances only on headerable cells, so toggles/collapsibles/action buttons
-	// in between don't shift the column alignment with `headerIds`.
-	let fieldPos = 0;
+	const actions: RepeaterRowActions = {
+		addRow,
+		removeRow: () => removeRow(rowKey, rowIndex),
+		canAdd,
+		canRemove,
+		isLastRow: isLast,
+	};
+	const namesAfter = (i: number) =>
+		cellHeaders.slice(i + 1).some((header) => header != null);
 
-	template.forEach((node, i) => {
-		if (isHeaderable(node.type)) {
-			const headerId = headerIds[fieldPos++];
-			cells.push(
-				<CellHeaderIdProvider key={node.id ?? `cell-${i}`} headerId={headerId}>
-					{renderCell(node, rowKey, i)}
-				</CellHeaderIdProvider>,
-			);
-			return;
+	const cells: ReactNode[] = template.map((node, i) => {
+		const header = cellHeaders[i];
+		// A hidden add / remove button keeps its track, or the fields after it would
+		// slide out from under their headers.
+		if (
+			isGrid &&
+			node?.type === "button" &&
+			isRepeaterRowAction(node.on_click) &&
+			!shouldRenderRowAction(node.on_click.row, actions) &&
+			namesAfter(i)
+		) {
+			return <span key={node.id || `cell-${i}`} />;
 		}
-		cells.push(renderCell(node, rowKey, i));
+		if (header == null) return renderCell(node, rowKey, i);
+		return (
+			<CellHeaderIdProvider key={node?.id || `cell-${i}`} headerId={headerIds[header]}>
+				{renderCell(node, rowKey, i)}
+			</CellHeaderIdProvider>
+		);
 	});
 
 	if (isLast && addButtonPos === "row-end" && addButton) {
@@ -81,15 +98,7 @@ export function buildRepeaterRow({
 	return (
 		<ScopeProvider key={rowKey} name={name} index={rowIndex} template={template}>
 			<CollapsibleScopeProvider>
-				<RepeaterRowActionsProvider
-					value={{
-						addRow,
-						removeRow: () => removeRow(rowKey, rowIndex),
-						canAdd,
-						canRemove,
-						isLastRow: isLast,
-					}}
-				>
+				<RepeaterRowActionsProvider value={actions}>
 					<div
 						className={clsx(
 							styles["repeater-row"],

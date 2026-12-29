@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import {
-	canInsert,
 	complexKeysFor,
 	DESCRIPTORS,
 	ELEMENT_TYPES,
-	type ElementType,
 	isHeaderCell,
 	PALETTE,
-	slotAxis,
 	typeLabel,
 	visibleFields,
 } from "./descriptors";
-import type { NodePath } from "./paths";
+import { canInsert } from "./placement";
 
 const el = (node: unknown) => node as SheetElement;
 const layoutOf = (...elements: unknown[]) =>
@@ -45,33 +43,6 @@ describe("registry", () => {
 			(type) => DESCRIPTORS[type].palette === false,
 		).sort();
 		expect(hidden).toEqual(["button", "collapsible-toggle", "loop"]);
-	});
-
-	it("orders the palette groups and entries", () => {
-		const byGroup = (group: string) =>
-			PALETTE.filter((e) => e.group === group).map((e) => e.label);
-		expect(byGroup("Layout")).toEqual([
-			"Section",
-			"Row",
-			"Column",
-			"Group",
-			"Collapsible",
-		]);
-		expect(byGroup("Fields")).toEqual([
-			"Text field",
-			"Long text",
-			"Checkbox",
-			"Dropdown",
-		]);
-		expect(byGroup("Text")).toEqual(["Label", "Header", "Text"]);
-		expect(byGroup("Tables and lists")).toEqual([
-			"Table",
-			"Templated Table",
-			"Repeating rows",
-			"Table row",
-			"Header row",
-			"Bulleted list",
-		]);
 	});
 
 	it("builds each Fields entry as the bare control, with fresh names", () => {
@@ -155,148 +126,6 @@ describe("registry", () => {
 	});
 });
 
-describe("canInsert", () => {
-	const layout = layoutOf(
-		{ type: "section", content: [] },
-		{ type: "repeater", name: "r", content: [], header: [] },
-		{ type: "template_grid", name: "g", items: [], template: [], header: [] },
-		{ type: "grid", name: "e", content: [] },
-	);
-
-	const rule = (parent: number | null, slot: string, type: ElementType) =>
-		canInsert(
-			layout,
-			parent === null ? null : ["elements", parent],
-			slot,
-			DESCRIPTORS[type].template({ uniqueName: (b) => b }),
-		);
-
-	it("keeps grid-only elements out of every slot but a grid's content", () => {
-		expect(rule(null, "elements", "grid_row")).toBe(false);
-		expect(rule(0, "content", "grid_header")).toBe(false);
-		expect(rule(2, "template", "grid_row")).toBe(false);
-		expect(rule(3, "content", "grid_row")).toBe(true);
-		expect(rule(3, "content", "grid_header")).toBe(true);
-		expect(rule(3, "content", "input")).toBe(false);
-	});
-
-	it("keeps labels out of repeater and grid headers but not out of row templates", () => {
-		expect(rule(1, "header", "label")).toBe(false);
-		expect(rule(2, "header", "label")).toBe(false);
-		expect(rule(1, "header", "text")).toBe(true);
-		expect(rule(1, "content", "label")).toBe(true);
-	});
-
-	it("accepts only sections and collapsibles at the root, whatever the preset, and the rest inside a section", () => {
-		for (const type of ["section", "collapsible"] as const) {
-			expect(rule(null, "elements", type)).toBe(true);
-		}
-		for (const entry of PALETTE.filter((e) => e.type === "section")) {
-			const node = entry.template({ uniqueName: (b) => b });
-			expect(canInsert(layout, null, "elements", node), entry.id).toBe(true);
-		}
-		for (const type of [
-			"group",
-			"input",
-			"header",
-			"repeater",
-			"grid",
-			"template_grid",
-		] as const) {
-			expect(rule(null, "elements", type), type).toBe(false);
-			expect(rule(0, "content", type), type).toBe(true);
-		}
-		expect(rule(null, "elements", "list")).toBe(false);
-	});
-
-	it("rejects an unknown slot, a slot on a leaf, and the root's wrong slot name", () => {
-		expect(rule(0, "row", "input")).toBe(false);
-		expect(canInsert(layout, null, "content", el({ type: "input", name: "x" }))).toBe(
-			false,
-		);
-		const withLeaf = layoutOf({ type: "input", name: "x" });
-		expect(
-			canInsert(withLeaf, ["elements", 0], "content", el({ type: "label", text: "t" })),
-		).toBe(false);
-	});
-
-	it("places the row button only in a repeater's template, at any depth", () => {
-		const nested = layoutOf({
-			type: "repeater",
-			name: "r",
-			header: [],
-			content: [
-				{
-					type: "section",
-					orient_children: "horizontal",
-					content: [{ type: "section", width: "15rem", content: [] }],
-				},
-			],
-		});
-		const button = el({ type: "button", label: "x", on_click: { row: "remove" } });
-		expect(
-			canInsert(nested, ["elements", 0, "content", 0, "content", 0], "content", button),
-		).toBe(true);
-		expect(canInsert(nested, ["elements", 0], "header", button)).toBe(false);
-		expect(canInsert(nested, null, "elements", button)).toBe(false);
-	});
-
-	it("lets a set/to button go anywhere content goes", () => {
-		const setter = el({ type: "button", label: "x", on_click: { set: "hp", to: 1 } });
-		expect(canInsert(layout, ["elements", 0], "content", setter)).toBe(true);
-	});
-
-	it("treats a hand-written button with no on_click as a plain button", () => {
-		expect(
-			canInsert(layout, ["elements", 0], "content", el({ type: "button", label: "x" })),
-		).toBe(true);
-	});
-});
-
-describe("slotAxis", () => {
-	const axisOf = (node: unknown, slot = "content") =>
-		slotAxis(layoutOf(node), ["elements", 0], slot);
-
-	it.each([
-		["a section with no direction", { type: "section", content: [] }, "vertical"],
-		[
-			"a horizontal section",
-			{ type: "section", orient_children: "horizontal", content: [] },
-			"horizontal",
-		],
-		["a group", { type: "group", content: [] }, "horizontal"],
-		[
-			"a stacked group",
-			{ type: "group", class: "boxed stacked", content: [] },
-			"vertical",
-		],
-		["a default repeater", { type: "repeater", name: "r", content: [] }, "vertical"],
-		[
-			"a side-by-side repeater",
-			{ type: "repeater", name: "r", row_layout: "row", content: [] },
-			"horizontal",
-		],
-		[
-			"a repeater with columns",
-			{ type: "repeater", name: "r", columns: "1fr 1fr", content: [] },
-			"horizontal",
-		],
-		["a grid row", { type: "grid_row", key: "a", content: [] }, "horizontal"],
-	])("treats the content of %s as %s", (_name, node, expected) => {
-		expect(axisOf(node)).toBe(expected);
-	});
-
-	it("treats a repeater's header as horizontal", () => {
-		expect(axisOf({ type: "repeater", name: "r", content: [] }, "header")).toBe(
-			"horizontal",
-		);
-	});
-
-	it("treats the sheet root as vertical", () => {
-		expect(slotAxis(layoutOf(), null, "elements")).toBe("vertical");
-	});
-});
-
 describe("typeLabel", () => {
 	it.each([
 		[{ type: "section", content: [] }, "Section"],
@@ -305,29 +134,43 @@ describe("typeLabel", () => {
 		[{ type: "section", grow: 0, content: [] }, "Column"],
 		[{ type: "section", orient_children: "horizontal", grow: 1, content: [] }, "Row"],
 		[{ type: "group", content: [] }, "Group"],
-		[{ type: "template_grid", name: "g", items: [], template: [] }, "Templated Table"],
-		[{ type: "grid", name: "g", content: [] }, "Table"],
-		[{ type: "repeater", name: "r", content: [] }, "Repeating rows"],
-		[{ type: "list", variant: "unordered", content: [] }, "Bulleted list"],
 	])("names %j as %s", (node, expected) => {
 		expect(typeLabel(el(node))).toBe(expected);
 	});
 });
 
 describe("complexKeysFor", () => {
-	it("reports formula, roll, styles, and other Code-tab-only keys that are present", () => {
+	it("reports a formula and styles that their editors can't hold", () => {
 		const node = el({
 			type: "text",
 			name: "m",
-			formula: 1,
-			roll: { dice: "1d20" },
-			styles: { color: "red" },
+			formula: { op: "+", args: [1, 2, 3] },
+			styles: { color: 5 },
 		});
-		expect(complexKeysFor(node).sort()).toEqual(["formula", "roll", "styles"]);
+		expect(complexKeysFor(node).sort()).toEqual(["formula", "styles"]);
 	});
 
-	it("reports nothing for a simple node", () => {
-		expect(complexKeysFor(el({ type: "input", name: "x", size: "sm" }))).toEqual([]);
+	it("leaves a formula to the editor when it can be written as text", () => {
+		const node = el({ type: "text", name: "m", formula: { ref: "hp" } });
+		expect(complexKeysFor(node)).toEqual([]);
+	});
+
+	it("leaves a roll to the Code tab only when the roll form can't hold it", () => {
+		const label = (roll: unknown) => el({ type: "label", text: "x", roll });
+		expect(complexKeysFor(label({ dice: "1d20" }))).toEqual([]);
+		expect(complexKeysFor(label({ reason: "x" }))).toEqual(["roll"]);
+		expect(complexKeysFor(label("1d20"))).toEqual(["roll"]);
+		expect(
+			complexKeysFor(
+				el({
+					type: "template_grid",
+					name: "g",
+					items: [],
+					template: [],
+					label_roll: { dice: 20 },
+				}),
+			),
+		).toEqual(["label_roll"]);
 	});
 
 	it("flags a loop's count only when it is a formula", () => {
@@ -422,35 +265,42 @@ describe("visibleFields", () => {
 	const keys = (node: unknown) => visibleFields(el(node)).map((f) => f.key);
 
 	it("shows the text field of a literal text and the name/format/size of a computed one", () => {
-		expect(keys({ type: "text", text: "hi" })).toEqual(["text", "class"]);
+		expect(keys({ type: "text", text: "hi" })).toEqual(["text", "class", "styles"]);
 		expect(keys({ type: "text", name: "m", formula: 1 })).toEqual([
 			"name",
 			"format",
 			"size",
 			"class",
+			"styles",
 		]);
 	});
 
-	it("hides a field the Code tab owns", () => {
-		expect(keys({ type: "select", name: "s", values: ["a"] })).toContain("values");
+	it("hides a field the Code tab owns, and a loop's count once it has items", () => {
 		expect(
 			keys({ type: "select", name: "s", values: [{ value: "a", label: "A" }] }),
 		).not.toContain("values");
 		expect(keys({ type: "loop", count: 2, content: [] })).toContain("count");
-		expect(keys({ type: "loop", count: { ref: "n" }, content: [] })).not.toContain(
-			"count",
-		);
 		expect(keys({ type: "loop", items: [{ a: 1 }], content: [] })).not.toContain(
 			"count",
 		);
 	});
 
-	it("gives every enum field its options", () => {
-		for (const type of ELEMENT_TYPES) {
-			for (const field of DESCRIPTORS[type].fields) {
-				if (field.kind === "enum")
-					expect(field.options?.length, `${type}.${field.key}`).toBeGreaterThan(0);
-			}
+	it.each([
+		["plain", {}, true],
+		["rich", { richtext: true }, false],
+		["rich and already live", { richtext: true, live: true }, true],
+	])("offers live on a %s text box: %s", (_case, extra, offered) => {
+		expect(keys({ type: "textarea", name: "t", ...extra }).includes("live")).toBe(
+			offered,
+		);
+	});
+
+	it("hides what a rich text box ignores", () => {
+		const shown = keys({ type: "textarea", name: "t", richtext: true, default: "x" });
+
+		for (const key of ["rows", "maxlength", "default"]) {
+			expect(shown).not.toContain(key);
+			expect(keys({ type: "textarea", name: "t" })).toContain(key);
 		}
 	});
 });

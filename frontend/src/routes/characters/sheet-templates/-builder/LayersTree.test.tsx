@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SheetSchema } from "../-components/types";
 import { TemplateBuilder } from "./TemplateBuilder";
+import { useBuilderHistory } from "./use-builder-history";
 
 beforeEach(() => {
 	vi.stubGlobal(
@@ -29,6 +30,11 @@ const SCHEMA = {
 	elements: [{ type: "section", content: [{ type: "header", text: "One" }] }],
 } as SheetSchema;
 
+function Harness({ onChange }: { onChange: (next: SheetSchema) => void }) {
+	const history = useBuilderHistory(SCHEMA, onChange);
+	return <TemplateBuilder schema={SCHEMA} history={history} />;
+}
+
 // The app mounts React on `document`, which puts its capture handlers ahead of
 // the drag session's own listener there. Only a file's first render can do that.
 it("cancels a keyboard drag with Esc, leaving the selection alone", async () => {
@@ -37,7 +43,7 @@ it("cancels a keyboard drag with Esc, leaving the selection alone", async () => 
 	render(
 		<html lang="en">
 			<body>
-				<TemplateBuilder schema={SCHEMA} onChange={onChange} />
+				<Harness onChange={onChange} />
 			</body>
 		</html>,
 		{ container: document as unknown as HTMLElement },

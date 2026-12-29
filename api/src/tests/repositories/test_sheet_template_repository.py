@@ -1,9 +1,7 @@
 import re
 
 import pytest
-from sqlalchemy import select
 
-from app.models import SheetTemplate
 from app.repositories import SheetTemplateRepository
 from app.sheet_templates.defaults import default_template_layout
 from app.sheet_templates.layout_validation import SCHEMA_VERSION
@@ -31,24 +29,6 @@ class TestCreate:
     @pytest.fixture
     async def repository(self, db_session, principal, wrap_in_savepoint):
         return SheetTemplateRepository(db_session, principal=principal)
-
-    async def test_create_returns_persisted_template(
-        self, repository, db_session, principal, system
-    ):
-        template = await repository.create(name="Fighter", system_id=system.id)
-
-        assert template.id is not None
-        assert template.creator_id == principal.id
-        assert template.name == "Fighter"
-        assert template.system_id == system.id
-
-        template_id, principal_id = template.id, principal.id
-        db_session.expire_all()
-        stored = await db_session.scalar(
-            select(SheetTemplate).where(SheetTemplate.id == template_id)
-        )
-        assert stored.name == "Fighter"
-        assert stored.creator_id == principal_id
 
     async def test_create_stores_the_given_layout_in_a_draft(self, repository, system):
         layout = {
@@ -163,3 +143,26 @@ class TestVersions:
         assert (await repository.get_version(published.id)).layout == {
             "elements": ["v1"]
         }
+
+
+class TestListOrder:
+    async def test_same_named_templates_page_in_id_order(
+        self, create, db_session, wrap_in_savepoint
+    ):
+        principal = await create(ActivatedUserFactory)
+        system = await create(SystemFactory, id="dnd5e")
+        repository = SheetTemplateRepository(db_session, principal=principal)
+        templates = [
+            await repository.create(name="Fighter", system_id=system.id)
+            for _ in range(5)
+        ]
+        # Updated newest first, so the rows' physical order isn't their id order.
+        for template in reversed(templates):
+            template.description = {"touched": True}
+            await db_session.flush()
+
+        pages = [await repository.get_all(page=page, limit=2) for page in (1, 2, 3)]
+
+        assert [template.id for page in pages for template, _ in page] == [
+            template.id for template in templates
+        ]

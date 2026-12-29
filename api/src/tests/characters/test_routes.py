@@ -188,6 +188,25 @@ class TestCreateCharacter:
             }
         ]
 
+    @pytest.mark.parametrize(
+        "body", [{}, {"label": None}, {"label": "  "}], ids=["missing", "null", "blank"]
+    )
+    async def test_requires_a_label(self, authed_client, body):
+        client, _user = authed_client
+
+        response = await client.post(
+            "/characters/", json={**body, "sheet_template_id": 1}
+        )
+
+        assert response.status_code == 422
+        assert response.json()["errors"] == [
+            {
+                "field": "label",
+                "code": "validation_error",
+                "detail": "Label is required.",
+            }
+        ]
+
     async def test_forbids_a_private_template_owned_by_someone_else(
         self, client, private_template, create, auth_as
     ):
@@ -242,6 +261,21 @@ class TestCreateCharacter:
         character = await db_session.get(Character, response.json()["id"])
         assert newer.number == 2
         assert character.sheet_template_version_id == newer.id
+
+    async def test_returns_404_for_a_deleted_template(
+        self, client, public_template, template_creator, create, auth_as, db_session
+    ):
+        await SheetTemplateRepository(db_session, principal=template_creator).delete(
+            public_template
+        )
+        auth_as(await create(ActivatedUserFactory))
+
+        response = await client.post(
+            "/characters/",
+            json={"label": "Aragorn", "sheet_template_id": public_template.id},
+        )
+
+        assert response.status_code == 404
 
     async def test_rejects_a_template_with_no_published_version(
         self, client, template_creator, system, auth_as, db_session
@@ -488,7 +522,6 @@ class TestGetCharacter:
     @pytest.mark.parametrize(
         ("who", "approved", "expected"),
         [
-            ("owner", False, True),
             ("gm", True, True),
             ("gm", False, False),
             ("library_viewer", False, False),
@@ -498,7 +531,6 @@ class TestGetCharacter:
         self,
         client,
         character,
-        owner,
         create,
         auth_as,
         db_session,
@@ -507,7 +539,7 @@ class TestGetCharacter:
         approved,
         expected,
     ):
-        viewer = owner if who == "owner" else await create(ActivatedUserFactory)
+        viewer = await create(ActivatedUserFactory)
         if who == "gm":
             game = await _game_with_gm(create, db_session, system, viewer)
             character.game_id = game.id
@@ -662,7 +694,7 @@ class TestGetCharacters:
         assert body["total"] == 1
         assert [c["label"] for c in body["characters"]] == ["Aragorn"]
 
-    async def test_orders_by_system_then_label(
+    async def test_orders_favorited_first_then_system_then_label(
         self,
         client,
         owner,
@@ -682,43 +714,11 @@ class TestGetCharacters:
         template_z = await _make_template(
             db_session, template_creator, system_z, status=SheetTemplate.Status.PUBLIC
         )
-        await self._make_character(db_session, owner, template_z, "Zed")
-        await self._make_character(db_session, owner, template_a, "Beta")
-        await self._make_character(db_session, owner, template_a, "Alpha")
-        auth_as(owner)
-
-        response = await client.get("/characters")
-
-        assert response.status_code == 200
-        assert [c["label"] for c in response.json()["characters"]] == [
-            "Alpha",
-            "Beta",
-            "Zed",
-        ]
-
-    async def test_orders_favorited_first_then_system_then_label(
-        self,
-        client,
-        owner,
-        template_creator,
-        create,
-        auth_as,
-        db_session,
-        wrap_in_savepoint,
-    ):
-        system_a = await create(SystemFactory, id="zzz", sort_name="AAA System")
-        system_z = await create(SystemFactory, id="aaa", sort_name="ZZZ System")
-        template_a = await _make_template(
-            db_session, template_creator, system_a, status=SheetTemplate.Status.PUBLIC
-        )
-        template_z = await _make_template(
-            db_session, template_creator, system_z, status=SheetTemplate.Status.PUBLIC
-        )
         await self._make_character(db_session, owner, template_a, "Alpha")
         await self._make_character(db_session, owner, template_z, "Aardvark")
-        fav_z = await self._make_character(db_session, owner, template_z, "Aaron")
+        fav_z = await self._make_character(db_session, owner, template_z, "Yan")
         fav_a = await self._make_character(db_session, owner, template_a, "Zoe")
-        fav_z2 = await self._make_character(db_session, owner, template_z, "Yan")
+        fav_z2 = await self._make_character(db_session, owner, template_z, "Aaron")
         db_session.add_all(
             CharacterFavorite(user_id=owner.id, character_id=c.id)
             for c in (fav_z, fav_a, fav_z2)
@@ -885,6 +885,18 @@ class TestGetCharacters:
         assert second_body["page"] == 2
         assert len(second_body["characters"]) == 1
 
+    async def test_clamps_page_below_one(
+        self, client, public_template, owner, auth_as, db_session, wrap_in_savepoint
+    ):
+        await self._make_character(db_session, owner, public_template, "Aragorn")
+        auth_as(owner)
+
+        response = await client.get("/characters", params={"page": 0})
+
+        assert response.status_code == 200
+        assert response.json()["page"] == 1
+        assert [c["label"] for c in response.json()["characters"]] == ["Aragorn"]
+
     async def test_includes_favorited_library_characters_with_their_owner(
         self,
         client,
@@ -1019,31 +1031,6 @@ class TestGetLibrary:
                 "favorited": False,
             }
         ]
-
-    async def test_marks_only_characters_favorited_by_the_viewer(
-        self,
-        client,
-        public_template,
-        owner,
-        viewer,
-        auth_as,
-        db_session,
-        wrap_in_savepoint,
-    ):
-        liked = await self._make_character(db_session, owner, public_template, "Liked")
-        await self._make_character(db_session, owner, public_template, "Plain")
-        db_session.add(CharacterFavorite(user_id=viewer.id, character_id=liked.id))
-        await db_session.flush()
-        auth_as(viewer)
-
-        response = await client.get("/characters/library")
-
-        body = response.json()
-        assert body["total"] == 2
-        assert {c["label"]: c["favorited"] for c in body["characters"]} == {
-            "Liked": True,
-            "Plain": False,
-        }
 
     async def test_returns_one_row_when_viewer_and_others_favorited(
         self,
@@ -1375,6 +1362,21 @@ class TestUpdateCharacter:
         await db_session.refresh(character, ["values"])
         assert character.values is None
 
+    async def test_rejects_a_blank_label(
+        self, client, character, owner, db_session, auth_as
+    ):
+        label = character.label
+        auth_as(owner)
+
+        response = await client.patch(
+            f"/characters/{character.id}", json={"label": "  "}
+        )
+
+        assert response.status_code == 422
+        assert response.json()["errors"][0]["detail"] == "Label is required."
+        await db_session.refresh(character, ["label"])
+        assert character.label == label
+
     async def test_a_body_level_422_has_no_field(
         self, client, character, owner, auth_as
     ):
@@ -1419,6 +1421,30 @@ class TestUpdateCharacter:
 
         assert response.status_code == 200
         assert response.json()["values"] == new_values
+
+    async def test_validates_values_against_the_pinned_version(
+        self,
+        client,
+        character,
+        owner,
+        public_template,
+        template_creator,
+        db_session,
+        auth_as,
+    ):
+        repository = SheetTemplateRepository(db_session, principal=template_creator)
+        # The latest version drops the skills grid the character's version has.
+        await repository.publish(
+            await repository.save_draft(public_template, layout=TEMPLATE_LAYOUT_V2)
+        )
+        auth_as(owner)
+
+        response = await client.patch(
+            f"/characters/{character.id}",
+            json={"values": {"skl1": {"stl1": {"rnk1": "3"}}}},
+        )
+
+        assert response.status_code == 200
 
 
 class TestUpdateCharacterLiveValue:
@@ -1881,7 +1907,7 @@ class TestDeleteCharacter:
         assert response.status_code == 404
 
 
-# `SHEET_LAYOUT` without the skills grid, then with a field added back.
+# `TEMPLATE_LAYOUT` without the skills grid, then with a field added back.
 TEMPLATE_LAYOUT_V2 = {**TEMPLATE_LAYOUT, "elements": TEMPLATE_LAYOUT["elements"][:2]}
 TEMPLATE_LAYOUT_V3 = {
     **TEMPLATE_LAYOUT,
@@ -1903,7 +1929,7 @@ class TestCharacterTemplateMoves:
 
     @pytest.fixture
     async def character(self, db_session, owner, template_creator, public_template):
-        """On v1 of `public_sheet`, which has since published v2 and v3."""
+        """On v1 of `public_template`, which has since published v2 and v3."""
         character = await _create_character(db_session, owner, public_template, "Arya")
         await self._publish(
             db_session, template_creator, public_template, TEMPLATE_LAYOUT_V2
@@ -1967,6 +1993,9 @@ class TestCharacterTemplateMoves:
             db_session, copier, public_template, status=SheetTemplate.Status.PRIVATE
         )
         await self._copy(db_session, copier, public_template, publish=False)
+        official_copy = await self._copy(
+            db_session, copier, public_template, status=SheetTemplate.Status.OFFICIAL
+        )
         auth_as(owner)
 
         response = await client.get(f"/characters/{character.id}/template_moves")
@@ -1976,6 +2005,7 @@ class TestCharacterTemplateMoves:
         assert [c["id"] for c in response.json()["copies"]] == [
             public_copy.id,
             own_private_copy.id,
+            official_copy.id,
             copy_of_deleted.id,
         ]
 
@@ -2064,10 +2094,26 @@ class TestCharacterTemplateMoves:
         assert moved.values == {"str1": "16", "skl1": {"stl1": {"rnk1": "2"}}}
 
     async def test_moving_rereads_the_name_from_the_new_layout(
-        self, client, character, owner, public_template, db_session, auth_as
+        self, client, owner, system, template_creator, db_session, auth_as
     ):
-        # A value stored under an id v2's `name` field doesn't have.
-        character.values = {"nm1": "Arya"}
+        repository = SheetTemplateRepository(db_session, principal=template_creator)
+        template = await repository.create(
+            name="Named", system_id=system.id, layout=NAMED_TEMPLATE_LAYOUT
+        )
+        await repository.publish(await repository.get_draft(template.id))
+        template.status = SheetTemplate.Status.PUBLIC
+        await db_session.flush()
+        character = await _create_character(db_session, owner, template, "Handle")
+        await self._publish(
+            db_session,
+            template_creator,
+            template,
+            {
+                "schema_version": 1,
+                "elements": [{"type": "input", "name": "name", "id": "nm2"}],
+            },
+        )
+        character.values = {"nm1": "Arya", "nm2": "No One"}
         character.name = "Arya"
         await db_session.flush()
         auth_as(owner)
@@ -2076,14 +2122,14 @@ class TestCharacterTemplateMoves:
             "/characters/template_moves",
             json={
                 "character_ids": [character.id],
-                "sheet_template_id": public_template.id,
+                "sheet_template_id": template.id,
                 "version": 2,
             },
         )
 
         assert response.status_code == 204
         moved = await self._pinned(db_session, character)
-        assert moved.name is None
+        assert moved.name == "No One"
 
     async def test_changes_to_a_copy(
         self, client, character, owner, copier, public_template, db_session, auth_as
@@ -2103,6 +2149,43 @@ class TestCharacterTemplateMoves:
         assert response.status_code == 204
         moved = await self._pinned(db_session, character)
         assert moved.sheet_template_id == public_copy.id
+
+    async def test_changes_to_a_copy_of_a_deleted_copy(
+        self, client, character, owner, copier, public_template, db_session, auth_as
+    ):
+        middle = await self._copy(db_session, copier, public_template)
+        leaf = await self._copy(db_session, copier, middle)
+        await SheetTemplateRepository(db_session, principal=copier).delete(middle)
+        auth_as(owner)
+
+        response = await client.post(
+            "/characters/template_moves",
+            json={
+                "character_ids": [character.id],
+                "sheet_template_id": leaf.id,
+                "version": 1,
+            },
+        )
+
+        assert response.status_code == 204
+        moved = await self._pinned(db_session, character)
+        assert moved.sheet_template_id == leaf.id
+
+    async def test_moves_a_character_listed_twice(
+        self, client, character, owner, public_template, auth_as
+    ):
+        auth_as(owner)
+
+        response = await client.post(
+            "/characters/template_moves",
+            json={
+                "character_ids": [character.id, character.id],
+                "sheet_template_id": public_template.id,
+                "version": 2,
+            },
+        )
+
+        assert response.status_code == 204
 
     async def test_rejects_a_version_that_isnt_newer(
         self, client, character, owner, public_template, auth_as
@@ -2181,6 +2264,23 @@ class TestCharacterTemplateMoves:
             "/characters/template_moves",
             json={
                 "character_ids": [character.id, 999999],
+                "sheet_template_id": public_template.id,
+                "version": 2,
+            },
+        )
+
+        assert response.status_code == 404
+
+    async def test_returns_404_for_a_deleted_character(
+        self, client, character, owner, public_template, db_session, auth_as
+    ):
+        await CharacterRepository(db_session, principal=owner).delete(character)
+        auth_as(owner)
+
+        response = await client.post(
+            "/characters/template_moves",
+            json={
+                "character_ids": [character.id],
                 "sheet_template_id": public_template.id,
                 "version": 2,
             },

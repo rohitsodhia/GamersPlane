@@ -1,9 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetSchema } from "../-components/types";
-import { Inspector } from "./Inspector";
-import type { NodePath } from "./paths";
+import { Inspector, InspectorLists } from "./Inspector";
 import type { OpResult } from "./tree-ops";
 
 const layout = (...elements: unknown[]) =>
@@ -18,13 +18,20 @@ function setup(schema: SheetSchema, selection: NodePath) {
 		edits.push(run());
 	});
 	const ui = (current: SheetSchema) => (
-		<Inspector
-			schema={current}
-			selection={selection}
-			onSetKey={onSetKey}
-			onEdit={onEdit}
-			onOpenCode={onOpenCode}
-		/>
+		<>
+			<Inspector
+				schema={current}
+				selection={selection}
+				onSetKey={onSetKey}
+				onEdit={onEdit}
+			/>
+			<InspectorLists
+				schema={current}
+				selection={selection}
+				onSetKey={onSetKey}
+				onOpenCode={onOpenCode}
+			/>
+		</>
 	);
 	const { rerender } = render(ui(schema));
 	// Stands in for the page applying a committed key back to the document.
@@ -33,7 +40,15 @@ function setup(schema: SheetSchema, selection: NodePath) {
 		elements[0] = { ...elements[0], [key]: value };
 		rerender(ui({ ...schema, elements } as SheetSchema));
 	};
-	return { onSetKey, onEdit, edits, onOpenCode, rerenderWith, user: userEvent.setup() };
+	return {
+		onSetKey,
+		onEdit,
+		edits,
+		onOpenCode,
+		rerenderWith,
+		rerenderAll: (next: SheetSchema) => rerender(ui(next)),
+		user: userEvent.setup(),
+	};
 }
 
 const HEADER = layout({ type: "header", text: "Stats" });
@@ -79,15 +94,6 @@ describe("text fields", () => {
 		await user.tab();
 
 		expect(onSetKey).toHaveBeenCalledWith("class", undefined);
-	});
-
-	it("commits numbers as numbers", async () => {
-		const { onSetKey, user } = setup(layout({ type: "section", content: [] }), FIRST);
-
-		await user.type(screen.getByLabelText("Grow"), "2");
-		await user.tab();
-
-		expect(onSetKey).toHaveBeenCalledWith("grow", 2);
 	});
 });
 
@@ -209,6 +215,67 @@ describe("Advanced section", () => {
 	});
 });
 
+describe("whole number fields", () => {
+	const INT = layout({ type: "input", name: "hp", value_type: "int" });
+
+	it("switches the type in one op, offering Allow negative only for whole numbers", async () => {
+		const { edits, rerenderAll, user } = setup(
+			layout({ type: "input", name: "hp", default: "5" }),
+			FIRST,
+		);
+		expect(screen.queryByLabelText("Allow negative")).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /Type/ }));
+		await user.click(await screen.findByRole("option", { name: "Whole number" }));
+
+		expect(edits).toHaveLength(1);
+		expect(edits[0]?.schema.elements[0]).toMatchObject({
+			value_type: "int",
+			default: 5,
+		});
+
+		rerenderAll(INT);
+		await user.click(screen.getByLabelText("Allow negative"));
+		expect(edits[1]?.schema.elements[0]).toMatchObject({ allow_negative: true });
+	});
+
+	it("writes the default as a number, refusing anything else", async () => {
+		const { onSetKey, user } = setup(INT, FIRST);
+		const box = screen.getByLabelText("Default");
+
+		await user.type(box, "-1{Enter}");
+		expect(screen.getByRole("alert")).toHaveTextContent("0 or higher");
+		expect(onSetKey).not.toHaveBeenCalled();
+
+		await user.clear(box);
+		await user.type(box, "+12{Enter}");
+		expect(onSetKey).toHaveBeenCalledWith("default", 12);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("clears a rejected negative default once negatives are allowed", async () => {
+		const { rerenderWith, user } = setup(INT, FIRST);
+		await user.type(screen.getByLabelText("Default"), "-1{Enter}");
+
+		rerenderWith("allow_negative", true);
+
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Default")).toHaveValue("");
+	});
+
+	it("clears a rejected default when the type changes", async () => {
+		const { rerenderAll, user } = setup(INT, FIRST);
+		await user.type(screen.getByLabelText("Default"), "abc{Enter}");
+
+		await user.click(screen.getByRole("button", { name: /Type/ }));
+		await user.click(await screen.findByRole("option", { name: "Text" }));
+		rerenderAll(layout({ type: "input", name: "hp" }));
+
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Default")).toHaveValue("");
+	});
+});
+
 describe("option labels", () => {
 	it("lists the default first, unmarked, and drops the key when it is picked", async () => {
 		const { onSetKey, user } = setup(
@@ -299,6 +366,69 @@ describe("name", () => {
 		await user.tab();
 		expect(onSetKey).toHaveBeenLastCalledWith("name", "con");
 	});
+
+	it("is refused when a formula couldn't name it", async () => {
+		const { onSetKey, user } = setup(named, DEX);
+		await openAdvanced(user);
+		const field = screen.getByLabelText("Saved as");
+		await user.clear(field);
+		await user.type(field, "hit-points");
+		await user.tab();
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Use only letters");
+		expect(onSetKey).not.toHaveBeenCalled();
+	});
+});
+
+describe("grid row key", () => {
+	const grid = layout({
+		type: "grid",
+		name: "levels",
+		content: [{ type: "grid_row", key: "ac", content: [] }],
+	});
+	const ROW: NodePath = ["elements", 0, "content", 0];
+
+	it("is refused with a hyphen and accepted with a leading digit", async () => {
+		const { onSetKey, user } = setup(grid, ROW);
+		const field = screen.getByLabelText("Key");
+
+		await user.clear(field);
+		await user.type(field, "a-b");
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("Use only letters");
+		expect(onSetKey).not.toHaveBeenCalled();
+
+		await user.clear(field);
+		await user.type(field, "1");
+		await user.tab();
+		expect(onSetKey).toHaveBeenLastCalledWith("key", "1");
+	});
+
+	it("is refused when another row of the grid has it, but not its own", async () => {
+		const rows = layout({
+			type: "grid",
+			name: "levels",
+			content: [
+				{ type: "grid_row", key: "ac", content: [] },
+				{ type: "grid_row", key: "hp", content: [] },
+			],
+		});
+		const { onSetKey, user } = setup(rows, ["elements", 0, "content", 1]);
+		const field = screen.getByLabelText("Key");
+
+		await user.click(field);
+		await user.tab();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+		await user.clear(field);
+		await user.type(field, "ac");
+		await user.tab();
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			'"ac" is already used by another row.',
+		);
+		expect(onSetKey).not.toHaveBeenCalledWith("key", "ac");
+	});
 });
 
 describe("other field kinds", () => {
@@ -336,6 +466,8 @@ describe("other field kinds", () => {
 });
 
 describe("virtual fields", () => {
+	afterEach(() => vi.useRealTimers());
+
 	const fieldGroup = (extra: object = {}, ...more: object[]) =>
 		layout({
 			type: "section",
@@ -434,6 +566,27 @@ describe("virtual fields", () => {
 		expect(screen.queryByLabelText("Saved as")).not.toBeInTheDocument();
 	});
 
+	it("drops a rejected label for good once the stored one changes, as on undo", async () => {
+		const committed = fieldGroup();
+		const earlier = structuredClone(committed);
+		Object.assign(groupOf({ schema: earlier } as OpResult).content[0], {
+			text: "Str",
+		});
+		const { rerenderAll, user } = setup(committed, GROUP);
+		const label = screen.getByLabelText("Label");
+		await user.clear(label);
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("Label is required.");
+
+		rerenderAll(earlier);
+		expect(label).toHaveValue("Str");
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+		rerenderAll(committed);
+		expect(label).toHaveValue("Strength");
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
 	it("reads Label position from the stacked token and writes it back keeping other tokens", async () => {
 		const { edits, user } = setup(fieldGroup({ class: "big stacked wide" }), GROUP);
 		const position = screen.getByRole("button", { name: /Label position/ });
@@ -443,6 +596,41 @@ describe("virtual fields", () => {
 		await user.click(await screen.findByRole("option", { name: "Beside" }));
 
 		expect(groupOf(edits[0]).class).toBe("big wide");
+	});
+
+	it("says for a few seconds that only the ticked field is targeted", () => {
+		vi.useFakeTimers();
+		const { edits, rerenderAll } = setup(
+			fieldGroup({}, { type: "input", name: "bonus" }),
+			[...GROUP, "content", 2],
+		);
+		const notice = screen.getByRole("status");
+		expect(notice).toBeEmptyDOMElement();
+
+		fireEvent.click(screen.getByLabelText("Label targets this field"));
+		rerenderAll(edits[0].schema);
+		expect(notice).toHaveTextContent("Only this field will be targeted");
+
+		act(() => vi.advanceTimersByTime(4000));
+		expect(notice).toBeEmptyDOMElement();
+	});
+
+	it("has no targeting notice for a group's only field", () => {
+		setup(fieldGroup(), [...GROUP, "content", 1]);
+
+		expect(screen.queryByRole("status")).not.toBeInTheDocument();
+	});
+
+	it("offers no label targeting to a field outside a group", () => {
+		setup(
+			{
+				schema_version: 1,
+				elements: [{ type: "input", name: "bonus" }],
+			} as SheetSchema,
+			["elements", 0],
+		);
+
+		expect(screen.queryByLabelText("Label targets this field")).not.toBeInTheDocument();
 	});
 
 	describe("repeater remove button", () => {
@@ -487,22 +675,6 @@ describe("virtual fields", () => {
 				{ type: "button", label: "Add", on_click: { row: "add" } },
 			]);
 		});
-	});
-
-	it("edits a group's first label from the label's own Text field through the same op", async () => {
-		const { onSetKey, edits, user } = setup(fieldGroup(), [...GROUP, "content", 0]);
-
-		const text = screen.getByLabelText("Text");
-		await user.clear(text);
-		await user.type(text, "Brawn");
-		await user.tab();
-
-		expect(onSetKey).not.toHaveBeenCalled();
-		expect(groupOf(edits[0]).content).toEqual([
-			{ type: "label", text: "Brawn" },
-			{ type: "input", name: "brawn" },
-		]);
-		expect(edits[0].selection).toEqual([...GROUP, "content", 0]);
 	});
 });
 
@@ -596,7 +768,7 @@ describe("template grid items", () => {
 
 	it.each([
 		["empty", "", "Key is required."],
-		["with a space", "a b", "Use only letters"],
+		["hyphenated", "a-b", "Use only letters"],
 		["a duplicate", "str", '"str" is already used'],
 	])("rejects a key that is %s", async (_name, typed, message) => {
 		const { onSetKey, user } = setup(grid(), FIRST);
@@ -689,6 +861,25 @@ describe("header cell column", () => {
 		expect(onSetKey).toHaveBeenLastCalledWith("col", 3);
 	});
 
+	it("rejects text the browser can't read as a number instead of dropping the key", async () => {
+		const { onSetKey, user } = setup(TABLE, ["elements", 0, "header", 0]);
+		const field = screen.getByLabelText("Column");
+		// A browser reads "1e" as "" and sets `badInput`, which jsdom never does.
+		let badInput = true;
+		Object.defineProperty(field, "validity", { get: () => ({ badInput }) });
+
+		await user.clear(field);
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("Column must be a number.");
+		expect(onSetKey).not.toHaveBeenCalled();
+
+		badInput = false;
+		await user.type(field, "3");
+		await user.tab();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(onSetKey).toHaveBeenLastCalledWith("col", 3);
+	});
+
 	it("removes the key when cleared", async () => {
 		const { onSetKey, user } = setup(TABLE, ["elements", 0, "header", 0]);
 
@@ -702,13 +893,72 @@ describe("header cell column", () => {
 describe("Code-tab-only keys", () => {
 	it("are listed with a way to open the Code tab", async () => {
 		const { onOpenCode, user } = setup(
-			layout({ type: "text", name: "mod", formula: { op: "add", args: [1, 2] } }),
+			layout({
+				type: "text",
+				name: "mod",
+				formula: { op: "add", args: [1, 2] },
+				styles: { width: 5 },
+			}),
 			FIRST,
 		);
 
-		expect(screen.getByText(/Set in the Code tab: formula/)).toBeInTheDocument();
+		expect(screen.queryByLabelText("CSS styles")).not.toBeInTheDocument();
+		expect(
+			screen.getByText(/Set in the Code tab: styles, formula\./),
+		).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Edit in the Code tab" }));
 
 		expect(onOpenCode).toHaveBeenCalled();
+	});
+});
+
+describe("CSS styles", () => {
+	const styled = (styles?: unknown) =>
+		layout({ type: "header", text: "Stats", styles });
+	const box = () => screen.getByLabelText("CSS styles");
+
+	it("commits the text as a styles object, and drops the key when emptied", async () => {
+		const { onSetKey, rerenderWith, user } = setup(styled(), FIRST);
+
+		await user.type(box(), "color:red; font-size: 2em{Enter}");
+		expect(onSetKey).toHaveBeenLastCalledWith("styles", {
+			color: "red",
+			"font-size": "2em",
+		});
+
+		rerenderWith("styles", { color: "red" });
+		expect(box()).toHaveValue("color: red");
+
+		await user.clear(box());
+		await user.tab();
+		expect(onSetKey).toHaveBeenLastCalledWith("styles", undefined);
+	});
+
+	it("shows why text was rejected and writes nothing when the old styles are typed back", async () => {
+		const { onSetKey, user } = setup(styled({ color: "red" }), FIRST);
+
+		await user.type(box(), "; z-index: 2");
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent('"z-index" isn\'t allowed.');
+		expect(box()).toHaveAttribute("aria-invalid", "true");
+
+		await user.clear(box());
+		await user.type(box(), "color:red");
+		await user.tab();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(onSetKey).not.toHaveBeenCalled();
+	});
+
+	it("shows a stored value's problem, and leaves it alone on blur", async () => {
+		const { onSetKey, user } = setup(styled({ color: "red-ish" }), FIRST);
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			'"red-ish" isn\'t a valid "color".',
+		);
+		await user.click(box());
+		await user.tab();
+
+		expect(onSetKey).not.toHaveBeenCalled();
+		expect(screen.getByRole("alert")).toBeInTheDocument();
 	});
 });

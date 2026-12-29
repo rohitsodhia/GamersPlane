@@ -1,6 +1,7 @@
 .builder {
-	--dock-height: min(40vh, 22rem);
+	--dock-height: min(45vh, 22rem);
 	--handle-size: 1.6rem;
+	--overlay-shadow: rgb(0 0 0 / 0.2);
 
 	display: grid;
 	gap: 0.5rem;
@@ -11,23 +12,57 @@
 	margin-bottom: 0.75rem;
 }
 
+/* The builder's buttons. The other button classes compose these, so the order
+   of these rules decides which wins. */
+.button {
+	padding: 0.25rem 0.9rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+	font: inherit;
+	cursor: pointer;
+}
+
+.compact-button {
+	composes: button;
+	padding: 0.15rem 0.5rem;
+	font-size: var(--font-size-sm);
+}
+
+.mode-button {
+	composes: button;
+}
+
+.add-button {
+	composes: button;
+	border-color: var(--gp-light-blue);
+	font-weight: bold;
+}
+
+.insert-button {
+	composes: compact-button;
+	flex: none;
+}
+
+.mode-button[aria-pressed="true"] {
+	border-color: var(--gp-light-blue);
+	font-weight: bold;
+}
+
+/* `[data-disabled]` is React Aria's. */
+.button,
+.history-button,
+.add-item {
+	&:disabled,
+	&[data-disabled] {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+}
+
 .mode-buttons {
 	display: flex;
 	gap: 0.5rem;
-
-	button {
-		padding: 0.25rem 0.9rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		background: var(--field-bg);
-		font: inherit;
-		cursor: pointer;
-
-		&[aria-pressed="true"] {
-			border-color: var(--gp-light-blue);
-			font-weight: bold;
-		}
-	}
 }
 
 .mode-note {
@@ -36,10 +71,30 @@
 	font-size: var(--font-size-sm);
 }
 
-.toolbar {
+/* Above the selection handles (10), below the site header and the edit pane. */
+.top {
 	position: sticky;
 	top: var(--header-height);
 	z-index: 30;
+}
+
+/* Overlaid, so the canvas doesn't move when a message appears or goes. */
+.messages {
+	position: absolute;
+	inset: 100% 0 auto;
+	display: grid;
+	gap: 0.25rem;
+	padding-top: 0.25rem;
+	/* The empty padding must not eat presses on the canvas under it. */
+	pointer-events: none;
+
+	> * {
+		pointer-events: auto;
+		box-shadow: 0 2px 8px var(--overlay-shadow);
+	}
+}
+
+.toolbar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -67,20 +122,6 @@
 	}
 }
 
-.layers-toggle {
-	padding: 0.25rem 0.9rem;
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius);
-	background: var(--field-bg);
-	font: inherit;
-	cursor: pointer;
-
-	&[aria-pressed="true"] {
-		border-color: var(--gp-light-blue);
-		font-weight: bold;
-	}
-}
-
 .notice {
 	display: flex;
 	align-items: center;
@@ -93,16 +134,12 @@
 
 .notice-text {
 	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
-.add-button {
-	padding: 0.25rem 0.9rem;
-	border: 1px solid var(--gp-light-blue);
-	border-radius: var(--radius);
-	background: var(--field-bg);
-	font: inherit;
-	font-weight: bold;
-	cursor: pointer;
+.alert {
+	color: var(--gp-red-text);
 }
 
 .canvas-wrap {
@@ -213,70 +250,19 @@
 	height: var(--dock-height);
 	border-top: 1px solid var(--border-subtle);
 	background: var(--bg);
-	box-shadow: 0 -2px 8px rgb(0 0 0 / 0.2);
-}
-
-.pane-wide {
-	--layers-width: 16rem;
-
-	display: grid;
-	grid-template-columns: 20rem minmax(0, 1fr);
-	grid-template-rows: minmax(0, 1fr);
-
-	&[data-has-lists] {
-		grid-template-columns: 20rem minmax(0, 1fr) minmax(16rem, 22rem);
-	}
-
-	&[data-has-layers] {
-		grid-template-columns: var(--layers-width) 20rem minmax(0, 1fr);
-	}
-
-	&[data-has-layers][data-has-lists] {
-		grid-template-columns:
-			var(--layers-width) 20rem minmax(0, 1fr)
-			minmax(16rem, 22rem);
-	}
-
-	&[data-has-layers][data-empty] {
-		grid-template-columns: var(--layers-width) minmax(0, 1fr);
-	}
-
-	> * {
-		min-width: 0;
-		min-height: 0;
-		overflow-y: auto;
-	}
-}
-
-.pane-wide > .pane-layers {
-	overflow: hidden;
-	border-inline-end: 1px solid var(--border-subtle);
+	box-shadow: 0 -2px 8px var(--overlay-shadow);
 }
 
 .pane-layers {
+	display: flex;
+	flex-direction: column;
 	height: 100%;
 }
 
 .pane-empty {
-	display: flex;
-	align-items: start;
-	justify-content: space-between;
-	gap: 0.5rem;
-	padding: 0.75rem;
-
-	p {
-		margin: 0;
-		color: var(--text-muted);
-	}
-}
-
-.pane-tabbed .pane-layers {
-	display: flex;
-	flex-direction: column;
-
-	.pane-empty {
-		padding-block: 0.5rem 0;
-	}
+	margin: 0;
+	padding: 0.5rem 0.75rem 0;
+	color: var(--text-muted);
 }
 
 .layers {
@@ -407,40 +393,17 @@
 	padding: 0.75rem;
 }
 
-.pane-wide > .pane-header {
-	border-inline-end: 1px solid var(--border-subtle);
-}
-
 .pane-fields,
 .pane-lists {
 	padding: 0.75rem;
 }
 
-.pane-wide > .pane-fields {
-	border-inline-end: 1px solid var(--border-subtle);
-}
-
-.pane-wide > .pane-fields:last-child {
-	border-inline-end: none;
-}
-
+/* Lists sit side by side where the dock has room, rather than stretching across it. */
 .inspector-lists {
 	display: grid;
-	align-content: start;
-	gap: 0.75rem;
-}
-
-@media only screen and (max-width: 899px) {
-	.builder {
-		--dock-height: min(45vh, 22rem);
-	}
-}
-
-.pane-title {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
+	grid-template-columns: repeat(auto-fill, minmax(16rem, 32rem));
+	align-items: start;
+	gap: 0.75rem 1.5rem;
 }
 
 .pane-heading-group {
@@ -541,11 +504,6 @@
 	&[data-focus-visible] {
 		border-color: var(--gp-light-blue);
 	}
-
-	&[data-disabled] {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
 }
 
 .add-item-description {
@@ -558,22 +516,6 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.35rem;
-
-	button {
-		padding: 0.15rem 0.5rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		background: var(--field-bg);
-		font: inherit;
-		font-size: var(--font-size-sm);
-		cursor: pointer;
-
-		&:disabled,
-		&[data-disabled] {
-			opacity: 0.5;
-			cursor: not-allowed;
-		}
-	}
 }
 
 .inspector-help {
@@ -645,11 +587,22 @@
 	> .field[data-kind="boolean"] {
 		flex: 0 0 auto;
 	}
+
+	> .field[data-kind="styles"] {
+		flex: 2 1 16rem;
+		max-width: 32rem;
+	}
 }
 
-/* Stands in for the label the other fields have above their control. */
-.pane-fields .inspector-form > .field[data-kind="boolean"] {
-	padding-top: 1.5rem;
+/* A checkbox has no label above it, so it takes a control's place: down by the
+   label's height, and as tall as a control, to sit level with its middle. */
+.pane-fields :is(.inspector-form, .advanced-fields) > .field[data-kind="boolean"] {
+	/* The label's line, plus `.field`'s gap. */
+	padding-top: calc(var(--line-height) + 0.2rem);
+
+	> .check-row {
+		min-height: 2.25rem;
+	}
 }
 
 .check-row {
@@ -718,20 +671,126 @@
 .item-add {
 	display: flex;
 	gap: 0.25rem;
+}
 
-	button {
-		padding: 0.15rem 0.5rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		background: var(--field-bg);
-		font: inherit;
+.roll-editor {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.roll-fields {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 0.75rem 1.5rem;
+}
+
+/* Dice and Reason: wide enough for an input beside its buttons. */
+.roll-template {
+	display: grid;
+	flex: 1 1 18rem;
+	gap: 0.2rem;
+	min-width: 0;
+	max-width: 30rem;
+
+	> label {
 		font-size: var(--font-size-sm);
-		cursor: pointer;
+		font-weight: bold;
+	}
+}
 
-		&:disabled {
-			opacity: 0.5;
-			cursor: not-allowed;
-		}
+.roll-input-row {
+	display: flex;
+	gap: 0.35rem;
+
+	/* Outranks `.inspector-form input`, which would push the buttons out. */
+	input[type="text"] {
+		flex: 1;
+		width: 0;
+		min-width: 0;
+	}
+}
+
+.roll-option {
+	display: grid;
+	flex-basis: 100%;
+	gap: 0.2rem;
+}
+
+/* Wider than the dice help's column: function names are words. */
+.formula-help > div {
+	grid-template-columns: 7rem 1fr;
+}
+
+.insert-popover {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	width: min(24rem, calc(100vw - 1rem));
+	padding: 0.5rem;
+	/* React Aria sets the max height; the menu scrolls inside it. */
+	overflow: hidden;
+
+	input {
+		width: 100%;
+		box-sizing: border-box;
+	}
+
+	/* rac.css floats and hides a Menu that follows a SearchField (the inline
+	   combobox pattern); in here it is always shown, and scrolls. */
+	:global(.react-aria-SearchField) {
+		width: 100%;
+	}
+
+	:global(.react-aria-SearchField ~ .react-aria-Menu) {
+		display: block;
+		position: static;
+		width: auto;
+		min-height: 0;
+		max-height: none;
+		margin: 0;
+		overflow-y: auto;
+	}
+
+	:global(.react-aria-MenuItem) {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0 0.75rem;
+	}
+}
+
+.insert-heading {
+	padding: 0.35rem 0.6em 0.15rem;
+	color: var(--text-muted);
+	font-size: var(--font-size-sm);
+	font-weight: bold;
+	text-transform: uppercase;
+}
+
+.insert-ref {
+	overflow-wrap: anywhere;
+}
+
+.insert-label {
+	opacity: 0.75;
+	font-size: var(--font-size-sm);
+}
+
+.insert-empty {
+	margin: 0;
+	padding: 0.35rem 0.6em;
+	color: var(--text-muted);
+}
+
+.field-warning {
+	padding-inline-start: 0.4rem;
+	border-inline-start: 3px solid var(--gp-warning-accent);
+	font-size: var(--font-size-sm);
+	overflow-wrap: anywhere;
+
+	p {
+		margin: 0;
 	}
 }
 

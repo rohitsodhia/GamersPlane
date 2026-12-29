@@ -140,6 +140,18 @@ describe("completeDisplayValues", () => {
 		expect(out).toStrictEqual({ ok: "x" });
 	});
 
+	it("leaves computed fields that depend on each other unset", () => {
+		const reads = (id: string, other: string, amount: number): SheetElement => ({
+			type: "text",
+			id,
+			name: id,
+			formula: { op: "+", args: [ref(other), amount] },
+		});
+		const elements = [reads("a", "b", 1), reads("b", "a", 1), reads("c", "a", 5)];
+
+		expect(completeDisplayValues(elements, {})).toStrictEqual({ c: 5 });
+	});
+
 	it("does not mutate the input document", () => {
 		const elements: SheetElement[] = [
 			{ type: "input", id: "a", name: "a", default: "d" },

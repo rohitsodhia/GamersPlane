@@ -2,7 +2,7 @@ import clsx from "clsx";
 import type { CSSProperties } from "react";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
-import { type Expr, evaluate, FormulaError, type RefResolver } from "./formula";
+import { type Expr, evaluateOr, type RefResolver } from "./formula";
 import { useRefResolver } from "./loop-context";
 import { resolveRefPath } from "./refs";
 import {
@@ -18,19 +18,12 @@ import type { ClickAction, RepeaterRowAction, SetValueAction } from "./types";
  * malformed formula yields `undefined` (the click is a no-op) and is DEV-warned,
  * like `computed` / `loop`.
  */
-export function resolveClickValue(
+function resolveClickValue(
 	to: Expr,
 	resolve: RefResolver,
 	context: string,
 ): number | boolean | undefined {
-	try {
-		return evaluate(to, resolve);
-	} catch (err) {
-		if (import.meta.env.DEV && err instanceof FormulaError) {
-			console.warn(`[sheet] ${context}: on_click.to: ${err.message}`);
-		}
-		return undefined;
-	}
+	return evaluateOr(to, resolve, undefined, `${context}: on_click.to`);
 }
 
 interface ButtonProps extends DesignNodeProps {

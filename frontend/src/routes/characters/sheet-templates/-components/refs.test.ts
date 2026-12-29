@@ -131,8 +131,44 @@ describe("resolveRefPath", () => {
 		).toBeUndefined();
 	});
 
+	it("names a $(inner) segment with a whole number's digits", () => {
+		const nodes = [
+			{
+				type: "template_grid",
+				name: "levels",
+				id: "g9",
+				items: [{ key: "1", label: "1st" }],
+				template: [{ type: "input", name: "slots", id: "x9" }],
+			},
+		] as SheetElement[];
+		const keys = scopeKeysFor(nodes);
+		const scope: Scope = { path: [], keys, root: keys };
+		expect(resolveRefPath("levels.$(level).slots", scope, () => 1)).toEqual([
+			"g9",
+			"1",
+			"x9",
+		]);
+	});
+
 	it("is undefined when a $(inner) value isn't a name", () => {
-		for (const value of [undefined, "", 3, "wis"]) {
+		// The grid has a row for each stringified value a looser check would accept.
+		const nodes = [
+			{
+				type: "template_grid",
+				name: "g",
+				items: ["true", "1.5", "NaN"].map((key) => ({ key, label: key })),
+				template: [{ type: "input", name: "x" }],
+			},
+		] as SheetElement[];
+		const keys = scopeKeysFor(nodes);
+		const scope: Scope = { path: [], keys, root: keys };
+		for (const value of [true, 1.5, Number.NaN]) {
+			expect(
+				resolveRefPath("g.$(pick).x", scope, () => value),
+				String(value),
+			).toBeUndefined();
+		}
+		for (const value of [undefined, "", "wis"]) {
 			expect(
 				resolveRefPath("stats.$(pick).score", ROOT, () => value),
 				String(value),

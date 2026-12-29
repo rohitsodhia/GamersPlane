@@ -155,7 +155,7 @@ class CharacterRepository:
         query = (
             select(Character)
             .where(Character.game_id == game_id)
-            .order_by(Character.label.asc())
+            .order_by(Character.label.asc(), Character.id.asc())
         )
         return list(await self.db_session.scalars(query))
 
@@ -209,7 +209,26 @@ class CharacterRepository:
         await self.db_session.flush()
 
     async def get(self, id: int) -> Character | None:
+        return await self.db_session.scalar(self._get_query(id))
+
+    async def get_for_update(self, id: int) -> Character | None:
+        """:meth:`get` with the character's row locked until the request's
+        transaction ends.
+
+        Lock before reading ``values`` to change part of them, so concurrent
+        writes serialize instead of overwriting each other.
+        ``populate_existing`` makes sure an already-loaded copy is refreshed to
+        the locked row's values.
+        """
         query = (
+            self._get_query(id)
+            .with_for_update(of=Character)
+            .execution_options(populate_existing=True)
+        )
+        return await self.db_session.scalar(query)
+
+    def _get_query(self, id: int):
+        return (
             select(Character)
             .where(Character.id == id)
             # The template loads even once it's deleted (see `_list_query`).
@@ -227,7 +246,6 @@ class CharacterRepository:
                 selectinload(Character.avatars),
             )
         )
-        return await self.db_session.scalar(query)
 
     async def has_character_on_template(self, template_id: int) -> bool:
         """Whether the principal has a character using the template, whichever
@@ -246,7 +264,7 @@ class CharacterRepository:
             select(Character)
             .where(Character.user_id == self.principal.id)
             .where(Character.sheet_template_version_id == version_id)
-            .order_by(Character.label.asc())
+            .order_by(Character.label.asc(), Character.id.asc())
         )
         return list(await self.db_session.scalars(query))
 
@@ -329,7 +347,12 @@ class CharacterRepository:
                 ),
             )
             .join(SheetTemplate.system)
-            .order_by(favorited.desc(), System.sort_name.asc(), Character.label.asc())
+            .order_by(
+                favorited.desc(),
+                System.sort_name.asc(),
+                Character.label.asc(),
+                Character.id.asc(),
+            )
             .options(
                 selectinload(Character.sheet_template).selectinload(
                     SheetTemplate.system
@@ -400,7 +423,7 @@ class CharacterRepository:
                 ),
             )
             .join(SheetTemplate.system)
-            .order_by(System.sort_name.asc(), Character.label.asc())
+            .order_by(System.sort_name.asc(), Character.label.asc(), Character.id.asc())
             .options(
                 selectinload(Character.user),
                 selectinload(Character.sheet_template).selectinload(

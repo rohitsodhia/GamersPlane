@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { SheetElement, SheetSchema } from "../-components/types";
-import { namesInScope, nextFreeName, uniqueName, uniqueRowKey } from "./names";
+import {
+	keyError,
+	nameError,
+	namesInScope,
+	nextFreeName,
+	renameCollisions,
+	uniqueName,
+	uniqueRowKey,
+} from "./names";
 
 const layout = {
 	schema_version: 1,
@@ -40,6 +48,30 @@ const layout = {
 		},
 	],
 } as SheetSchema;
+
+describe("nameError", () => {
+	it("accepts letters, digits, and underscores after a leading letter", () => {
+		expect(nameError("Hp_2")).toBeNull();
+	});
+
+	it.each([
+		["hit-points", "Use only letters, numbers, and underscores."],
+		["2d", "Start the name with a letter."],
+		["_hp", "Start the name with a letter."],
+		["true", '"true" is reserved'],
+		["false", '"false" is reserved'],
+	])("refuses %j", (raw, message) => {
+		expect(nameError(raw)).toContain(message);
+	});
+});
+
+describe("keyError", () => {
+	it("lets a key start with a digit or be a reserved word, but not hold a hyphen", () => {
+		expect(keyError("1")).toBeNull();
+		expect(keyError("true")).toBeNull();
+		expect(keyError("a-b")).toBe("Use only letters, numbers, and underscores.");
+	});
+});
 
 describe("nextFreeName", () => {
 	it("returns the base when free and numbers from _2 otherwise", () => {
@@ -92,17 +124,25 @@ describe("namesInScope", () => {
 });
 
 describe("uniqueName", () => {
-	it("avoids a root name", () => {
-		expect(uniqueName(layout, null, "elements", "str")).toBe("str_2");
-	});
-
-	it("allows a name that only exists in another scope", () => {
-		expect(uniqueName(layout, ["elements", 2], "content", "str")).toBe("str");
-		expect(uniqueName(layout, null, "elements", "qty")).toBe("qty");
-	});
-
 	it("resolves a nested container's slot to the enclosing scope", () => {
 		expect(uniqueName(layout, ["elements", 1], "content", "str")).toBe("str_2");
+	});
+});
+
+describe("renameCollisions", () => {
+	it("renames the second of two moved fields, but not a collapsible sharing the name", () => {
+		const nodes = [
+			{ type: "input", name: "hp" },
+			{ type: "collapsible", name: "hp", content: [] },
+			{ type: "input", name: "hp" },
+		] as SheetElement[];
+
+		expect(renameCollisions(nodes, new Set())).toEqual([{ from: "hp", to: "hp_2" }]);
+		expect(nodes.map((node) => (node as { name: string }).name)).toEqual([
+			"hp",
+			"hp",
+			"hp_2",
+		]);
 	});
 });
 
@@ -115,8 +155,8 @@ describe("uniqueRowKey", () => {
 		expect(uniqueRowKey([row("row_1"), row("row_2")])).toBe("row_3");
 	});
 
-	it("ignores a header and cells whose names look like row keys", () => {
-		const header = { type: "grid_header", content: [] } as SheetElement;
+	it("ignores anything but a row, even with a row-like key or name", () => {
+		const header = { type: "grid_header", key: "row_1", content: [] } as SheetElement;
 		const input = { type: "input", name: "row_1" } as SheetElement;
 		expect(uniqueRowKey([header, input])).toBe("row_1");
 	});

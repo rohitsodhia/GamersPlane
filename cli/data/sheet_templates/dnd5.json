@@ -1713,9 +1713,14 @@
 															"formula": {
 																"op": "+",
 																"args": [
-																	8,
 																	{
-																		"ref": "abilities.$($row.stat).mod"
+																		"op": "+",
+																		"args": [
+																			8,
+																			{
+																				"ref": "abilities.$($row.stat).mod"
+																			}
+																		]
 																	},
 																	{
 																		"ref": "prof_bonus"

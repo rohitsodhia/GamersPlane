@@ -15,6 +15,7 @@ export function ModeToggle({
 					<button
 						key={option}
 						type="button"
+						className={styles["mode-button"]}
 						aria-pressed={mode === option}
 						onClick={() => onChange(option)}
 					>

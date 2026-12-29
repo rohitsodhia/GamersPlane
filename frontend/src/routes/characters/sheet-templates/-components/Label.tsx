@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
 import { Rollable, type RollableChildProps } from "./Rollable";
-import { useLabelDomId } from "./sheet-values";
+import { useLabelDomId, useNodeDomId } from "./sheet-values";
 import type { RollSpec } from "./types";
 
 interface LabelProps extends DesignNodeProps {
@@ -24,8 +24,10 @@ export function Label({
 	"data-sheet-node": sheetNode,
 }: LabelProps) {
 	const htmlFor = useLabelDomId();
+	const id = useNodeDomId();
 	const render = (dom: RollableChildProps) => (
 		<label
+			id={id}
 			htmlFor={htmlFor}
 			className={clsx(styles["label"], dom.className)}
 			style={dom.style}

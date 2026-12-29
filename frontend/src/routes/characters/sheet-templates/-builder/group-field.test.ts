@@ -15,10 +15,9 @@ describe("slugName", () => {
 	});
 
 	it.each([
-		["nothing usable", "!!!"],
-		["no ASCII letters", "力量"],
+		["no ASCII letters or digits", "力量"],
 		["a leading digit", "3 Hit Dice"],
-		["empty", ""],
+		["a reserved word", "True"],
 	])("is empty for %s, so the caller keeps its name", (_case, label) => {
 		expect(slugName(label)).toBe("");
 	});

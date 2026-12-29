@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field
 
 from app.quick_npcs.schemas import PostedNPCInput, ContentNPCData
-from app.schema_base import SchemaBase, filtered_str, strip_whitespace
+from app.schema_base import SchemaBase, filtered_str, required_str, strip_whitespace
 from app.threads.option_schemas import ThreadOptionsUpdate
 from app.threads.poll_schemas import PollData, PollInput
 from app.tools.dice.pbta import RollMode
@@ -172,7 +172,7 @@ class RollVisibilityInput(SchemaBase):
 
 class NewPostInput(SchemaBase):
     thread_id: int
-    title: str = filtered_str()
+    title: str = required_str("Title", max_length=100)
     body: dict
     posted_as_id: int | None = None
     # One of the character's avatars; null is its primary. Needs posted_as_id.
@@ -189,7 +189,7 @@ class NewPostResponse(SchemaBase):
 
 
 class EditPostInput(SchemaBase):
-    title: str = filtered_str()
+    title: str = required_str("Title", max_length=100)
     body: dict
     # The character to post as. Absent leaves it alone, null clears it.
     posted_as_id: int | None = None

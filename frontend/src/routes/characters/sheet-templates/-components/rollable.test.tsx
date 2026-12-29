@@ -44,7 +44,7 @@ const athletics = (roll: RollSpec): SheetElement => ({
 
 describe("rollable elements", () => {
 	it("renders no roll UI in edit mode", () => {
-		renderSheet([athletics({ dice: "1d20" })], { mode: "edit" });
+		renderSheet([athletics({ dice: "1d20" })], { mode: "edit", onRoll: vi.fn() });
 		expect(screen.getByText("Athletics")).toBeInTheDocument();
 		expect(screen.queryByRole("button")).toBeNull();
 		expect(screen.queryByRole("img")).toBeNull();

@@ -43,6 +43,7 @@ import { ApiError } from "#/lib/api";
 import { PAGINATE_PER_PAGE } from "#/lib/config";
 import { formatDateTime } from "#/lib/format-date";
 import { pageHead } from "#/lib/page-title";
+import { toReplyTitle } from "#/lib/titles";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { usePrependScrollAnchor } from "#/lib/use-prepend-scroll-anchor";
 import { useScrollToHash } from "#/lib/use-scroll-to-hash";
@@ -698,9 +699,7 @@ function RouteComponent() {
 	// Bumped after each reply to remount the picker, clearing its filter text.
 	const [postAsPickerKey, setPostAsPickerKey] = useState(0);
 
-	const replyTitle = thread.title.startsWith("Re: ")
-		? thread.title
-		: `Re: ${thread.title}`;
+	const replyTitle = toReplyTitle(thread.title);
 	const replyForm = useForm({
 		defaultValues: {
 			body: emptyContent,

@@ -71,8 +71,11 @@ class TestCharacterName:
 
         assert character_name(values, self.LAYOUT) == "Aria"
 
+    def test_reads_a_whole_number_name_as_text(self):
+        assert character_name({"nm1": 0}, self.LAYOUT) == "0"
+
     @pytest.mark.parametrize(
-        "values", [None, {"nm1": "   "}, {"nm1": 5}, {"name": "Aria"}]
+        "values", [None, {"nm1": "   "}, {"nm1": True}, {"name": "Aria"}]
     )
     def test_is_none_without_a_usable_value(self, values):
         assert character_name(values, self.LAYOUT) is None
@@ -257,9 +260,8 @@ class TestSetLiveValue:
     def test_accepts_a_select_option_or_blank(self, value):
         assert set_live_value({}, self.LAYOUT, ["md1"], value) == {"md1": value}
 
-    @pytest.mark.parametrize("value", [12, 2.5])
-    def test_accepts_a_number_for_an_input(self, value):
-        assert set_live_value({}, self.LAYOUT, ["hp1"], value) == {"hp1": value}
+    def test_accepts_a_number_for_an_input(self):
+        assert set_live_value({}, self.LAYOUT, ["hp1"], 12) == {"hp1": 12}
 
     def test_writes_when_nothing_is_stored_yet(self):
         assert set_live_value(None, self.LAYOUT, ["hp1"], "5") == {"hp1": "5"}
@@ -299,3 +301,34 @@ class TestHiddenValues:
             ("hp1", "hp"),
             ("dex1", "stats.dex"),
         ]
+
+    def test_lists_a_field_moved_into_a_repeater_once(self):
+        def rows(*content):
+            return {
+                "type": "repeater",
+                "name": "rows",
+                "id": "rws1",
+                "content": list(content),
+            }
+
+        hp = {"type": "input", "name": "hp", "id": "hp1"}
+        current = {"elements": [hp, rows()]}
+        target = {"elements": [rows(hp)]}
+
+        assert hidden_values({"hp1": "5"}, current, target) == [("hp1", "hp")]
+        # And out again, filled in on more than one row.
+        assert hidden_values(
+            {"rws1": [{"hp1": "5"}, {"hp1": "6"}]}, target, current
+        ) == [("hp1", "rows.hp")]
+
+    def test_a_moved_container_is_listed_rather_than_its_fields(self):
+        inner = LAYOUT["elements"][2]
+        target = {
+            "elements": [
+                {"type": "repeater", "name": "o", "id": "out1", "content": [inner]}
+            ]
+        }
+
+        assert hidden_values(
+            {"cls1": [{"lvl1": 3}]}, {"elements": [inner]}, target
+        ) == [("cls1", "classes")]

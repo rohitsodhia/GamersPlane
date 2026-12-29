@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SheetRenderer } from "./SheetRenderer";
@@ -148,6 +148,48 @@ describe("live fields in display mode", () => {
 		expect(onLiveSave).toHaveBeenCalledWith(["s1"], "angry");
 	});
 
+	it("mark a select's trigger busy while saving, then invalid with the error", async () => {
+		let reject: (reason: Error) => void = () => {};
+		const onLiveSave = vi.fn<LiveSave>(
+			() =>
+				new Promise<void>((_resolve, rejectSave) => {
+					reject = rejectSave;
+				}),
+		);
+		const { container } = render(
+			<SheetValuesProvider mode="display" onLiveSave={onLiveSave} canEditLive>
+				<SheetRenderer
+					schema={{
+						schema_version: 1,
+						elements: [
+							{
+								type: "select",
+								id: "s1",
+								name: "mood",
+								live: true,
+								values: ["calm", "angry"],
+							},
+						],
+					}}
+				/>
+			</SheetValuesProvider>,
+		);
+		const trigger = screen.getByRole("button");
+		const wrapper = trigger.closest(".react-aria-Select");
+
+		await userEvent.click(trigger);
+		await userEvent.click(await screen.findByRole("option", { name: "angry" }));
+		expect(trigger).toHaveAttribute("aria-busy", "true");
+		expect(wrapper).not.toHaveAttribute("data-invalid");
+
+		await act(async () => reject(new Error("Not allowed")));
+
+		expect(trigger).not.toHaveAttribute("aria-busy");
+		expect(wrapper).toHaveAttribute("data-invalid", "true");
+		expect(trigger).toHaveAccessibleDescription("Not allowed");
+		expect(container.querySelector("select")?.validity.valid).toBe(true);
+	});
+
 	it("save a grid row's field under its row id", async () => {
 		const onLiveSave = vi.fn<LiveSave>().mockResolvedValue();
 		renderSheet({ onLiveSave });
@@ -170,6 +212,64 @@ describe("live fields in display mode", () => {
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Not allowed");
 		expect(hp).toHaveValue("10");
+	});
+
+	/** A sheet whose saves stay pending until the test settles them, in call order. */
+	function renderPending() {
+		const saves: { resolve: () => void; reject: (reason: Error) => void }[] = [];
+		const onLiveSave = vi.fn<LiveSave>(
+			() =>
+				new Promise<void>((resolve, reject) => {
+					saves.push({ resolve, reject });
+				}),
+		);
+		renderSheet({ onLiveSave });
+		const [hp] = screen.getAllByRole("textbox");
+		const enter = async (value: string) => {
+			await userEvent.clear(hp);
+			await userEvent.type(hp, `${value}{Enter}`);
+		};
+		const sent = () => onLiveSave.mock.calls.map(([, value]) => value);
+		return { hp, enter, saves, sent };
+	}
+
+	it("send one at a time, and drop the error of a save that was superseded", async () => {
+		const { hp, enter, saves, sent } = renderPending();
+
+		await enter("9");
+		await enter("7");
+		await enter("8");
+		expect(sent()).toEqual(["9"]);
+
+		await act(async () => saves[0].reject(new Error("Not allowed")));
+		expect(sent()).toEqual(["9", "8"]);
+		expect(hp).toHaveAttribute("aria-busy", "true");
+
+		await act(async () => saves[1].resolve());
+		expect(hp).toHaveValue("8");
+		expect(hp).not.toHaveAttribute("aria-busy");
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("keep what was typed after the value that failed", async () => {
+		const { hp, enter, saves } = renderPending();
+
+		await enter("9");
+		await userEvent.type(hp, "5");
+		await act(async () => saves[0].reject(new Error("Not allowed")));
+
+		expect(hp).toHaveValue("95");
+		expect(screen.getByRole("alert")).toHaveTextContent("Not allowed");
+	});
+
+	it("send a return to the saved value made while another save is in flight", async () => {
+		const { enter, saves, sent } = renderPending();
+
+		await enter("9");
+		await enter("10");
+		await act(async () => saves[0].resolve());
+
+		expect(sent()).toEqual(["9", "10"]);
 	});
 
 	it("clear the error once the field is edited again", async () => {

@@ -4,13 +4,16 @@ import {
 	useCallback,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useSyncExternalStore,
 } from "react";
 import styles from "./char-sheet.module.css";
+import { dependsOnItself, formulaReads, registerComputed } from "./computed-cycles";
 import type { DesignNodeProps } from "./design-node";
-import { type Expr, evaluate, FormulaError, type FormulaValue } from "./formula";
-import { useRefResolver } from "./loop-context";
+import { type Expr, evaluateOr, type FormulaValue, formatSigned } from "./formula";
+import { useLoopContext, useRefResolver } from "./loop-context";
 import {
+	useScope,
 	useScopedPath,
 	useSheetMode,
 	useSheetStore,
@@ -46,25 +49,35 @@ export function Computed({
 	const resolve = useRefResolver();
 	const subscribe = useSheetSubscribe();
 
-	const getSnapshot = useCallback((): FormulaValue => {
-		try {
-			return evaluate(formula, resolve);
-		} catch (err) {
-			if (import.meta.env.DEV && err instanceof FormulaError) {
-				console.warn(`[sheet] computed "${name}": ${err.message}`);
-			}
-			return 0;
-		}
-	}, [resolve, formula, name]);
+	const getSnapshot = useCallback(
+		(): FormulaValue => evaluateOr(formula, resolve, 0, `computed "${name}"`),
+		[resolve, formula, name],
+	);
 
 	// Primitive result — useSyncExternalStore's Object.is check makes it stable
 	// across renders when nothing changed, so no extra memo is needed.
 	const value = useSyncExternalStore(subscribe, getSnapshot);
 
-	useEffect(() => {
+	const scope = useScope();
+	const loop = useLoopContext();
+	// A layout effect, so every computed field is registered before any writes.
+	useLayoutEffect(() => {
 		if (mode !== "edit") return;
-		if (store.get(selfPath) !== value) store.set(selfPath, value);
-	}, [mode, store, selfPath, value]);
+		return registerComputed(store, selfPath, formulaReads(store, formula, scope, loop));
+	}, [mode, store, selfPath, formula, scope, loop]);
+
+	useEffect(() => {
+		if (mode !== "edit" || store.get(selfPath) === value) return;
+		if (dependsOnItself(store, selfPath)) {
+			if (import.meta.env.DEV) {
+				console.warn(
+					`[sheet] computed "${name}" depends on itself, so its result isn't saved`,
+				);
+			}
+			return;
+		}
+		store.set(selfPath, value);
+	}, [mode, store, selfPath, value, name]);
 
 	return (
 		<div
@@ -82,6 +95,8 @@ export function Computed({
 function formatValue(value: FormulaValue, format: ComputedFormat = "number"): string {
 	if (typeof value === "boolean") return value ? "yes" : "no";
 	if (Number.isNaN(value)) return "";
-	if (format === "signed") return value >= 0 ? `+${value}` : String(value);
-	return String(value);
+	// 3 * 0.1 is 0.30000000000000004; integers are exact and can exceed 12 digits.
+	const shown = Number.isInteger(value) ? value : Number(value.toPrecision(12));
+	if (format === "signed") return formatSigned(shown);
+	return String(shown);
 }

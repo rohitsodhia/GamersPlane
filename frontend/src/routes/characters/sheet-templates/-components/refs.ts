@@ -16,8 +16,8 @@
 // `$(inner)`: `inner` is a ref, resolved first, and its value is used as that
 // segment's name — `stats.$($row.stat).mod` reads the `mod` of whichever
 // `stats` row the row's `stat` select names. It must be a whole segment, can't
-// nest, and a value that isn't a non-empty string resolves the ref to
-// `undefined`. A dynamic segment is always a name, never `$row`.
+// nest, and a value that isn't a non-empty string or a safe integer resolves the
+// ref to `undefined`. A dynamic segment is always a name, never `$row`.
 //
 // A path must end on a scalar field. Pointing at a whole grid / grid row, into
 // a repeater (whose rows are runtime-managed, so there's no fixed row to name),
@@ -89,7 +89,9 @@ export function resolveRefPath(
 	if (segments === undefined) return undefined;
 	const names: string[] = [];
 	for (const segment of segments) {
-		const name = "name" in segment ? segment.name : resolve?.(segment.inner);
+		const value = "name" in segment ? segment.name : resolve?.(segment.inner);
+		// A whole number field stores a number; a row key can be its digits.
+		const name = Number.isSafeInteger(value) ? String(value) : value;
 		if (typeof name !== "string" || name === "") return undefined;
 		names.push(name);
 	}

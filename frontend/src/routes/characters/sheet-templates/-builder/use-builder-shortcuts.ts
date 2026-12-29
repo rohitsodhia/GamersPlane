@@ -6,7 +6,7 @@ export interface ShortcutActions {
 	onMove: (delta: -1 | 1) => void;
 	onDuplicate: () => void;
 	onDelete: () => void;
-	onDeselect: () => void;
+	onClose: () => void;
 }
 
 // A shortcut must never swallow typing, a native undo, or a menu's own keys. The
@@ -16,10 +16,17 @@ const TYPING_TARGET =
 
 export function useBuilderShortcuts(
 	actions: ShortcutActions,
-	state: { hasSelection: boolean; canUndo: boolean; canRedo: boolean },
+	state: {
+		canEditBlock: boolean;
+		paneOpen: boolean;
+		canUndo: boolean;
+		canRedo: boolean;
+		isLocked: boolean;
+	},
 ) {
 	// Re-attached every render so the handler always sees the latest actions.
 	useEffect(() => {
+		if (state.isLocked) return;
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.defaultPrevented) return;
 			if (e.target instanceof Element && e.target.closest(TYPING_TARGET)) return;
@@ -37,13 +44,13 @@ export function useBuilderShortcuts(
 					e.shiftKey ? actions.onRedo : actions.onUndo,
 				);
 			} else if (mod && !e.altKey && !e.shiftKey && key === "d") {
-				run(state.hasSelection, actions.onDuplicate);
+				run(state.canEditBlock, actions.onDuplicate);
 			} else if (e.altKey && !mod && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-				run(state.hasSelection, () => actions.onMove(e.key === "ArrowUp" ? -1 : 1));
+				run(state.canEditBlock, () => actions.onMove(e.key === "ArrowUp" ? -1 : 1));
 			} else if (!mod && !e.altKey && (e.key === "Delete" || e.key === "Backspace")) {
-				run(state.hasSelection, actions.onDelete);
+				run(state.canEditBlock, actions.onDelete);
 			} else if (e.key === "Escape" && !mod && !e.altKey) {
-				run(state.hasSelection, actions.onDeselect);
+				run(state.paneOpen, actions.onClose);
 			}
 		};
 		document.addEventListener("keydown", onKeyDown);

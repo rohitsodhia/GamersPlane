@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import {
 	Button,
 	ListBox,
@@ -18,10 +18,13 @@ export function Select<T>({
 	selectedId,
 	onChange,
 	isDisabled,
+	isBusy,
+	isInvalid,
 	className,
 	style,
 	ariaLabel,
 	ariaLabelledBy,
+	ariaDescribedBy,
 	dataAttributes,
 }: {
 	id: string;
@@ -33,25 +36,50 @@ export function Select<T>({
 	selectedId: string;
 	onChange: (id: string) => void;
 	isDisabled?: boolean;
+	/** Marks the trigger `aria-busy`. */
+	isBusy?: boolean;
+	/** Say why with `ariaDescribedBy`. */
+	isInvalid?: boolean;
 	ariaLabel?: string;
 	ariaLabelledBy?: string;
+	ariaDescribedBy?: string;
 	/** Extra classes on the RAC Select wrapper (the RAC default class is kept). */
 	className?: string;
 	style?: CSSProperties;
 	dataAttributes?: Record<`data-${string}`, string | undefined>;
 }) {
+	const valueId = useId();
 	return (
 		<RACSelect
 			{...dataAttributes}
 			className={clsx("react-aria-Select", className)}
 			style={style}
 			name={name}
+			aria-describedby={ariaDescribedBy}
 			selectedKey={selectedId}
 			isDisabled={isDisabled}
+			isInvalid={isInvalid}
+			// The default, "native", would set a custom error on the hidden <select>
+			// and block its form from submitting.
+			validationBehavior={isInvalid === undefined ? undefined : "aria"}
 			onSelectionChange={(key) => onChange(key as string)}
 		>
-			<Button id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
-				<SelectValue />
+			<Button
+				id={id}
+				aria-label={ariaLabel}
+				// Read as label, then value. Pointing at itself picks up `aria-label` or a
+				// `<label for>`, which any `aria-labelledby` would otherwise hide.
+				aria-labelledby={`${ariaLabelledBy ?? id} ${valueId}`}
+				// `Button` filters out an `aria-busy` prop.
+				render={
+					isBusy === undefined
+						? undefined
+						: (props) => (
+								<button {...props} type="button" aria-busy={isBusy || undefined} />
+							)
+				}
+			>
+				<SelectValue id={valueId} />
 				<span aria-hidden="true">▼</span>
 			</Button>
 			{/* Hidden sizer: mirrors the trigger's box for every option so the trigger
@@ -67,7 +95,7 @@ export function Select<T>({
 				))}
 			</span>
 			<Popover className="react-aria-Popover react-aria-Select-Popover">
-				<ListBox items={items}>
+				<ListBox items={items} aria-labelledby={ariaLabelledBy ?? id}>
 					{(item) => (
 						<ListBoxItem id={getId(item)} textValue={getLabel(item)}>
 							{getLabel(item)}

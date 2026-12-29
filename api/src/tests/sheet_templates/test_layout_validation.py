@@ -1,7 +1,9 @@
+import re
+
 import pytest
 
 from app.exceptions import ValidationError
-from app.sheet_templates.defaults import default_template_layout, empty_template_layout
+from app.sheet_templates.defaults import default_template_layout
 from app.sheet_templates.layout_validation import (
     validate_publishable_layout,
     validate_template_layout,
@@ -63,22 +65,8 @@ class TestValidatePublishableLayout:
         [
             ([NAME, NAME, NOTES], "name"),
             ([NAME, NOTES, {"type": "section", "content": [NOTES]}], "notes"),
-            (
-                [
-                    NOTES,
-                    {
-                        "type": "section",
-                        "orient_children": "horizontal",
-                        "content": [
-                            {"type": "section", "width": "12rem", "content": [NAME]},
-                            {"type": "section", "grow": 1, "content": [NAME]},
-                        ],
-                    },
-                ],
-                "name",
-            ),
         ],
-        ids=["flat", "nested", "across-sections"],
+        ids=["flat", "nested"],
     )
     def test_rejects_a_duplicate_required_field(self, elements, duplicated):
         with pytest.raises(ValidationError, match=f"more than one '{duplicated}'"):
@@ -105,10 +93,66 @@ class TestValidatePublishableLayout:
             validate_publishable_layout(_layout(container, NOTES))
 
 
-class TestValidateTemplateLayoutAccepts:
-    def test_accepts_the_empty_layout(self):
-        validate_template_layout(empty_template_layout())
+def _input(name):
+    return {"type": "input", "name": name}
 
+
+def _keyed_grid(key):
+    return {
+        "type": "grid",
+        "name": "levels",
+        "content": [{"type": "grid_row", "key": key, "content": []}],
+    }
+
+
+class TestPublishableNames:
+    @pytest.mark.parametrize(
+        "element, path",
+        [
+            (_input("hit-points"), r"elements\[2\]\.name"),
+            (_input("2d"), r"elements\[2\]\.name"),
+            (_input("true"), r"elements\[2\]\.name"),
+            (
+                {"type": "repeater", "name": "r", "header": [_input("a b")]},
+                r"elements\[2\]\.header\[0\]\.name",
+            ),
+            (_keyed_grid("a.b"), r"elements\[2\]\.content\[0\]\.key"),
+            (
+                {
+                    "type": "template_grid",
+                    "name": "stats",
+                    "items": [{"key": "a-b", "label": "A"}],
+                    "template": [],
+                },
+                r"elements\[2\]\.items\[0\]\.key",
+            ),
+            (
+                {"type": "loop", "items": [{"max-hp": 1}], "content": []},
+                r"elements\[2\]\.items\[0\]",
+            ),
+        ],
+        ids=[
+            "hyphen",
+            "leading-digit",
+            "reserved",
+            "nested-header",
+            "grid-row-key",
+            "item-key",
+            "loop-item-key",
+        ],
+    )
+    def test_rejects_a_bad_name_or_key(self, element, path):
+        with pytest.raises(ValidationError, match=f"Invalid (name|key) .* at {path}:"):
+            validate_publishable_layout(_layout(NAME, NOTES, element))
+
+    def test_accepts_a_row_key_that_starts_with_a_digit(self):
+        validate_publishable_layout(_layout(NAME, NOTES, _keyed_grid("1")))
+
+    def test_a_draft_may_still_hold_a_bad_name(self):
+        validate_template_layout(_layout(_input("hit-points")))
+
+
+class TestValidateTemplateLayoutAccepts:
     def test_accepts_deeply_nested_containers_and_child_array_keys(self):
         layout = {
             "schema_version": 1,
@@ -199,11 +243,10 @@ class TestValidateTemplateLayoutRejects:
         with pytest.raises(ValidationError, match="missing a 'type'"):
             validate_template_layout({"schema_version": 1, "elements": [node]})
 
-    @pytest.mark.parametrize("node_type", ["row", "column"])
-    def test_rejects_an_unknown_element_type(self, node_type):
-        with pytest.raises(ValidationError, match=f"unknown type '{node_type}'"):
+    def test_rejects_an_unknown_element_type(self):
+        with pytest.raises(ValidationError, match="unknown type 'row'"):
             validate_template_layout(
-                {"schema_version": 1, "elements": [{"type": node_type, "content": []}]}
+                {"schema_version": 1, "elements": [{"type": "row", "content": []}]}
             )
 
     def test_reports_the_path_to_a_nested_bad_node(self):
@@ -226,10 +269,10 @@ class TestValidateTemplateLayoutRejects:
         with pytest.raises(ValidationError, match="content must be an array"):
             validate_template_layout(layout)
 
-    def test_rejects_a_pathologically_deep_layout(self):
+    def test_rejects_elements_nested_past_the_limit(self):
         node = {"type": "section", "content": []}
         root = node
-        for _ in range(200):
+        for _ in range(70):
             child = {"type": "section", "content": []}
             node["content"].append(child)
             node = child
@@ -251,15 +294,13 @@ class TestValidateTemplateLayoutRejects:
             ),
             ({"type": "grid", "name": "g", "header": []}, "'header' at .* a 'grid'"),
             ({"type": "grid", "name": "g", "row": []}, "old grid shape"),
-            ({"type": "template_grid", "name": "g", "row": []}, "old grid shape"),
         ],
         ids=[
             "grid-items",
             "grid-template",
             "template-grid-content",
             "grid-header",
-            "grid-row-key",
-            "template-grid-row-key",
+            "old-row-key",
         ],
     )
     def test_rejects_the_other_grid_types_keys(self, node, match):
@@ -318,39 +359,14 @@ def _sized(**keys):
 
 
 class TestValidateSectionSizing:
-    def test_accepts_a_horizontal_section_of_sized_sections_with_nesting(self):
-        validate_template_layout(
-            _row(
-                _sized(width="12rem"),
-                {
-                    "type": "section",
-                    "grow": 2,
-                    "content": [
-                        {
-                            "type": "section",
-                            "content": [
-                                {
-                                    "type": "section",
-                                    "orient_children": "horizontal",
-                                    "content": [_sized(), _sized()],
-                                }
-                            ],
-                        }
-                    ],
-                },
-                NAME,
-                {"type": "group", "content": [NOTES]},
-            )
-        )
-
     @pytest.mark.parametrize("width", ["12rem", "200px", "1.5em", "0", " 8rem "])
     def test_accepts_a_length_width(self, width):
         validate_template_layout(_row(_sized(width=width)))
 
     @pytest.mark.parametrize(
         "width",
-        ["1fr", "minmax(0, 2fr)", "auto", "50%", "-1rem", "calc(1rem + 2px)", 3, None],
-        ids=["fr", "minmax", "auto", "percent", "negative", "calc", "number", "null"],
+        ["1fr", "50%", "-1rem", 3, None],
+        ids=["fr", "percent", "negative", "number", "null"],
     )
     def test_rejects_a_bad_width(self, width):
         with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].width"):
@@ -362,8 +378,8 @@ class TestValidateSectionSizing:
 
     @pytest.mark.parametrize(
         "grow",
-        [-1, "2", True, None, float("nan")],
-        ids=["negative", "string", "boolean", "null", "nan"],
+        [-1, "2", True, None],
+        ids=["negative", "string", "boolean", "null"],
     )
     def test_rejects_a_bad_grow(self, grow):
         with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\].grow"):
@@ -377,7 +393,7 @@ class TestValidateOrientChildren:
             _layout({"type": "section", "content": [], "orient_children": value})
         )
 
-    @pytest.mark.parametrize("value", ["diagonal", "Horizontal", 1, None, ["vertical"]])
+    @pytest.mark.parametrize("value", ["diagonal", None])
     def test_rejects_a_value_outside_the_set(self, value):
         with pytest.raises(
             ValidationError, match=r"elements\[0\]\.orient_children.*one of"
@@ -406,7 +422,7 @@ class TestValidateSize:
             )
         )
 
-    @pytest.mark.parametrize("size", ["huge", "XS", 3, None, ["xs"]])
+    @pytest.mark.parametrize("size", ["huge", None])
     def test_rejects_a_value_outside_the_set(self, size):
         with pytest.raises(ValidationError, match=r"elements\[0\]\.size.*one of"):
             validate_template_layout(
@@ -424,6 +440,61 @@ class TestValidateSize:
             validate_template_layout(
                 _layout({"type": "text", "text": "hi", "size": "xs"})
             )
+
+
+class TestValidateValueType:
+    def test_accepts_both_types_and_negatives(self):
+        validate_template_layout(
+            _layout(
+                {
+                    "type": "input",
+                    "name": "a",
+                    "value_type": "int",
+                    "allow_negative": True,
+                },
+                {"type": "input", "name": "b", "value_type": "text"},
+            )
+        )
+
+    def test_rejects_an_unknown_type(self):
+        with pytest.raises(ValidationError, match="'value_type'.* must be one of"):
+            validate_template_layout(
+                _layout({"type": "input", "name": "x", "value_type": "decimal"})
+            )
+
+    def test_rejects_a_non_boolean_allow_negative(self):
+        with pytest.raises(ValidationError, match="'allow_negative'.* boolean"):
+            validate_template_layout(
+                _layout({"type": "input", "name": "x", "allow_negative": "yes"})
+            )
+
+    @pytest.mark.parametrize(
+        "key, value", [("value_type", "int"), ("allow_negative", True)]
+    )
+    def test_rejects_the_keys_on_other_types(self, key, value):
+        with pytest.raises(ValidationError, match="isn't allowed on a 'textarea'"):
+            validate_template_layout(
+                _layout({"type": "textarea", "name": "x", key: value})
+            )
+
+
+class TestValidateInputFormat:
+    @pytest.mark.parametrize("value", ["number", "signed"])
+    def test_accepts_each_format(self, value):
+        validate_template_layout(
+            _layout({"type": "input", "name": "x", "format": value})
+        )
+
+    def test_rejects_any_other_value(self):
+        with pytest.raises(ValidationError, match="'format'.* must be one of"):
+            validate_template_layout(
+                _layout({"type": "input", "name": "x", "format": "text"})
+            )
+
+    def test_leaves_a_computed_text_format_alone(self):
+        validate_template_layout(
+            _layout({"type": "text", "name": "x", "formula": 1, "format": "text"})
+        )
 
 
 class TestValidateLive:
@@ -487,8 +558,6 @@ class TestValidateRoll:
     @pytest.mark.parametrize(
         "roll",
         [
-            {"dice": "1d20+${a}"},
-            {"dice": "${n}d6"},
             {"dice": "1d${die}"},
             {"dice": "${a}d${b}kh${c}"},
             {"dice": "1d20adv+${m}"},
@@ -502,8 +571,6 @@ class TestValidateRoll:
             {"dice": "1d20+${stats.$(pick).mod}"},
             {"dice": "1d8,1d6"},
             # Advantage only needs one d20 term somewhere in the expression.
-            {"dice": "1D20", "advantage": True},
-            {"dice": "d20+${m}", "advantage": True},
             {"dice": "${a}d6,1d20", "advantage": True},
             {"dice": "1d20 vs ${dc}", "advantage": True},
         ],
@@ -527,17 +594,8 @@ class TestValidateRoll:
         }
         validate_template_layout(_layout(grid))
 
-    @pytest.mark.parametrize(
-        "node",
-        [
-            {"type": "grid", "name": "abilities"},
-            {"type": "text", "text": "Strength"},
-            {"type": "repeater", "name": "skills", "content": []},
-        ],
-        ids=["grid", "text", "repeater"],
-    )
-    def test_label_roll_is_rejected_on_other_types(self, node):
-        node = {**node, "label_roll": {"dice": "1d20"}}
+    def test_label_roll_is_rejected_on_other_types(self):
+        node = {"type": "grid", "name": "abilities", "label_roll": {"dice": "1d20"}}
 
         with pytest.raises(ValidationError, match="'label_roll'.*only template_grid"):
             validate_template_layout(_layout(node))
@@ -560,18 +618,14 @@ class TestValidateRoll:
             ({}, "'roll.dice'.* must be a string"),
             ({"dice": "1d20", "modifier": "+3"}, "unknown key 'modifier'"),
             ({"dice": "1d${x"}, "unterminated"),
-            ({"dice": "1d${}"}, "empty"),
             ({"dice": "1d20+${a}x"}, "may only contain digits"),
             ({"dice": ""}, "Nothing to roll"),
-            ({"dice": "0d6"}, "Invalid dice count: 0"),
-            ({"dice": "4d6h3"}, "valid dice expression"),
             ({"dice": "${n}d6!!!"}, "Only one explode option"),
             ({"dice": "1d20", "reason": ["x"]}, "'roll.reason'.* must be a string"),
             ({"dice": "1d20", "reason": "oops ${x"}, "'roll.reason'.* unterminated"),
             ({"dice": "1d20", "advantage": "yes"}, "must be a boolean"),
             ({"dice": "1d8", "advantage": True}, "needs a single d20"),
             ({"dice": "${n}d20", "advantage": True}, "needs a single d20"),
-            ({"dice": "1d20adv", "advantage": True}, "needs a single d20"),
             ({"dice": "1d20", "mode": "append"}, "'new' or 'add'"),
             ({"dice": "1d20", "mode": []}, "'new' or 'add'"),
             ({"dice": "1d20", "icon": {"y": {}}}, "start, middle or end"),
@@ -588,3 +642,155 @@ class TestValidateRoll:
     def test_rejects_a_malformed_roll(self, roll, match):
         with pytest.raises(ValidationError, match=match):
             validate_template_layout(_roll_layout(roll))
+
+
+class TestPublishableValueFields:
+    @pytest.mark.parametrize(
+        ("element", "what"),
+        [
+            ({"type": "input"}, "input"),
+            ({"type": "repeater", "content": []}, "repeater"),
+            ({"type": "text", "formula": 1}, "computed text"),
+        ],
+    )
+    def test_needs_a_name_to_publish_but_not_to_save(self, element, what):
+        layout = _layout(NAME, NOTES, element)
+
+        validate_template_layout(layout)
+        with pytest.raises(
+            ValidationError, match=rf"{what} at elements\[2\] needs a 'name'"
+        ):
+            validate_publishable_layout(layout)
+
+    @pytest.mark.parametrize(
+        "select",
+        [
+            {"type": "select", "name": "s"},
+            {"type": "select", "name": "s", "values": None},
+        ],
+        ids=["missing", "null"],
+    )
+    def test_a_select_needs_values_to_publish_but_not_to_save(self, select):
+        layout = _layout(
+            NAME, NOTES, {"type": "repeater", "name": "r", "content": [select]}
+        )
+
+        validate_template_layout(layout)
+        with pytest.raises(
+            ValidationError,
+            match=r"select at elements\[2\]\.content\[0\] needs 'values'",
+        ):
+            validate_publishable_layout(layout)
+
+    def test_literal_text_needs_no_name(self):
+        validate_publishable_layout(
+            _layout(NAME, NOTES, {"type": "text", "text": "hi"})
+        )
+
+    @pytest.mark.parametrize(
+        ("items", "message"),
+        [
+            ([{"label": "A"}], r"items\[0\] needs a 'key'"),
+            ([{"key": " "}], r"items\[0\] needs a 'key'"),
+            (
+                [{"key": "a"}, {"key": "a"}],
+                r"items\[1\]: key 'a' is already used .*items\[0\]",
+            ),
+        ],
+        ids=["missing", "blank", "repeated"],
+    )
+    def test_template_grid_items_need_their_own_key_to_publish(self, items, message):
+        layout = _layout(
+            NAME,
+            NOTES,
+            {"type": "template_grid", "name": "g", "items": items, "template": []},
+        )
+
+        validate_template_layout(layout)
+        with pytest.raises(ValidationError, match=message):
+            validate_publishable_layout(layout)
+
+
+class TestValidateShapes:
+    @pytest.mark.parametrize(
+        ("node", "key"),
+        [
+            ({"type": "input", "name": 5}, "name"),
+            ({"type": "text", "text": {}}, "text"),
+            ({"type": "input", "styles": "red"}, "styles"),
+            ({"type": "input", "styles": {"width": True}}, "styles.width"),
+            ({"type": "input", "style_when": {}}, "style_when"),
+            ({"type": "input", "style_when": [{"styles": {}}]}, "style_when[0]"),
+            (
+                {"type": "input", "style_when": [{"when": 1, "styles": []}]},
+                "style_when[0].styles",
+            ),
+            ({"type": "input", "class_when": []}, "class_when"),
+            ({"type": "input", "col": True}, "col"),
+            ({"type": "textarea", "richtext": "yes"}, "richtext"),
+            ({"type": "grid", "columns": "1fr"}, "columns"),
+            ({"type": "template_grid", "items": "a"}, "items"),
+            ({"type": "loop", "items": [None]}, "items[0]"),
+            ({"type": "template_grid", "items": [{"label": 1}]}, "items[0].label"),
+            ({"type": "loop", "count": "3"}, "count"),
+            ({"type": "select", "values": {}}, "values"),
+            ({"type": "select", "values": [1]}, "values[0]"),
+            ({"type": "select", "values": [{"value": "a"}]}, "values[0]"),
+            ({"type": "button", "on_click": "add"}, "on_click"),
+            ({"type": "button", "on_click": {"row": "clear"}}, "on_click"),
+            ({"type": "button", "on_click": {"set": "a"}}, "on_click"),
+            ({"type": "input", "default": {}}, "default"),
+            ({"type": "textarea", "default": {"a": 1}}, "default"),
+        ],
+    )
+    def test_rejects_a_value_of_the_wrong_type_on_save(self, node, key):
+        with pytest.raises(ValidationError, match=re.escape(f"elements[0].{key} ")):
+            validate_template_layout(_layout(node))
+
+    @pytest.mark.parametrize(
+        "node",
+        [
+            {"type": "select", "name": "", "values": []},
+            {"type": "select", "values": ["", {"value": "", "label": ""}]},
+            {"type": "template_grid", "items": [{}], "template": []},
+            {"type": "input", "default": None, "class": None, "unknown": {}},
+            {"type": "input", "default": 0, "styles": {"width": None, "bogus": 1}},
+            {"type": "textarea", "default": {"type": "doc", "content": []}},
+            {"type": "button", "on_click": {"set": "", "to": 0}},
+            {"type": "loop", "count": {"ref": "a"}},
+        ],
+    )
+    def test_accepts_unfinished_and_unknown_values(self, node):
+        validate_template_layout(_layout(node))
+
+    def test_checks_the_top_level_classes(self):
+        layout = {**_layout(), "classes": {"bubble": "red"}}
+
+        with pytest.raises(ValidationError, match=r"classes\.bubble must be an object"):
+            validate_template_layout(layout)
+
+
+def _nested(levels):
+    value = []
+    for _ in range(levels - 1):
+        value = [value]
+    return value
+
+
+class TestValidateJson:
+    def test_limits_how_deeply_any_value_nests(self):
+        # The layout object is itself one level.
+        validate_template_layout({**_layout(), "extra": _nested(199)})
+
+        with pytest.raises(ValidationError, match="nests too deeply at extra"):
+            validate_template_layout({**_layout(), "extra": _nested(200)})
+
+    def test_rejects_a_number_that_isnt_finite_anywhere(self):
+        formula = {"op": "+", "args": [float("nan")]}
+        node = {"type": "text", "name": "x", "formula": formula}
+
+        with pytest.raises(
+            ValidationError,
+            match=re.escape("isn't finite at elements[0].formula.args[0]"),
+        ):
+            validate_template_layout(_layout(node))

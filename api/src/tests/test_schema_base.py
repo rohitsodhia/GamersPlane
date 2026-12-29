@@ -1,10 +1,18 @@
+import pytest
+from pydantic import ValidationError
+
+from app.games.schemas import NewGameInput, UpdateGameInput
+from app.pms.schemas import NewPM
+from app.posts.schemas import EditPostInput, NewPostInput
 from app.schema_base import (
     SchemaBase,
     escape_html,
     filtered_str,
     nl2br,
+    required_str,
     strip_whitespace,
 )
+from app.threads.schemas import NewThreadInput
 
 
 class DefaultPipelineSchema(SchemaBase):
@@ -25,6 +33,61 @@ class NoPipelineSchema(SchemaBase):
 
 class DedupedPipelineSchema(SchemaBase):
     text: str = filtered_str(pipelines=[strip_whitespace, strip_whitespace, nl2br])
+
+
+class RequiredSchema(SchemaBase):
+    title: str = required_str("Title", max_length=10)
+
+
+def title_errors(model, data):
+    """The title's messages; the models' other required fields are left out."""
+    try:
+        model.model_validate(data)
+    except ValidationError as e:
+        return [
+            str(error.get("ctx", {}).get("error", error["msg"]))
+            for error in e.errors()
+            if error["loc"] == ("title",)
+        ]
+    return []
+
+
+class TestRequiredStr:
+    @pytest.mark.parametrize(
+        "data", [{}, {"title": None}, {"title": ""}, {"title": " \n "}]
+    )
+    def test_missing_null_and_blank_are_required(self, data):
+        assert title_errors(RequiredSchema, data) == ["Title is required."]
+
+    def test_length_is_measured_after_stripping(self):
+        schema = RequiredSchema(title=f"  {'a' * 10}  ")
+
+        assert schema.title == "a" * 10
+
+    def test_length_counts_the_br_a_newline_becomes(self):
+        # 8 characters as typed, 11 as stored.
+        assert title_errors(RequiredSchema, {"title": "abcd\nefg"}) == [
+            "Title must be 10 characters or fewer."
+        ]
+
+    @pytest.mark.parametrize(
+        ("model", "limit"),
+        [
+            (NewThreadInput, 100),
+            (NewPostInput, 100),
+            (EditPostInput, 100),
+            (NewGameInput, 50),
+            (UpdateGameInput, 50),
+            (NewPM, 100),
+        ],
+    )
+    def test_title_inputs_require_a_title_within_their_limit(self, model, limit):
+        assert title_errors(model, {}) == ["Title is required."]
+        assert title_errors(model, {"title": "   "}) == ["Title is required."]
+        assert title_errors(model, {"title": "a" * limit}) == []
+        assert title_errors(model, {"title": "a" * (limit + 1)}) == [
+            f"Title must be {limit} characters or fewer."
+        ]
 
 
 class TestApplyPipelines:

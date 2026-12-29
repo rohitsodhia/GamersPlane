@@ -6,7 +6,13 @@ from datetime import datetime
 from pydantic import Field, field_validator
 
 from app.models import Character
-from app.schema_base import SchemaBase, filtered_str
+from app.schema_base import (
+    DEFAULT_PIPELINES,
+    SchemaBase,
+    filtered_str,
+    not_blank,
+    required_str,
+)
 
 # Serialized size cap on a character's `values` document, measured as the
 # `json.dumps` length (non-ASCII is escaped, so this over- rather than
@@ -27,7 +33,7 @@ class UserData(SchemaBase):
 
 
 class CreateCharacterInput(SchemaBase):
-    label: str = filtered_str()
+    label: str = required_str("Label")
     sheet_template_id: int
     type: Character.Type = Character.Type.PC
 
@@ -37,7 +43,7 @@ class CreateCharacterResponse(SchemaBase):
 
 
 class UpdateCharacterInput(SchemaBase):
-    label: str | None = filtered_str(default=None)
+    label: str | None = filtered_str([*DEFAULT_PIPELINES, not_blank("Label")])
     type: Character.Type | None = None
     values: dict | None = None
 

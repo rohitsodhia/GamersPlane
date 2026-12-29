@@ -6,8 +6,8 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { type NodePath, type PathSegment, pathKey } from "../-builder/paths";
 import { GRID_ITEM_ATTR, SHEET_NODE_ATTR } from "./design-node";
+import { type NodePath, type PathSegment, pathKey } from "./node-path";
 
 const FOCUSABLE =
 	'a[href], button, input, select, textarea, summary, [contenteditable="true"], [tabindex]';
@@ -21,6 +21,13 @@ export function parsePathKey(key: string): NodePath {
 export function nodeSelector(key: string): string {
 	const escaped = key.replace(/[\\"]/g, "\\$&").replace(/\n/g, "\\a ");
 	return `[${SHEET_NODE_ATTR}="${escaped}"]`;
+}
+
+// A template grid's label cells repeat the grid's own key, so only the outermost
+// match is the node.
+function outlineSelector(key: string): string {
+	const node = nodeSelector(key);
+	return `${node}:not(${node} *)`;
 }
 
 function nodeKeyAt(target: EventTarget | null): string | null {
@@ -103,12 +110,12 @@ export function DesignCanvas({
 	const rules: string[] = [];
 	if (hovered != null && hovered !== selectedKey) {
 		rules.push(
-			`${nodeSelector(hovered)} { outline: 1px dashed var(--gp-light-blue) !important; outline-offset: 3px !important; }`,
+			`${outlineSelector(hovered)} { outline: 1px dashed var(--gp-light-blue) !important; outline-offset: 3px !important; }`,
 		);
 	}
 	if (selectedKey != null) {
 		rules.push(
-			`${nodeSelector(selectedKey)} { outline: 2px solid var(--gp-light-blue) !important; outline-offset: 3px !important; }`,
+			`${outlineSelector(selectedKey)} { outline: 2px solid var(--gp-light-blue) !important; outline-offset: 3px !important; }`,
 		);
 	}
 

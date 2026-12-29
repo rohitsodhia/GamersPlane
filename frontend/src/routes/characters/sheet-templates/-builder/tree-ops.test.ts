@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { NodePath } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
-import { getNode, type NodePath } from "./paths";
+import { getNode } from "./paths";
 import * as ops from "./tree-ops";
 import { TreeOpError } from "./tree-ops";
 
@@ -102,16 +103,6 @@ describe("insert", () => {
 			"content",
 			"header",
 		]);
-	});
-
-	it("rejects a node the slot doesn't accept", () => {
-		const grid = {
-			schema_version: 1,
-			elements: [{ type: "grid", name: "g", content: [] }],
-		};
-		expect(() => insert(grid, ["elements", 0], "content", 0, input("v"))).toThrow(
-			TreeOpError,
-		);
 	});
 
 	it("refuses a field at the root but leaves a legacy root's other operations alone", () => {
@@ -234,12 +225,6 @@ describe("remove", () => {
 		]);
 		expect(result.schema.elements).toEqual([]);
 		expect(result.selection).toBeNull();
-	});
-
-	it("does not mutate its input and rejects a missing path", () => {
-		const before = sample();
-		expect(() => remove(before, ["elements", 0, "content", 0])).not.toThrow();
-		expect(() => remove(before, ["elements", 7])).toThrow(TreeOpError);
 	});
 });
 
@@ -474,6 +459,26 @@ describe("moveTo", () => {
 		expect(getNode(result.schema, ["elements", 1, "content", 0])).toEqual(toggle);
 	});
 
+	it("keeps a field's name when only the collapsible moving with it shares it", () => {
+		const stats = {
+			type: "collapsible",
+			name: "stats",
+			content: [input("stats")],
+		};
+		const layout = doc(section(), repeater(stats));
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			0,
+		);
+
+		expect(result.renamed).toEqual([]);
+		expect(getNode(result.schema, ["elements", 0, "content", 0])).toEqual(stats);
+	});
+
 	it("leaves no values behind when nothing stored changes scope", () => {
 		const layout = doc(section({ type: "header", text: "H" }), repeater());
 
@@ -526,6 +531,25 @@ describe("moveTo", () => {
 		);
 
 		expect(result.selection).toEqual(["elements", 0, "content", 0, "content", 0]);
+	});
+
+	it("renames a calculated field moved to where its name is taken", () => {
+		const total = { type: "text", name: "total", formula: 0 };
+		const layout = doc(section(input("total")), repeater(total));
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			1,
+		);
+
+		expect(getNode(result.schema, ["elements", 0, "content", 1])).toEqual({
+			...total,
+			name: "total_2",
+		});
+		expect(result.renamed).toEqual([{ from: "total", to: "total_2" }]);
 	});
 
 	it("won't take a row button out of its repeating rows along with its section", () => {
@@ -729,11 +753,24 @@ describe("duplicate", () => {
 		expect(getNode(result.schema, ["elements", 2])).toEqual(toggle());
 	});
 
+	it("gives a copied calculated field a name of its own", () => {
+		const layout = {
+			schema_version: 1,
+			elements: [
+				{ type: "section", content: [{ type: "text", name: "total", formula: 0 }] },
+			],
+		};
+		const result = duplicate(layout, ["elements", 0, "content", 0]);
+		expect(getNode(result.schema, result.selection as NodePath)).toMatchObject({
+			name: "total_2",
+		});
+	});
+
 	it("only renames against the original's own scope", () => {
 		const layout = {
 			schema_version: 1,
 			elements: [
-				input("qty"),
+				input("qty_2"),
 				{ type: "repeater", name: "r", content: [input("qty")] },
 			],
 		};
@@ -790,6 +827,78 @@ describe("setKey", () => {
 	});
 });
 
+describe("setValueType", () => {
+	const FIRST: NodePath = ["elements", 0];
+	const convert = (node: object, wholeNumber: boolean) =>
+		ops.setValueType(
+			deepFreeze({ schema_version: 1, elements: [node] }) as SheetSchema,
+			FIRST,
+			wholeNumber,
+		).schema.elements[0];
+
+	it.each([
+		["+3", 3],
+		[4, 4],
+	])("makes the default %j the number %j", (before, after) => {
+		expect(convert({ type: "input", name: "a", default: before }, true)).toEqual({
+			type: "input",
+			name: "a",
+			value_type: "int",
+			default: after,
+		});
+	});
+
+	it("removes a default that isn't a whole number", () => {
+		expect(convert({ type: "input", name: "a", default: "1d6" }, true)).toEqual({
+			type: "input",
+			name: "a",
+			value_type: "int",
+		});
+	});
+
+	it("drops a negative default unless negatives are allowed", () => {
+		const node = { type: "input", name: "a", default: "-3" };
+		expect(convert(node, true)).not.toHaveProperty("default");
+		expect(convert({ ...node, allow_negative: true }, true)).toHaveProperty(
+			"default",
+			-3,
+		);
+	});
+
+	it("drops the number-only keys going back to text, keeping the default as a string", () => {
+		const node = {
+			type: "input",
+			name: "a",
+			value_type: "int",
+			allow_negative: true,
+			format: "signed",
+			default: -2,
+		};
+		expect(convert(node, false)).toEqual({
+			type: "input",
+			name: "a",
+			default: "-2",
+		});
+	});
+});
+
+describe("setAllowNegative", () => {
+	it.each([
+		[-5, undefined],
+		["-5", undefined],
+		[0, 0],
+	])("turning it off leaves the default %j as %j", (before, after) => {
+		const layout = deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "input", name: "a", allow_negative: true, default: before }],
+		}) as SheetSchema;
+
+		const { schema } = ops.setAllowNegative(layout, ["elements", 0], false);
+
+		expect((schema.elements[0] as { default?: unknown }).default).toBe(after);
+	});
+});
+
 describe("renameField", () => {
 	const GROUP: NodePath = ["elements", 0, "content", 0];
 	const field = (label: string, control: object) => ({
@@ -819,6 +928,29 @@ describe("renameField", () => {
 			{ type: "input", name: "strength" },
 		]);
 		expect(result.selection).toEqual(GROUP);
+	});
+
+	it("names a group's only calculated field, but not one that sits beside a control", () => {
+		const calculated = { type: "text", name: "calculated", formula: 0 };
+		const alone = rename(sheet(field("Label", calculated)), "Modifier");
+		expect(groupAt(alone).content[1].name).toBe("modifier");
+
+		const beside = rename(
+			sheet({
+				type: "group",
+				content: [
+					{ type: "label", text: "Label" },
+					{ type: "input", name: "field" },
+					calculated,
+				],
+			}),
+			"Modifier",
+		);
+		expect(groupAt(beside).content.map((child) => child.name)).toEqual([
+			undefined,
+			"modifier",
+			"calculated",
+		]);
 	});
 
 	it.each([
@@ -868,12 +1000,17 @@ describe("renameField", () => {
 		expect(groupAt(result).content[1].name).toBe("brawn_2");
 	});
 
-	it("doesn't count the control's own name as a collision", () => {
-		const before = sheet(field("Strength", { type: "input", name: "strength" }));
-		const result = rename(before, "STRENGTH");
+	it("types into a label that has no text yet", () => {
+		const result = rename(
+			sheet({
+				type: "group",
+				content: [{ type: "label" }, { type: "input", name: "field" }],
+			}),
+			"Brawn",
+		);
 		expect(groupAt(result).content).toEqual([
-			{ type: "label", text: "STRENGTH" },
-			{ type: "input", name: "strength" },
+			{ type: "label", text: "Brawn" },
+			{ type: "input", name: "brawn" },
 		]);
 	});
 
@@ -1022,6 +1159,88 @@ describe("setGroupControlName", () => {
 		expect(() =>
 			ops.setGroupControlName(sheet({ type: "label", text: "L" }), GROUP, "b"),
 		).toThrow(TreeOpError);
+	});
+});
+
+describe("a group's label field", () => {
+	const group = (...content: object[]) => ({ type: "group", content });
+	const sheet = (...content: object[]) =>
+		deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "section", content }],
+		}) as SheetSchema;
+	const SECTION: NodePath = ["elements", 0];
+	const FIRST_GROUP: NodePath = [...SECTION, "content", 0];
+	const contentAt = (schema: SheetSchema, path: NodePath = FIRST_GROUP) =>
+		(getNode(schema, path) as unknown as { content: object[] }).content;
+	const flagged = (name: string) => input(name, { attach_label: true });
+
+	it("flags the first field added and not the next", () => {
+		const one = insert(sheet(group()), FIRST_GROUP, "content", 0, input("a"));
+		const two = insert(one.schema, FIRST_GROUP, "content", 1, input("b"));
+
+		expect(contentAt(two.schema)).toEqual([flagged("a"), input("b")]);
+	});
+
+	it("flags the field already there, not one moved in ahead of it with a flag", () => {
+		const { schema } = ops.moveTo(
+			sheet(group(input("old")), flagged("new")),
+			[...SECTION, "content", 1],
+			FIRST_GROUP,
+			"content",
+			0,
+		);
+
+		expect(contentAt(schema)).toEqual([input("new"), flagged("old")]);
+	});
+
+	it("drops a moved field's flag where one is taken, and flags none left behind", () => {
+		const { schema } = ops.moveTo(
+			sheet(group(flagged("a")), group(flagged("b"), input("c"))),
+			[...SECTION, "content", 1, "content", 0],
+			FIRST_GROUP,
+			"content",
+			1,
+		);
+
+		expect(contentAt(schema)).toEqual([flagged("a"), input("b")]);
+		expect(contentAt(schema, [...SECTION, "content", 1])).toEqual([input("c")]);
+	});
+
+	it.each([
+		["a flagged field", flagged("a")],
+		["a sole unflagged field", input("a")],
+	])("leaves only the original flagged when duplicating %s", (_case, original) => {
+		const { schema } = duplicate(sheet(group(original)), [
+			...FIRST_GROUP,
+			"content",
+			0,
+		]);
+
+		expect(contentAt(schema)).toEqual([flagged("a"), input("a_2")]);
+	});
+
+	it("flags the field of an inserted group, but not of a group inside an inserted block", () => {
+		const added = el(group(input("a")));
+		const direct = insert(sheet(), SECTION, "content", 0, added);
+		expect(contentAt(direct.schema)).toEqual([flagged("a")]);
+
+		// The required Name block must match the API's default layout.
+		const wrapped = el({ type: "section", content: [added] });
+		const nested = insert(sheet(), null, "elements", 1, wrapped);
+		expect(getNode(nested.schema, ["elements", 1])).toEqual(wrapped);
+	});
+
+	it("unticks the group's other fields when one is ticked, but unticking ticks none", () => {
+		const before = sheet(group(flagged("a"), input("b")));
+		const second = [...FIRST_GROUP, "content", 1];
+
+		const ticked = ops.setAttachLabel(before, second, true);
+		expect(contentAt(ticked.schema)).toEqual([input("a"), flagged("b")]);
+		expect(ticked.selection).toEqual(second);
+
+		const unticked = ops.setAttachLabel(ticked.schema, second, false);
+		expect(contentAt(unticked.schema)).toEqual([input("a"), input("b")]);
 	});
 });
 

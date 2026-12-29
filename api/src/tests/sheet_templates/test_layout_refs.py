@@ -4,6 +4,7 @@ import pytest
 
 from app.exceptions import ValidationError
 from app.sheet_templates.layout_refs import validate_layout_refs
+from app.sheet_templates.layout_validation import validate_template_layout
 
 
 def _layout(*elements):
@@ -307,6 +308,71 @@ class TestValidateLayoutRefs:
         with pytest.raises(ValidationError, match=r"on_click\.to"):
             validate_layout_refs(_root_with(button("hp", {"ref": "nope"})))
 
+    @pytest.mark.parametrize(
+        ("formula", "reason"),
+        [
+            ("hp", "must be a number, boolean, ref, or op"),
+            ({"args": []}, "must be a number, boolean, ref, or op"),
+            ({"op": "pow", "args": [1, 2]}, "unknown op 'pow'"),
+            ({"op": ["+"], "args": [1, 2]}, "unknown op"),
+            ({"op": "floor", "args": 1}, "needs an 'args' array"),
+            ({"op": "+", "args": [8, 1, 2]}, "'+' takes 2 arguments, not 3"),
+            ({"op": "floor", "args": []}, "'floor' takes 1 argument, not 0"),
+            ({"op": "min", "args": []}, "'min' takes at least 1 argument, not 0"),
+            (
+                {"op": "!", "args": [{"op": "if", "args": [1]}]},
+                r"formula.args[0]: 'if' takes 3 arguments, not 1",
+            ),
+        ],
+        ids=[
+            "string",
+            "no-op-key",
+            "unknown-op",
+            "non-string-op",
+            "args-not-a-list",
+            "too-many",
+            "too-few",
+            "below-minimum",
+            "nested",
+        ],
+    )
+    def test_rejects_a_malformed_formula_only_at_publish(self, formula, reason):
+        layout = _layout({"type": "text", "name": "out", "formula": formula})
+
+        validate_template_layout(layout)
+        with pytest.raises(ValidationError, match=re.escape(reason)):
+            validate_layout_refs(layout)
+
+    def test_accepts_literals_and_variable_arg_counts(self):
+        validate_layout_refs(
+            _layout(
+                {
+                    "type": "text",
+                    "name": "out",
+                    "formula": {
+                        "op": "if",
+                        "args": [
+                            True,
+                            {"op": "sum", "args": []},
+                            {"op": "max", "args": [1.5, -2, 3]},
+                        ],
+                    },
+                }
+            )
+        )
+
+    @pytest.mark.parametrize(
+        "node",
+        [
+            {"type": "loop", "count": "3", "content": []},
+            {"type": "button", "label": "x", "on_click": {"set": "hp"}},
+        ],
+        ids=["string-loop-count", "button-without-to"],
+    )
+    def test_rejects_a_missing_or_string_formula(self, node):
+        with pytest.raises(ValidationError, match="must be a number"):
+            validate_layout_refs(_root_with(node))
+
     def test_a_button_cannot_set_a_loop_value(self):
         with pytest.raises(ValidationError, match="can only set a field"):
             validate_layout_refs(
@@ -460,6 +526,15 @@ class TestDynamicRefs:
         with pytest.raises(ValidationError, match=re.escape(reason)):
             validate_layout_refs(_dynamic_root(_computed(f"stats.$({inner}).score")))
 
+    def test_rejects_more_combinations_than_it_will_check(self):
+        layout = _layout(
+            {"type": "select", "name": "s", "values": [str(n) for n in range(101)]},
+            _computed("g.$(s).$(s)"),
+        )
+
+        with pytest.raises(ValidationError, match="can spell 10,201 paths"):
+            validate_layout_refs(layout)
+
     def test_rejects_index_as_an_inner_ref(self):
         with pytest.raises(ValidationError, match="'\\$index' is a number"):
             validate_layout_refs(
@@ -538,9 +613,4 @@ class TestRollRefs:
             _in_repeater_row(
                 self._roll({"dice": "1d20", "reason": "Attack ${$row.level}"})
             )
-        )
-
-    def test_resolves_a_dynamic_ref_inside_a_placeholder(self):
-        validate_layout_refs(
-            _dynamic_root(self._roll({"dice": "1d20+${stats.$(pick).score}"}))
         )

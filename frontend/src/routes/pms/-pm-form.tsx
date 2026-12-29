@@ -7,6 +7,7 @@ import { useState } from "react";
 import Editor, { emptyContent, isContentEmpty } from "#/components/Editor";
 import { UserAutocomplete } from "#/components/UserAutocomplete";
 import { ApiError } from "#/lib/api";
+import { TITLE_MAX_LENGTH, titleError } from "#/lib/titles";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import type { PM } from "#/queries/pms";
@@ -120,7 +121,7 @@ export function PmForm({
 					<form.Field
 						name="title"
 						validators={{
-							onBlur: ({ value }) => (!value ? "Title required!" : undefined),
+							onBlur: ({ value }) => titleError(value, TITLE_MAX_LENGTH),
 						}}
 					>
 						{(field) => (
@@ -133,7 +134,7 @@ export function PmForm({
 										id={field.name}
 										name={field.name}
 										type="text"
-										maxLength={100}
+										maxLength={TITLE_MAX_LENGTH}
 										value={field.state.value}
 										onBlur={field.handleBlur}
 										onChange={(e) => field.handleChange(e.target.value)}
@@ -143,7 +144,7 @@ export function PmForm({
 										)}
 									/>
 									{field.state.meta.errors[0] && (
-										<div className="error">
+										<div className="error" role="alert">
 											<FieldError message={field.state.meta.errors[0]} />
 										</div>
 									)}

@@ -1,10 +1,20 @@
 import clsx from "clsx";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import styles from "./char-sheet.module.css";
-import type { DesignNodeProps } from "./design-node";
+import { DesignContext, type DesignNodeProps } from "./design-node";
+import { HeaderCells } from "./HeaderCells";
+import { matchHeaderCells } from "./header-match";
 import { templatePlacesAddButton } from "./repeater-context";
 import { buildRepeaterRow } from "./repeater-row";
 import { useHeaderCellIds, useRepeaterRows, useSheetMode } from "./sheet-values";
+import { withColumns } from "./style-allowlist";
 import type { AddButtonPos, RowLayout, SheetElement } from "./types";
 
 interface RepeaterProps extends DesignNodeProps {
@@ -36,6 +46,19 @@ interface RepeaterProps extends DesignNodeProps {
 }
 
 /**
+ * Template node types that an unpinned `header` cell can name. Anything else (an
+ * add / remove `button`, a `collapsible-toggle`, a `collapsible`) uses up none.
+ */
+const HEADERABLE_TYPES: ReadonlySet<string> = new Set([
+	"group",
+	"input",
+	"textarea",
+	"select",
+	"checkbox",
+	"text",
+]);
+
+/**
  * The add / remove controls are owned here, placed by `add_button_pos` or by a
  * `button` with `on_click: { row }` in the template, and gated by `min` / `max`.
  * Row identity is a generated key, not the index, so removing a middle row
@@ -60,17 +83,34 @@ export function Repeater({
 	renderHeaderCell,
 	"data-sheet-node": sheetNode,
 }: RepeaterProps) {
-	const { rows: storedRows, append, removeAt, ensureCount } = useRepeaterRows(name);
+	const {
+		rows: storedRows,
+		append,
+		removeAt,
+		ensureCount,
+		setCount,
+	} = useRepeaterRows(name);
+	const design = useContext(DesignContext);
 
-	const { headerIds, isHeaderable } = useHeaderCellIds(header);
+	const headerIds = useHeaderCellIds(header);
 
-	// Applied after the author's `styles` so they can't clobber the track list.
 	const isGrid = gridTemplateColumns != null;
-	const gridStyle: CSSProperties | undefined = isGrid
-		? { ...style, gridTemplateColumns }
-		: style;
 
 	const isEdit = useSheetMode() === "edit";
+
+	// `col` places a header only on the grid's tracks.
+	const cellHeaders = matchHeaderCells(
+		(header ?? []).map((cell) => (isGrid ? cell?.col : undefined)),
+		template.length,
+		(i) => HEADERABLE_TYPES.has(template[i]?.type),
+	);
+	// Each header sits over the cell it names, past any button that takes none.
+	const headerColumns = isGrid
+		? headerIds.map((_, header) => {
+				const cell = cellHeaders.indexOf(header);
+				return cell === -1 ? undefined : cell + 1;
+			})
+		: undefined;
 
 	const nextId = useRef(0);
 	const makeId = () => `r${nextId.current++}`;
@@ -87,10 +127,20 @@ export function Repeater({
 	// round-trips as `[{}, ...]` instead of a sparse array. Mount-only.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: one-time seed
 	useEffect(() => {
-		if (isEdit) ensureCount(keys.length);
+		if (isEdit && !design) ensureCount(keys.length);
 	}, []);
-	const canAdd = isEdit && (max == null || keys.length < max);
-	const canRemove = isEdit && keys.length > min;
+
+	// The builder canvas has no add or remove, and `min` changes under it.
+	const designCount = Math.max(min, 1);
+	useEffect(() => {
+		if (design) setCount(designCount);
+	}, [design, designCount, setCount]);
+	const rowKeys = design
+		? Array.from({ length: designCount }, (_, i) => `d${i}`)
+		: keys;
+
+	const canAdd = isEdit && (max == null || rowKeys.length < max);
+	const canRemove = isEdit && rowKeys.length > min;
 
 	const addRow = () => {
 		if (!canAdd) return;
@@ -127,7 +177,7 @@ export function Repeater({
 			template,
 			rowKey,
 			rowIndex,
-			isLast: rowIndex === keys.length - 1,
+			isLast: rowIndex === rowKeys.length - 1,
 			rowLayout,
 			isGrid,
 			rowClass,
@@ -138,7 +188,7 @@ export function Repeater({
 			canRemove,
 			removeRow,
 			headerIds,
-			isHeaderable,
+			cellHeaders,
 			renderCell,
 		});
 
@@ -151,7 +201,7 @@ export function Repeater({
 				isGrid && styles["repeater--grid"],
 				className,
 			)}
-			style={gridStyle}
+			style={withColumns(style, gridTemplateColumns)}
 			data-sheet-node={sheetNode}
 		>
 			{showHeader && (
@@ -161,18 +211,13 @@ export function Repeater({
 						isGrid && styles["repeater-header--grid"],
 					)}
 				>
-					{header?.map((cell, i) => (
-						<div
-							key={cell.id ?? `h${i}`}
-							id={headerIds[i]}
-							className={styles["repeater-header-cell"]}
-							style={
-								typeof cell.col === "number" ? { gridColumn: cell.col } : undefined
-							}
-						>
-							{renderHeaderCell(cell, i)}
-						</div>
-					))}
+					<HeaderCells
+						cells={header ?? []}
+						ids={headerIds}
+						columns={headerColumns}
+						cellClassName={styles["repeater-header-cell"]}
+						renderCell={renderHeaderCell}
+					/>
 					{addButtonPos === "header" && !inlineAdd && addButton}
 				</div>
 			)}
@@ -186,7 +231,7 @@ export function Repeater({
 					isGrid && styles["repeater-rows--grid"],
 				)}
 			>
-				{keys.map((rowKey, i) => renderRow(rowKey, i))}
+				{rowKeys.map((rowKey, i) => renderRow(rowKey, i))}
 			</div>
 			{addButtonPos === "bottom" && !inlineAdd && <div>{addButton}</div>}
 		</div>

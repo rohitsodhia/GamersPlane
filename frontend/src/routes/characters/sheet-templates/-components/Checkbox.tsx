@@ -48,17 +48,16 @@ export function Checkbox({
 						id={domId}
 						name={name}
 						type="checkbox"
-						className={live.saving ? styles["live--saving"] : undefined}
+						className={live.savingClass}
 						checked={checked}
 						onChange={(e) => {
 							const next = e.target.checked;
-							if (live.editable) live.begin();
+							live.begin();
 							setValue(next);
-							if (live.editable) live.commit(next);
+							live.commit(next);
 						}}
 						aria-labelledby={ariaLabelledBy}
-						aria-busy={live.saving || undefined}
-						aria-invalid={live.error !== null || undefined}
+						{...live.controlAria}
 					/>
 					<LiveError error={live.error} />
 				</>

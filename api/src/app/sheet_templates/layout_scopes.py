@@ -14,6 +14,7 @@ wins.
 
 from __future__ import annotations
 
+from collections.abc import Container
 from dataclasses import dataclass
 from typing import Literal
 
@@ -50,6 +51,69 @@ def scope_for(nodes: object) -> Scope:
     scope: Scope = {}
     _collect(nodes, scope)
     return scope
+
+
+type Address = tuple[str, ...]
+
+
+def field_addresses(layout: object) -> dict[str, set[Address]]:
+    """Where a character's values for each field and grid row id are stored: the
+    ids of the containers above it (a repeater; a grid then a row), not counting
+    repeater row indexes. A template grid's template fields have an address
+    under each of its items."""
+    return _addresses(layout)[0]
+
+
+def _addresses(layout: object) -> tuple[dict[str, set[Address]], set[str]]:
+    """`field_addresses`, and which of its ids are grid rows."""
+    found: dict[str, set[Address]] = {}
+    rows: set[str] = set()
+
+    def collect(scope: Scope, at: Address) -> None:
+        for field in scope.values():
+            found.setdefault(field.id, set()).add(at)
+            if field.kind == "repeater":
+                collect(field.row_scope or {}, (*at, field.id))
+            for row in (field.rows or {}).values():
+                rows.add(row.id)
+                found.setdefault(row.id, set()).add((*at, field.id))
+                collect(row.scope, (*at, field.id, row.id))
+
+    if isinstance(layout, dict):
+        collect(scope_for(layout.get("elements")), ())
+    return found, rows
+
+
+def moved_ids(old_layout: dict, new_layout: dict, new_ids: Container[str]) -> set[str]:
+    """The ids still in `new_layout` (`new_ids`) that have left every place
+    `old_layout` stores them, so saved values won't follow. An id carried along
+    by a moved container, or lost with a removed grid row, isn't listed."""
+    old, rows = _addresses(old_layout)
+    new = field_addresses(new_layout)
+    gone = {
+        field_id
+        for field_id, addresses in old.items()
+        if field_id in new_ids and not addresses & new.get(field_id, set())
+    }
+
+    def explained(field_id: str, address: Address) -> bool:
+        now = new.get(field_id, set())
+        for position, above in enumerate(address):
+            tail = address[position:]
+            if above in gone and any(other[-len(tail) :] == tail for other in now):
+                return True
+            # A removed row is listed itself, unless the field left its grid.
+            if (above in rows and above not in new_ids) and (
+                not now or any(other[:position] == address[:position] for other in now)
+            ):
+                return True
+        return False
+
+    return {
+        field_id
+        for field_id in gone
+        if not all(explained(field_id, address) for address in old[field_id])
+    }
 
 
 def _collect(nodes: object, scope: Scope) -> None:

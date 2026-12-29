@@ -1,8 +1,8 @@
 import styles from "./char-sheet.module.css";
 
-export function LiveError({ error }: { error: string | null }) {
+export function LiveError({ error, id }: { error: string | null; id?: string }) {
 	return error ? (
-		<span role="alert" className={styles["live-error"]}>
+		<span id={id} role="alert" className={styles["live-error"]}>
 			{error}
 		</span>
 	) : null;

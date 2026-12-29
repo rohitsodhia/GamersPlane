@@ -23,8 +23,14 @@ from __future__ import annotations
 import copy
 
 from app.exceptions import ValidationError
-from app.sheet_templates.layout_ids import collect_ids, field_labels
-from app.sheet_templates.layout_scopes import Field, Scope, scope_for
+from app.sheet_templates.layout_ids import field_labels
+from app.sheet_templates.layout_scopes import (
+    Address,
+    Field,
+    Scope,
+    field_addresses,
+    scope_for,
+)
 
 # The keys already stored at one spot in the values document, each with the
 # keys stored under it (a repeater's rows merged into one).
@@ -145,6 +151,9 @@ def character_name(values: dict | None, layout: dict) -> str | None:
     if field is None or not values:
         return None
     value = values.get(field.id)
+    # A whole number `name` field stores an int.
+    if isinstance(value, int) and not isinstance(value, bool):
+        value = str(value)
     if not isinstance(value, str) or not value.strip():
         return None
     return value.strip()
@@ -157,28 +166,33 @@ def hidden_values(
     `current_layout` that `target_layout` doesn't have, by label: what a move
     to `target_layout` would stop showing. The values themselves stay stored.
 
-    Ids are unique across a whole layout, so they're matched wherever they
-    sit. A missing repeater or grid is reported on its own, not field by field.
-    Values stored for neither layout were already hidden, so they're left out.
+    A value is kept only if the target stores its id at the same address (see
+    `field_addresses`), so a field moved into or out of a repeater or grid
+    counts. A missing repeater, grid, or row is reported on its own, not field by
+    field. Values stored for neither layout were already hidden, so they're left
+    out.
     """
     labels = field_labels(current_layout)
-    target_ids = collect_ids(target_layout)
+    current = field_addresses(current_layout)
+    target = field_addresses(target_layout)
     hidden: dict[str, str] = {}
 
-    def walk(value: object) -> None:
+    def walk(value: object, address: Address) -> None:
         if isinstance(value, list):
             for row in value:
-                walk(row)
+                walk(row, address)
         if not isinstance(value, dict):
             return
         for key, child in value.items():
-            if key in labels and key not in target_ids:
-                if child not in (None, "", [], {}):
-                    hidden[key] = labels[key]
+            if address not in current.get(key, ()):
                 continue
-            walk(child)
+            if address not in target.get(key, ()):
+                if child not in (None, "", [], {}):
+                    hidden[key] = labels.get(key, key)
+                continue
+            walk(child, (*address, key))
 
-    walk(values)
+    walk(values, ())
     return sorted(hidden.items(), key=lambda field: field[1])
 
 

@@ -1,3 +1,8 @@
+import { createContext } from "react";
+
+/** True inside a design-mode renderer, for nodes that aren't tagged themselves. */
+export const DesignContext = createContext(false);
+
 export const SHEET_NODE_ATTR = "data-sheet-node";
 
 /** Design mode: a template grid row's index in `items`, stamped on the row wrapper. */

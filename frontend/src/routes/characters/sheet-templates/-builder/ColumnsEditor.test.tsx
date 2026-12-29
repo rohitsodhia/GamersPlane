@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { SheetElement } from "../-components/types";
 import { ColumnsEditor, widestRowCells } from "./ColumnsEditor";
@@ -11,6 +12,11 @@ function setup(columns: string[], widestRow: number | null = null) {
 }
 
 const track = (n: number) => screen.getByRole("textbox", { name: `Column ${n} size` });
+
+function Stateful({ initial }: { initial: string[] }) {
+	const [columns, setColumns] = useState(initial);
+	return <ColumnsEditor columns={columns} widestRow={null} onChange={setColumns} />;
+}
 
 describe("ColumnsEditor", () => {
 	it("adds a track, and edits one on blur or Enter", async () => {
@@ -30,16 +36,19 @@ describe("ColumnsEditor", () => {
 		expect(onChange).toHaveBeenLastCalledWith(["var(--char-sheet-label-col)", "1fr"]);
 	});
 
-	it("reorders and removes tracks", async () => {
-		const { onChange, user } = setup(["10rem", "3rem", "max-content"]);
-		expect(screen.getByRole("button", { name: "Move column 1 up" })).toBeDisabled();
-		expect(screen.getByRole("button", { name: "Move column 3 down" })).toBeDisabled();
+	it("keeps a row's input and rejected text when a row like it above is removed", async () => {
+		render(<Stateful initial={["1fr", "1fr"]} />);
+		const user = userEvent.setup();
+		const second = track(2);
+		await user.clear(second);
+		await user.type(second, "banana");
+		await user.tab();
 
-		await user.click(screen.getByRole("button", { name: "Move column 1 down" }));
-		expect(onChange).toHaveBeenLastCalledWith(["3rem", "10rem", "max-content"]);
+		await user.click(screen.getByRole("button", { name: "Remove column 1" }));
 
-		await user.click(screen.getByRole("button", { name: "Remove column 2" }));
-		expect(onChange).toHaveBeenLastCalledWith(["10rem", "max-content"]);
+		expect(track(1)).toBe(second);
+		expect(second).toHaveValue("banana");
+		expect(screen.getByRole("alert")).toHaveTextContent('"banana"');
 	});
 
 	it.each([
