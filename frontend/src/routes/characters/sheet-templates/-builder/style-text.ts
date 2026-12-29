@@ -55,6 +55,16 @@ type ParsedStyles =
 	| { ok: true; value: Record<string, string> | undefined }
 	| { ok: false; error: string };
 
+/**
+ * Whether `text` says what `stored` already holds. Such text must not rewrite
+ * the stored object, nor judge it again.
+ */
+export function keepsStyles(text: string, stored: unknown): boolean {
+	if (text.trim() === formatStyles(stored).trim()) return true;
+	const parsed = parseStyles(text);
+	return parsed.ok && JSON.stringify(parsed.value) === JSON.stringify(stored);
+}
+
 /** All or nothing: one bad declaration rejects the text. A repeated property's last value wins. */
 export function parseStyles(text: string): ParsedStyles {
 	const styles: Record<string, string> = {};

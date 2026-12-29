@@ -12,6 +12,7 @@ import type {
 	RowLayout,
 	SheetElement,
 	SheetSize,
+	StyleWhen,
 } from "../-components/types";
 import { parseWholeNumber } from "../-components/whole-number";
 import {
@@ -894,11 +895,31 @@ export function isRollValue(value: unknown): value is RollSpec {
 	);
 }
 
+/** A `style_when` in the shape the Conditional styles editor handles. */
+function isStyleRules(value: unknown): value is StyleWhen[] {
+	return (
+		Array.isArray(value) &&
+		value.every(
+			(rule) =>
+				typeof rule === "object" &&
+				rule !== null &&
+				!Array.isArray(rule) &&
+				printFormula(rule.when) !== null &&
+				isTextStyles(rule.styles),
+		)
+	);
+}
+
+/** Whether the renderer reads a node's own conditions. */
+export const takesConditions = (node: SheetElement) =>
+	node.type !== "grid_row" && node.type !== "grid_header";
+
 const CONDITIONALLY_COMPLEX: Record<
 	string,
 	(value: unknown, node: SheetElement) => boolean
 > = {
 	styles: (value) => !isTextStyles(value),
+	style_when: (value, node) => !takesConditions(node) || !isStyleRules(value),
 	formula: (value) => printFormula(value as Expr) === null,
 	roll: (value) => !isRollValue(value),
 	label_roll: (value) => !isRollValue(value),

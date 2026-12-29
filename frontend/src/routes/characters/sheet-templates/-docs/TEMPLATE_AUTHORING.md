@@ -133,11 +133,12 @@ the builder.
   dice icons.
 - The builder covers adding, deleting, moving, and duplicating elements, plus
   basic keys such as `name`, text, and sizes. Keys that need more than a plain
-  value (`class_when`, `style_when`, `on_click`, and
+  value (`class_when`, `on_click`, and
   select options given as `{value, label}` pairs) are listed in the edit pane
   and edited in the Code tab. So are a `columns` that isn't a list of
   strings and a loop's `items`; a table's `columns` list and a template grid's
-  `{key, label}` rows have their own editors in the pane.
+  `{key, label}` rows have their own editors in the pane, as `style_when` does
+  (§7.5).
 - Beside **CSS classes**, **CSS styles** edits the block's `styles` (§8.2) as a
   semicolon-separated list, such as `color: red; padding: 0.5rem`. It saves when
   you leave the box or press `Enter`, and emptying it removes the key. If any
@@ -277,8 +278,8 @@ Regardless of `type`, any node may include:
 | `id` | string | Stable identifier, used as the React key. Optional in hand-written JSON (the renderer falls back to the tree path). On a value-bearing node — `input`/`textarea`/`select`/`checkbox`, a computed `text`, a `repeater`/`grid`/`template_grid`, or a grid row (an `items[]` entry or a `grid_row`) — leave it blank and the API mints one on save; don't type your own. Publish tracks that field by this id, not by `name`, so renaming `name` later doesn't lose it — but changing what kind of field an id is attached to (e.g. `input` → `select`) is rejected; give it a new (blank) id instead. |
 | `class` | string | Space-separated class tokens. Each token is the name of a `classes` bundle (§8.3) or a short utility name such as `stacked` (§8.1), which the renderer prefixes with `char-sheet--` automatically. Authored as `class`, not `className`. |
 | `styles` | object | Inline style overrides, restricted to an allowlist of properties and value formats (§8.2). Authored kebab-case like CSS. |
-| `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.4) |
-| `style_when` | array | Conditional inline styles — `[ { "when": <formula>, "styles": { ... } } ]`. Merged on while `when` is truthy. (§7.4) |
+| `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.5) |
+| `style_when` | array | Conditional inline styles — `[ { "when": <formula>, "styles": { ... } } ]`. Merged on while `when` is truthy. (§7.5) |
 | `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column, and it names the field in that column (§5.1, §5.3). On a `repeater` it needs `columns`. Ignored elsewhere. |
 
 ### 1.6 What saving and publishing refuse
@@ -952,7 +953,8 @@ A `loop` has no wrapper of its own — its `class` / `styles` / `class_when` /
 A formula is a small **expression tree** saved as JSON. It appears in: computed
 `text` (`formula`), `class_when` / `style_when` conditions (`when`), a `loop`'s
 `count`, and a `button`'s `on_click.to`. In the Code tab you write the tree; the
-visual builder also takes a computed field's formula as text (§7.1).
+visual builder also takes a computed field's formula and a `style_when`
+condition as text (§7.1).
 
 ### 7.1 Node forms
 
@@ -964,8 +966,9 @@ Expr :=
   | { "op": "<name>", "args": [ Expr, ... ] }
 ```
 
-**Text form.** The visual builder's **Formula** box reads and shows the same
-tree as text. The text is never stored, so `floor((score - 10) / 2)` is saved as
+**Text form.** The visual builder's **Formula** and **When** (§7.5) boxes read
+and show the same tree as text. The text is never stored, so
+`floor((score - 10) / 2)` is saved as
 `{ "op": "floor", "args": [ { "op": "/", "args": [ ... ] } ] }`.
 
 | Piece | Form |
@@ -1064,6 +1067,9 @@ malformed formula can still be saved.
 ### 7.4 Coercion (lenient by design)
 
 - A ref that is missing, empty, or non-numeric → `0`.
+- So formulas work only with numbers and checkboxes. Text that reads as a number
+  (`"3"`) counts as that number, but other text, such as a `select` set to
+  `Wizard`, reads as `0`, and there's no way to compare it with a word.
 - Booleans act as `0` / `1` in arithmetic, and as themselves in conditionals.
 - Division / modulo by zero → `0`.
 - A truthy check treats `0` and `NaN` as false, everything else true.
@@ -1098,6 +1104,26 @@ Reactive visual state driven by values.
   `char-sheet--` (§8.1) — bundle names are not resolved here, so a bundle name
   is prefixed like any other token and does nothing.
 - Both re-evaluate whenever a referenced field changes.
+- A `grid_row` and a `grid_header` ignore both keys. Put them on the cells
+  instead.
+
+**In the visual builder**, **Settings** has a **Conditional styles** list that
+edits `style_when` (`class_when` is edited in the Code tab only):
+
+- **Add rule** starts one that always applies (`"when": true`) with no styles.
+  Rules can be moved up and down and removed; removing the last one removes the
+  key.
+- **When** is the condition as text (§7.1), such as `score >= 16`, with
+  **Insert field** and the syntax help. Unlike a calculated field's formula, it
+  may read the element's own field, and a `loop`'s rules may read `$index` and
+  `$item.…`. A name that isn't a field is saved with a warning.
+- **CSS styles** takes the same `property: value; …` text as the block's own
+  styles box, and an emptied box saves `"styles": {}`.
+- The canvas shows rules as they apply to default values. Use **Preview** to try
+  other values.
+
+A `style_when` the list can't show (a condition that can't be written as text, or
+styles the box can't hold) is edited in the Code tab as a whole.
 
 ---
 

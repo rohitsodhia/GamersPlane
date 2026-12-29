@@ -8,6 +8,7 @@ export function TemplateField({
 	id,
 	name,
 	label,
+	ariaLabel,
 	value,
 	placeholder,
 	required,
@@ -25,6 +26,8 @@ export function TemplateField({
 	id: string;
 	name: string;
 	label: string;
+	/** Tells apart boxes that share a visible label. */
+	ariaLabel?: string;
 	value: string;
 	placeholder?: string;
 	required?: boolean;
@@ -103,6 +106,7 @@ export function TemplateField({
 					id={id}
 					name={name}
 					type="text"
+					aria-label={ariaLabel}
 					value={value}
 					placeholder={placeholder}
 					required={required}
@@ -129,7 +133,7 @@ export function TemplateField({
 					}}
 				/>
 				<InsertFieldMenu
-					target={label}
+					target={ariaLabel ?? label}
 					getGroups={getGroups}
 					isOpen={open}
 					onOpenChange={onOpenChange}

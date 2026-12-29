@@ -63,14 +63,18 @@ export function useRowBox({
 	onChange,
 	errorId,
 	className,
+	problem,
 	...inputProps
 }: Omit<ComponentProps<typeof SyncedInput>, "onChange"> & {
 	/** Why the trimmed text can't be saved, or `null` when it can. */
 	check: (text: string) => string | null;
 	onChange: (text: string) => void;
 	errorId: string;
+	/** What is wrong with the stored value, shown until a rejection replaces it. */
+	problem?: string | null;
 }) {
 	const draft = useDraft(value);
+	const error = draft.error ?? problem ?? null;
 	const commit = (raw: string) => {
 		const text = raw.trim();
 		const error = check(text);
@@ -85,10 +89,10 @@ export function useRowBox({
 		input: (
 			<SyncedInput
 				{...inputProps}
-				className={clsx(className, draft.error && "field-invalid") || undefined}
+				className={clsx(className, error && "field-invalid") || undefined}
 				value={draft.value}
-				aria-invalid={draft.error ? true : undefined}
-				aria-describedby={draft.error ? errorId : undefined}
+				aria-invalid={error ? true : undefined}
+				aria-describedby={error ? errorId : undefined}
 				onBlur={(e) => commit(e.currentTarget.value)}
 				onKeyDown={(e) => {
 					if (e.key !== "Enter") return;
@@ -97,9 +101,9 @@ export function useRowBox({
 				}}
 			/>
 		),
-		error: draft.error ? (
+		error: error ? (
 			<div className="error" role="alert" id={errorId}>
-				{draft.error}
+				{error}
 			</div>
 		) : null,
 	};
@@ -163,8 +167,15 @@ export function ListEditor<T>({
 
 	// Entries can be indistinguishable, so matching alone can't follow these.
 	const reorder = (next: Row<T>[]) => {
-		setState({ ...state, asked: next });
-		onChange(next.map((row) => row.entry));
+		const reordered = next.map((row) => row.entry);
+		// Swapping equal entries leaves the document as it was, so no new entries
+		// arrive and the rows have to move now.
+		if (JSON.stringify(reordered) === JSON.stringify(entries)) {
+			setState({ ...state, rows: next });
+		} else {
+			setState({ ...state, asked: next });
+		}
+		onChange(reordered);
 	};
 
 	const move = (index: number, delta: -1 | 1) => {
