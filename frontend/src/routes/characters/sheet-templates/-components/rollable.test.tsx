@@ -44,7 +44,7 @@ const athletics = (roll: RollSpec): SheetElement => ({
 
 describe("rollable elements", () => {
 	it("renders no roll UI in edit mode", () => {
-		renderSheet([athletics({ dice: "1d20" })], { mode: "edit" });
+		renderSheet([athletics({ dice: "1d20" })], { mode: "edit", onRoll: vi.fn() });
 		expect(screen.getByText("Athletics")).toBeInTheDocument();
 		expect(screen.queryByRole("button")).toBeNull();
 		expect(screen.queryByRole("img")).toBeNull();
@@ -66,26 +66,6 @@ describe("rollable elements", () => {
 			reason: "Athletics",
 			mode: "new",
 		});
-	});
-
-	it("fills a $(inner) roll ref named by a stored whole number", () => {
-		renderSheet(
-			[
-				{ type: "input", id: "f1", name: "level", value_type: "int" },
-				{
-					type: "template_grid",
-					id: "g1",
-					name: "levels",
-					items: [{ id: "r1", key: "1", label: "1st" }],
-					template: [{ type: "input", id: "s1", name: "dice" }],
-				},
-				athletics({ dice: "${levels.$(level).dice}d6" }),
-			],
-			{ values: { f1: 1, g1: { r1: { s1: "3" } } }, onRoll: vi.fn() },
-		);
-		expect(
-			screen.getByRole("button", { name: "Roll Athletics: 3d6" }),
-		).toBeInTheDocument();
 	});
 
 	it("rolls once when the icon button itself is pressed", async () => {

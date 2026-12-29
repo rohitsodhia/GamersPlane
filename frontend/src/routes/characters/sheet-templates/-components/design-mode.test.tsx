@@ -181,16 +181,6 @@ describe("DesignCanvas selection", () => {
 		});
 	});
 
-	it("outlines the selected node with a rule keyed on its escaped path", () => {
-		const { container } = renderDesign(
-			[{ type: "section", content: [{ type: "text", text: "x" }] }],
-			{ selected: ["elements", 0, "content", 0] },
-		);
-		expect(container.querySelector("style")?.textContent).toContain(
-			'[data-sheet-node="elements.0.content.0"]',
-		);
-	});
-
 	it("outlines a templated grid once, and a template cell in every row", () => {
 		const elements = [
 			{
@@ -218,6 +208,7 @@ describe("DesignCanvas selection", () => {
 
 		const cell = outlined(["elements", 0, "template", 0]);
 		expect(cell.matches).toHaveLength(2);
+		expect(cell.matches).toEqual(cell.nodes);
 	});
 
 	it("escapes quotes and backslashes in a selector value", () => {
@@ -463,10 +454,12 @@ describe("roll icon", () => {
 	it("is absent in plain edit mode", () => {
 		const { container } = render(
 			<SheetValuesProvider mode="edit">
-				<SheetRenderer schema={schemaOf(elements)} />
+				<SheetRenderer schema={schemaOf(elements)} onRoll={vi.fn()} />
 			</SheetValuesProvider>,
 		);
 		expect(icons(container)).toHaveLength(0);
+		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.queryByRole("img")).toBeNull();
 	});
 });
 

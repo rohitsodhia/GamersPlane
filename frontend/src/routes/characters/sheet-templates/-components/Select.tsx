@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import { Select as RACSelect } from "#/components/Select";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
@@ -54,6 +54,7 @@ export function Select({
 		string | undefined
 	>(name, defaultValue);
 	const live = useLiveField(name, liveField, value);
+	const errorId = useId();
 
 	const options = values.map(normalize);
 
@@ -106,8 +107,11 @@ export function Select({
 					live.commit(next);
 				}}
 				ariaLabelledBy={ariaLabelledBy}
+				isBusy={live.controlAria["aria-busy"] ?? false}
+				isInvalid={live.error !== null}
+				ariaDescribedBy={live.error ? errorId : undefined}
 			/>
-			<LiveError error={live.error} />
+			<LiveError id={errorId} error={live.error} />
 		</>
 	);
 }

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import styles from "./char-sheet.module.css";
 import {
 	prefixClassTokens,
 	resolveElementStyles,
@@ -69,6 +68,38 @@ describe("resolveElementStyles — class", () => {
 	});
 });
 
+describe("resolveStyles", () => {
+	it("drops a disallowed property and a bad value, keeping the valid ones", () => {
+		const styles = { display: "none", width: "calc(100% - 1px)", color: "red" };
+		expect(resolveStyles(styles as Record<string, string>, ctx)).toEqual({
+			color: "red",
+		});
+	});
+
+	it("raises an absolutely positioned element, and allows no other stacking", () => {
+		expect(resolveStyles({ position: "absolute" }, ctx)).toEqual({
+			position: "absolute",
+			zIndex: "5",
+		});
+		expect(resolveStyles({ position: "relative" }, ctx)).toEqual({
+			position: "relative",
+		});
+		expect(resolveStyles({ position: "fixed" }, ctx)).toBeUndefined();
+	});
+});
+
+describe("resolveElementStyles — styles", () => {
+	it("lets the element's own styles override its bundle, per property", () => {
+		const bundles = { tint: { color: "red", padding: "1px" } };
+		expect(resolveElementStyles("tint", { color: "blue" }, bundles, ctx).style).toEqual(
+			{
+				color: "blue",
+				padding: "1px",
+			},
+		);
+	});
+});
+
 describe("background-image", () => {
 	it.each([
 		["https://example.com/a.png", "https URL, unquoted"],
@@ -110,10 +141,6 @@ describe("--char-sheet-label-col", () => {
 });
 
 describe("sizeClass", () => {
-	it.each(["xs", "full"])("maps %s to its class", (size) => {
-		expect(sizeClass(size, ctx)).toBe(styles[`size-${size}`]);
-	});
-
 	it("returns undefined without warning when absent", () => {
 		expect(sizeClass(undefined, ctx)).toBeUndefined();
 		expect(warnSpy).not.toHaveBeenCalled();

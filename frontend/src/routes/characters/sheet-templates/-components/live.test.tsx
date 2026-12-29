@@ -148,6 +148,48 @@ describe("live fields in display mode", () => {
 		expect(onLiveSave).toHaveBeenCalledWith(["s1"], "angry");
 	});
 
+	it("mark a select's trigger busy while saving, then invalid with the error", async () => {
+		let reject: (reason: Error) => void = () => {};
+		const onLiveSave = vi.fn<LiveSave>(
+			() =>
+				new Promise<void>((_resolve, rejectSave) => {
+					reject = rejectSave;
+				}),
+		);
+		const { container } = render(
+			<SheetValuesProvider mode="display" onLiveSave={onLiveSave} canEditLive>
+				<SheetRenderer
+					schema={{
+						schema_version: 1,
+						elements: [
+							{
+								type: "select",
+								id: "s1",
+								name: "mood",
+								live: true,
+								values: ["calm", "angry"],
+							},
+						],
+					}}
+				/>
+			</SheetValuesProvider>,
+		);
+		const trigger = screen.getByRole("button");
+		const wrapper = trigger.closest(".react-aria-Select");
+
+		await userEvent.click(trigger);
+		await userEvent.click(await screen.findByRole("option", { name: "angry" }));
+		expect(trigger).toHaveAttribute("aria-busy", "true");
+		expect(wrapper).not.toHaveAttribute("data-invalid");
+
+		await act(async () => reject(new Error("Not allowed")));
+
+		expect(trigger).not.toHaveAttribute("aria-busy");
+		expect(wrapper).toHaveAttribute("data-invalid", "true");
+		expect(trigger).toHaveAccessibleDescription("Not allowed");
+		expect(container.querySelector("select")?.validity.valid).toBe(true);
+	});
+
 	it("save a grid row's field under its row id", async () => {
 		const onLiveSave = vi.fn<LiveSave>().mockResolvedValue();
 		renderSheet({ onLiveSave });

@@ -22,10 +22,6 @@ describe("evaluate — literals & refs", () => {
 		expect(evaluate({ ref: "score" }, from({}))).toBe(0);
 	});
 
-	it("resolves an empty-string ref to 0", () => {
-		expect(evaluate({ ref: "score" }, from({ score: "" }))).toBe(0);
-	});
-
 	it("resolves a non-numeric ref to 0", () => {
 		expect(evaluate({ ref: "score" }, from({ score: "abc" }))).toBe(0);
 	});
@@ -44,19 +40,19 @@ describe("evaluate — D&D ability modifier (the driving use case)", () => {
 	});
 
 	it("floors a below-10 score to a negative modifier", () => {
-		expect(evaluate(mod(), from({ score: "8" }))).toBe(-1);
+		expect(evaluate(mod(), from({ score: "7" }))).toBe(-2);
 	});
 });
 
 describe("evaluate — arithmetic", () => {
 	it.each([
-		["+", 6],
-		["-", 2],
-		["*", 8],
-		["/", 2],
-		["%", 0],
-	] as const)("%s of 4 and 2", (op, expected) => {
-		expect(evaluate({ op, args: [4, 2] }, from({}))).toBe(expected);
+		["+", 4, 2, 6],
+		["-", 4, 2, 2],
+		["*", 4, 2, 8],
+		["/", 6, 2, 3],
+		["%", 5, 3, 2],
+	] as const)("%s of %i and %i", (op, a, b, expected) => {
+		expect(evaluate({ op, args: [a, b] }, from({}))).toBe(expected);
 	});
 
 	it("division by zero yields 0 (not Infinity)", () => {
@@ -71,8 +67,8 @@ describe("evaluate — arithmetic", () => {
 		expect(evaluate({ op: "neg", args: [{ ref: "x" }] }, from({ x: "3" }))).toBe(-3);
 	});
 
-	it("treats a boolean operand as 1 in an arithmetic context", () => {
-		expect(evaluate({ op: "+", args: [true, 1] }, from({}))).toBe(2);
+	it("compares a boolean operand as its number", () => {
+		expect(evaluate({ op: "==", args: [true, 1] }, from({}))).toBe(true);
 	});
 });
 

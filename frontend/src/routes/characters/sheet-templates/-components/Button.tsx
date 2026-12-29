@@ -18,7 +18,7 @@ import type { ClickAction, RepeaterRowAction, SetValueAction } from "./types";
  * malformed formula yields `undefined` (the click is a no-op) and is DEV-warned,
  * like `computed` / `loop`.
  */
-export function resolveClickValue(
+function resolveClickValue(
 	to: Expr,
 	resolve: RefResolver,
 	context: string,

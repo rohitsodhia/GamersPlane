@@ -18,6 +18,8 @@ export function Select<T>({
 	selectedId,
 	onChange,
 	isDisabled,
+	isBusy,
+	isInvalid,
 	className,
 	style,
 	ariaLabel,
@@ -34,6 +36,10 @@ export function Select<T>({
 	selectedId: string;
 	onChange: (id: string) => void;
 	isDisabled?: boolean;
+	/** Marks the trigger `aria-busy`. */
+	isBusy?: boolean;
+	/** Say why with `ariaDescribedBy`. */
+	isInvalid?: boolean;
 	ariaLabel?: string;
 	ariaLabelledBy?: string;
 	ariaDescribedBy?: string;
@@ -51,9 +57,25 @@ export function Select<T>({
 			aria-describedby={ariaDescribedBy}
 			selectedKey={selectedId}
 			isDisabled={isDisabled}
+			isInvalid={isInvalid}
+			// The default, "native", would set a custom error on the hidden <select>
+			// and block its form from submitting.
+			validationBehavior={isInvalid === undefined ? undefined : "aria"}
 			onSelectionChange={(key) => onChange(key as string)}
 		>
-			<Button id={id} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy}>
+			<Button
+				id={id}
+				aria-label={ariaLabel}
+				aria-labelledby={ariaLabelledBy}
+				// `Button` filters out an `aria-busy` prop.
+				render={
+					isBusy === undefined
+						? undefined
+						: (props) => (
+								<button {...props} type="button" aria-busy={isBusy || undefined} />
+							)
+				}
+			>
 				<SelectValue />
 				<span aria-hidden="true">▼</span>
 			</Button>

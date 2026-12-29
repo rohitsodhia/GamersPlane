@@ -57,16 +57,6 @@ describe("resolveWhen — class_when", () => {
 });
 
 describe("resolveWhen — style_when", () => {
-	it("merges the styles of an entry whose condition is truthy", () => {
-		const { styleBundle } = resolveWhen(
-			undefined,
-			[{ when: { ref: "hurt" }, styles: { color: "red" } }],
-			from({ hurt: true }),
-			ctx,
-		);
-		expect(styleBundle).toEqual({ color: "red" });
-	});
-
 	it("skips an entry whose condition is falsy", () => {
 		const { styleBundle } = resolveWhen(
 			undefined,

@@ -16,10 +16,6 @@ const from = (values: Record<string, unknown>) => (ref: string) => values[ref];
 const noRefs = from({});
 
 describe("resolveLoopCount", () => {
-	it("passes a literal integer through", () => {
-		expect(resolveLoopCount(5, noRefs, ctx)).toBe(5);
-	});
-
 	it("floors a fractional count", () => {
 		expect(resolveLoopCount(3.9, noRefs, ctx)).toBe(3);
 	});

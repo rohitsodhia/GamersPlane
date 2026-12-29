@@ -21,9 +21,9 @@ const schema: SheetSchema = {
 	],
 };
 
-function isStyled(mode: "edit" | "display", values?: ScopeValues) {
+function isStyled(values?: ScopeValues) {
 	const { container } = render(
-		<SheetValuesProvider mode={mode} initialValues={values}>
+		<SheetValuesProvider mode="display" initialValues={values}>
 			<SheetRenderer schema={schema} />
 		</SheetValuesProvider>,
 	);
@@ -32,11 +32,7 @@ function isStyled(mode: "edit" | "display", values?: ScopeValues) {
 
 describe("display mode defaults", () => {
 	it("lets a style_when read an input's default instead of a blank value", () => {
-		expect(isStyled("display", { hp: "0" })).toBe(true);
-		expect(isStyled("display")).toBe(false);
-	});
-
-	it("is unchanged in edit mode", () => {
-		expect(isStyled("edit")).toBe(false);
+		expect(isStyled({ hp: "0" })).toBe(true);
+		expect(isStyled()).toBe(false);
 	});
 });

@@ -1,8 +1,50 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import styles from "./char-sheet.module.css";
 import { SheetRenderer } from "./SheetRenderer";
 import { SheetValuesProvider } from "./sheet-values";
 import type { SheetSchema } from "./types";
+
+describe("column tracks", () => {
+	it("put `columns` on the grid and repeater, and `col` on the header cell", () => {
+		const schema = {
+			schema_version: 1,
+			elements: [
+				{
+					type: "grid",
+					name: "g",
+					columns: ["2fr", "1fr"],
+					content: [
+						{
+							type: "grid_header",
+							content: [{ type: "text", text: "GridHead", col: 2 }],
+						},
+					],
+				},
+				{
+					type: "repeater",
+					name: "r",
+					columns: ["3rem", "auto"],
+					header: [{ type: "text", text: "RowsHead", col: 2 }],
+					content: [{ type: "input", name: "qty" }],
+				},
+			],
+		} as SheetSchema;
+		const { container } = render(
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer schema={schema} />
+			</SheetValuesProvider>,
+		);
+
+		const element = (name: string) =>
+			container.querySelector<HTMLElement>(`.${styles[name]}`);
+		expect(element("grid")?.style.gridTemplateColumns).toBe("2fr 1fr");
+		expect(element("repeater")?.style.gridTemplateColumns).toBe("3rem auto");
+		for (const text of ["GridHead", "RowsHead"]) {
+			expect(screen.getByText(text).parentElement?.style.gridColumn).toBe("2");
+		}
+	});
+});
 
 describe("grid row and header styling", () => {
 	it("applies their own styles, classes, and bundles", () => {
