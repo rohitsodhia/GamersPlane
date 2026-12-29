@@ -37,6 +37,7 @@ import {
 	updateSheetTemplateStatus,
 } from "#/queries/sheetTemplate";
 import { ModeToggle } from "../-builder/ModeToggle";
+import { findMalformed } from "../-builder/malformed";
 import type { TemplateMode } from "../-builder/modes";
 import { TemplateBuilder } from "../-builder/TemplateBuilder";
 import { serializeLayout, useBuilderHistory } from "../-builder/use-builder-history";
@@ -215,6 +216,7 @@ function TemplateEditor({
 	// Valid JSON that isn't an object (`null`, `5`, `[]`) has nothing to edit.
 	const isLayoutObject =
 		typeof schema === "object" && schema !== null && !Array.isArray(schema);
+	const malformed = findMalformed(schema);
 
 	const openCode = () => {
 		setCodeCursor(undefined);
@@ -580,13 +582,18 @@ function TemplateEditor({
 						<p className="error">
 							The layout isn't a JSON object. Fix it in the Code tab.
 						</p>
+					) : isOwner && malformed ? (
+						<p className="error">
+							The layout has a problem at {malformed.path}: it should be{" "}
+							{malformed.expected === "list" ? "a list" : "an object"}. Fix it in the
+							Code tab.
+						</p>
 					) : isOwner ? (
 						<>
 							<ModeToggle mode={visualMode} onChange={setVisualMode} />
 							{visualMode === "build" ? (
 								<TemplateBuilder
 									schema={schema ?? {}}
-									onChange={(next) => setDraft(serializeLayout(next))}
 									onOpenCode={openCode}
 									history={builderHistory}
 								/>

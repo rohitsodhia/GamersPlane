@@ -63,7 +63,8 @@ the builder.
   (`value_type: "int"`, §4.1). Whole number adds an **Allow negative** checkbox
   (`allow_negative`), and its **Default** takes only whole numbers. Changing the
   type converts the default in the same undo step, and a default that isn't a
-  whole number is removed. Whole number also adds **Show + sign**
+  whole number is removed. A negative default is removed too, unless **Allow
+  negative** is on. Whole number also adds **Show + sign**
   (`format: "signed"`, §4.1).
 - **Calculated field**, under Fields, adds a `text` with a `name` and
   `formula: 0`. Its **Saved as** behaves like any field's: in a group whose only

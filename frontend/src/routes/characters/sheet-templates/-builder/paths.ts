@@ -14,6 +14,9 @@ export type Layout = Partial<SheetSchema>;
 
 export const ROOT_SLOT = "elements";
 
+/** The keys of an element that can hold child elements. */
+export const CHILD_KEYS = ["content", "header", "template"] as const;
+
 export interface ParentRef {
 	/** `null` when the node sits directly in the root `elements` array. */
 	parentPath: NodePath | null;

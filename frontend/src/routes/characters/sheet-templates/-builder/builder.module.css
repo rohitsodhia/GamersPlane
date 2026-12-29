@@ -12,23 +12,57 @@
 	margin-bottom: 0.75rem;
 }
 
+/* The builder's buttons. The other button classes compose these, so the order
+   of these rules decides which wins. */
+.button {
+	padding: 0.25rem 0.9rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+	font: inherit;
+	cursor: pointer;
+}
+
+.compact-button {
+	composes: button;
+	padding: 0.15rem 0.5rem;
+	font-size: var(--font-size-sm);
+}
+
+.mode-button {
+	composes: button;
+}
+
+.add-button {
+	composes: button;
+	border-color: var(--gp-light-blue);
+	font-weight: bold;
+}
+
+.insert-button {
+	composes: compact-button;
+	flex: none;
+}
+
+.mode-button[aria-pressed="true"] {
+	border-color: var(--gp-light-blue);
+	font-weight: bold;
+}
+
+/* `[data-disabled]` is React Aria's. */
+.button,
+.history-button,
+.add-item {
+	&:disabled,
+	&[data-disabled] {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+}
+
 .mode-buttons {
 	display: flex;
 	gap: 0.5rem;
-
-	button {
-		padding: 0.25rem 0.9rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		background: var(--field-bg);
-		font: inherit;
-		cursor: pointer;
-
-		&[aria-pressed="true"] {
-			border-color: var(--gp-light-blue);
-			font-weight: bold;
-		}
-	}
 }
 
 .mode-note {
@@ -88,15 +122,6 @@
 	}
 }
 
-.layers-button {
-	padding: 0.25rem 0.9rem;
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius);
-	background: var(--field-bg);
-	font: inherit;
-	cursor: pointer;
-}
-
 .notice {
 	display: flex;
 	align-items: center;
@@ -115,16 +140,6 @@
 
 .alert {
 	color: var(--gp-red-text);
-}
-
-.add-button {
-	padding: 0.25rem 0.9rem;
-	border: 1px solid var(--gp-light-blue);
-	border-radius: var(--radius);
-	background: var(--field-bg);
-	font: inherit;
-	font-weight: bold;
-	cursor: pointer;
 }
 
 .canvas-wrap {
@@ -489,11 +504,6 @@
 	&[data-focus-visible] {
 		border-color: var(--gp-light-blue);
 	}
-
-	&[data-disabled] {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
 }
 
 .add-item-description {
@@ -506,22 +516,6 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.35rem;
-
-	button {
-		padding: 0.15rem 0.5rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		background: var(--field-bg);
-		font: inherit;
-		font-size: var(--font-size-sm);
-		cursor: pointer;
-
-		&:disabled,
-		&[data-disabled] {
-			opacity: 0.5;
-			cursor: not-allowed;
-		}
-	}
 }
 
 .inspector-help {
@@ -677,21 +671,6 @@
 .item-add {
 	display: flex;
 	gap: 0.25rem;
-
-	button {
-		padding: 0.15rem 0.5rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		background: var(--field-bg);
-		font: inherit;
-		font-size: var(--font-size-sm);
-		cursor: pointer;
-
-		&:disabled {
-			opacity: 0.5;
-			cursor: not-allowed;
-		}
-	}
 }
 
 .roll-editor {
@@ -741,17 +720,6 @@
 /* Wider than the dice help's column: function names are words. */
 .formula-help > div {
 	grid-template-columns: 7rem 1fr;
-}
-
-.insert-button {
-	flex: none;
-	padding: 0.15rem 0.5rem;
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius);
-	background: var(--field-bg);
-	font: inherit;
-	font-size: var(--font-size-sm);
-	cursor: pointer;
 }
 
 .insert-popover {

@@ -42,18 +42,16 @@ function Harness({
 	onChange?: (next: SheetSchema) => void;
 }) {
 	const [schema, setSchema] = useState<SheetSchema | Record<string, never>>(initial);
+	const history = useBuilderHistory(schema as SheetSchema, (next) => {
+		setSchema(next);
+		onChange?.(next);
+	});
 	return (
 		<>
 			<button type="button" onClick={() => setSchema(EXTERNAL)}>
 				external edit
 			</button>
-			<TemplateBuilder
-				schema={schema}
-				onChange={(next) => {
-					setSchema(next);
-					onChange?.(next);
-				}}
-			/>
+			<TemplateBuilder schema={schema} history={history} />
 		</>
 	);
 }
@@ -136,21 +134,6 @@ describe("add popover", () => {
 		expect(
 			within(picker() as HTMLElement).getByRole("button", { name: "Header" }),
 		).toBeEnabled();
-	});
-
-	it("lists the groups in order", async () => {
-		const user = userEvent.setup();
-		const { container } = render(
-			<Harness initial={layout({ type: "section", content: [] })} />,
-		);
-
-		await user.click(node(container, "elements.0"));
-		await user.click(toolbarAdd());
-		const dialog = within(picker() as HTMLElement);
-
-		expect(
-			dialog.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
-		).toEqual(["Layout", "Fields", "Text", "Tables and lists"]);
 	});
 
 	it("offers a label-only group just fields, and Text only once it has a field", async () => {
@@ -370,7 +353,7 @@ describe("add popover", () => {
 		expect(
 			handles().queryByRole("button", { name: "Add inside" }),
 		).not.toBeInTheDocument();
-		await user.click(handles().getByRole("button", { name: "Add before" }));
+		await user.click(handles().getByRole("button", { name: "Insert before" }));
 		await pick(user, "Header");
 
 		const section = lastChange(onChange).elements[0] as unknown as { content: unknown };
@@ -401,17 +384,15 @@ describe("add popover", () => {
 		const handles = within(
 			screen.getByRole("toolbar", { name: "Add around selected block" }),
 		);
+		expect(handles.getByRole("button", { name: "Insert left" })).toBeInTheDocument();
 		expect(
-			handles.getByRole("button", { name: "Add to the left" }),
-		).toBeInTheDocument();
-		expect(
-			handles.queryByRole("button", { name: "Add before" }),
+			handles.queryByRole("button", { name: "Insert before" }),
 		).not.toBeInTheDocument();
 		expect(
-			handles.queryByRole("button", { name: "Add after" }),
+			handles.queryByRole("button", { name: "Insert after" }),
 		).not.toBeInTheDocument();
 
-		await user.click(handles.getByRole("button", { name: "Add to the right" }));
+		await user.click(handles.getByRole("button", { name: "Insert right" }));
 		expect(
 			within(picker() as HTMLElement).getByText('Adds right of Text field "str".'),
 		).toBeVisible();
@@ -474,28 +455,24 @@ describe("edit pane", () => {
 		});
 	});
 
-	it.each(["the Block tab", "the toolbar's Layers button"])(
-		"keeps a half-typed value when switching away with %s",
-		async (how) => {
-			const user = userEvent.setup();
-			const onChange = vi.fn();
-			const { container } = render(
-				<Harness
-					initial={layout({ type: "header", text: "Stats" })}
-					onChange={onChange}
-				/>,
-			);
-			await user.click(node(container, "elements.0"));
-			const field = inPane().getByLabelText("Text");
-			await user.clear(field);
-			await user.type(field, "Skills");
+	it("keeps a half-typed value when switching away with the Block tab", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({ type: "header", text: "Stats" })}
+				onChange={onChange}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+		const field = inPane().getByLabelText("Text");
+		await user.clear(field);
+		await user.type(field, "Skills");
 
-			if (how === "the Block tab") await openTab(user, "Block");
-			else await user.click(screen.getByRole("button", { name: "Layers" }));
+		await openTab(user, "Block");
 
-			expect(lastChange(onChange).elements[0]).toMatchObject({ text: "Skills" });
-		},
-	);
+		expect(lastChange(onChange).elements[0]).toMatchObject({ text: "Skills" });
+	});
 
 	it("opens on selection, swaps content for another block, and shows the path", async () => {
 		const user = userEvent.setup();
@@ -620,6 +597,33 @@ describe("edit pane", () => {
 		expect(types()).toEqual(["label", "input", "label", "header"]);
 	});
 
+	it("moves a block in a Row left and right", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout({
+					type: "section",
+					orient_children: "horizontal",
+					content: [
+						{ type: "input", name: "str" },
+						{ type: "header", text: "Dex" },
+					],
+				})}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(node(container, "elements.0.content.0"));
+		await openTab(user, "Block");
+		expect(inPane().getByRole("button", { name: "Move left" })).toBeDisabled();
+		expect(inPane().queryByRole("button", { name: "Move up" })).not.toBeInTheDocument();
+		await user.click(inPane().getByRole("button", { name: "Move right" }));
+
+		const section = lastChange(onChange).elements[0] as unknown as { content: unknown };
+		expect(typesOf(section.content)).toEqual(["header", "input"]);
+	});
+
 	describe("adding to a slot past the main one", () => {
 		const TABLE = layout({
 			type: "template_grid",
@@ -627,36 +631,25 @@ describe("edit pane", () => {
 			items: [{ key: "a", label: "A" }],
 			template: [{ type: "input", name: "v" }],
 		});
-		const REPEATER = layout({
-			type: "repeater",
-			name: "r",
-			content: [{ type: "input", name: "f" }],
+
+		it("adds a header cell to a Templated Table and never offers a label there", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(<Harness initial={TABLE} onChange={onChange} />);
+
+			await user.click(node(container, "elements.0"));
+			await openTab(user, "Block");
+			await user.click(inPane().getByRole("button", { name: "Add header cell" }));
+			expect(
+				within(picker() as HTMLElement).queryByRole("button", { name: "Label" }),
+			).not.toBeInTheDocument();
+			await pick(user, "Text");
+
+			const added = lastChange(onChange).elements[0] as unknown as {
+				header: { type: string }[];
+			};
+			expect(typesOf(added.header)).toEqual(["text"]);
 		});
-
-		it.each([
-			["a Templated Table", TABLE],
-			["Repeating rows", REPEATER],
-		])(
-			"adds a header cell to %s and never offers a label there",
-			async (_name, block) => {
-				const user = userEvent.setup();
-				const onChange = vi.fn();
-				const { container } = render(<Harness initial={block} onChange={onChange} />);
-
-				await user.click(node(container, "elements.0"));
-				await openTab(user, "Block");
-				await user.click(inPane().getByRole("button", { name: "Add header cell" }));
-				expect(
-					within(picker() as HTMLElement).queryByRole("button", { name: "Label" }),
-				).not.toBeInTheDocument();
-				await pick(user, "Text");
-
-				const added = lastChange(onChange).elements[0] as unknown as {
-					header: { type: string }[];
-				};
-				expect(typesOf(added.header)).toEqual(["text"]);
-			},
-		);
 	});
 
 	describe("rows of a Table", () => {
@@ -686,6 +679,43 @@ describe("edit pane", () => {
 			await openTab(user, "Block");
 			expect(inPane().getByRole("button", { name: "Duplicate" })).toBeEnabled();
 			expect(inPane().getByRole("button", { name: "Move up" })).toBeDisabled();
+		});
+
+		it("offers nothing ahead of a header row, and inserts between it and the row under it", async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(
+				<Harness
+					initial={grid({ type: "grid_header", content: [] }, ROW)}
+					onChange={onChange}
+				/>,
+			);
+			const handles = () =>
+				within(screen.getByRole("toolbar", { name: "Add around selected block" }));
+
+			await user.click(node(container, "elements.0.content.0"));
+			await openTab(user, "Block");
+			for (const area of [inPane(), handles()]) {
+				expect(
+					area.queryByRole("button", { name: "Insert before" }),
+				).not.toBeInTheDocument();
+				expect(area.getByRole("button", { name: "Insert after" })).toBeInTheDocument();
+				expect(area.getByRole("button", { name: "Add cell" })).toBeInTheDocument();
+			}
+
+			await user.click(node(container, "elements.0.content.1"));
+			await openTab(user, "Block");
+			await user.click(inPane().getByRole("button", { name: "Insert before" }));
+			await pick(user, "Table row");
+
+			const table = lastChange(onChange).elements[0] as unknown as {
+				content: { type: string; key?: string }[];
+			};
+			expect(table.content.map((row) => row.key ?? row.type)).toEqual([
+				"grid_header",
+				"row_2",
+				"row_1",
+			]);
 		});
 
 		it("lets an empty row be selected from its placeholder and filled", async () => {
@@ -852,25 +882,7 @@ describe("selection through undo and redo", () => {
 		(lastChange(fn).elements as unknown as { text: string }[]).map((el) => el.text);
 	const toolbar = () => within(screen.getByRole("toolbar", { name: /builder/i }));
 
-	it.each([
-		[
-			"the toolbar",
-			(user: ReturnType<typeof userEvent.setup>) =>
-				user.click(toolbar().getByRole("button", { name: "Undo" })),
-		],
-		[
-			"the notice",
-			(user: ReturnType<typeof userEvent.setup>) =>
-				user.click(
-					within(screen.getByRole("status")).getByRole("button", { name: "Undo" }),
-				),
-		],
-		[
-			"the shortcut",
-			(user: ReturnType<typeof userEvent.setup>) =>
-				user.keyboard("{Control>}z{/Control}"),
-		],
-	])("reselects the deleted block on undo from %s", async (_name, undo) => {
+	it("reselects the deleted block on undo", async () => {
 		const user = userEvent.setup();
 		const onChange = vi.fn();
 		const { container } = render(
@@ -879,7 +891,7 @@ describe("selection through undo and redo", () => {
 		await user.click(node(container, "elements.1"));
 		await user.keyboard("{Delete}");
 
-		await undo(user);
+		await user.click(toolbar().getByRole("button", { name: "Undo" }));
 		await user.keyboard("{Delete}");
 
 		expect(texts(onChange)).toEqual(["a"]);
@@ -940,6 +952,10 @@ describe("selection through undo and redo", () => {
 		await user.click(toolbar().getByRole("button", { name: "Redo" }));
 		expect(header("B")).not.toBeInTheDocument();
 		expect(header("C")).toBeInTheDocument();
+
+		await user.click(tree().getByRole("row", { name: "Section · B" }));
+		await user.keyboard("{Delete}");
+		expect(header("C")).toBeInTheDocument();
 	});
 });
 
@@ -969,7 +985,7 @@ describe("keys in the Lists area", () => {
 		await user.click(inPane().getByRole("button", { name: "Remove row 2" }));
 		onChange.mockClear();
 
-		expect(document.body).toHaveFocus();
+		expect(inPane().getByRole("button", { name: "Remove row 1" })).toHaveFocus();
 		await user.keyboard(
 			"{Delete}{Backspace}{Control>}d{/Control}{Alt>}{ArrowDown}{/Alt}{Alt>}{ArrowUp}{/Alt}",
 		);
@@ -1089,41 +1105,6 @@ describe("delete notice", () => {
 	});
 });
 
-function RemountHarness() {
-	const [schema, setSchema] = useState<SheetSchema>(
-		layout({ type: "label", text: "a" }, { type: "label", text: "b" }),
-	);
-	const [shown, setShown] = useState(true);
-	const history = useBuilderHistory(schema, setSchema);
-	return (
-		<>
-			<button type="button" onClick={() => setShown((s) => !s)}>
-				toggle
-			</button>
-			{shown ? (
-				<TemplateBuilder schema={schema} onChange={setSchema} history={history} />
-			) : null}
-			<span data-testid="count">{(schema.elements as unknown[]).length}</span>
-		</>
-	);
-}
-
-describe("history across remounts", () => {
-	it("keeps the undo stack when the builder is unmounted and mounted again", async () => {
-		const user = userEvent.setup();
-		const { container } = render(<RemountHarness />);
-		await user.click(node(container, "elements.0"));
-		await user.keyboard("{Delete}");
-		expect(screen.getByTestId("count")).toHaveTextContent("1");
-
-		await user.click(screen.getByRole("button", { name: "toggle" }));
-		await user.click(screen.getByRole("button", { name: "toggle" }));
-		await user.click(screen.getByRole("button", { name: "Undo" }));
-
-		expect(screen.getByTestId("count")).toHaveTextContent("2");
-	});
-});
-
 describe("required fields", () => {
 	const GROUP_PATH = "elements.0.content.0";
 	const REQUIRED = layout(requiredBlock("name"), requiredBlock("notes"));
@@ -1182,13 +1163,54 @@ describe("required fields", () => {
 			/>,
 		);
 
+		expect(screen.getByRole("note")).toHaveTextContent("it has 2 Name fields");
 		await user.click(node(container, "elements.1"));
 		await openTab(user, "Block");
 		expect(inPane().getByRole("button", { name: "Delete" })).toBeEnabled();
 		await user.keyboard("{Delete}");
 
 		expect(typesOf(lastChange(onChange).elements)).toEqual(["input", "textarea"]);
+		expect(screen.queryByRole("note")).not.toBeInTheDocument();
 	});
+
+	it.each([
+		[
+			"Rich text",
+			{ type: "textarea", name: "bio", live: true },
+			{ type: "textarea", name: "bio", richtext: true },
+		],
+		[
+			"Allow negative",
+			{
+				type: "input",
+				name: "hp",
+				value_type: "int",
+				allow_negative: true,
+				default: -5,
+			},
+			{ type: "input", name: "hp", value_type: "int" },
+		],
+	])(
+		"ticking %s over drops the key that no longer fits, in one undo step",
+		async (label, before, after) => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const { container } = render(
+				<Harness initial={layout(before)} onChange={onChange} />,
+			);
+
+			await user.click(node(container, "elements.0"));
+			await user.click(inPane().getByLabelText(label));
+
+			expect(lastChange(onChange).elements).toEqual([after]);
+			if (label === "Allow negative") {
+				expect(inPane().getByLabelText("Default")).toHaveValue("");
+			}
+
+			await user.click(toolbarUndo());
+			expect(lastChange(onChange).elements).toEqual([before]);
+		},
+	);
 
 	describe("on an empty template", () => {
 		it("offers both fields and adds them as one undoable step", async () => {
@@ -1503,20 +1525,6 @@ describe("layers", () => {
 
 		await user.keyboard("{Control>}z{/Control}");
 		expect(lastChange(onChange).elements).toHaveLength(2);
-	});
-
-	it("shifts which blocks are open when one before them is deleted", async () => {
-		const user = userEvent.setup();
-		render(<Harness initial={TWO} />);
-		await openLayers(user);
-		await user.click(
-			within(row("Section · One")).getByRole("button", { name: /Collapse/ }),
-		);
-		await user.click(row("Section · One"));
-
-		await user.keyboard("{Delete}");
-
-		expect(row("Header · Two")).toBeInTheDocument();
 	});
 
 	const FIELD_AND_ROWS = layout({

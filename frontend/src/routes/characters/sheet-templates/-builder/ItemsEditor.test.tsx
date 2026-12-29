@@ -56,6 +56,40 @@ describe("item row identity", () => {
 	});
 });
 
+describe("focus after a list button", () => {
+	const button = (name: string) => screen.getByRole("button", { name });
+
+	it("goes to the row's other Move button when a move reaches an end", async () => {
+		const user = userEvent.setup();
+		render(<Harness />);
+
+		await user.click(button("Move row 1 down"));
+		expect(button("Move row 2 up")).toHaveFocus();
+
+		await user.keyboard("{Enter}");
+		expect(button("Move row 1 down")).toHaveFocus();
+
+		await user.click(button("Add row"));
+		await user.click(button("Move row 1 down"));
+		expect(button("Move row 2 down")).toHaveFocus();
+	});
+
+	it("goes to the next row's Remove, else the previous one's, else Add", async () => {
+		const user = userEvent.setup();
+		render(<Harness />);
+		await user.click(button("Add row"));
+
+		await user.click(button("Remove row 2"));
+		expect(button("Remove row 2")).toHaveFocus();
+
+		await user.click(button("Remove row 2"));
+		expect(button("Remove row 1")).toHaveFocus();
+
+		await user.click(button("Remove row 1"));
+		expect(button("Add row")).toHaveFocus();
+	});
+});
+
 describe("a rejected key", () => {
 	const rejectFirstKey = async () => {
 		const user = userEvent.setup();

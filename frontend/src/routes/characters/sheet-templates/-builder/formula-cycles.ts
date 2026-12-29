@@ -5,7 +5,7 @@
 import type { SheetElement } from "../-components/types";
 import { refContext, refTargets } from "./field-refs";
 import { isComputed } from "./group-field";
-import { getNode, type Layout, type NodePath, ROOT_SLOT } from "./paths";
+import { CHILD_KEYS, getNode, type Layout, type NodePath, ROOT_SLOT } from "./paths";
 
 /** Every ref in a formula tree, which may be malformed. */
 export function formulaRefs(expr: unknown): string[] {
@@ -23,7 +23,7 @@ function computedPaths(layout: Layout): Map<SheetElement, NodePath> {
 			if (typeof node !== "object" || node === null) return;
 			const path = [...listPath, index];
 			if (isComputed(node as SheetElement)) paths.set(node as SheetElement, path);
-			for (const key of ["content", "header", "template"]) {
+			for (const key of CHILD_KEYS) {
 				visit((node as Record<string, unknown>)[key], [...path, key]);
 			}
 		});

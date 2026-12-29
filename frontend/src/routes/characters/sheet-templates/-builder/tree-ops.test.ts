@@ -474,6 +474,26 @@ describe("moveTo", () => {
 		expect(getNode(result.schema, ["elements", 1, "content", 0])).toEqual(toggle);
 	});
 
+	it("keeps a field's name when only the collapsible moving with it shares it", () => {
+		const stats = {
+			type: "collapsible",
+			name: "stats",
+			content: [input("stats")],
+		};
+		const layout = doc(section(), repeater(stats));
+
+		const result = moveTo(
+			layout,
+			["elements", 1, "content", 0],
+			["elements", 0],
+			"content",
+			0,
+		);
+
+		expect(result.renamed).toEqual([]);
+		expect(getNode(result.schema, ["elements", 0, "content", 0])).toEqual(stats);
+	});
+
 	it("leaves no values behind when nothing stored changes scope", () => {
 		const layout = doc(section({ type: "header", text: "H" }), repeater());
 
@@ -819,6 +839,15 @@ describe("setValueType", () => {
 		});
 	});
 
+	it("drops a negative default unless negatives are allowed", () => {
+		const node = { type: "input", name: "a", default: "-3" };
+		expect(convert(node, true)).not.toHaveProperty("default");
+		expect(convert({ ...node, allow_negative: true }, true)).toHaveProperty(
+			"default",
+			-3,
+		);
+	});
+
 	it("drops the number-only keys going back to text, keeping the default as a string", () => {
 		const node = {
 			type: "input",
@@ -833,6 +862,23 @@ describe("setValueType", () => {
 			name: "a",
 			default: "-2",
 		});
+	});
+});
+
+describe("setAllowNegative", () => {
+	it.each([
+		[-5, undefined],
+		["-5", undefined],
+		[0, 0],
+	])("turning it off leaves the default %j as %j", (before, after) => {
+		const layout = deepFreeze({
+			schema_version: 1,
+			elements: [{ type: "input", name: "a", allow_negative: true, default: before }],
+		}) as SheetSchema;
+
+		const { schema } = ops.setAllowNegative(layout, ["elements", 0], false);
+
+		expect((schema.elements[0] as { default?: unknown }).default).toBe(after);
 	});
 });
 
@@ -943,6 +989,20 @@ describe("renameField", () => {
 		expect(groupAt(result).content).toEqual([
 			{ type: "label", text: "STRENGTH" },
 			{ type: "input", name: "strength" },
+		]);
+	});
+
+	it("types into a label that has no text yet", () => {
+		const result = rename(
+			sheet({
+				type: "group",
+				content: [{ type: "label" }, { type: "input", name: "field" }],
+			}),
+			"Brawn",
+		);
+		expect(groupAt(result).content).toEqual([
+			{ type: "label", text: "Brawn" },
+			{ type: "input", name: "brawn" },
 		]);
 	});
 

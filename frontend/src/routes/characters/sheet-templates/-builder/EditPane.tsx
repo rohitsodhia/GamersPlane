@@ -1,19 +1,11 @@
 import { Fragment, type ReactNode } from "react";
 import { Tabs } from "#/components/Tabs";
 import styles from "./builder.module.css";
-import { slotAxis, slotsOf } from "./descriptors";
 import { hasInspectorLists, Inspector, InspectorLists } from "./Inspector";
-import {
-	ancestorsOf,
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	parentOf,
-	pathKey,
-} from "./paths";
+import { ancestorsOf, getNode, type Layout, type NodePath, pathKey } from "./paths";
+import { slotsOf } from "./placement";
 import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
-import { type InsertMode, insideLabel, nodeLabel } from "./targets";
+import { type BlockActions, type InsertMode, nodeLabel } from "./targets";
 import type { OpResult } from "./tree-ops";
 
 export type PaneTab = "layers" | "block" | "settings" | "lists";
@@ -42,7 +34,7 @@ export function EditPane({
 	onSelect,
 	focusItem,
 	required = null,
-	deleteBlock = null,
+	block,
 	onSetKey,
 	onEdit,
 	onOpenCode,
@@ -58,8 +50,8 @@ export function EditPane({
 	actions: PaneActions;
 	/** The required field the selection is, or binds. */
 	required?: RequiredName | null;
-	/** Why Delete is unavailable, or `null` when it is. */
-	deleteBlock?: string | null;
+	/** What can be done with the selection; `null` with nothing selected. */
+	block: BlockActions | null;
 	renderAdd: (mode: InsertMode, label: string) => ReactNode;
 	/** An Add control for one named slot of the selection, past the main one. */
 	renderAddToSlot: (slot: string, label: string) => ReactNode;
@@ -73,105 +65,98 @@ export function EditPane({
 	const node = selection ? getNode(schema, selection) : undefined;
 	const hasLists = node ? hasInspectorLists(node) : false;
 
-	const ref = selection ? parentOf(selection) : null;
-	const siblings = selection ? getAt(schema, selection.slice(0, -1)) : undefined;
-	const siblingCount = Array.isArray(siblings) ? siblings.length : 0;
 	const crumbs = selection ? [...ancestorsOf(selection), selection] : [];
-	const isContainer = node ? slotsOf(node).length > 0 : false;
-	const sideBySide = ref && slotAxis(schema, ref.parentPath, ref.slot) === "horizontal";
 
-	const blockArea = node ? (
-		<header className={styles["pane-header"]}>
-			<div className={styles["pane-heading-group"]}>
-				<h2 className={styles["pane-heading"]}>{nodeLabel(node)}</h2>
-				{required ? <span className={styles["required-badge"]}>Required</span> : null}
-			</div>
-			{required ? <p className={styles["field-note"]}>{REQUIRED_EXPLANATION}</p> : null}
-			<nav className={styles["crumbs"]} aria-label="Selected element">
-				{crumbs.map((path, i) => {
-					const crumbNode = getNode(schema, path);
-					if (!crumbNode) return null;
-					const last = i === crumbs.length - 1;
-					return (
-						<Fragment key={pathKey(path)}>
-							{i > 0 ? <span aria-hidden="true">›</span> : null}
-							{last ? (
-								<span aria-current="true" className={styles["crumb-current"]}>
-									{nodeLabel(crumbNode)}
-								</span>
-							) : (
-								<button
-									type="button"
-									className="link-btn"
-									onClick={() => onSelect(path)}
-								>
-									{nodeLabel(crumbNode)}
-								</button>
-							)}
-						</Fragment>
-					);
-				})}
-			</nav>
-			<div className={styles["pane-actions"]} role="toolbar" aria-label="Block actions">
-				{renderAdd("before", sideBySide ? "Insert left" : "Insert before")}
-				{renderAdd("after", sideBySide ? "Insert right" : "Insert after")}
-				{isContainer ? renderAdd("inside", insideLabel(node)) : null}
-				{slotsOf(node)
-					.slice(1)
-					.map((slot) =>
-						renderAddToSlot(slot.key, `Add ${slot.label.toLowerCase()} cell`),
-					)}
-				<button
-					type="button"
-					disabled={
-						(ref?.index ?? 0) === 0 ||
-						(node.type === "grid_row" &&
-							Array.isArray(siblings) &&
-							siblings[(ref?.index ?? 0) - 1]?.type === "grid_header")
-					}
-					onClick={() => actions.onMove(-1)}
+	const blockArea =
+		node && block ? (
+			<header className={styles["pane-header"]}>
+				<div className={styles["pane-heading-group"]}>
+					<h2 className={styles["pane-heading"]}>{nodeLabel(node)}</h2>
+					{required ? <span className={styles["required-badge"]}>Required</span> : null}
+				</div>
+				{required ? (
+					<p className={styles["field-note"]}>{REQUIRED_EXPLANATION}</p>
+				) : null}
+				<nav className={styles["crumbs"]} aria-label="Selected element">
+					{crumbs.map((path, i) => {
+						const crumbNode = getNode(schema, path);
+						if (!crumbNode) return null;
+						const last = i === crumbs.length - 1;
+						return (
+							<Fragment key={pathKey(path)}>
+								{i > 0 ? <span aria-hidden="true">›</span> : null}
+								{last ? (
+									<span aria-current="true" className={styles["crumb-current"]}>
+										{nodeLabel(crumbNode)}
+									</span>
+								) : (
+									<button
+										type="button"
+										className="link-btn"
+										onClick={() => onSelect(path)}
+									>
+										{nodeLabel(crumbNode)}
+									</button>
+								)}
+							</Fragment>
+						);
+					})}
+				</nav>
+				<div
+					className={styles["pane-actions"]}
+					role="toolbar"
+					aria-label="Block actions"
 				>
-					Move up
-				</button>
-				<button
-					type="button"
-					disabled={
-						(ref?.index ?? 0) >= siblingCount - 1 || node.type === "grid_header"
-					}
-					onClick={() => actions.onMove(1)}
-				>
-					Move down
-				</button>
-				<button
-					type="button"
-					disabled={node.type === "grid_header"}
-					onClick={actions.onDuplicate}
-				>
-					Duplicate
-				</button>
-				<button
-					type="button"
-					disabled={deleteBlock !== null}
-					aria-describedby={deleteBlock ? "builder-delete-reason" : undefined}
-					onClick={actions.onDelete}
-				>
-					Delete
-				</button>
-				<button
-					type="button"
-					disabled={ref?.parentPath == null}
-					onClick={actions.onSelectParent}
-				>
-					Select parent
-				</button>
-			</div>
-			{deleteBlock ? (
-				<p id="builder-delete-reason" className={styles["field-note"]}>
-					{deleteBlock}
-				</p>
-			) : null}
-		</header>
-	) : null;
+					{block.inserts.map(({ mode, label }) => renderAdd(mode, label))}
+					{slotsOf(node)
+						.slice(1)
+						.map((slot) =>
+							renderAddToSlot(slot.key, `Add ${slot.label.toLowerCase()} cell`),
+						)}
+					{block.moves.map(({ delta, label, enabled }) => (
+						<button
+							key={delta}
+							type="button"
+							className={styles["compact-button"]}
+							disabled={!enabled}
+							onClick={() => actions.onMove(delta)}
+						>
+							{label}
+						</button>
+					))}
+					<button
+						type="button"
+						className={styles["compact-button"]}
+						disabled={!block.canDuplicate}
+						onClick={actions.onDuplicate}
+					>
+						Duplicate
+					</button>
+					<button
+						type="button"
+						className={styles["compact-button"]}
+						disabled={block.deleteBlock !== null}
+						aria-describedby={block.deleteBlock ? "builder-delete-reason" : undefined}
+						onClick={actions.onDelete}
+					>
+						Delete
+					</button>
+					<button
+						type="button"
+						className={styles["compact-button"]}
+						disabled={!block.canSelectParent}
+						onClick={actions.onSelectParent}
+					>
+						Select parent
+					</button>
+				</div>
+				{block.deleteBlock ? (
+					<p id="builder-delete-reason" className={styles["field-note"]}>
+						{block.deleteBlock}
+					</p>
+				) : null}
+			</header>
+		) : null;
 
 	const fieldsArea = selection ? (
 		<div key={pathKey(selection)} className={styles["pane-fields"]}>

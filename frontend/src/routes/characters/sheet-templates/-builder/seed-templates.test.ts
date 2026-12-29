@@ -2,8 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { SheetElement, SheetSchema } from "../-components/types";
-import { canInsert, ELEMENT_TYPES } from "./descriptors";
+import { ELEMENT_TYPES } from "./descriptors";
 import type { NodePath } from "./paths";
+import { canInsert } from "./placement";
 import { duplicate, move, remove, setKey } from "./tree-ops";
 import { serializeLayout } from "./use-builder-history";
 

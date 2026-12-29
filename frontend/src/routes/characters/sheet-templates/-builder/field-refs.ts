@@ -12,7 +12,14 @@ import type {
 	SheetElement,
 	TemplateGridElement,
 } from "../-components/types";
-import { getAt, getNode, type Layout, type NodePath, ROOT_SLOT } from "./paths";
+import {
+	CHILD_KEYS,
+	getAt,
+	getNode,
+	type Layout,
+	type NodePath,
+	ROOT_SLOT,
+} from "./paths";
 
 interface Loop {
 	/** The `items` entries, or `null` for a `count` loop. */
@@ -116,7 +123,7 @@ function groupLabels(layout: Layout): Map<SheetElement, string> {
 				const label = labelTextIn(content.filter((child) => child.type === "label"));
 				if (target && label) labels.set(target, label);
 			}
-			for (const key of ["content", "header", "template"]) visit(record[key]);
+			for (const key of CHILD_KEYS) visit(record[key]);
 		}
 	};
 	visit(layout.elements);

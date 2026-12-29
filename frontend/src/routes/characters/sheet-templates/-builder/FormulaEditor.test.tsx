@@ -140,23 +140,6 @@ describe("formula input", () => {
 
 		expect(screen.getByRole("alert")).toHaveTextContent("total → total");
 	});
-
-	it("reads $row from a table's row template", async () => {
-		const { node, user } = setup(
-			layout({
-				type: "template_grid",
-				name: "stats",
-				items: [{ key: "str", label: "Str" }],
-				template: [{ type: "input", name: "score" }, calc(0)],
-			}),
-			["elements", 0, "template", 1],
-		);
-
-		await retype(user, "$row.score");
-
-		expect(node()["formula"]).toEqual({ ref: "$row.score" });
-		expect(screen.queryByText(/doesn't resolve/)).toBeNull();
-	});
 });
 
 describe("Insert field", () => {

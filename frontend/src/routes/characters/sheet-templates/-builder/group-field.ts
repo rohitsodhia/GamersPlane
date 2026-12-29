@@ -1,8 +1,6 @@
+import { CONTROL_TYPES } from "../-components/control-types";
 import type { SheetElement } from "../-components/types";
 import { nameError } from "./names";
-
-// The control types a group's label can wire to; mirrors the renderer's LABEL_TARGET_TYPES.
-const BOUND_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
 
 const contentOf = (group: SheetElement): readonly SheetElement[] => {
 	const content = (group as { content?: unknown }).content;
@@ -13,7 +11,8 @@ export function firstLabelIndex(group: SheetElement): number {
 	return contentOf(group).findIndex((child) => child.type === "label");
 }
 
-export const isControl = (node: SheetElement) => BOUND_TYPES.has(node.type);
+/** Whether `node` is of a type a group's label can wire to. */
+export const isControl = (node: SheetElement) => CONTROL_TYPES.has(node.type);
 
 /** Indexes of the group's direct children that its label could be wired to. */
 export function controlIndexes(group: SheetElement): number[] {

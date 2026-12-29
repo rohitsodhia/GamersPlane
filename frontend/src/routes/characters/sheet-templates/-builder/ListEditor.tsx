@@ -1,11 +1,19 @@
 import clsx from "clsx";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import styles from "./builder.module.css";
 import { SyncedInput } from "./SyncedField";
 import { useDraft } from "./use-draft";
 
 /** Reads something an entry may keep across a change made outside the list. */
 export type Identity<T> = (entry: T) => string | undefined;
+
+type RowAction = "up" | "down" | "remove";
 
 interface Row<T> {
 	/** The `<li>` key, so a row's inputs and draft stay with it. */
@@ -132,6 +140,27 @@ export function ListEditor<T>({
 		setState({ entries, rows, asked: null });
 	}
 
+	const listRef = useRef<HTMLUListElement>(null);
+	const addRef = useRef<HTMLButtonElement>(null);
+	// Where focus goes on the render a press causes. Not tied to `rows`: swapping
+	// two identical entries changes none, and the request must not wait around.
+	const pendingFocus = useRef<{ index: number; action: RowAction } | null>(null);
+
+	// A button that becomes disabled, or goes with its row, drops focus to the page.
+	useLayoutEffect(() => {
+		const wanted = pendingFocus.current;
+		if (!wanted) return;
+		pendingFocus.current = null;
+		const row = listRef.current?.children[Math.min(wanted.index, rows.length - 1)];
+		const button = (action: RowAction) =>
+			row?.querySelector<HTMLButtonElement>(`[data-row-action="${action}"]:enabled`);
+		(
+			button(wanted.action) ??
+			button(wanted.action === "up" ? "down" : "up") ??
+			addRef.current
+		)?.focus();
+	});
+
 	// Entries can be indistinguishable, so matching alone can't follow these.
 	const reorder = (next: Row<T>[]) => {
 		setState({ ...state, asked: next });
@@ -141,13 +170,22 @@ export function ListEditor<T>({
 	const move = (index: number, delta: -1 | 1) => {
 		const next = [...rows];
 		next.splice(index + delta, 0, ...next.splice(index, 1));
+		pendingFocus.current = {
+			index: index + delta,
+			action: delta < 0 ? "up" : "down",
+		};
 		reorder(next);
+	};
+
+	const remove = (index: number) => {
+		pendingFocus.current = { index, action: "remove" };
+		reorder(rows.filter((_, i) => i !== index));
 	};
 
 	return (
 		<fieldset className={styles["items-editor"]}>
 			<legend className={styles["items-heading"]}>{legend}</legend>
-			<ul className={styles["items-list"]}>
+			<ul ref={listRef} className={styles["items-list"]}>
 				{rows.map(({ token, entry }, index) => (
 					<li key={token} className={styles["item-row"]}>
 						{renderRow(
@@ -156,6 +194,8 @@ export function ListEditor<T>({
 							<div className={styles["item-actions"]}>
 								<button
 									type="button"
+									className={styles["compact-button"]}
+									data-row-action="up"
 									aria-label={`Move ${noun} ${index + 1} up`}
 									disabled={index === 0}
 									onClick={() => move(index, -1)}
@@ -164,6 +204,8 @@ export function ListEditor<T>({
 								</button>
 								<button
 									type="button"
+									className={styles["compact-button"]}
+									data-row-action="down"
 									aria-label={`Move ${noun} ${index + 1} down`}
 									disabled={index === rows.length - 1}
 									onClick={() => move(index, 1)}
@@ -172,8 +214,10 @@ export function ListEditor<T>({
 								</button>
 								<button
 									type="button"
+									className={styles["compact-button"]}
+									data-row-action="remove"
 									aria-label={`Remove ${noun} ${index + 1}`}
-									onClick={() => reorder(rows.filter((_, i) => i !== index))}
+									onClick={() => remove(index)}
 								>
 									×
 								</button>
@@ -183,7 +227,12 @@ export function ListEditor<T>({
 				))}
 			</ul>
 			<div className={styles["item-add"]}>
-				<button type="button" onClick={() => onChange([...entries, newEntry()])}>
+				<button
+					ref={addRef}
+					type="button"
+					className={styles["compact-button"]}
+					onClick={() => onChange([...entries, newEntry()])}
+				>
 					Add {noun}
 				</button>
 			</div>

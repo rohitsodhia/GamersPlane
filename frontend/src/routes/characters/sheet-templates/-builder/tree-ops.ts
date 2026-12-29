@@ -2,12 +2,6 @@ import { scopeKeysFor } from "../-components/scope-keys";
 import type { SheetElement, SheetSchema } from "../-components/types";
 import { parseWholeNumber } from "../-components/whole-number";
 import {
-	canInsert,
-	canOffer,
-	rowRemoveButtonPaths,
-	strandsRowButton,
-} from "./descriptors";
-import {
 	controlIndexes,
 	firstLabelIndex,
 	isControl,
@@ -22,10 +16,12 @@ import {
 	nextFreeName,
 	type Rename,
 	renameCollisions,
+	rowKeys,
 	type ScopeOwner,
 	scopeOf,
 } from "./names";
 import {
+	CHILD_KEYS,
 	getAt,
 	getNode,
 	isValidPath,
@@ -35,6 +31,12 @@ import {
 	pathKey,
 	ROOT_SLOT,
 } from "./paths";
+import {
+	canInsert,
+	canOffer,
+	rowRemoveButtonPaths,
+	strandsRowButton,
+} from "./placement";
 import { isRequiredField, requiredLoss } from "./required";
 
 export interface OpResult {
@@ -49,8 +51,6 @@ export class TreeOpError extends Error {
 		this.name = "TreeOpError";
 	}
 }
-
-const CHILD_KEYS = ["content", "header", "template"] as const;
 
 // Copies only the objects along `path`, so every untouched subtree keeps its identity.
 function setIn(node: unknown, path: NodePath, depth: number, value: unknown): unknown {
@@ -187,6 +187,15 @@ function gridRowIndex(
 	}
 	return index;
 }
+
+/** Whether a block inserted ahead of the one at `path` would stay ahead of it. */
+export function canInsertBefore(layout: Layout, path: NodePath): boolean {
+	const { ref, list } = siblingsOf(layout, path);
+	const row = { type: "grid_row" } as SheetElement;
+	return gridRowIndex(list, row, ref.index) === ref.index;
+}
+
+export const canDuplicate = (node: SheetElement) => node.type !== "grid_header";
 
 export function remove(layout: Layout, path: NodePath): OpResult {
 	const { ref, listPath, list } = siblingsOf(layout, path);
@@ -325,10 +334,7 @@ export function moveTo(
 	const node = structuredClone(plan.node);
 	let renamed: Rename[] = [];
 	if (node.type === "grid_row") {
-		const taken = new Set<string>();
-		for (const sibling of (getAt(layout, plan.destList) ?? []) as SheetElement[]) {
-			if (sibling.type === "grid_row") taken.add(sibling.key);
-		}
+		const taken = rowKeys((getAt(layout, plan.destList) ?? []) as SheetElement[]);
 		const key = nextFreeName(node.key, taken);
 		if (key !== node.key) renamed = [{ from: node.key, to: key }];
 		node.key = key;
@@ -401,18 +407,14 @@ export function stripIds(node: SheetElement): void {
  */
 export function duplicate(layout: Layout, path: NodePath): OpResult {
 	const { ref, listPath, list } = siblingsOf(layout, path);
-	if (list[ref.index].type === "grid_header") {
+	if (!canDuplicate(list[ref.index])) {
 		throw new TreeOpError("A table has only one header");
 	}
 	const copy = structuredClone(list[ref.index]);
 	stripIds(copy);
 	// A table row's fields are a scope of their own; only its key can collide.
 	if (copy.type === "grid_row") {
-		const keys = new Set<string>();
-		for (const sibling of list) {
-			if (sibling.type === "grid_row") keys.add(sibling.key);
-		}
-		copy.key = nextFreeName(copy.key, keys);
+		copy.key = nextFreeName(copy.key, rowKeys(list));
 	} else {
 		renameCollisions([copy], namesInScope(layout, ref.parentPath, ref.slot));
 	}
@@ -438,17 +440,22 @@ export function setAttachLabel(layout: Layout, path: NodePath, on: boolean): OpR
 	return { schema, selection: path };
 }
 
+const isNegative = (value: unknown) => (parseWholeNumber(value) ?? 0) < 0;
+
 /**
  * Switches an `input` between text and whole number, converting its `default`
- * to match in the same result. An unparseable default can't become a number, so
- * it is removed.
+ * to match in the same result. A default the new type can't hold is removed:
+ * unparseable text, or a negative number where negatives aren't allowed.
  */
 export function setValueType(
 	layout: Layout,
 	path: NodePath,
 	wholeNumber: boolean,
 ): OpResult {
-	const { default: current } = requireNode(layout, path) as { default?: unknown };
+	const { default: current, allow_negative } = requireNode(layout, path) as {
+		default?: unknown;
+		allow_negative?: unknown;
+	};
 	let { schema } = setKey(layout, path, "value_type", wholeNumber ? "int" : undefined);
 	if (!wholeNumber) {
 		schema = setKey(schema, path, "allow_negative", undefined).schema;
@@ -456,9 +463,32 @@ export function setValueType(
 		if (typeof current === "number") {
 			schema = setKey(schema, path, "default", String(current)).schema;
 		}
-	} else if (typeof current === "string") {
-		schema = setKey(schema, path, "default", parseWholeNumber(current)).schema;
+	} else {
+		const next = typeof current === "string" ? parseWholeNumber(current) : current;
+		const kept = allow_negative !== true && isNegative(next) ? undefined : next;
+		schema = setKey(schema, path, "default", kept).schema;
 	}
+	return { schema, selection: path };
+}
+
+/** Disallowing negatives drops a negative `default` in the same result. */
+export function setAllowNegative(
+	layout: Layout,
+	path: NodePath,
+	on: boolean,
+): OpResult {
+	const { default: current } = requireNode(layout, path) as { default?: unknown };
+	let { schema } = setKey(layout, path, "allow_negative", on ? true : undefined);
+	if (!on && isNegative(current)) {
+		schema = setKey(schema, path, "default", undefined).schema;
+	}
+	return { schema, selection: path };
+}
+
+/** The API rejects a rich text box that is `live`, so turning rich text on drops it. */
+export function setRichText(layout: Layout, path: NodePath, on: boolean): OpResult {
+	let { schema } = setKey(layout, path, "richtext", on ? true : undefined);
+	if (on) schema = setKey(schema, path, "live", undefined).schema;
 	return { schema, selection: path };
 }
 
@@ -507,7 +537,8 @@ export function renameField(
 	const content = (group as { content: SheetElement[] }).content;
 	const labelIndex = firstLabelIndex(group);
 	if (labelIndex < 0) throw new TreeOpError("This group has no label");
-	const oldLabel = (content[labelIndex] as { text: string }).text;
+	const { text } = content[labelIndex] as { text?: unknown };
+	const oldLabel = typeof text === "string" ? text : "";
 	if (oldLabel === label)
 		return { schema: layout as SheetSchema, selection: groupPath };
 

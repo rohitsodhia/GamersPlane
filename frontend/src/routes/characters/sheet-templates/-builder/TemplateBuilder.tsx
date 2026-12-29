@@ -15,13 +15,7 @@ import type { SheetSchema } from "../-components/types";
 import { AddElementPopover } from "./AddElementPopover";
 import { BuilderToolbar } from "./BuilderToolbar";
 import styles from "./builder.module.css";
-import {
-	DESCRIPTORS,
-	type PaletteEntry,
-	requiredBlock,
-	slotAxis,
-	slotsOf,
-} from "./descriptors";
+import { type PaletteEntry, requiredBlock } from "./descriptors";
 import { EditPane } from "./EditPane";
 import { hasInspectorLists } from "./Inspector";
 import { LayersTree } from "./LayersTree";
@@ -43,21 +37,15 @@ import {
 	pathKey,
 	ROOT_SLOT,
 } from "./paths";
-import {
-	collectRequired,
-	REQUIRED_FIELDS,
-	REQUIRED_NAMES,
-	type RequiredName,
-	requiredFieldFor,
-	requiredLabel,
-	requiredLoss,
-} from "./required";
+import { type RequiredName, requiredFieldFor, requiredLoss } from "./required";
+import { requiredNotice } from "./required-notice";
 import { SelectionHandles } from "./SelectionHandles";
 import {
+	type BlockActions,
+	blockActions,
 	type InsertMode,
 	type InsertTarget,
 	insertTarget,
-	insertWording,
 	moveNotice,
 	newNode,
 	nodeLabel,
@@ -74,11 +62,7 @@ import {
 	setKey,
 	TreeOpError,
 } from "./tree-ops";
-import {
-	type BuilderHistory,
-	serializeLayout,
-	useBuilderHistory,
-} from "./use-builder-history";
+import { type BuilderHistory, serializeLayout } from "./use-builder-history";
 import { useBuilderShortcuts } from "./use-builder-shortcuts";
 import { useBuilderState } from "./use-builder-state";
 
@@ -103,21 +87,15 @@ const slotKeyAt = (target: EventTarget | null): string | null =>
 
 export function TemplateBuilder({
 	schema,
-	onChange,
 	onOpenCode,
-	history: sharedHistory,
+	history,
 }: {
 	/** Any parsed layout, including `{}` and one with no `elements` yet. */
 	schema: Layout;
-	onChange: (next: SheetSchema) => void;
 	onOpenCode?: () => void;
-	/** Lets the caller keep the undo stack alive while this builder is unmounted. */
-	history?: BuilderHistory;
+	/** Writes the document; the caller owns it so it outlives this builder. */
+	history: BuilderHistory;
 }) {
-	// The hook can't be skipped when a history is passed in, so it is created
-	// regardless and left unused.
-	const ownHistory = useBuilderHistory(schema as SheetSchema, onChange);
-	const history = sharedHistory ?? ownHistory;
 	// The compiler skips this component, and React Aria rebuilds the whole tree
 	// whenever the row objects change.
 	const layers = useMemo(() => layerTree(schema), [schema]);
@@ -293,8 +271,8 @@ export function TemplateBuilder({
 			onClose: close,
 		},
 		{
-			// In Lists the author is working on rows, and removing one leaves focus on
-			// the page, where Delete would take the whole table.
+			// In Lists the author is working on rows, and focus is often on a row's
+			// button, where Delete would take the whole table.
 			canEditBlock: selected !== null && tab !== "lists",
 			paneOpen,
 			canUndo: history.canUndo,
@@ -351,25 +329,19 @@ export function TemplateBuilder({
 	};
 
 	const hasElements = Array.isArray(schema.elements) && schema.elements.length > 0;
-	const hasSlot = selectedNode ? slotsOf(selectedNode).length > 0 : false;
 
-	const handleAxis = parent
-		? slotAxis(schema, parent.parentPath, parent.slot)
-		: "vertical";
-	const sideBySide = handleAxis === "horizontal";
-	const startModes: InsertMode[] = sideBySide ? ["before"] : ["before", "after"];
-	if (hasSlot) startModes.push("inside");
-	const endModes: InsertMode[] = sideBySide ? ["after"] : [];
-	const handle = (mode: InsertMode) => {
-		const { glyph, label } = insertWording(handleAxis, mode);
-		return addControl(
+	const block = selected ? blockActions(schema, selected) : null;
+	// Side by side, "Insert right" hangs off the right-hand corner.
+	const isEndHandle = ({ mode }: { mode: InsertMode }) =>
+		mode === "after" && block?.sideBySide === true;
+	const handle = ({ mode, glyph, label }: BlockActions["inserts"][number]) =>
+		addControl(
 			`handle-${mode}`,
 			insertTarget(schema, selected, mode),
 			glyph,
 			styles["handle"],
 			label,
 		);
-	};
 
 	const rootLength = Array.isArray(schema.elements) ? schema.elements.length : 0;
 	const appendRequired = (keys: readonly RequiredName[]) =>
@@ -390,35 +362,7 @@ export function TemplateBuilder({
 		});
 
 	const requiredInfo = selected ? requiredFieldFor(schema, selected) : null;
-	let deleteBlock: string | null = null;
-	if (selected) {
-		try {
-			deleteBlock = requiredLoss(schema, remove(schema, selected).schema);
-		} catch (err) {
-			if (!(err instanceof TreeOpError)) throw err;
-		}
-	}
-
-	const found = collectRequired(schema);
-	const missing = REQUIRED_NAMES.filter((key) => found[key].matches.length === 0);
-	const conflicts = REQUIRED_NAMES.flatMap((key) =>
-		found[key].conflicts.map((path) => ({ key, node: getNode(schema, path) })),
-	);
-	const missingText = missing
-		.map((key) => `a ${requiredLabel(key)} field`)
-		.join(" and ");
-	let requiredNotice: string | null = null;
-	if (conflicts.length > 0) {
-		const clashes = conflicts
-			.map(
-				({ key, node }) =>
-					`${node ? nodeLabel(node) : `An element named "${key}"`} uses the name the ${requiredLabel(key)} field needs, and that field has to be of type ${DESCRIPTORS[REQUIRED_FIELDS[key]].label}`,
-			)
-			.join(". ");
-		requiredNotice = `This template can't be published: ${clashes}. Rename or delete it first.`;
-	} else if (missing.length > 0) {
-		requiredNotice = `This template can't be published until it has ${missingText}.`;
-	}
+	const unpublishable = requiredNotice(schema);
 
 	return (
 		<div className={clsx(styles["builder"], paneOpen && styles["docked"])}>
@@ -458,11 +402,11 @@ export function TemplateBuilder({
 					) : null}
 				</div>
 			</div>
-			{requiredNotice ? (
+			{unpublishable ? (
 				<div role="note" className={styles["notice"]}>
-					<span className={styles["notice-text"]}>{requiredNotice}</span>
-					{conflicts.length === 0 ? (
-						<button type="button" onClick={() => appendRequired(missing)}>
+					<span className={styles["notice-text"]}>{unpublishable.message}</span>
+					{unpublishable.addable.length > 0 ? (
+						<button type="button" onClick={() => appendRequired(unpublishable.addable)}>
 							Add them
 						</button>
 					) : null}
@@ -513,8 +457,8 @@ export function TemplateBuilder({
 					<SelectionHandles
 						wrapRef={wrapRef}
 						nodeKey={pathKey(selected)}
-						start={startModes.map(handle)}
-						end={endModes.map(handle)}
+						start={block?.inserts.filter((i) => !isEndHandle(i)).map(handle)}
+						end={block?.inserts.filter(isEndHandle).map(handle)}
 					/>
 				) : null}
 			</div>
@@ -537,7 +481,7 @@ export function TemplateBuilder({
 					onSelect={select}
 					focusItem={focusItem}
 					required={requiredInfo}
-					deleteBlock={deleteBlock}
+					block={block}
 					layers={
 						<LayersTree
 							rows={layers}
@@ -565,7 +509,7 @@ export function TemplateBuilder({
 							`pane-${mode}`,
 							insertTarget(schema, selected, mode),
 							label,
-							undefined,
+							styles["compact-button"],
 						)
 					}
 					renderAddToSlot={(slot, label) =>
@@ -574,7 +518,7 @@ export function TemplateBuilder({
 							`pane-slot-${slot}`,
 							slotTarget(schema, selected, slot),
 							label,
-							undefined,
+							styles["compact-button"],
 						)
 					}
 					onSetKey={(key, value) =>

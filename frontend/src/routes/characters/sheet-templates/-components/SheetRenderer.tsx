@@ -14,6 +14,7 @@ import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
+import { CONTROL_TYPES } from "./control-types";
 import { DesignContext, type DesignNodeProps } from "./design-node";
 import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
@@ -149,17 +150,14 @@ function maybeWrapWhen(
 }
 
 /**
- * The bound-control types that can own a `group`'s label id — i.e. that render a
- * real labelable element for a `<label htmlFor>` to point at. A computed `text`
- * is deliberately absent: it's a read-only `<span>`, so a label sitting beside it
- * is a plain literal `text` block, not a semantic `<label>`.
- */
-const LABEL_TARGET_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
-
-/**
  * The `name` of the control a `group`'s `label`(s) should wire to: the one
  * flagged `attach_label`, else the sole bound control, else undefined (labels
  * render unassociated).
+ *
+ * Only `CONTROL_TYPES` count as bound controls: they render a real labelable
+ * element for a `<label htmlFor>` to point at. A computed `text` is deliberately
+ * not one: it's a read-only `<span>`, so a label sitting beside it is a plain
+ * literal `text` block, not a semantic `<label>`.
  */
 function groupLabelTarget(content: SheetElement[]): string | undefined {
 	const named = content.filter(
@@ -170,7 +168,7 @@ function groupLabelTarget(content: SheetElement[]): string | undefined {
 		(c) => (c as { attach_label?: unknown }).attach_label === true,
 	);
 	if (explicit) return explicit.name;
-	const bound = named.filter((c) => LABEL_TARGET_TYPES.has(c.type));
+	const bound = named.filter((c) => CONTROL_TYPES.has(c.type));
 	return bound.length === 1 ? bound[0].name : undefined;
 }
 
@@ -423,7 +421,7 @@ function renderNode(
 				{renderChildren(node.content, path, jsonPath, ctx, "group")}
 				{ctx.design &&
 				node.content?.length &&
-				!node.content.some((c) => LABEL_TARGET_TYPES.has(c.type))
+				!node.content.some((c) => CONTROL_TYPES.has(c.type))
 					? ctx.renderEmptySlot?.({ path: jsonPath, label: "field", kind: "field" })
 					: null}
 			</Group>,

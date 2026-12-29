@@ -5,6 +5,7 @@ import {
 	nameError,
 	namesInScope,
 	nextFreeName,
+	renameCollisions,
 	uniqueName,
 	uniqueRowKey,
 } from "./names";
@@ -134,6 +135,23 @@ describe("uniqueName", () => {
 
 	it("resolves a nested container's slot to the enclosing scope", () => {
 		expect(uniqueName(layout, ["elements", 1], "content", "str")).toBe("str_2");
+	});
+});
+
+describe("renameCollisions", () => {
+	it("renames the second of two moved fields, but not a collapsible sharing the name", () => {
+		const nodes = [
+			{ type: "input", name: "hp" },
+			{ type: "collapsible", name: "hp", content: [] },
+			{ type: "input", name: "hp" },
+		] as SheetElement[];
+
+		expect(renameCollisions(nodes, new Set())).toEqual([{ from: "hp", to: "hp_2" }]);
+		expect(nodes.map((node) => (node as { name: string }).name)).toEqual([
+			"hp",
+			"hp",
+			"hp_2",
+		]);
 	});
 });
 

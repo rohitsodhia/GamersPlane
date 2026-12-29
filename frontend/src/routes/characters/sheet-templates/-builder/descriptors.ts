@@ -20,30 +20,24 @@ import {
 	namedFieldIndex,
 } from "./group-field";
 import { keyError, nameError, namesInScope } from "./names";
-import {
-	getAt,
-	getNode,
-	type Layout,
-	type NodePath,
-	outerLists,
-	parentOf,
-	ROOT_SLOT,
-} from "./paths";
+import { getAt, getNode, type Layout, type NodePath, parentOf } from "./paths";
+import { type ElementType, rowRemoveButtonPaths } from "./placement";
 import type { RequiredName } from "./required";
 import { isTextStyles } from "./style-text";
 import {
 	type OpResult,
 	renameField,
+	setAllowNegative,
 	setAttachLabel,
 	setGroupControlName,
 	setKey,
 	setLabelText,
+	setRichText,
 	setRowRemoveButton,
 	setStacked,
 	setValueType,
 } from "./tree-ops";
 
-export type ElementType = SheetElement["type"];
 type ElementOf<K extends ElementType> = Extract<SheetElement, { type: K }>;
 
 export type PaletteGroup = "Layout" | "Fields" | "Text" | "Tables and lists";
@@ -107,26 +101,6 @@ export interface FieldContext {
 	inGroup: boolean;
 }
 
-export interface SlotDescriptor {
-	/** The key holding the child array. */
-	key: string;
-	label: string;
-	/** Whether a node of `type` may exist in this slot at all. */
-	accepts: (type: ElementType) => boolean;
-	/**
-	 * A narrower rule for what the Add menu offers, given the node holding the
-	 * slot. Kept apart from `accepts` because a tree that already breaks it (two
-	 * labels in a group, say) is still valid.
-	 */
-	offers?: (node: SheetElement, parent: SheetElement) => boolean;
-	/** Which way children lay out; vertical when absent. */
-	axis?: (parent: SheetElement) => Axis;
-}
-
-export type Axis = "horizontal" | "vertical";
-
-const horizontal = (): Axis => "horizontal";
-
 export interface TemplateContext {
 	/** A `name` not yet taken in the scope the new node joins. */
 	uniqueName: (base: string) => string;
@@ -159,7 +133,6 @@ export interface ElementDescriptor<T extends SheetElement = SheetElement> {
 	palette: PaletteGroup | false;
 	/** Several palette entries for one type; without it the type gets one entry made from `template`. */
 	presets?: readonly PalettePreset[];
-	slots: readonly SlotDescriptor[];
 	/** A minimal valid node for insertion. */
 	template: (ctx: TemplateContext) => T;
 	/** Scalar keys the inspector edits. */
@@ -215,45 +188,6 @@ const MARKERS: readonly Labeled<ListMarker>[] = [
 	{ value: "upper-roman", label: "I, II, III" },
 	{ value: "none", label: "None" },
 ];
-
-const isGridOnly = (type: ElementType) => type === "grid_row" || type === "grid_header";
-const anyContent = (type: ElementType) => !isGridOnly(type);
-// Headers describe a column across every row, so a `label` (which wires to one control) is wrong there.
-const headerContent = (type: ElementType) => anyContent(type) && type !== "label";
-
-const contentSlot = (label = "Content"): SlotDescriptor => ({
-	key: "content",
-	label,
-	accepts: anyContent,
-});
-
-const GROUP_CONTROLS = new Set<ElementType>([
-	"input",
-	"textarea",
-	"select",
-	"checkbox",
-]);
-
-const GROUP_INSERTABLE = new Set<ElementType>([...GROUP_CONTROLS, "label", "text"]);
-
-// A group exists to tie one label to a field: a second label, or text beside a
-// label with no field, is just more text, so the menu doesn't offer them.
-function groupOffers(node: SheetElement, group: SheetElement): boolean {
-	if (GROUP_CONTROLS.has(node.type) || isComputed(node)) return true;
-	const content = (group as { content?: SheetElement[] }).content ?? [];
-	if (node.type === "label") return !content.some((child) => child.type === "label");
-	if (node.type === "text") {
-		return content.some((child) => GROUP_CONTROLS.has(child.type) || isComputed(child));
-	}
-	return false;
-}
-
-// A grid reads only its first header, so a second one is never offered.
-function gridOffers(node: SheetElement, grid: SheetElement): boolean {
-	if (node.type !== "grid_header") return true;
-	const content = (grid as { content?: SheetElement[] }).content ?? [];
-	return !content.some((child) => child.type === "grid_header");
-}
 
 const text = (
 	key: string,
@@ -350,13 +284,18 @@ function parseWholeDefault(raw: string, allowNegative: boolean): Parsed {
 	return { ok: true, value };
 }
 
-const isWholeInput = (node: SheetElement) =>
+const isWholeInput = (
+	node: SheetElement,
+): node is ElementOf<"input"> & { value_type: "int" } =>
 	node.type === "input" && node.value_type === "int";
 
 const INPUT_DEFAULT_FIELD = text("default", "Default", {
-	draftScope: (node) => (isWholeInput(node) ? "int" : "text"),
+	draftScope: (node) => {
+		if (!isWholeInput(node)) return "text";
+		return node.allow_negative === true ? "signed" : "int";
+	},
 	parse: (raw, node) =>
-		node.type === "input" && node.value_type === "int"
+		isWholeInput(node)
 			? parseWholeDefault(raw, node.allow_negative === true)
 			: { ok: true, value: raw === "" ? undefined : raw },
 });
@@ -368,6 +307,19 @@ const NAME_FIELD = text("name", "Saved as", {
 	validate: savedNameError((node) => (node as { name?: unknown }).name),
 });
 const LIVE_FIELD = bool("live", "Editable during play", { advanced: true });
+// The API rejects `live` on rich text; one already set stays shown so it can be unticked.
+const TEXTAREA_LIVE_FIELD: FieldDescriptor = {
+	...LIVE_FIELD,
+	visible: (node) =>
+		node.type === "textarea" && (node.richtext !== true || node.live === true),
+};
+const RICHTEXT_FIELD = bool("richtext", "Rich text", {
+	default: false,
+	virtual: {
+		read: (node) => (node as { richtext?: boolean }).richtext,
+		write: (layout, path, value) => setRichText(layout, path, value === true),
+	},
+});
 const ATTACH_LABEL_FIELD = bool("attach_label", "Label targets this field", {
 	advanced: true,
 	tickedNotice: "Only this field will be targeted",
@@ -394,7 +346,11 @@ const VALUE_TYPE_FIELD = choice("value_type", "Type", VALUE_TYPES, {
 });
 const ALLOW_NEGATIVE_FIELD = bool("allow_negative", "Allow negative", {
 	default: false,
-	visible: (node) => node.type === "input" && node.value_type === "int",
+	visible: isWholeInput,
+	virtual: {
+		read: (node) => (node as { allow_negative?: boolean }).allow_negative,
+		write: (layout, path, value) => setAllowNegative(layout, path, value === true),
+	},
 });
 
 const SIGNED_LABEL = "Show + sign";
@@ -487,15 +443,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "section",
 		label: "Section",
 		palette: "Layout",
-		slots: [
-			{
-				...contentSlot(),
-				axis: (parent) =>
-					(parent as { orient_children?: unknown }).orient_children === "horizontal"
-						? "horizontal"
-						: "vertical",
-			},
-		],
 		template: () => ({ type: "section", content: [] }),
 		presets: [
 			{
@@ -551,17 +498,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Group",
 		description: "Pairs a label with a field.",
 		palette: "Layout",
-		slots: [
-			{
-				...contentSlot(),
-				accepts: (type) => GROUP_INSERTABLE.has(type),
-				offers: groupOffers,
-				axis: (parent) =>
-					hasClassToken((parent as { class?: string }).class, "stacked")
-						? "vertical"
-						: "horizontal",
-			},
-		],
 		template: () => ({
 			type: "group",
 			content: [{ type: "label", text: "Label" }],
@@ -574,7 +510,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Collapsible",
 		description: "A block the reader can fold away.",
 		palette: "Layout",
-		slots: [contentSlot()],
 		template: (ctx) => ({
 			type: "collapsible",
 			name: ctx.uniqueName("collapsible"),
@@ -592,7 +527,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Collapsible toggle",
 		// The target must name a collapsible in scope, which a template can't know.
 		palette: false,
-		slots: [],
 		template: () => ({ type: "collapsible-toggle", target: "", label: "Toggle" }),
 		fields: [
 			text("target", "Target collapsible", { required: true }),
@@ -606,15 +540,12 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Text field",
 		description: "A single-line text box.",
 		palette: "Fields",
-		slots: [],
 		template: (ctx) => ({ type: "input", name: ctx.uniqueName("field") }),
 		fields: [
 			NAME_FIELD,
 			VALUE_TYPE_FIELD,
 			ALLOW_NEGATIVE_FIELD,
-			signedField({
-				visible: (node) => node.type === "input" && node.value_type === "int",
-			}),
+			signedField({ visible: isWholeInput }),
 			number("maxlength", "Max length"),
 			INPUT_DEFAULT_FIELD,
 			SIZE_FIELD,
@@ -629,15 +560,14 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Long text",
 		description: "A multi-line text box.",
 		palette: "Fields",
-		slots: [],
 		template: (ctx) => ({ type: "textarea", name: ctx.uniqueName("textarea") }),
 		fields: [
 			NAME_FIELD,
 			number("rows", "Rows"),
 			number("maxlength", "Max length"),
-			bool("richtext", "Rich text", { default: false }),
+			RICHTEXT_FIELD,
 			text("default", "Default"),
-			LIVE_FIELD,
+			TEXTAREA_LIVE_FIELD,
 			ATTACH_LABEL_FIELD,
 			CLASS_FIELD,
 		],
@@ -648,7 +578,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Checkbox",
 		description: "A box that is checked or not.",
 		palette: "Fields",
-		slots: [],
 		template: (ctx) => ({ type: "checkbox", name: ctx.uniqueName("checkbox") }),
 		fields: [
 			NAME_FIELD,
@@ -664,7 +593,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Dropdown",
 		description: "A list of choices.",
 		palette: "Fields",
-		slots: [],
 		template: (ctx) => ({
 			type: "select",
 			name: ctx.uniqueName("select"),
@@ -685,7 +613,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "label",
 		label: "Label",
 		palette: "Text",
-		slots: [],
 		template: () => ({ type: "label", text: "Label" }),
 		fields: [
 			text("text", "Text", {
@@ -704,7 +631,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "header",
 		label: "Header",
 		palette: "Text",
-		slots: [],
 		template: () => ({ type: "header", text: "Header" }),
 		fields: [
 			text("text", "Text", { required: true }),
@@ -717,7 +643,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "text",
 		label: "Text",
 		palette: "Text",
-		slots: [],
 		template: () => ({ type: "text", text: "Text" }),
 		presets: [
 			{
@@ -752,7 +677,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Table",
 		description: "A grid you fill in cell by cell.",
 		palette: "Tables and lists",
-		slots: [{ key: "content", label: "Rows", accepts: isGridOnly, offers: gridOffers }],
 		template: (ctx) => ({
 			type: "grid",
 			name: ctx.uniqueName("grid"),
@@ -776,10 +700,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Templated Table",
 		description: "Rows made from a list of items, all sharing one layout.",
 		palette: "Tables and lists",
-		slots: [
-			{ key: "template", label: "Row template", accepts: anyContent, axis: horizontal },
-			{ key: "header", label: "Header", accepts: headerContent, axis: horizontal },
-		],
 		template: (ctx) => ({
 			type: "template_grid",
 			name: ctx.uniqueName("grid"),
@@ -793,19 +713,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "repeater",
 		label: "Repeating rows",
 		palette: "Tables and lists",
-		slots: [
-			{
-				...contentSlot("Row template"),
-				axis: (parent) => {
-					const { row_layout, columns } = parent as {
-						row_layout?: unknown;
-						columns?: unknown;
-					};
-					return row_layout === "row" || columns != null ? "horizontal" : "vertical";
-				},
-			},
-			{ key: "header", label: "Header", accepts: headerContent, axis: horizontal },
-		],
 		template: (ctx) => ({
 			type: "repeater",
 			name: ctx.uniqueName("repeater"),
@@ -832,7 +739,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Table row",
 		description: "A row of a custom-row table.",
 		palette: "Tables and lists",
-		slots: [{ ...contentSlot("Cells"), axis: horizontal }],
 		template: (ctx) => {
 			const key = ctx.uniqueRowKey?.() ?? "row_1";
 			const label = `Row ${key.match(/\d+$/)?.[0] ?? 1}`;
@@ -854,9 +760,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		label: "Header row",
 		description: "The header cells over a custom-row table's columns.",
 		palette: "Tables and lists",
-		slots: [
-			{ key: "content", label: "Cells", accepts: headerContent, axis: horizontal },
-		],
 		template: () => ({ type: "grid_header", content: [] }),
 		fields: [CLASS_FIELD],
 		complexKeys: BASE_COMPLEX,
@@ -865,7 +768,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "list",
 		label: "Bulleted list",
 		palette: "Tables and lists",
-		slots: [contentSlot()],
 		template: () => ({
 			type: "list",
 			variant: "unordered",
@@ -882,7 +784,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "loop",
 		label: "Loop",
 		palette: false,
-		slots: [contentSlot()],
 		template: () => ({ type: "loop", count: 3, content: [] }),
 		fields: [
 			number("count", "Repeat count", {
@@ -896,7 +797,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		type: "button",
 		label: "Add/remove row button",
 		palette: false,
-		slots: [],
 		template: () => ({ type: "button", label: "Add", on_click: { row: "add" } }),
 		fields: [text("label", "Label", { required: true }), CLASS_FIELD],
 		complexKeys: [...BASE_COMPLEX, "on_click"],
@@ -905,7 +805,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 
 export const ELEMENT_TYPES = Object.keys(DESCRIPTORS) as ElementType[];
 
-export function descriptorFor(node: SheetElement): ElementDescriptor {
+function descriptorFor(node: SheetElement): ElementDescriptor {
 	return DESCRIPTORS[node.type] as ElementDescriptor;
 }
 
@@ -967,17 +867,6 @@ const REQUIRED_BLOCKS: Record<RequiredName, SheetElement> = {
 /** A fresh copy of the top-level section a new template starts with for a required field. */
 export const requiredBlock = (key: RequiredName): SheetElement =>
 	structuredClone(REQUIRED_BLOCKS[key]);
-
-export function slotsOf(node: SheetElement): readonly SlotDescriptor[] {
-	return descriptorFor(node).slots;
-}
-
-// Insertion only: a template that already holds other types at the root still loads and edits.
-const ROOT_SLOT_DESCRIPTOR: SlotDescriptor = {
-	key: ROOT_SLOT,
-	label: "Template",
-	accepts: (type) => type === "section" || type === "collapsible",
-};
 
 /** A template grid's `items` in the shape the Items editor handles. */
 export function isGridItemList(value: unknown): value is GridItem[] {
@@ -1065,114 +954,4 @@ export function visibleFields(
 	return [...fields, COL_FIELD].filter(
 		(field) => !complex.includes(field.key) && (field.visible?.(node, context) ?? true),
 	);
-}
-
-export const isRowButton = (node: SheetElement) =>
-	node.type === "button" &&
-	typeof node.on_click === "object" &&
-	node.on_click !== null &&
-	"row" in node.on_click;
-
-export const isRowRemoveButton = (node: SheetElement) =>
-	node.type === "button" &&
-	typeof node.on_click === "object" &&
-	node.on_click !== null &&
-	(node.on_click as { row?: unknown }).row === "remove";
-
-const TEMPLATE_CHILD_KEYS = ["content", "header", "template"] as const;
-
-/**
- * Paths, relative to a repeater, of the row-remove buttons in its template, in
- * document order. A nested repeater's own template is skipped.
- */
-export function rowRemoveButtonPaths(repeater: SheetElement): NodePath[] {
-	const found: NodePath[] = [];
-	const walk = (node: SheetElement, prefix: NodePath, top: boolean) => {
-		if (!top && node.type === "repeater") return;
-		if (!top && isRowRemoveButton(node)) found.push(prefix);
-		for (const key of TEMPLATE_CHILD_KEYS) {
-			if (top && key !== "content") continue;
-			const children = (node as unknown as Record<string, unknown>)[key];
-			if (!Array.isArray(children)) continue;
-			children.forEach((child, i) => {
-				walk(child as SheetElement, [...prefix, key, i], false);
-			});
-		}
-	};
-	walk(repeater, [], true);
-	return found;
-}
-
-function insideRepeaterTemplate(layout: Layout, listPath: NodePath): boolean {
-	return outerLists(listPath).some(
-		(list) =>
-			list[list.length - 1] === "content" &&
-			getNode(layout, list.slice(0, -1))?.type === "repeater",
-	);
-}
-
-/** Whether `node` holds a row button that `listPath` would leave without rows to act on. */
-export function strandsRowButton(
-	layout: Layout,
-	listPath: NodePath,
-	node: SheetElement,
-): boolean {
-	if (insideRepeaterTemplate(layout, listPath)) return false;
-	// A repeater inside the block brings the rows for its own buttons.
-	const holdsOne = (candidate: SheetElement): boolean =>
-		candidate.type !== "repeater" &&
-		(isRowButton(candidate) ||
-			TEMPLATE_CHILD_KEYS.some((key) => {
-				const children = (candidate as unknown as Record<string, unknown>)[key];
-				return Array.isArray(children) && children.some(holdsOne);
-			}));
-	return holdsOne(node);
-}
-
-/** Which way the children of `parentPath`'s `slot` lay out; the template root is vertical. */
-export function slotAxis(
-	layout: Layout,
-	parentPath: NodePath | null,
-	slot: string,
-): Axis {
-	const parent = parentPath ? getNode(layout, parentPath) : undefined;
-	if (!parent) return "vertical";
-	const rule = slotsOf(parent).find((candidate) => candidate.key === slot);
-	return rule?.axis?.(parent) ?? "vertical";
-}
-
-/** Whether `node` may be placed in `parentPath`'s `slot` (`null`: the template root). */
-export function canInsert(
-	layout: Layout,
-	parentPath: NodePath | null,
-	slot: string,
-	node: SheetElement,
-): boolean {
-	let slotDescriptor: SlotDescriptor | undefined = ROOT_SLOT_DESCRIPTOR;
-	if (parentPath) {
-		const parent = getNode(layout, parentPath);
-		slotDescriptor =
-			parent && slotsOf(parent).find((candidate) => candidate.key === slot);
-	} else if (slot !== ROOT_SLOT) {
-		slotDescriptor = undefined;
-	}
-	if (!slotDescriptor?.accepts(node.type)) return false;
-	if (isRowButton(node)) {
-		return insideRepeaterTemplate(layout, [...(parentPath ?? []), slot]);
-	}
-	return true;
-}
-
-/** Whether the Add menu should offer `node` there: `canInsert` plus the slot's `offers` rule. */
-export function canOffer(
-	layout: Layout,
-	parentPath: NodePath | null,
-	slot: string,
-	node: SheetElement,
-): boolean {
-	if (!canInsert(layout, parentPath, slot, node)) return false;
-	const parent = parentPath ? getNode(layout, parentPath) : undefined;
-	if (!parent) return true;
-	const rule = slotsOf(parent).find((candidate) => candidate.key === slot);
-	return rule?.offers?.(node, parent) ?? true;
 }

@@ -1,8 +1,4 @@
-import clsx from "clsx";
-import { useRef, useState } from "react";
-import { Button, Dialog, Popover } from "react-aria-components";
-import help from "#/components/dice/DiceSyntaxHelp.module.css";
-import { usePopoverToggle } from "#/lib/use-popover-toggle";
+import { SyntaxHelp } from "#/components/SyntaxHelp";
 import styles from "./builder.module.css";
 
 const SYNTAX = [
@@ -29,43 +25,12 @@ const SYNTAX = [
 ];
 
 export function FormulaSyntaxHelp() {
-	const [open, setOpen] = useState(false);
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	const toggle = usePopoverToggle(open, setOpen);
-
 	return (
-		<>
-			<Button
-				ref={triggerRef}
-				className={help["trigger"]}
-				aria-label="Formula syntax help"
-				onPressStart={toggle.onPressStart}
-				onPress={() => toggle.onOpenChange(true)}
-			>
-				?
-			</Button>
-			<Popover
-				triggerRef={triggerRef}
-				isOpen={open}
-				onOpenChange={setOpen}
-				placement="bottom end"
-				className={`react-aria-Popover ${help["popover"]}`}
-			>
-				<Dialog aria-label="Formula syntax" className={help["content"]}>
-					<dl className={clsx(help["list"], styles["formula-help"])}>
-						{SYNTAX.map((entry) => (
-							<div key={entry.token} className={help["entry"]}>
-								<dt>
-									<code>{entry.token}</code>
-								</dt>
-								<dd>
-									{entry.description} <code>{entry.example}</code>
-								</dd>
-							</div>
-						))}
-					</dl>
-				</Dialog>
-			</Popover>
-		</>
+		<SyntaxHelp
+			label="Formula syntax help"
+			title="Formula syntax"
+			entries={SYNTAX}
+			listClassName={styles["formula-help"]}
+		/>
 	);
 }

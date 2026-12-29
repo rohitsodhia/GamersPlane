@@ -224,7 +224,14 @@ export function TextField({ field, node, schema, selection, onWrite }: FieldProp
 	const draft = useDraft(stored);
 	const error = draft.error ?? (field.kind === "styles" ? stylesProblem(value) : null);
 
-	const commit = (raw: string) => {
+	const commit = (box: HTMLInputElement | HTMLTextAreaElement) => {
+		// The browser reports number text it can't parse as "", which would drop
+		// the key. Holding "" as the draft also leaves the typed text on screen.
+		if (box.validity.badInput) {
+			draft.reject("", `${field.label} must be a number.`);
+			return;
+		}
+		const raw = box.value;
 		let parsed = parseField(field, raw, node);
 		// Leaving styles as they were must not rewrite or re-judge the stored object.
 		if (
@@ -267,7 +274,7 @@ export function TextField({ field, node, schema, selection, onWrite }: FieldProp
 						<SyncedTextarea
 							{...props}
 							rows={5}
-							onBlur={(e) => commit(e.currentTarget.value)}
+							onBlur={(e) => commit(e.currentTarget)}
 						/>
 					);
 				}
@@ -284,11 +291,11 @@ export function TextField({ field, node, schema, selection, onWrite }: FieldProp
 									? undefined
 									: String(field.default)
 						}
-						onBlur={(e) => commit(e.currentTarget.value)}
+						onBlur={(e) => commit(e.currentTarget)}
 						onKeyDown={(e) => {
 							if (e.key !== "Enter") return;
 							e.preventDefault();
-							commit(e.currentTarget.value);
+							commit(e.currentTarget);
 						}}
 					/>
 				);

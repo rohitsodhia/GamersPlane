@@ -1,5 +1,5 @@
 import type { SheetElement } from "../-components/types";
-import { DESCRIPTORS, slotsOf, typeLabel } from "./descriptors";
+import { DESCRIPTORS, typeLabel } from "./descriptors";
 import { boundControlIndex } from "./group-field";
 import {
 	ancestorsOf,
@@ -10,6 +10,7 @@ import {
 	pathKey,
 	ROOT_SLOT,
 } from "./paths";
+import { slotsOf } from "./placement";
 import { collectRequired, REQUIRED_NAMES } from "./required";
 
 export interface LayerRow {

@@ -21,11 +21,7 @@ export function BuilderToolbar({
 		<div className={styles["toolbar"]} role="toolbar" aria-label="Template builder">
 			<div className={styles["toolbar-group"]}>
 				{addElement}
-				<button
-					type="button"
-					className={styles["layers-button"]}
-					onClick={onShowLayers}
-				>
+				<button type="button" className={styles["button"]} onClick={onShowLayers}>
 					Layers
 				</button>
 			</div>

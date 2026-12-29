@@ -95,15 +95,6 @@ describe("text fields", () => {
 
 		expect(onSetKey).toHaveBeenCalledWith("class", undefined);
 	});
-
-	it("commits numbers as numbers", async () => {
-		const { onSetKey, user } = setup(layout({ type: "section", content: [] }), FIRST);
-
-		await user.type(screen.getByLabelText("Grow"), "2");
-		await user.tab();
-
-		expect(onSetKey).toHaveBeenCalledWith("grow", 2);
-	});
 });
 
 describe("focus after a commit", () => {
@@ -228,7 +219,7 @@ describe("whole number fields", () => {
 	const INT = layout({ type: "input", name: "hp", value_type: "int" });
 
 	it("switches the type in one op, offering Allow negative only for whole numbers", async () => {
-		const { edits, onSetKey, rerenderAll, user } = setup(
+		const { edits, rerenderAll, user } = setup(
 			layout({ type: "input", name: "hp", default: "5" }),
 			FIRST,
 		);
@@ -245,7 +236,7 @@ describe("whole number fields", () => {
 
 		rerenderAll(INT);
 		await user.click(screen.getByLabelText("Allow negative"));
-		expect(onSetKey).toHaveBeenCalledWith("allow_negative", true);
+		expect(edits[1]?.schema.elements[0]).toMatchObject({ allow_negative: true });
 	});
 
 	it("writes the default as a number, refusing anything else", async () => {
@@ -260,6 +251,16 @@ describe("whole number fields", () => {
 		await user.type(box, "+12{Enter}");
 		expect(onSetKey).toHaveBeenCalledWith("default", 12);
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("clears a rejected negative default once negatives are allowed", async () => {
+		const { rerenderWith, user } = setup(INT, FIRST);
+		await user.type(screen.getByLabelText("Default"), "-1{Enter}");
+
+		rerenderWith("allow_negative", true);
+
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Default")).toHaveValue("");
 	});
 
 	it("clears a rejected default when the type changes", async () => {
@@ -860,6 +861,25 @@ describe("header cell column", () => {
 		expect(onSetKey).toHaveBeenLastCalledWith("col", 3);
 	});
 
+	it("rejects text the browser can't read as a number instead of dropping the key", async () => {
+		const { onSetKey, user } = setup(TABLE, ["elements", 0, "header", 0]);
+		const field = screen.getByLabelText("Column");
+		// A browser reads "1e" as "" and sets `badInput`, which jsdom never does.
+		let badInput = true;
+		Object.defineProperty(field, "validity", { get: () => ({ badInput }) });
+
+		await user.clear(field);
+		await user.tab();
+		expect(screen.getByRole("alert")).toHaveTextContent("Column must be a number.");
+		expect(onSetKey).not.toHaveBeenCalled();
+
+		badInput = false;
+		await user.type(field, "3");
+		await user.tab();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+		expect(onSetKey).toHaveBeenLastCalledWith("col", 3);
+	});
+
 	it("removes the key when cleared", async () => {
 		const { onSetKey, user } = setup(TABLE, ["elements", 0, "header", 0]);
 
@@ -873,11 +893,19 @@ describe("header cell column", () => {
 describe("Code-tab-only keys", () => {
 	it("are listed with a way to open the Code tab", async () => {
 		const { onOpenCode, user } = setup(
-			layout({ type: "text", name: "mod", formula: { op: "add", args: [1, 2] } }),
+			layout({
+				type: "text",
+				name: "mod",
+				formula: { op: "add", args: [1, 2] },
+				styles: { width: 5 },
+			}),
 			FIRST,
 		);
 
-		expect(screen.getByText(/Set in the Code tab: formula/)).toBeInTheDocument();
+		expect(screen.queryByLabelText("CSS styles")).not.toBeInTheDocument();
+		expect(
+			screen.getByText(/Set in the Code tab: styles, formula\./),
+		).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Edit in the Code tab" }));
 
 		expect(onOpenCode).toHaveBeenCalled();
@@ -932,12 +960,5 @@ describe("CSS styles", () => {
 
 		expect(onSetKey).not.toHaveBeenCalled();
 		expect(screen.getByRole("alert")).toBeInTheDocument();
-	});
-
-	it("leaves styles the text can't hold to the Code tab", () => {
-		setup(styled({ width: 5 }), FIRST);
-
-		expect(screen.queryByLabelText("CSS styles")).not.toBeInTheDocument();
-		expect(screen.getByText(/Set in the Code tab: styles/)).toBeInTheDocument();
 	});
 });

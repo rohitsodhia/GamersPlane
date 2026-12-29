@@ -9,6 +9,7 @@
 // `template_grid` itself is a field of the enclosing scope (it owns one array /
 // object there), but its row fields belong to the row's own scope.
 
+import { CONTROL_TYPES } from "./control-types";
 import type { GridElement, SheetElement, TemplateGridElement } from "./types";
 
 export interface GridRowEntry {
@@ -28,11 +29,9 @@ export type FieldEntry =
 
 export type ScopeKeys = ReadonlyMap<string, FieldEntry>;
 
-const SCALAR_FIELD_TYPES = new Set(["input", "textarea", "select", "checkbox"]);
-
 function isValueNode(node: SheetElement): node is SheetElement & { name: string } {
 	if (typeof (node as { name?: unknown }).name !== "string") return false;
-	if (SCALAR_FIELD_TYPES.has(node.type)) return true;
+	if (CONTROL_TYPES.has(node.type)) return true;
 	if (isGridNode(node) || node.type === "repeater") return true;
 	return node.type === "text" && node.formula != null;
 }
