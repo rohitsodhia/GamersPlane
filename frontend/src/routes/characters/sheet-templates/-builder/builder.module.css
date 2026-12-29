@@ -568,9 +568,15 @@
 	}
 }
 
-/* Stands in for the label the other fields have above their control. */
-.pane-fields .inspector-form > .field[data-kind="boolean"] {
-	padding-top: 1.5rem;
+/* A checkbox has no label above it, so it takes a control's place: down by the
+   label's height, and as tall as a control, to sit level with its middle. */
+.pane-fields :is(.inspector-form, .advanced-fields) > .field[data-kind="boolean"] {
+	/* The label's line, plus `.field`'s gap. */
+	padding-top: calc(var(--line-height) + 0.2rem);
+
+	> .check-row {
+		min-height: 2.25rem;
+	}
 }
 
 .check-row {
