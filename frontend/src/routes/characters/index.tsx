@@ -23,6 +23,7 @@ import { Select } from "#/components/Select";
 import { ApiError } from "#/lib/api";
 import { redirectToLoginOnAuthFailure, requireAuth } from "#/lib/auth-route";
 import { removeFromCachedLists } from "#/lib/cached-lists";
+import { errorText } from "#/lib/error-text";
 import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import {
@@ -92,7 +93,7 @@ function RouteComponent() {
 				: templatesQuery.isPending
 					? "Loading…"
 					: "No templates";
-	const [apiErrors, setApiErrors] = useState<string[]>([]);
+	const [submitErrors, setSubmitErrors] = useState<string[]>([]);
 	const [createdId, setCreatedId] = useState<number | null>(null);
 
 	const queryClient = useQueryClient();
@@ -112,7 +113,7 @@ function RouteComponent() {
 			type: "pc" as CharacterType,
 		},
 		onSubmit: async ({ value }) => {
-			setApiErrors([]);
+			setSubmitErrors([]);
 			setCreatedId(null);
 			try {
 				const result = await mutation.mutateAsync({
@@ -125,9 +126,11 @@ function RouteComponent() {
 					params: { characterId: result.id },
 				});
 			} catch (exception) {
-				if (exception instanceof ApiError) {
-					setApiErrors(exception.errors.map((e) => e.detail));
-				}
+				setSubmitErrors(
+					exception instanceof ApiError
+						? exception.errors.map((e) => e.detail)
+						: ["Something went wrong. Please try again."],
+				);
 			}
 		},
 	});
@@ -169,10 +172,10 @@ function RouteComponent() {
 				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH2.margin}px` } as CSSProperties}
 			>
-				{apiErrors.length > 0 && (
-					<div className="banner error-banner">
+				{submitErrors.length > 0 && (
+					<div className="banner error-banner" role="alert">
 						<ul>
-							{apiErrors.map((error) => (
+							{submitErrors.map((error) => (
 								<li key={error}>{error}</li>
 							))}
 						</ul>
@@ -189,7 +192,7 @@ function RouteComponent() {
 					<form.Field
 						name="label"
 						validators={{
-							onBlur: ({ value }) => (value ? undefined : "Label is required."),
+							onBlur: ({ value }) => (value.trim() ? undefined : "Label is required."),
 						}}
 					>
 						{(field) => (
@@ -207,7 +210,9 @@ function RouteComponent() {
 										onChange={(e) => field.handleChange(e.target.value)}
 									/>
 									{field.state.meta.errors[0] && (
-										<div className="error">{field.state.meta.errors[0]}</div>
+										<div className="error" role="alert">
+											{field.state.meta.errors[0]}
+										</div>
 									)}
 								</div>
 							</div>
@@ -297,7 +302,9 @@ function RouteComponent() {
 										maxVisibleItems={5}
 									/>
 									{field.state.meta.errors[0] && (
-										<div className="error">{field.state.meta.errors[0]}</div>
+										<div className="error" role="alert">
+											{field.state.meta.errors[0]}
+										</div>
 									)}
 									<Link
 										to="/characters/sheet-templates"
@@ -358,7 +365,13 @@ function CharacterList() {
 	// Flip in_library in the cached lists in place rather than invalidating: a
 	// refetch sets isFetching, which would swap the whole list for the spinner.
 	const queryClient = useQueryClient();
+	const [actionError, setActionError] = useState<string | null>(null);
+	const reportsError = {
+		onMutate: () => setActionError(null),
+		onError: (error: unknown) => setActionError(errorText(error)),
+	};
 	const toggleLibraryMutation = useMutation({
+		...reportsError,
 		mutationFn: toggleCharacterLibrary,
 		onSuccess: (_data, characterId) => {
 			queryClient.setQueriesData<GetCharactersResponse>(
@@ -380,6 +393,7 @@ function CharacterList() {
 	// Unfavoriting removes the row (and shifts pagination), so refetch the list;
 	// the library's cached favorited flags are stale too.
 	const unfavoriteMutation = useMutation({
+		...reportsError,
 		mutationFn: toggleCharacterFavorite,
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ["characters", "mine"] });
@@ -389,6 +403,7 @@ function CharacterList() {
 
 	// Also discard the single-character query so a stale copy isn't served.
 	const deleteMutation = useMutation({
+		...reportsError,
 		mutationFn: deleteCharacter,
 		onSuccess: (_data, characterId) => {
 			removeFromCachedLists(
@@ -404,6 +419,12 @@ function CharacterList() {
 	return (
 		<div className={styles["results"]}>
 			<ListFilters filters={["search", "system", "type"]} idPrefix="characters" />
+
+			{actionError !== null && (
+				<div className="banner error-banner sticky-banner" role="alert">
+					{actionError}
+				</div>
+			)}
 
 			<ListResults
 				isFetching={isFetching}

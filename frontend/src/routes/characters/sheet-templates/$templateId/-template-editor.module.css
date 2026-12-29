@@ -8,22 +8,6 @@
 	grid-template-rows: minmax(0, 1fr);
 }
 
-/* Matches the character page's controls hanging off the header bar. */
-.top-links {
-	position: sticky;
-	top: 70px;
-	z-index: 100;
-	margin-bottom: 1em;
-
-	button {
-		height: stretch;
-	}
-}
-
-h1:has(+ .top-links) {
-	margin-bottom: 0;
-}
-
 .template-logo {
 	margin-bottom: 1em;
 
@@ -55,13 +39,6 @@ h1:has(+ .top-links) {
 	font-size: 0.9em;
 }
 
-.library-listing {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5em;
-}
-
 .link-button {
 	padding: 0;
 	border: none;
@@ -74,57 +51,9 @@ h1:has(+ .top-links) {
 	}
 }
 
-/* Slides open via the grid-rows 0fr/1fr trick (as the sheet's collapsible
-   does); the inner wrapper clips the content while the row collapses. */
-.confirm {
-	display: grid;
-	grid-template-rows: 0fr;
-	transition: grid-template-rows 0.2s ease;
-
-	&[data-open="true"] {
-		grid-template-rows: 1fr;
-	}
-}
-
-/* Kept bare: padding and border can't collapse with the 0fr row, so they go
-   on the box inside, which this clips away whole. */
-.confirm-inner {
-	overflow: hidden;
-	min-height: 0;
-}
-
-.confirm-box {
-	padding: 1em;
-	border: 1px solid #000;
-	border-radius: 4px;
-
-	p {
-		margin-block: 0 0.5em;
-		text-box-trim: trim-start;
-	}
-}
-
-.confirm-actions {
-	display: flex;
-	gap: 1em;
-	align-items: center;
-}
-
-/* Sits between the controls and the editor; the margin is inside the clipped
-   wrapper, so it collapses away with the box. */
-.publish-confirm .confirm-box {
+/* Sits between the controls and the editor. */
+.publish-confirm {
 	margin-bottom: 1em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.confirm {
-		transition: none;
-	}
-}
-
-:global(.controls-container) {
-	gap: 1em;
-	align-items: center;
 }
 
 .save-hint {

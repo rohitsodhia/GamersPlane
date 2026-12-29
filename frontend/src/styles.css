@@ -315,6 +315,15 @@ p {
 	--banner-color: var(--gp-error-accent);
 }
 
+/* For a message about something further down a long list. Opaque, since the
+   list scrolls beneath it. */
+.sticky-banner {
+	position: sticky;
+	top: calc(var(--header-height) + 0.5rem);
+	z-index: 1;
+	background-color: color-mix(in oklab, var(--banner-color) 30%, var(--bg));
+}
+
 .headerbar,
 .skew-btn {
 	--line-height: 1.7em;

@@ -18,6 +18,7 @@ import { TemplateStatusBadge } from "#/components/TemplateStatusBadge";
 import { ApiError } from "#/lib/api";
 import { requireAuth } from "#/lib/auth-route";
 import { removeFromCachedLists } from "#/lib/cached-lists";
+import { errorText } from "#/lib/error-text";
 import { pageTitle } from "#/lib/page-title";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { meQueryOptions } from "#/queries/me";
@@ -51,7 +52,7 @@ function RouteComponent() {
 	const navigate = useNavigate();
 	const { data: systems } = useSuspenseQuery(systemsQueryOptions({ basic: true }));
 	const mutation = useMutation({ mutationFn: createSheetTemplate });
-	const [apiErrors, setApiErrors] = useState<string[]>([]);
+	const [submitErrors, setSubmitErrors] = useState<string[]>([]);
 
 	const form = useForm({
 		defaultValues: {
@@ -59,7 +60,7 @@ function RouteComponent() {
 			systemId: "",
 		},
 		onSubmit: async ({ value }) => {
-			setApiErrors([]);
+			setSubmitErrors([]);
 			try {
 				const result = await mutation.mutateAsync({
 					name: value.name,
@@ -70,9 +71,11 @@ function RouteComponent() {
 					params: { templateId: result.id },
 				});
 			} catch (exception) {
-				if (exception instanceof ApiError) {
-					setApiErrors(exception.errors.map((e) => e.detail));
-				}
+				setSubmitErrors(
+					exception instanceof ApiError
+						? exception.errors.map((e) => e.detail)
+						: ["Something went wrong. Please try again."],
+				);
 			}
 		},
 	});
@@ -108,10 +111,10 @@ function RouteComponent() {
 				className="hb-margined"
 				style={{ "--hb-margin": `${hbMarginedH2.margin}px` } as CSSProperties}
 			>
-				{apiErrors.length > 0 && (
-					<div className="banner error-banner">
+				{submitErrors.length > 0 && (
+					<div className="banner error-banner" role="alert">
 						<ul>
-							{apiErrors.map((error) => (
+							{submitErrors.map((error) => (
 								<li key={error}>{error}</li>
 							))}
 						</ul>
@@ -127,7 +130,7 @@ function RouteComponent() {
 					<form.Field
 						name="name"
 						validators={{
-							onBlur: ({ value }) => (value ? undefined : "Label is required."),
+							onBlur: ({ value }) => (value.trim() ? undefined : "Name is required."),
 						}}
 					>
 						{(field) => (
@@ -145,7 +148,9 @@ function RouteComponent() {
 										onChange={(e) => field.handleChange(e.target.value)}
 									/>
 									{field.state.meta.errors[0] && (
-										<div className="error">{field.state.meta.errors[0]}</div>
+										<div className="error" role="alert">
+											{field.state.meta.errors[0]}
+										</div>
 									)}
 								</div>
 							</div>
@@ -175,7 +180,9 @@ function RouteComponent() {
 										onChange={(id) => field.handleChange(id ?? "")}
 									/>
 									{field.state.meta.errors[0] && (
-										<div className="error">{field.state.meta.errors[0]}</div>
+										<div className="error" role="alert">
+											{field.state.meta.errors[0]}
+										</div>
 									)}
 								</div>
 							</div>
@@ -226,7 +233,13 @@ function TemplateList() {
 	// invalidate the unfiltered list behind the New Character picker so it stops
 	// offering the deleted template.
 	const queryClient = useQueryClient();
+	const [actionError, setActionError] = useState<string | null>(null);
+	const reportsError = {
+		onMutate: () => setActionError(null),
+		onError: (error: unknown) => setActionError(errorText(error)),
+	};
 	const deleteMutation = useMutation({
+		...reportsError,
 		mutationFn: deleteSheetTemplate,
 		onSuccess: (_data, templateId) => {
 			removeFromCachedLists(
@@ -244,6 +257,7 @@ function TemplateList() {
 	// list; the unfiltered "my" list and the library's favorited flags are
 	// stale too.
 	const unfavoriteMutation = useMutation({
+		...reportsError,
 		mutationFn: toggleSheetTemplateFavorite,
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ["sheetTemplates", "mine"] });
@@ -255,6 +269,12 @@ function TemplateList() {
 	return (
 		<div className={styles["results"]}>
 			<ListFilters filters={["search", "system"]} idPrefix="templates" />
+
+			{actionError !== null && (
+				<div className="banner error-banner sticky-banner" role="alert">
+					{actionError}
+				</div>
+			)}
 
 			<ListResults
 				isFetching={isFetching}
