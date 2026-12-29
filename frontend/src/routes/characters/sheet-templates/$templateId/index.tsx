@@ -4,7 +4,13 @@ import {
 	useQueryClient,
 	useSuspenseQuery,
 } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	deepEqual,
+	Link,
+	useNavigate,
+	useRouter,
+} from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
 import clsx from "clsx";
 import { lazy, type ReactNode, Suspense, useState } from "react";
@@ -22,6 +28,7 @@ import { notFoundOnMissing, requirePositiveId } from "#/lib/not-found-route";
 import { pageTitle } from "#/lib/page-title";
 import { useFlash } from "#/lib/use-flash";
 import { useHbMargined } from "#/lib/use-hb-margined";
+import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
 import { createCharacter } from "#/queries/character";
 import { meQueryOptions } from "#/queries/me";
 import {
@@ -137,6 +144,9 @@ function jsonErrorLocation(message: string, text: string) {
 	return null;
 }
 
+const isSameRichText = (a: JSONContent, b: JSONContent) =>
+	isContentEmpty(a) ? isContentEmpty(b) : deepEqual(a, b);
+
 function TemplateEditor({
 	templateId,
 	name,
@@ -184,6 +194,14 @@ function TemplateEditor({
 	const [changelogInput, setChangelogInput] = useState(
 		(isDraft ? changelog : null) ?? emptyContent,
 	);
+	// Not read from props: a refetch can change those without the inputs
+	// following.
+	const [saved, setSaved] = useState(() => ({
+		name: nameInput,
+		description: descriptionInput,
+		changelog: changelogInput,
+		layout: draft,
+	}));
 	// One indicator for both actions, so an idle one doesn't hold open a gap
 	// beside the other. The text outlives `flashing` so it can fade out.
 	const [flashing, flash] = useFlash();
@@ -197,6 +215,10 @@ function TemplateEditor({
 	const [confirmingDiscard, setConfirmingDiscard] = useState(false);
 	const [discardError, setDiscardError] = useState<string | null>(null);
 	const [confirmingPublish, setConfirmingPublish] = useState(false);
+	// Never emptied, so the list stays put while the confirmation slides shut.
+	const [fieldsToConfirm, setFieldsToConfirm] = useState<
+		SheetTemplate["removed_fields"]
+	>([]);
 
 	// Parsed on every render so edits flow straight into the renderer.
 	let schema: SheetSchema | null = null;
@@ -230,8 +252,19 @@ function TemplateEditor({
 	// to fall back to.
 	const canDiscard = isOwner && isDraft && latestVersionNumber !== null;
 
+	const blankName = !nameInput.trim();
+	const isDirty =
+		isOwner &&
+		(nameInput !== saved.name ||
+			!isSameRichText(descriptionInput, saved.description) ||
+			(showChangelog && !isSameRichText(changelogInput, saved.changelog)) ||
+			(parseError
+				? draft !== saved.layout
+				: !deepEqual(schema, JSON.parse(saved.layout))));
+	const { modal: unsavedChangesModal } = useUnsavedChangesWarning(isDirty);
+
 	const withSaving = async (action: () => Promise<void>) => {
-		if (!isOwner || !schema || !nameInput || saving) return;
+		if (!isOwner || !schema || blankName || saving) return;
 		setSaving(true);
 		setSaveError(null);
 		try {
@@ -259,7 +292,21 @@ function TemplateEditor({
 		router.invalidate();
 		// Pick up the ids the server minted (new fields, duplicates), so the
 		// next save sends them back instead of minting fresh ones each time.
-		setDraft(JSON.stringify(updated.layout, null, 4));
+		const layoutText = JSON.stringify(updated.layout, null, 4);
+		setDraft(layoutText);
+		// The server trims the name.
+		setNameInput(updated.name);
+		setSaved({
+			name: updated.name,
+			description: descriptionInput,
+			changelog: changelogInput,
+			layout: layoutText,
+		});
+		if (updated.removed_fields.length > 0) {
+			setFieldsToConfirm(updated.removed_fields);
+		} else {
+			setConfirmingPublish(false);
+		}
 		return updated;
 	};
 
@@ -275,8 +322,8 @@ function TemplateEditor({
 	// edits made while the confirmation was open can't slip through unseen.
 	const handlePublish = (confirmedIds?: Set<string>) =>
 		withSaving(async () => {
-			const saved = await save(schema as SheetSchema);
-			const unconfirmed = saved.removed_fields.filter(
+			const updated = await save(schema as SheetSchema);
+			const unconfirmed = updated.removed_fields.filter(
 				(field) => !confirmedIds?.has(field.id),
 			);
 			if (unconfirmed.length > 0) {
@@ -295,6 +342,7 @@ function TemplateEditor({
 			// The changelog is now frozen on the published version; the next
 			// draft starts its own.
 			setChangelogInput(emptyContent);
+			setSaved((previous) => ({ ...previous, changelog: emptyContent }));
 			showFlash("Published");
 		});
 
@@ -310,8 +358,16 @@ function TemplateEditor({
 				sheetTemplateQueryOptions(templateId).queryKey,
 				published,
 			);
-			setDraft(JSON.stringify(published.layout, null, 4));
+			const layoutText = JSON.stringify(published.layout, null, 4);
+			setDraft(layoutText);
 			setChangelogInput(emptyContent);
+			// Discarding leaves the name and description alone, so unsaved edits to
+			// them stay unsaved.
+			setSaved((previous) => ({
+				...previous,
+				changelog: emptyContent,
+				layout: layoutText,
+			}));
 			setConfirmingDiscard(false);
 			setConfirmingPublish(false);
 			showFlash("Draft discarded");
@@ -336,6 +392,7 @@ function TemplateEditor({
 	// renderer + value store against the template's own layout.
 	return (
 		<div className={styles["template-editor"]}>
+			{unsavedChangesModal}
 			<div style={{ marginLeft: hbMargined.margin }}>
 				{from === "library" ? (
 					<Link to="/characters/sheet-templates/library">Back to template library</Link>
@@ -377,25 +434,39 @@ function TemplateEditor({
 			)}
 
 			{isOwner ? (
-				<div className={`grid-layout ${styles["template-details"]}`}>
+				<div className={`grid-layout ${styles["template-details"]}`} inert={saving}>
 					<div>
 						<label htmlFor="template-name" className="center-vertically">
 							Name
 						</label>
-						<input
-							id="template-name"
-							name="template_name"
-							type="text"
-							value={nameInput}
-							onChange={(e) => setNameInput(e.target.value)}
-						/>
+						<div>
+							<input
+								id="template-name"
+								name="template_name"
+								type="text"
+								value={nameInput}
+								onChange={(e) => setNameInput(e.target.value)}
+								aria-invalid={blankName}
+								aria-describedby={blankName ? "template-name-error" : undefined}
+							/>
+							{blankName ? (
+								<div id="template-name-error" className="error" role="alert">
+									Name is required.
+								</div>
+							) : null}
+						</div>
 					</div>
 					<div>
-						<label htmlFor="template-description" className="push-down">
+						<label
+							id="template-description-label"
+							htmlFor="template-description"
+							className="push-down"
+						>
 							Description
 						</label>
 						<Editor
 							id="template-description"
+							ariaLabelledBy="template-description-label"
 							value={descriptionInput}
 							onChange={setDescriptionInput}
 						/>
@@ -406,11 +477,16 @@ function TemplateEditor({
 					) : null}
 					{showChangelog ? (
 						<div>
-							<label htmlFor="template-changelog" className="push-down">
+							<label
+								id="template-changelog-label"
+								htmlFor="template-changelog"
+								className="push-down"
+							>
 								Change Log
 							</label>
 							<Editor
 								id="template-changelog"
+								ariaLabelledBy="template-changelog-label"
 								value={changelogInput}
 								onChange={setChangelogInput}
 							/>
@@ -489,7 +565,7 @@ function TemplateEditor({
 							type="button"
 							className="skew-btn"
 							onClick={handleSave}
-							disabled={saving || !schema || !nameInput}
+							disabled={saving || !schema || blankName}
 						>
 							Save
 						</button>
@@ -498,7 +574,7 @@ function TemplateEditor({
 								type="button"
 								className="skew-btn"
 								onClick={() => handlePublish()}
-								disabled={saving || !schema || !nameInput}
+								disabled={saving || !schema || blankName}
 								aria-expanded={confirmingPublish}
 								aria-controls="publish-confirm"
 							>
@@ -514,7 +590,11 @@ function TemplateEditor({
 						<FadeOut active={flashing} className={styles["save-indicator"]}>
 							{flashMessage}
 						</FadeOut>
-						{saveError ? <span className="error">{saveError}</span> : null}
+						{saveError ? (
+							<span className="error" role="alert">
+								{saveError}
+							</span>
+						) : null}
 					</>
 				)}
 				<div className="trapezoid">
@@ -544,22 +624,22 @@ function TemplateEditor({
 					// Errors land in the save bar just above.
 					error={null}
 					onConfirm={() =>
-						handlePublish(new Set(removedFields.map((field) => field.id)))
+						handlePublish(new Set(fieldsToConfirm.map((field) => field.id)))
 					}
 					onCancel={() => setConfirmingPublish(false)}
 				>
 					<p>
 						Publishing will remove{" "}
-						{removedFields.length === 1 ? "this field" : "these fields"}:{" "}
-						{removedFields.map((field) => field.label).join(", ")}. Characters moved to
-						the new version will lose their values in{" "}
-						{removedFields.length === 1 ? "it" : "them"}.
+						{fieldsToConfirm.length === 1 ? "this field" : "these fields"}:{" "}
+						{fieldsToConfirm.map((field) => field.label).join(", ")}. Characters moved
+						to the new version will lose their values in{" "}
+						{fieldsToConfirm.length === 1 ? "it" : "them"}.
 					</p>
 				</SlideConfirm>
 			) : null}
 
 			{view === "visual" ? (
-				<div className={styles["visual-display"]}>
+				<div className={styles["visual-display"]} inert={saving}>
 					{parseError ? (
 						<p className="error">
 							JSON Error:{" "}
@@ -596,6 +676,7 @@ function TemplateEditor({
 									schema={schema ?? {}}
 									onOpenCode={openCode}
 									history={builderHistory}
+									isLocked={saving}
 								/>
 							) : hasLayout ? (
 								<SheetValuesProvider mode="edit">
@@ -614,7 +695,7 @@ function TemplateEditor({
 					)}
 				</div>
 			) : (
-				<div className={styles["code-display"]}>
+				<div className={styles["code-display"]} inert={saving}>
 					<Suspense fallback={<LoadingSpinner />}>
 						<JsonEditor
 							value={draft}
@@ -830,7 +911,11 @@ function SlideConfirm({
 						>
 							Cancel
 						</button>
-						{error ? <span className="error">{error}</span> : null}
+						{error ? (
+							<span className="error" role="alert">
+								{error}
+							</span>
+						) : null}
 					</div>
 				</div>
 			</div>

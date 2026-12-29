@@ -37,9 +37,11 @@ const NOTES_FIELD = { type: "textarea", name: "notes" };
 function Harness({
 	initial,
 	onChange,
+	isLocked,
 }: {
 	initial: SheetSchema | Record<string, never>;
 	onChange?: (next: SheetSchema) => void;
+	isLocked?: boolean;
 }) {
 	const [schema, setSchema] = useState<SheetSchema | Record<string, never>>(initial);
 	const history = useBuilderHistory(schema as SheetSchema, (next) => {
@@ -51,7 +53,7 @@ function Harness({
 			<button type="button" onClick={() => setSchema(EXTERNAL)}>
 				external edit
 			</button>
-			<TemplateBuilder schema={schema} history={history} />
+			<TemplateBuilder schema={schema} history={history} isLocked={isLocked} />
 		</>
 	);
 }
@@ -846,6 +848,36 @@ describe("history and shortcuts", () => {
 
 		expect(onChange).not.toHaveBeenCalled();
 		expect(pane()).toBeInTheDocument();
+	});
+});
+
+describe("while locked", () => {
+	it("ignores shortcuts and outside presses, keeping the selection and history", async () => {
+		const user = userEvent.setup();
+		const initial = layout({ type: "label", text: "a" }, { type: "label", text: "b" });
+		const onChange = vi.fn();
+		const page = (isLocked: boolean) => (
+			<>
+				<Harness initial={initial} onChange={onChange} isLocked={isLocked} />
+				<p>elsewhere</p>
+			</>
+		);
+		const { container, rerender } = render(page(false));
+		await user.click(node(container, "elements.0"));
+		await user.keyboard("{Delete}");
+		await user.click(node(container, "elements.0"));
+
+		rerender(page(true));
+		await user.keyboard("{Control>}z{/Control}{Delete}{Escape}");
+		await user.click(screen.getByText("elsewhere"));
+
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(pane()).toBeInTheDocument();
+
+		rerender(page(false));
+		await user.keyboard("{Control>}z{/Control}");
+
+		expect(lastChange(onChange)).toEqual(initial);
 	});
 });
 

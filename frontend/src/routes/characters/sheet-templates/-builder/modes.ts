@@ -7,7 +7,7 @@ export const TEMPLATE_MODES: Record<
 > = {
 	build: {
 		label: "Edit layout",
-		description: "Arrange and edit blocks. Changes are kept in the draft.",
+		description: "Arrange and edit blocks. Save to keep your changes.",
 	},
 	try: {
 		label: "Preview",

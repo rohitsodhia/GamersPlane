@@ -21,10 +21,12 @@ export function useBuilderShortcuts(
 		paneOpen: boolean;
 		canUndo: boolean;
 		canRedo: boolean;
+		isLocked: boolean;
 	},
 ) {
 	// Re-attached every render so the handler always sees the latest actions.
 	useEffect(() => {
+		if (state.isLocked) return;
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.defaultPrevented) return;
 			if (e.target instanceof Element && e.target.closest(TYPING_TARGET)) return;

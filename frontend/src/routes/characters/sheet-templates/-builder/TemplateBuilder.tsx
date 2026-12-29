@@ -82,12 +82,15 @@ export function TemplateBuilder({
 	schema,
 	onOpenCode,
 	history,
+	isLocked = false,
 }: {
 	/** Any parsed layout, including `{}` and one with no `elements` yet. */
 	schema: Layout;
 	onOpenCode?: () => void;
 	/** Writes the document; the caller owns it so it outlives this builder. */
 	history: BuilderHistory;
+	/** Ignores input that `inert` on an ancestor doesn't stop: document listeners. */
+	isLocked?: boolean;
 }) {
 	// The compiler skips this component, and React Aria rebuilds the whole tree
 	// whenever the row objects change.
@@ -195,7 +198,9 @@ export function TemplateBuilder({
 	// Re-attached every render: closing commits the field being typed in, which
 	// has to see the current layout.
 	useEffect(() => {
-		if (!paneOpen) return;
+		// A press on an inert area is retargeted to an ancestor, which would look
+		// like a press outside the builder.
+		if (!paneOpen || isLocked) return;
 		// Not `click`: opening a react-aria popover makes the page inert on
 		// pointerdown, so the click that follows is retargeted to <body>.
 		const onPagePress = (e: globalThis.PointerEvent) => {
@@ -270,6 +275,7 @@ export function TemplateBuilder({
 			paneOpen,
 			canUndo: history.canUndo,
 			canRedo: history.canRedo,
+			isLocked,
 		},
 	);
 
