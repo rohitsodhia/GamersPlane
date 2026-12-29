@@ -17,6 +17,7 @@ import { namedFieldIndex } from "./group-field";
 import { CHILD_KEYS, getAt, getNode, type Layout } from "./paths";
 
 interface Loop {
+	node: SheetElement;
 	/** The `items` entries, or `null` for a `count` loop. */
 	items: Record<string, unknown>[] | null;
 }
@@ -55,20 +56,28 @@ const scopeOfList = (nodes: unknown) =>
 		quiet: true,
 	});
 
-const loopOf = (node: { items?: unknown }): Loop => ({
-	items: Array.isArray(node.items)
-		? node.items.filter(
-				(item): item is Record<string, unknown> =>
-					typeof item === "object" && item !== null,
-			)
-		: null,
-});
+const loopOf = (node: SheetElement): Loop => {
+	const { items } = node as { items?: unknown };
+	return {
+		node,
+		items: Array.isArray(items)
+			? items.filter(
+					(item): item is Record<string, unknown> =>
+						typeof item === "object" && item !== null,
+				)
+			: null,
+	};
+};
 
-/** The scopes a `roll`, `label_roll`, or `formula` on the node at `path` reads from. */
+/**
+ * The scopes a `roll`, `label_roll`, or `formula` on the node at `path` reads
+ * from. `styling` is `class_when` / `style_when`, which a `loop` reads from
+ * inside itself, unlike its `count`.
+ */
 export function refContext(
 	layout: Layout,
 	path: NodePath,
-	key: "roll" | "label_roll" | "formula",
+	key: "roll" | "label_roll" | "formula" | "styling",
 ): RefContext {
 	const context: RefContext = {
 		layout,
@@ -92,6 +101,10 @@ export function refContext(
 	if (key === "label_roll") {
 		const grid = getNode(layout, path);
 		if (grid?.type === "template_grid") context.row = scopeOfList(grid.template);
+	}
+	if (key === "styling") {
+		const node = getNode(layout, path);
+		if (node?.type === "loop") context.loop = loopOf(node);
 	}
 	return context;
 }
@@ -185,14 +198,14 @@ export function availableRefs(context: RefContext): FieldGroup[] {
 	return groups.filter((group) => group.fields.length > 0);
 }
 
-class Unresolved extends Error {}
+export class Unresolved extends Error {}
 
-type Segment = string | { inner: string };
+export type Segment = string | { inner: string };
 
 // A dynamic segment whose value can be any text: the path can't be checked past it.
-const ANY = null;
+export const ANY = null;
 
-function splitRef(ref: string): Segment[] {
+export function splitRef(ref: string): Segment[] {
 	const segments: Segment[] = [];
 	let i = 0;
 	while (true) {
@@ -221,15 +234,9 @@ function splitRef(ref: string): Segment[] {
 	}
 }
 
-/**
- * The scope `ref` is looked up in, and every list of names its `$(…)` segments
- * can make it stand for.
- */
-function expand(ref: string, context: RefContext) {
-	let segments = splitRef(ref);
+/** The scope a ref's `segments` are looked up in, past any `$row`. */
+export function startOf(segments: Segment[], context: RefContext) {
 	const head = segments[0];
-	let scope = context.root;
-	let where = "at the template root";
 	if (head === "$row") {
 		if (!context.row) {
 			throw new Unresolved("'$row' is only available inside a repeater or grid row");
@@ -237,15 +244,28 @@ function expand(ref: string, context: RefContext) {
 		if (segments.length === 1) {
 			throw new Unresolved("name a field after '$row' (e.g. '$row.score')");
 		}
-		scope = context.row;
-		segments = segments.slice(1);
-		where = "in this row";
-	} else if (head === "$item") {
+		return {
+			head,
+			scope: context.row,
+			segments: segments.slice(1),
+			where: "in this row",
+		};
+	}
+	if (head === "$item") {
 		throw new Unresolved("name a key after '$item' (e.g. '$item.value')");
-	} else if (typeof head === "string" && head.startsWith("$")) {
+	}
+	if (typeof head === "string" && head.startsWith("$")) {
 		throw new Unresolved(`'${head}' isn't a known '$' ref ($row, $item, $index)`);
 	}
+	return { head, scope: context.root, segments, where: "at the template root" };
+}
 
+/**
+ * The scope `ref` is looked up in, and every list of names its `$(…)` segments
+ * can make it stand for.
+ */
+function expand(ref: string, context: RefContext) {
+	const { head, scope, segments, where } = startOf(splitRef(ref), context);
 	const choices = segments.map((segment) =>
 		typeof segment === "string" ? [segment] : namesFor(segment.inner, context),
 	);
@@ -256,10 +276,10 @@ function expand(ref: string, context: RefContext) {
 	return { head, segments, scope, where, combinations };
 }
 
-const isLoopRef = (ref: string) => ref === "$index" || ref.startsWith("$item.");
+export const isLoopRef = (ref: string) => ref === "$index" || ref.startsWith("$item.");
 
 /** The field `ref` names, or `null` for a loop value or a path hidden by `$(…)`. */
-function resolve(ref: string, context: RefContext): FieldEntry | null {
+export function resolve(ref: string, context: RefContext): FieldEntry | null {
 	if (isLoopRef(ref)) {
 		checkLoopRef(ref, context);
 		return null;
@@ -310,7 +330,7 @@ function optionValues(node: SheetElement): string[] {
 }
 
 /** Every name `$(inner)` can stand for, or `[ANY]` when its value is free text. */
-function namesFor(inner: string, context: RefContext): (string | null)[] {
+export function namesFor(inner: string, context: RefContext): (string | null)[] {
 	let field: FieldEntry | null;
 	try {
 		field = resolve(inner, context);
@@ -358,15 +378,34 @@ function pickedWhen(segments: Segment[], names: (string | null)[]): string {
 	return picked.length > 0 ? `when ${picked.join(" and ")}: ` : "";
 }
 
-function walkPath(
+type GridEntry = Extract<FieldEntry, { kind: "grid" }>;
+
+/** What one segment of a path names. */
+export type RefStep =
+	| { kind: "field"; node: SheetElement | null }
+	| { kind: "row"; grid: SheetElement; key: string }
+	/** Free text: `grid` is the one it sits in, `row` unset when it picks the row. */
+	| { kind: "any"; grid?: GridEntry; row?: ScopeKeys };
+
+/** `trace` collects a step per segment, as far as the path can be followed. */
+export function walkPath(
 	scope: ScopeKeys,
 	names: (string | null)[],
 	where: string,
+	trace?: RefStep[],
+	within?: { grid: GridEntry; row: ScopeKeys },
 ): FieldEntry | null {
 	const [head, ...rest] = names;
-	if (head === ANY) return null;
+	if (head === ANY) {
+		trace?.push({ kind: "any", ...within });
+		return null;
+	}
 	const field = scope.get(head);
 	if (!field) throw new Unresolved(`there's no field named '${head}' ${where}`);
+	trace?.push({
+		kind: "field",
+		node: field.kind === "repeater" ? null : field.node,
+	});
 	if (field.kind === "value") {
 		if (rest.length > 0) {
 			throw new Unresolved(`'${head}' is a single field, not a grid`);
@@ -382,13 +421,20 @@ function walkPath(
 		);
 	}
 	const [rowKey, ...inRow] = rest;
-	if (rowKey === ANY) return null;
+	if (rowKey === ANY) {
+		trace?.push({ kind: "any", grid: field });
+		return null;
+	}
 	const row = field.rows.get(rowKey);
 	if (!row) throw new Unresolved(`grid '${head}' has no row '${rowKey}'`);
+	trace?.push({ kind: "row", grid: field.node, key: rowKey });
 	if (inRow.length === 0) {
 		throw new Unresolved(`'${head}.${rowKey}' is a grid row; name a field in it`);
 	}
-	return walkPath(row.scope, inRow, `in row '${rowKey}' of grid '${head}'`);
+	return walkPath(row.scope, inRow, `in row '${rowKey}' of grid '${head}'`, trace, {
+		grid: field,
+		row: row.scope,
+	});
 }
 
 /**

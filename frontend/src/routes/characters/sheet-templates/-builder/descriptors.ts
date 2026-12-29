@@ -68,8 +68,7 @@ export interface FieldDescriptor {
 	kind: FieldKind;
 	virtual?: VirtualBinding;
 	/**
-	 * Holds a field's saved name: trimmed, noted as unreferenced on rename, and
-	 * read-only for a required field.
+	 * Holds a field's saved name: trimmed, and read-only for a required field.
 	 */
 	savedName?: true;
 	/** `enum` only. An object option writes `value` to the JSON and shows `label`. */

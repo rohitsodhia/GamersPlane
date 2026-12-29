@@ -336,12 +336,8 @@ describe("name", () => {
 	});
 	const DEX: NodePath = ["elements", 0, "content", 1];
 
-	it("is refused when another field in scope has it, and warns that references aren't rewritten", async () => {
+	it("is refused when another field in scope has it", async () => {
 		const { onSetKey, user } = setup(named, DEX);
-		expect(
-			screen.getByText(/references to the old name aren't updated yet/i),
-		).toBeInTheDocument();
-
 		await openAdvanced(user);
 		const field = screen.getByLabelText("Saved as");
 		await user.clear(field);
@@ -526,9 +522,6 @@ describe("virtual fields", () => {
 		await openAdvanced(user);
 		const field = screen.getByLabelText("Saved as");
 		expect(field).toHaveValue("str");
-		expect(
-			screen.getByText(/references to the old name aren't updated yet/i),
-		).toBeInTheDocument();
 
 		await user.clear(field);
 		await user.type(field, "dex");
@@ -753,9 +746,8 @@ describe("template grid items", () => {
 		expect(onSetKey).not.toHaveBeenCalled();
 	});
 
-	it("commits a valid key edit and warns that references aren't updated", async () => {
+	it("commits a valid key edit", async () => {
 		const { onSetKey, user } = setup(grid(), FIRST);
-		expect(screen.getByText(/references to the old key aren't updated/i)).toBeVisible();
 
 		await user.clear(row(2, "key"));
 		await user.type(row(2, "key"), "agility{Enter}");

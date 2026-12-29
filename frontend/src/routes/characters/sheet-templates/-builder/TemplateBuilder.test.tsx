@@ -1058,6 +1058,82 @@ describe("messages", () => {
 	});
 });
 
+describe("rename notice", () => {
+	const TOTAL = { type: "text", name: "total", formula: { ref: "str" } };
+	const formulaOf = (schema: SheetSchema, index: number) =>
+		(schema.elements[index] as { formula?: unknown }).formula;
+
+	it("follows a label edit, survives the click that commits it, and undoes in one step", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout(
+					{
+						type: "group",
+						content: [
+							{ type: "label", text: "Str" },
+							{ type: "input", name: "str" },
+						],
+					},
+					TOTAL,
+				)}
+				onChange={onChange}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+		const label = inPane().getByRole("textbox", { name: "Label" });
+		await user.clear(label);
+		await user.type(label, "Strength");
+		await user.click(node(container, "elements.1"));
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			'Renamed "str" to "strength" and updated 1 reference.',
+		);
+		expect(formulaOf(lastChange(onChange), 1)).toEqual({ ref: "strength" });
+
+		await user.click(
+			within(screen.getByRole("status")).getByRole("button", { name: "Undo" }),
+		);
+		expect(lastChange(onChange).elements[0]).toMatchObject({
+			content: [{ text: "Str" }, { name: "str" }],
+		});
+		expect(formulaOf(lastChange(onChange), 1)).toEqual({ ref: "str" });
+	});
+
+	it("names what a row key edit couldn't update, and warns about renamed options", async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		const { container } = render(
+			<Harness
+				initial={layout(
+					{
+						type: "template_grid",
+						name: "stats",
+						items: [{ key: "str", label: "Strength" }],
+						template: [{ type: "input", name: "mod" }],
+					},
+					{ type: "select", name: "pick", values: ["str"] },
+					{ type: "input", name: "typed" },
+					{ type: "text", name: "a", formula: { ref: "stats.$(pick).mod" } },
+					{ type: "text", name: "b", formula: { ref: "stats.$(typed).mod" } },
+				)}
+				onChange={onChange}
+			/>,
+		);
+		await user.click(node(container, "elements.0"));
+		await openTab(user, "Lists");
+		const key = inPane().getByRole("textbox", { name: "Row 1 key" });
+		await user.clear(key);
+		await user.type(key, "might{Enter}");
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			'Renamed "str" to "might" and updated 1 reference. Characters who had picked the old option will need to pick it again after upgrading. Some references couldn\'t be updated in Calculated field "b". Update them in the Code tab.',
+		);
+		expect(lastChange(onChange).elements[1]).toMatchObject({ values: ["might"] });
+	});
+});
+
 describe("template grid item label click", () => {
 	it("selects the grid and focuses that item's label field in the pane", async () => {
 		const user = userEvent.setup();

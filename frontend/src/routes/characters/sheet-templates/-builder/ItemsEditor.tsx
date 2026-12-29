@@ -74,8 +74,8 @@ function ItemRow({
 }
 
 /**
- * The rows of a template grid. Keys name where each row's saved values live, so
- * they change only when edited here, never as a side effect of a label edit.
+ * The rows of a template grid. Refs name a row by its key, so it changes only
+ * when edited here, never as a side effect of a label edit.
  */
 export function ItemsEditor({
 	items,
@@ -122,9 +122,9 @@ export function ItemsEditor({
 			)}
 		>
 			<p className={styles["field-note"]}>
-				The second box is each row's key. Saved values are stored under it, so changing
-				a key detaches them, and references to the old key aren't updated. Fix them in
-				the Code tab.
+				The second box is each row's key, which formulas use to refer to the row. A
+				saved row keeps its values when the key changes, while a row that hasn't been
+				saved yet stores them under its key.
 			</p>
 		</ListEditor>
 	);

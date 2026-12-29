@@ -9,6 +9,7 @@ import {
 	insideLabel,
 	moveNotice,
 	newNode,
+	renameNotice,
 } from "./targets";
 import type { MoveResult } from "./tree-ops";
 
@@ -57,6 +58,20 @@ describe("moveNotice", () => {
 			'Moved Text field "qty". Renamed "a" to "a_2", "b" to "b_2", and "c" to "c_2".',
 		);
 		expect(notice(field, {})).toBeNull();
+	});
+});
+
+describe("renameNotice", () => {
+	it("names three blocks that couldn't follow and counts the rest", () => {
+		const missed = ["a", "b", "c", "d", "e"].map(
+			(name) => ({ type: "input", name }) as SheetElement,
+		);
+
+		expect(
+			renameNotice({ from: "x", to: "y", updated: 0, options: false, missed }),
+		).toBe(
+			'Renamed "x" to "y". Some references couldn\'t be updated in Text field "a", Text field "b", Text field "c", and 2 more. Update them in the Code tab.',
+		);
 	});
 });
 

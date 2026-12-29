@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { NodePath } from "../-components/node-path";
+import { type NodePath, pathKey } from "../-components/node-path";
 import type { PaneTab } from "./EditPane";
 import { invertChange, type ListChange, shiftKeys, withAncestors } from "./layers";
 import type { EditContext } from "./use-builder-history";
@@ -18,7 +18,7 @@ interface BuilderState {
 	treeFocus: object | null;
 	error: string | null;
 	/** Tied to the layout it produced, so it can be dropped once that moves on. */
-	notice: { message: string; layout: string } | null;
+	notice: { message: string; layout: string; heldFor?: string | null } | null;
 	/** Open Layers rows, as position-based keys. */
 	expanded: ReadonlySet<string>;
 }
@@ -68,11 +68,18 @@ export function useBuilderState(initialExpanded: () => ReadonlySet<string>) {
 		// selects as focus moves through it, so it has to keep focus.
 		const active = document.activeElement;
 		if (active instanceof HTMLElement && !inLayersTree(active)) active.blur();
+		const key = path && pathKey(path);
 		setState((current) => {
 			const next = withSelection(current, path);
+			// A notice raised by the edit that blur just committed stays. A canvas
+			// press selects on both pointerdown and click, so it has to last both.
+			const { notice } = current;
+			const keep =
+				notice !== null && (notice !== state.notice || notice.heldFor === key);
 			return {
 				...next,
 				...CLEARED,
+				notice: keep ? { ...notice, heldFor: key } : null,
 				// A fresh object each time, so clicking the same label again refocuses it.
 				focusItem: item === undefined ? null : { index: item },
 				tab: item === undefined ? next.tab : "lists",

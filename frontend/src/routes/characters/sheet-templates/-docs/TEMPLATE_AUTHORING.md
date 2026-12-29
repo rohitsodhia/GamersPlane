@@ -149,8 +149,22 @@ the builder.
   `add_class` have no styles box.
 - The first builder edit normalises the JSON's formatting (four-space
   indentation), so the Code tab may show whitespace changes beyond the edit.
-- Renaming a field does not yet rewrite references to it (formulas, `target`,
-  and so on). Fix those in the Code tab after a rename.
+- Renaming in the builder takes the references along. Changing a field's,
+  table's, or collapsible's saved name (directly, or through a label edit that
+  regenerates it), or a table row's key, updates formulas, `class_when`,
+  `style_when`, `${ref}` placeholders in rolls, button `on_click.set` and `to`,
+  and collapsible toggle targets in the same step, so one Undo reverts it all. A
+  message says what changed whenever something referred to the old name.
+- Where a `select`'s option values or a loop's `items` values spell the old name
+  for a `$(...)` segment, those values are renamed too. An option's `label` is
+  left as it is. Characters who had picked the old option need to pick it again
+  after upgrading.
+- Some references can't follow, and the message names the blocks to fix in the
+  Code tab: a path segment after `$(...)` that names the renamed field for only
+  some of the options; an option that one `$(...)` reads as the renamed field
+  and another reads as something else; an option whose new value the dropdown
+  already has; and a path that continues past a `$(...)` reading typed text.
+- Editing JSON in the Code tab never rewrites references.
 
 ---
 
@@ -993,7 +1007,8 @@ digit, while a row `key` can start with one.
 A path must end on a single field. A path to a whole grid or grid row, into a
 repeater's rows (from outside the row — use `$row` inside it), or to a name
 that doesn't exist doesn't resolve. Paths use `name`s, never the ids values are
-stored under; renaming a field means updating the refs to it.
+stored under; if you rename a field by editing the JSON, update the refs to it
+yourself (the visual builder's own renames do this for you).
 
 **Dynamic segments.** Any segment of a path can be `$(<ref>)`: the inner ref is
 read first, and its value is used as that segment's name. It's how a row picks

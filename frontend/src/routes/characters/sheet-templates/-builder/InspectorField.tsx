@@ -37,9 +37,7 @@ const readValue = (node: SheetElement, field: FieldDescriptor) =>
 function FieldShell({
 	field,
 	error = null,
-	note = field.savedName
-		? "References to the old name aren't updated yet. Fix them in the Code tab."
-		: field.hint,
+	note = field.hint,
 	children,
 }: {
 	field: FieldDescriptor;
