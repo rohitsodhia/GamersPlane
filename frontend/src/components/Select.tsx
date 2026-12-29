@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import {
 	Button,
 	ListBox,
@@ -48,6 +48,7 @@ export function Select<T>({
 	style?: CSSProperties;
 	dataAttributes?: Record<`data-${string}`, string | undefined>;
 }) {
+	const valueId = useId();
 	return (
 		<RACSelect
 			{...dataAttributes}
@@ -66,7 +67,9 @@ export function Select<T>({
 			<Button
 				id={id}
 				aria-label={ariaLabel}
-				aria-labelledby={ariaLabelledBy}
+				// Read as label, then value. Pointing at itself picks up `aria-label` or a
+				// `<label for>`, which any `aria-labelledby` would otherwise hide.
+				aria-labelledby={`${ariaLabelledBy ?? id} ${valueId}`}
 				// `Button` filters out an `aria-busy` prop.
 				render={
 					isBusy === undefined
@@ -76,7 +79,7 @@ export function Select<T>({
 							)
 				}
 			>
-				<SelectValue />
+				<SelectValue id={valueId} />
 				<span aria-hidden="true">▼</span>
 			</Button>
 			{/* Hidden sizer: mirrors the trigger's box for every option so the trigger
@@ -92,7 +95,7 @@ export function Select<T>({
 				))}
 			</span>
 			<Popover className="react-aria-Popover react-aria-Select-Popover">
-				<ListBox items={items}>
+				<ListBox items={items} aria-labelledby={ariaLabelledBy ?? id}>
 					{(item) => (
 						<ListBoxItem id={getId(item)} textValue={getLabel(item)}>
 							{getLabel(item)}
