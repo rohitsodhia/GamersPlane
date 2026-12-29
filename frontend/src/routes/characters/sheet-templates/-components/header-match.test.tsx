@@ -124,6 +124,30 @@ describe("accessible names in tables", () => {
 			screen.getAllByRole("textbox")[2],
 		);
 	});
+
+	it("puts a repeater's header over the cell it names, past a leading button", () => {
+		const repeater = {
+			type: "repeater",
+			name: "r",
+			row_layout: "row",
+			columns: ["2rem", "1fr", "1fr"],
+			min: 1,
+			header: [head("Weapon"), head("Damage")],
+			content: [
+				{ type: "button", label: "x", on_click: { row: "remove" } },
+				input("weapon"),
+				input("damage"),
+			],
+		};
+		renderSheet([repeater]);
+
+		expect(screen.getByText("Weapon").parentElement).toHaveStyle({ gridColumn: "2" });
+		expect(screen.getByText("Damage").parentElement).toHaveStyle({ gridColumn: "3" });
+		// The button is hidden at `min`, and its column stays.
+		expect(screen.queryByRole("button", { name: "Remove row" })).toBeNull();
+		const weapon = screen.getByRole("textbox", { name: "Weapon" });
+		expect(weapon.previousElementSibling).not.toBeNull();
+	});
 });
 
 describe("a rich text box in a group", () => {

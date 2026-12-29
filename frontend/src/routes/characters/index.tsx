@@ -94,7 +94,6 @@ function RouteComponent() {
 					? "Loading…"
 					: "No templates";
 	const [submitErrors, setSubmitErrors] = useState<string[]>([]);
-	const [createdId, setCreatedId] = useState<number | null>(null);
 
 	const queryClient = useQueryClient();
 	const mutation = useMutation({
@@ -114,7 +113,6 @@ function RouteComponent() {
 		},
 		onSubmit: async ({ value }) => {
 			setSubmitErrors([]);
-			setCreatedId(null);
 			try {
 				const result = await mutation.mutateAsync({
 					label: value.label,
@@ -181,7 +179,6 @@ function RouteComponent() {
 						</ul>
 					</div>
 				)}
-				{createdId !== null && <div className="banner">Character created.</div>}
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();

@@ -104,6 +104,13 @@ export function Repeater({
 		template.length,
 		(i) => HEADERABLE_TYPES.has(template[i]?.type),
 	);
+	// Each header sits over the cell it names, past any button that takes none.
+	const headerColumns = isGrid
+		? headerIds.map((_, header) => {
+				const cell = cellHeaders.indexOf(header);
+				return cell === -1 ? undefined : cell + 1;
+			})
+		: undefined;
 
 	const nextId = useRef(0);
 	const makeId = () => `r${nextId.current++}`;
@@ -207,6 +214,7 @@ export function Repeater({
 					<HeaderCells
 						cells={header ?? []}
 						ids={headerIds}
+						columns={headerColumns}
 						cellClassName={styles["repeater-header-cell"]}
 						renderCell={renderHeaderCell}
 					/>

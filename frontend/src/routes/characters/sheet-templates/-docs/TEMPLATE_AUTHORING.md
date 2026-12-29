@@ -731,7 +731,9 @@ column alignment.
 
 A header also names its field for screen readers. Headers go to those cells in
 order; with `columns`, one with `col` names the cell in that column (counting
-every cell), and the headers after it carry on from there.
+every cell), and the headers after it carry on from there. With `columns`, each
+header sits over the cell it names, so a button placed before a field keeps its
+own column with nothing above it.
 
 ```jsonc
 {

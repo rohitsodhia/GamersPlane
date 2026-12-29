@@ -2,7 +2,12 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
-import { RepeaterRowActionsProvider } from "./repeater-context";
+import {
+	isRepeaterRowAction,
+	type RepeaterRowActions,
+	RepeaterRowActionsProvider,
+	shouldRenderRowAction,
+} from "./repeater-context";
 import { CellHeaderIdProvider, ScopeProvider } from "./sheet-values";
 import type { AddButtonPos, RowLayout, SheetElement } from "./types";
 
@@ -51,8 +56,29 @@ export function buildRepeaterRow({
 	cellHeaders,
 	renderCell,
 }: RepeaterRowParams): ReactNode {
+	const actions: RepeaterRowActions = {
+		addRow,
+		removeRow: () => removeRow(rowKey, rowIndex),
+		canAdd,
+		canRemove,
+		isLastRow: isLast,
+	};
+	const namesAfter = (i: number) =>
+		cellHeaders.slice(i + 1).some((header) => header != null);
+
 	const cells: ReactNode[] = template.map((node, i) => {
 		const header = cellHeaders[i];
+		// A hidden add / remove button keeps its track, or the fields after it would
+		// slide out from under their headers.
+		if (
+			isGrid &&
+			node?.type === "button" &&
+			isRepeaterRowAction(node.on_click) &&
+			!shouldRenderRowAction(node.on_click.row, actions) &&
+			namesAfter(i)
+		) {
+			return <span key={node.id || `cell-${i}`} />;
+		}
 		if (header == null) return renderCell(node, rowKey, i);
 		return (
 			<CellHeaderIdProvider key={node?.id || `cell-${i}`} headerId={headerIds[header]}>
@@ -72,15 +98,7 @@ export function buildRepeaterRow({
 	return (
 		<ScopeProvider key={rowKey} name={name} index={rowIndex} template={template}>
 			<CollapsibleScopeProvider>
-				<RepeaterRowActionsProvider
-					value={{
-						addRow,
-						removeRow: () => removeRow(rowKey, rowIndex),
-						canAdd,
-						canRemove,
-						isLastRow: isLast,
-					}}
-				>
+				<RepeaterRowActionsProvider value={actions}>
 					<div
 						className={clsx(
 							styles["repeater-row"],
