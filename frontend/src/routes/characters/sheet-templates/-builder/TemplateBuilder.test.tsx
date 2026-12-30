@@ -1247,6 +1247,7 @@ describe("required fields", () => {
 	const GROUP_PATH = "elements.0.content.0";
 	const REQUIRED = layout(requiredBlock("name"), requiredBlock("notes"));
 	const field = (name: string) => screen.getByRole("button", { name });
+	const summary = () => screen.queryByRole("region", { name: "Template problems" });
 	// The rich-text editor's own toolbar has an Undo button too.
 	const toolbarUndo = () => screen.getByText("Undo", { selector: "button" });
 
@@ -1301,14 +1302,14 @@ describe("required fields", () => {
 			/>,
 		);
 
-		expect(screen.getByRole("note")).toHaveTextContent("it has 2 Name fields");
+		expect(summary()).toHaveTextContent("2 problems to fix before publishing");
 		await user.click(node(container, "elements.1"));
 		await openTab(user, "Block");
 		expect(inPane().getByRole("button", { name: "Delete" })).toBeEnabled();
 		await user.keyboard("{Delete}");
 
 		expect(typesOf(lastChange(onChange).elements)).toEqual(["input", "textarea"]);
-		expect(screen.queryByRole("note")).not.toBeInTheDocument();
+		expect(summary()).not.toBeInTheDocument();
 	});
 
 	it.each([
@@ -1356,16 +1357,14 @@ describe("required fields", () => {
 			const onChange = vi.fn();
 			render(<Harness initial={{}} onChange={onChange} />);
 
-			expect(screen.getByRole("note")).toHaveTextContent(
-				"until it has a Name field and a Notes field.",
-			);
+			expect(summary()).toHaveTextContent("2 problems to fix before publishing");
 
 			await user.click(field("Add them"));
 
 			expect(lastChange(onChange)).toEqual(REQUIRED);
 			expect(onChange).toHaveBeenCalledTimes(1);
 			expect(paneTab("Settings")).toHaveAttribute("aria-selected", "true");
-			expect(screen.queryByRole("note")).not.toBeInTheDocument();
+			expect(summary()).not.toBeInTheDocument();
 			await openTab(user, "Block");
 			expect(inPane().getByRole("heading", { name: "Section" })).toBeInTheDocument();
 
@@ -1387,32 +1386,17 @@ describe("required fields", () => {
 				/>,
 			);
 
-			expect(screen.getByRole("note")).toHaveTextContent(
-				"This template can't be published until it has a Notes field.",
-			);
+			expect(summary()).toHaveTextContent("1 problem to fix before publishing");
 
-			await user.click(field("Add them"));
+			await user.click(field("Add it"));
 
 			const elements = lastChange(onChange).elements as unknown as { type: string }[];
 			expect(elements).toHaveLength(2);
 			expect(elements[1]).toEqual(requiredBlock("notes"));
-			expect(screen.queryByRole("note")).not.toBeInTheDocument();
+			expect(summary()).not.toBeInTheDocument();
 
 			await user.click(toolbarUndo());
 			expect(lastChange(onChange).elements).toHaveLength(1);
-		});
-
-		it("explains a wrong-type clash and offers no button", () => {
-			render(
-				<Harness
-					initial={layout({ type: "select", name: "name", values: ["a"] }, NOTES_FIELD)}
-				/>,
-			);
-
-			expect(screen.getByRole("note")).toHaveTextContent('Dropdown "name"');
-			expect(
-				screen.queryByRole("button", { name: "Add them" }),
-			).not.toBeInTheDocument();
 		});
 	});
 });

@@ -11,6 +11,7 @@ import {
 	layerLabel,
 	layerTree,
 	pruneKeys,
+	rowProblems,
 	shiftKeys,
 	withAncestors,
 } from "./layers";
@@ -24,6 +25,46 @@ const outline = (rows: LayerRow[]): unknown[] =>
 			? [row.key, row.label, outline(row.children)]
 			: [row.key, row.label],
 	);
+
+describe("rowProblems", () => {
+	const at = (...path: (string | number)[]) => ({
+		path,
+		level: "error" as const,
+		message: path.join("."),
+	});
+	const found = (elements: unknown[], ...problems: ReturnType<typeof at>[]) =>
+		Object.fromEntries(
+			[...rowProblems(layerTree(layout(...elements)), problems)].map(
+				([key, { own, inside }]) => [
+					key,
+					[own.map((p) => p.message), inside.map((p) => p.message)],
+				],
+			),
+		);
+
+	it("counts a slot row's blocks as inside it", () => {
+		const repeater = {
+			type: "repeater",
+			name: "gear",
+			header: [{ type: "text", text: "Item" }],
+			content: [{ type: "input" }],
+		};
+
+		expect(found([repeater], at("elements", 0, "content", 0))).toEqual({
+			"elements.0": [[], ["elements.0.content.0"]],
+			"elements.0.content": [[], ["elements.0.content.0"]],
+			"elements.0.content.0": [["elements.0.content.0"], []],
+		});
+	});
+
+	it("gives a problem with no row of its own to the nearest block", () => {
+		const unknown = { type: "mystery", content: [{ type: "input" }] };
+
+		expect(found([unknown], at("elements", 0, "content", 0))).toEqual({
+			"elements.0": [["elements.0.content.0"], []],
+		});
+	});
+});
 
 describe("layerTree", () => {
 	it("lists a single slot's children directly, and a row per slot when there are two", () => {

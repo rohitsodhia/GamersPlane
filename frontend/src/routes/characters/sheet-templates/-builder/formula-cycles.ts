@@ -35,41 +35,59 @@ function computedPaths(layout: Layout): Map<SheetElement, NodePath> {
 
 /** A field's name, prefixed with its row key in a table with its own rows. */
 function fieldTitle(layout: Layout, path: NodePath): string {
-	const name = (getNode(layout, path) as { name?: string }).name ?? "";
+	// The Code tab can put anything here, and not every object turns into text.
+	const text = (value: unknown) => (typeof value === "string" ? value : "");
+	const name = text((getNode(layout, path) as { name?: unknown }).name);
 	const parent = getNode(layout, path.slice(0, -2));
-	return parent?.type === "grid_row" ? `${parent.key}.${name}` : name;
+	return parent?.type === "grid_row" ? `${text(parent.key)}.${name}` : name;
+}
+
+/** `formulaCycle` for one layout, sharing its work between the fields asked about. */
+export function cycleFinder(layout: Layout) {
+	const paths = computedPaths(layout);
+	const reads = new Map<SheetElement, SheetElement[]>();
+	const targetsOf = (path: NodePath, formula: unknown) => {
+		const context = refContext(layout, path, "formula");
+		return formulaRefs(formula).flatMap((ref) => refTargets(ref, context));
+	};
+	const savedTargetsOf = (node: SheetElement, path: NodePath) => {
+		let targets = reads.get(node);
+		if (!targets) {
+			targets = targetsOf(path, (node as { formula?: unknown }).formula);
+			reads.set(node, targets);
+		}
+		return targets;
+	};
+
+	return (path: NodePath, formula: unknown): string[] | null => {
+		const self = getNode(layout, path);
+		if (!self) return null;
+		const title = fieldTitle(layout, path);
+		const seen = new Set<SheetElement>();
+		const pending = [{ targets: targetsOf(path, formula), chain: [title] }];
+		// Grows while it is walked, so shorter chains are tried first.
+		for (const current of pending) {
+			for (const target of current.targets) {
+				if (target === self) return [...current.chain, title];
+				const targetPath = paths.get(target);
+				if (!targetPath || seen.has(target)) continue;
+				seen.add(target);
+				pending.push({
+					targets: savedTargetsOf(target, targetPath),
+					chain: [...current.chain, fieldTitle(layout, targetPath)],
+				});
+			}
+		}
+		return null;
+	};
 }
 
 /**
  * The shortest chain of fields by which `formula`, on the node at `path`, would
  * read that node's own result (`total`, `bonus`, `total`), or `null`.
  */
-export function formulaCycle(
+export const formulaCycle = (
 	layout: Layout,
 	path: NodePath,
 	formula: unknown,
-): string[] | null {
-	const self = getNode(layout, path);
-	if (!self) return null;
-	const paths = computedPaths(layout);
-	const seen = new Set<SheetElement>();
-	const pending = [{ path, formula, chain: [fieldTitle(layout, path)] }];
-	// Grows while it is walked, so shorter chains are tried first.
-	for (const current of pending) {
-		const context = refContext(layout, current.path, "formula");
-		for (const ref of formulaRefs(current.formula)) {
-			for (const target of refTargets(ref, context)) {
-				if (target === self) return [...current.chain, pending[0].chain[0]];
-				const targetPath = paths.get(target);
-				if (!targetPath || seen.has(target)) continue;
-				seen.add(target);
-				pending.push({
-					path: targetPath,
-					formula: (target as { formula?: unknown }).formula,
-					chain: [...current.chain, fieldTitle(layout, targetPath)],
-				});
-			}
-		}
-	}
-	return null;
-}
+): string[] | null => cycleFinder(layout)(path, formula);

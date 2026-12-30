@@ -67,7 +67,14 @@ export function useBuilderState(initialExpanded: () => ReadonlySet<string>) {
 		// would otherwise be unmounted without ever committing its edit. The tree
 		// selects as focus moves through it, so it has to keep focus.
 		const active = document.activeElement;
-		if (active instanceof HTMLElement && !inLayersTree(active)) active.blur();
+		// Nor does the problem list have anything to commit.
+		if (
+			active instanceof HTMLElement &&
+			!inLayersTree(active) &&
+			!active.closest("[data-builder-problems]")
+		) {
+			active.blur();
+		}
 		const key = path && pathKey(path);
 		setState((current) => {
 			const next = withSelection(current, path);

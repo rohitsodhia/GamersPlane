@@ -831,6 +831,144 @@
 	}
 }
 
+.field-problem {
+	border-inline-start-color: var(--gp-error-accent);
+}
+
+.problem-icon {
+	flex: none;
+	width: 1rem;
+	height: 1rem;
+}
+
+.problem-error {
+	color: var(--gp-red-text);
+}
+
+.problem-warning {
+	color: var(--gp-warning-text);
+}
+
+.problem-messages {
+	display: grid;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.75rem 0.75rem 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.4rem;
+	}
+}
+
+.problems {
+	min-width: 0;
+	padding: 0.4rem 0.75rem;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+}
+
+.problems-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.problems-text {
+	flex: 1;
+	min-width: 10rem;
+}
+
+.problems-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+
+	svg {
+		width: 1em;
+		height: 1em;
+	}
+
+	&[aria-expanded="true"] svg {
+		rotate: 90deg;
+	}
+}
+
+.problems-list {
+	display: grid;
+	gap: 0.15rem;
+	max-height: min(14rem, 30vh);
+	margin: 0.4rem 0 0;
+	padding: 0;
+	overflow-y: auto;
+	font-size: var(--font-size-sm);
+	list-style: none;
+}
+
+.problem-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.4rem;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0.25rem;
+	border: none;
+	border-radius: var(--radius);
+	background: none;
+	color: var(--text);
+	font: inherit;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+
+button.problem-item {
+	cursor: pointer;
+
+	&:hover {
+		background: color-mix(in oklab, var(--gp-light-blue) 15%, transparent);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--gp-light-blue);
+		outline-offset: -2px;
+	}
+}
+
+/* Centers the icon on the first line of its message. Has to follow
+   `.problem-item`, whose `font` shorthand resets the line height. */
+.problem-messages li,
+.problem-item {
+	line-height: 1.25rem;
+
+	.problem-icon {
+		margin-block-start: 0.125rem;
+	}
+}
+
+.layer-problem,
+.layer-problem-count {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.2rem;
+}
+
+.layer-problem-count {
+	padding: 0 0.35rem;
+	border: 1px solid var(--gp-red-text);
+	border-radius: var(--radius);
+	font-style: normal;
+	font-weight: bold;
+
+	&[data-level="warning"] {
+		border-color: var(--gp-warning-text);
+	}
+}
+
 .field-note,
 .complex-note {
 	margin: 0;

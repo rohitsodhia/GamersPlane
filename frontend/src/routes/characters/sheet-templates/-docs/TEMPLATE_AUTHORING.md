@@ -104,11 +104,20 @@ the builder.
   cell reset to "Row N". An empty row or header shows an add button on the
   canvas.
 - A template needs a `name` input and a `notes` textarea to be published. New
-  templates start with both, as two boxed sections. If either is missing, a notice
-  offers **Add them**, which appends the missing sections at the end in one step.
-  The builder marks them Required, shows their **Saved as** read-only, and
-  refuses to delete them (or a block holding them) or rename them away. Editing
-  their label doesn't change the name.
+  templates start with both, as two boxed sections. If either is missing, the
+  problem line above the canvas offers **Add it** or **Add them**, which appends
+  the missing sections at the end in one step. The builder marks them Required,
+  shows their **Saved as** read-only, and refuses to delete them (or a block
+  holding them) or rename them away. Editing their label doesn't change the name.
+- Edit layout mode points out problems as you work. An **error** is something
+  publishing refuses, such as a duplicate name or a ref that doesn't resolve. A
+  **warning** publishes but doesn't work, such as a toggle with no collapsible.
+  On the canvas, a block with an error has a dashed red outline and one with only
+  warnings a dotted amber one. In **Layers**, a circle marks an error and a
+  triangle a warning, and a closed block counts the problems inside it. The edit
+  pane lists the selected block's problems in full. The line above the canvas
+  counts them all, and **Details** lists them; click one to select its block.
+  **Publish** stays available, and the server has the final say.
 - Shortcuts (outside text fields): `Delete` removes the selected block,
   `Ctrl`/`Cmd`+`Z` undoes, `Ctrl`/`Cmd`+`Shift`+`Z` redoes, `Ctrl`/`Cmd`+`D`
   duplicates, `Alt`+`ArrowUp`/`ArrowDown` moves, and `Esc` deselects and closes
@@ -309,8 +318,9 @@ it out.
 **Publishing** also needs a `name` on every value field (`input`, `textarea`,
 `select`, `checkbox`, computed `text`, `repeater`, `grid`, and
 `template_grid`), a `key` on every `grid_row` and `template_grid` item,
-unique within its table, and `values` on every `select`. It checks names (§1.4)
-and formulas and refs (§7.2) too.
+unique within its table, and `values` on every `select`. No two value fields in
+one scope (§1.4) can share a `name`, though a `collapsible` may share a field's
+name. It checks names (§1.4) and formulas and refs (§7.2) too.
 
 ---
 

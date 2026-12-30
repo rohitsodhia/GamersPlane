@@ -1,10 +1,14 @@
+import clsx from "clsx";
 import { Fragment, type ReactNode } from "react";
 import { Tabs } from "#/components/Tabs";
 import { type NodePath, pathKey } from "../-components/node-path";
 import styles from "./builder.module.css";
 import { hasInspectorLists, Inspector, InspectorLists } from "./Inspector";
+import { ProblemIcon } from "./ProblemIcon";
 import { ancestorsOf, getNode, type Layout } from "./paths";
 import { slotsOf } from "./placement";
+import { LEVEL_LABELS } from "./problem-text";
+import type { Problem } from "./problems";
 import { REQUIRED_EXPLANATION, type RequiredName } from "./required";
 import { type BlockActions, type InsertMode, nodeLabel } from "./targets";
 import type { OpResult } from "./tree-ops";
@@ -17,6 +21,28 @@ export interface PaneActions {
 	onDelete: () => void;
 	onSelectParent: () => void;
 	onClose: () => void;
+}
+
+function ProblemMessages({ problems }: { problems: readonly Problem[] }) {
+	if (problems.length === 0) return null;
+	return (
+		<ul className={styles["problem-messages"]} aria-label="Problems with this block">
+			{problems.map(({ level, message }) => (
+				<li
+					key={message}
+					className={clsx(
+						styles["field-warning"],
+						level === "error" && styles["field-problem"],
+					)}
+				>
+					<ProblemIcon level={level} />
+					<span>
+						<strong>{LEVEL_LABELS[level]}:</strong> {message}
+					</span>
+				</li>
+			))}
+		</ul>
+	);
 }
 
 /**
@@ -40,8 +66,11 @@ export function EditPane({
 	onEdit,
 	onOpenCode,
 	layers,
+	problems,
 }: {
 	schema: Layout;
+	/** Every problem in the template; the pane shows the selection's. */
+	problems: readonly Problem[];
 	selection: NodePath | null;
 	/** Must be `layers` when nothing is selected, since no other tab exists then. */
 	tab: PaneTab;
@@ -67,6 +96,15 @@ export function EditPane({
 	const hasLists = node ? hasInspectorLists(node) : false;
 
 	const crumbs = selection ? [...ancestorsOf(selection), selection] : [];
+
+	const selectedKey = selection ? pathKey(selection) : null;
+	const messages = (
+		<ProblemMessages
+			problems={problems.filter(
+				({ path }) => path !== null && pathKey(path) === selectedKey,
+			)}
+		/>
+	);
 
 	const blockArea =
 		node && block ? (
@@ -215,11 +253,42 @@ export function EditPane({
 					},
 					...(node
 						? [
-								{ id: "block", label: "Block", content: blockArea },
-								{ id: "settings", label: "Settings", content: fieldsArea },
+								{
+									id: "block",
+									label: "Block",
+									content: (
+										<>
+											{messages}
+											{blockArea}
+										</>
+									),
+								},
+								{
+									id: "settings",
+									label: "Settings",
+									content: (
+										<>
+											{messages}
+											{fieldsArea}
+										</>
+									),
+								},
 							]
 						: []),
-					...(listsArea ? [{ id: "lists", label: "Lists", content: listsArea }] : []),
+					...(listsArea
+						? [
+								{
+									id: "lists",
+									label: "Lists",
+									content: (
+										<>
+											{messages}
+											{listsArea}
+										</>
+									),
+								},
+							]
+						: []),
 				]}
 			/>
 		</aside>

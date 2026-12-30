@@ -60,6 +60,36 @@ function renderDesign(
 const nodesAt = (container: HTMLElement, key: string) =>
 	container.querySelectorAll(nodeSelector(key));
 
+describe("DesignCanvas problem outlines", () => {
+	it("styles errors and warnings apart, and lets selection win on a marked node", () => {
+		const { container } = render(
+			<DesignCanvas
+				selected={["elements", 0]}
+				marks={
+					new Map([
+						["elements.0", "error"],
+						["elements.1", "warning"],
+					])
+				}
+				onSelect={() => {}}
+			>
+				{null}
+			</DesignCanvas>,
+		);
+		const rules = (container.querySelector("style")?.textContent ?? "").split("\n");
+		const rulesFor = (key: string) =>
+			rules.filter((rule) => rule.startsWith(nodeSelector(key)));
+
+		expect(rulesFor("elements.0")).toEqual([
+			expect.stringContaining("dashed var(--gp-red-text)"),
+			expect.stringContaining("solid var(--gp-light-blue)"),
+		]);
+		expect(rulesFor("elements.1")).toEqual([
+			expect.stringContaining("dotted var(--gp-warning-text)"),
+		]);
+	});
+});
+
 describe("DesignCanvas selection", () => {
 	it("selects a clicked input without focusing or editing it", async () => {
 		const user = userEvent.setup();
