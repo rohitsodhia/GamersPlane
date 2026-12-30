@@ -28,10 +28,19 @@ import {
 	type ListChange,
 	layerTree,
 	pruneKeys,
+	rowProblems,
 } from "./layers";
+import { ProblemSummary } from "./ProblemSummary";
 import { getNode, isValidPath, type Layout, parentOf } from "./paths";
-import { type RequiredName, requiredFieldFor, requiredLoss } from "./required";
-import { requiredNotice } from "./required-notice";
+import { problemLevels } from "./problem-text";
+import { findProblems } from "./problems";
+import {
+	collectRequired,
+	REQUIRED_NAMES,
+	type RequiredName,
+	requiredFieldFor,
+	requiredLoss,
+} from "./required";
 import { SelectionHandles } from "./SelectionHandles";
 import {
 	type BlockActions,
@@ -68,6 +77,7 @@ const TOOLBAR_ADD = "toolbar";
 const KEEP_SELECTION_SELECTOR = [
 	"[data-builder-pane]",
 	"[data-builder-messages]",
+	"[data-builder-problems]",
 	"[data-sheet-node]",
 	`[${SLOT_ATTR}]`,
 	"button, a, input, select, textarea, label",
@@ -96,6 +106,12 @@ export function TemplateBuilder({
 	// The compiler skips this component, and React Aria rebuilds the whole tree
 	// whenever the row objects change.
 	const layers = useMemo(() => layerTree(schema), [schema]);
+	const problems = useMemo(() => findProblems(schema), [schema]);
+	const marks = useMemo(() => problemLevels(problems), [problems]);
+	const layerProblems = useMemo(
+		() => rowProblems(layers, problems),
+		[layers, problems],
+	);
 	const ui = useBuilderState(() => new Set(layers.map((row) => row.key)));
 	const { selection, focusItem, openAdd, tab, treeFocus, error, expanded } = ui;
 	const { select, close, setOpenAdd } = ui;
@@ -190,15 +206,25 @@ export function TemplateBuilder({
 	};
 
 	const selectedKey = selected ? pathKey(selected) : null;
-	// Selection changes only: scrolling on every edit would fight the user's own scrolling.
-	useEffect(() => {
-		if (selectedKey === null) return;
-		const node = wrapRef.current?.querySelector(nodeSelector(selectedKey));
+	const reveal = (key: string) => {
+		const node = wrapRef.current?.querySelector(nodeSelector(key));
 		// jsdom has no scrollIntoView.
 		if (node && typeof node.scrollIntoView === "function") {
 			node.scrollIntoView({ block: "nearest" });
 		}
+	};
+	// Selection changes only: scrolling on every edit would fight the user's own scrolling.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `reveal` is new every render
+	useEffect(() => {
+		if (selectedKey !== null) reveal(selectedKey);
 	}, [selectedKey]);
+
+	const showProblem = (path: NodePath) => {
+		select(path);
+		ui.showTab("settings");
+		// The effect above won't run for the block already selected.
+		if (pathKey(path) === selectedKey) reveal(selectedKey);
+	};
 
 	// Re-attached every render: closing commits the field being typed in, which
 	// has to see the current layout.
@@ -364,7 +390,11 @@ export function TemplateBuilder({
 		});
 
 	const requiredInfo = selected ? requiredFieldFor(schema, selected) : null;
-	const unpublishable = requiredNotice(schema);
+	const required = collectRequired(schema);
+	const addable = REQUIRED_NAMES.filter(
+		(name) =>
+			required[name].matches.length === 0 && required[name].conflicts.length === 0,
+	);
 
 	return (
 		<div className={clsx(styles["builder"], paneOpen && styles["docked"])}>
@@ -404,16 +434,13 @@ export function TemplateBuilder({
 					) : null}
 				</div>
 			</div>
-			{unpublishable ? (
-				<div role="note" className={styles["notice"]}>
-					<span className={styles["notice-text"]}>{unpublishable.message}</span>
-					{unpublishable.addable.length > 0 ? (
-						<button type="button" onClick={() => appendRequired(unpublishable.addable)}>
-							Add them
-						</button>
-					) : null}
-				</div>
-			) : null}
+			<ProblemSummary
+				schema={schema}
+				problems={problems}
+				addable={addable}
+				onAdd={() => appendRequired(addable)}
+				onShow={showProblem}
+			/>
 			<div ref={wrapRef} className={styles["canvas-wrap"]}>
 				{/* A press on bare canvas never reaches DesignCanvas's capture handler. */}
 				{/* biome-ignore lint/a11y/useKeyWithClickEvents: Esc deselects (see use-builder-shortcuts) */}
@@ -427,7 +454,7 @@ export function TemplateBuilder({
 				>
 					{hasElements ? (
 						<SheetValuesProvider mode="edit">
-							<DesignCanvas selected={selected} onSelect={selectOnCanvas}>
+							<DesignCanvas selected={selected} marks={marks} onSelect={selectOnCanvas}>
 								<SheetRenderer
 									schema={schema as SheetSchema}
 									design
@@ -483,10 +510,12 @@ export function TemplateBuilder({
 					onSelect={select}
 					focusItem={focusItem}
 					required={requiredInfo}
+					problems={problems}
 					block={block}
 					layers={
 						<LayersTree
 							rows={layers}
+							problems={layerProblems}
 							selectedKey={selectedKey}
 							expandedKeys={expanded}
 							onExpandedChange={ui.setExpanded}

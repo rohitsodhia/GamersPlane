@@ -13,7 +13,9 @@ import {
 import { parsePathKey } from "../-components/design-canvas";
 import type { NodePath } from "../-components/node-path";
 import styles from "./builder.module.css";
-import { allRows, type DropPosition, type LayerRow } from "./layers";
+import { allRows, type DropPosition, type LayerRow, type RowProblems } from "./layers";
+import { ProblemIcon } from "./ProblemIcon";
+import { countText, insideText, worstLevel } from "./problem-text";
 
 const rowElement = (tree: Element, key: Key) =>
 	tree.querySelector<HTMLElement>(`[data-key="${key}"]`);
@@ -26,52 +28,9 @@ function reveal(tree: Element, row: Element) {
 	else if (rect.bottom > box.bottom) tree.scrollTop += rect.bottom - box.bottom;
 }
 
-function renderRow(row: LayerRow) {
-	// Slot rows and unknown types stay put. They keep a hidden handle because
-	// the tree expects one on every row.
-	const draggable = row.selectable;
-	return (
-		<TreeItem
-			id={row.key}
-			textValue={row.required ? `${row.label}, required` : row.label}
-			className={clsx(styles["layer-row"], row.kind === "slot" && styles["layer-slot"])}
-		>
-			<TreeItemContent>
-				{({ hasChildItems }) => (
-					<>
-						{hasChildItems ? (
-							<Button slot="chevron" className={styles["layer-chevron"]}>
-								<span aria-hidden="true">›</span>
-							</Button>
-						) : (
-							<span className={styles["layer-chevron"]} />
-						)}
-						<span className={styles["layer-label"]} title={row.label}>
-							{row.label}
-						</span>
-						{row.required ? (
-							<span className={styles["required-badge"]}>Required</span>
-						) : null}
-						<Button
-							slot="drag"
-							className={clsx(
-								styles["layer-drag"],
-								!draggable && styles["layer-drag-none"],
-							)}
-							isDisabled={!draggable}
-						>
-							<span aria-hidden="true">⠿</span>
-						</Button>
-					</>
-				)}
-			</TreeItemContent>
-			<Collection items={row.children}>{renderRow}</Collection>
-		</TreeItem>
-	);
-}
-
 export function LayersTree({
 	rows,
+	problems,
 	selectedKey,
 	expandedKeys,
 	onExpandedChange,
@@ -84,6 +43,7 @@ export function LayersTree({
 	onFocused,
 }: {
 	rows: LayerRow[];
+	problems: ReadonlyMap<string, RowProblems>;
 	selectedKey: string | null;
 	expandedKeys: ReadonlySet<string>;
 	onExpandedChange: (keys: Set<string>) => void;
@@ -191,6 +151,84 @@ export function LayersTree({
 		action();
 	};
 
+	// The tree caches rows by their objects, so anything else they show goes here.
+	const rowDependencies = [problems, expandedKeys];
+	const renderRow = (row: LayerRow) => {
+		// Slot rows and unknown types stay put. They keep a hidden handle because
+		// the tree expects one on every row.
+		const draggable = row.selectable;
+		const own = problems.get(row.key)?.own ?? [];
+		const hidden = expandedKeys.has(row.key)
+			? []
+			: (problems.get(row.key)?.inside ?? []);
+		const textValue = [
+			row.label,
+			row.required ? "required" : "",
+			countText(own),
+			hidden.length > 0 ? insideText(hidden) : "",
+		]
+			.filter(Boolean)
+			.join(", ");
+		return (
+			<TreeItem
+				id={row.key}
+				textValue={textValue}
+				className={clsx(
+					styles["layer-row"],
+					row.kind === "slot" && styles["layer-slot"],
+				)}
+			>
+				<TreeItemContent>
+					{({ hasChildItems }) => (
+						<>
+							{hasChildItems ? (
+								<Button slot="chevron" className={styles["layer-chevron"]}>
+									<span aria-hidden="true">›</span>
+								</Button>
+							) : (
+								<span className={styles["layer-chevron"]} />
+							)}
+							<span className={styles["layer-label"]} title={row.label}>
+								{row.label}
+							</span>
+							{own.length > 0 ? (
+								<span className={styles["layer-problem"]} title={countText(own)}>
+									<ProblemIcon level={worstLevel(own)} />
+								</span>
+							) : null}
+							{hidden.length > 0 ? (
+								<span
+									className={styles["layer-problem-count"]}
+									data-level={worstLevel(hidden)}
+									title={insideText(hidden)}
+								>
+									<ProblemIcon level={worstLevel(hidden)} />
+									{hidden.length}
+								</span>
+							) : null}
+							{row.required ? (
+								<span className={styles["required-badge"]}>Required</span>
+							) : null}
+							<Button
+								slot="drag"
+								className={clsx(
+									styles["layer-drag"],
+									!draggable && styles["layer-drag-none"],
+								)}
+								isDisabled={!draggable}
+							>
+								<span aria-hidden="true">⠿</span>
+							</Button>
+						</>
+					)}
+				</TreeItemContent>
+				<Collection items={row.children} dependencies={rowDependencies}>
+					{renderRow}
+				</Collection>
+			</TreeItem>
+		);
+	};
+
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: only intercepts keys from the tree inside
 		<div
@@ -207,6 +245,7 @@ export function LayersTree({
 				aria-label="Layers"
 				className={styles["layer-tree"]}
 				items={rows}
+				dependencies={rowDependencies}
 				dragAndDropHooks={dragAndDropHooks}
 				selectionMode="single"
 				selectionBehavior="replace"

@@ -34,6 +34,8 @@
 	--gp-success-accent: oklch(0.6 0.15 145);
 	--gp-warning-accent: oklch(0.8 0.16 90);
 	--gp-error-accent: var(--gp-red);
+	/* The accent is too pale for text and thin strokes on a light background. */
+	--gp-warning-text: light-dark(oklch(0.56 0.12 80), var(--gp-warning-accent));
 
 	--font-size-sm: 0.8rem;
 	--line-height: 1.5rem;

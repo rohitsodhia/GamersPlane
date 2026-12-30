@@ -12,6 +12,11 @@ import { type NodePath, type PathSegment, pathKey } from "./node-path";
 const FOCUSABLE =
 	'a[href], button, input, select, textarea, summary, [contenteditable="true"], [tabindex]';
 
+const MARK_OUTLINES = {
+	error: "2px dashed var(--gp-red-text)",
+	warning: "2px dotted var(--gp-warning-text)",
+};
+
 /** Inverse of `pathKey`: slot names are identifiers, so a numeric segment is an index. */
 export function parsePathKey(key: string): NodePath {
 	return key.split(".").map((s): PathSegment => (/^\d+$/.test(s) ? Number(s) : s));
@@ -61,10 +66,13 @@ function gridItemAt(target: EventTarget | null, key: string): number | null {
  */
 export function DesignCanvas({
 	selected,
+	marks,
 	onSelect,
 	children,
 }: {
 	selected: NodePath | null;
+	/** Nodes to outline as faulty, by `pathKey`. */
+	marks?: ReadonlyMap<string, "error" | "warning">;
 	/** `item`: set when the press was on a template grid row's generated label. */
 	onSelect: (path: NodePath, item?: number) => void;
 	children: ReactNode;
@@ -108,6 +116,12 @@ export function DesignCanvas({
 
 	const selectedKey = selected == null ? null : pathKey(selected);
 	const rules: string[] = [];
+	// The hover and selection rules follow, so that they win on a marked node.
+	for (const [key, level] of marks ?? []) {
+		rules.push(
+			`${outlineSelector(key)} { outline: ${MARK_OUTLINES[level]} !important; outline-offset: 3px !important; }`,
+		);
+	}
 	if (hovered != null && hovered !== selectedKey) {
 		rules.push(
 			`${outlineSelector(hovered)} { outline: 1px dashed var(--gp-light-blue) !important; outline-offset: 3px !important; }`,

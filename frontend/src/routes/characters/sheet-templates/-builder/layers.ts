@@ -4,6 +4,7 @@ import { DESCRIPTORS, typeLabel } from "./descriptors";
 import { boundControlIndex } from "./group-field";
 import { ancestorsOf, getAt, getNode, type Layout } from "./paths";
 import { slotsOf } from "./placement";
+import type { Problem } from "./problems";
 import { collectRequired, REQUIRED_NAMES } from "./required";
 
 export interface LayerRow {
@@ -121,6 +122,45 @@ export function layerTree(layout: Layout): LayerRow[] {
 
 	const root = layout[ROOT_SLOT];
 	return rowsOf(Array.isArray(root) ? root : [], [ROOT_SLOT]);
+}
+
+export interface RowProblems {
+	own: Problem[];
+	/** Those of every row beneath, which a closed row hides. */
+	inside: Problem[];
+}
+
+/** The problems of each row that has any, its own or hidden ones, by row key. */
+export function rowProblems(
+	rows: readonly LayerRow[],
+	problems: readonly Problem[],
+): ReadonlyMap<string, RowProblems> {
+	const nodeKeys = new Set(
+		allRows(rows).flatMap((row) => (row.kind === "node" ? [row.key] : [])),
+	);
+	const own = new Map<string, Problem[]>();
+	for (const problem of problems) {
+		let path = problem.path;
+		if (!path) continue;
+		// A block inside an unknown type has no row, so its nearest one takes it.
+		while (path.length > 2 && !nodeKeys.has(pathKey(path))) {
+			path = path.slice(0, -2);
+		}
+		const key = pathKey(path);
+		own.set(key, [...(own.get(key) ?? []), problem]);
+	}
+
+	const found = new Map<string, RowProblems>();
+	const visit = (row: LayerRow): Problem[] => {
+		const inside = row.children.flatMap(visit);
+		const mine = own.get(row.key) ?? [];
+		if (mine.length > 0 || inside.length > 0) {
+			found.set(row.key, { own: mine, inside });
+		}
+		return [...mine, ...inside];
+	};
+	rows.forEach(visit);
+	return found;
 }
 
 export type DropPosition = "before" | "after" | "on";
