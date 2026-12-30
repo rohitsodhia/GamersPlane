@@ -205,6 +205,9 @@ export type Segment = string | { inner: string };
 // A dynamic segment whose value can be any text: the path can't be checked past it.
 export const ANY = null;
 
+// Every path a dynamic ref can spell is checked, and they multiply per segment.
+const MAX_COMBINATIONS = 10_000;
+
 export function splitRef(ref: string): Segment[] {
 	const segments: Segment[] = [];
 	let i = 0;
@@ -269,6 +272,12 @@ function expand(ref: string, context: RefContext) {
 	const choices = segments.map((segment) =>
 		typeof segment === "string" ? [segment] : namesFor(segment.inner, context),
 	);
+	const count = choices.reduce((total, options) => total * options.length, 1);
+	if (count > MAX_COMBINATIONS) {
+		throw new Unresolved(
+			`its '$(...)' segments can spell ${count.toLocaleString("en-US")} paths, and at most ${MAX_COMBINATIONS.toLocaleString("en-US")} can be checked; use fewer segments or options`,
+		);
+	}
 	const combinations = choices.reduce<(string | null)[][]>(
 		(all, options) => all.flatMap((so) => options.map((name) => [...so, name])),
 		[[]],

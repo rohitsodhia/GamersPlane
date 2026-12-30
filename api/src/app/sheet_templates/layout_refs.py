@@ -28,8 +28,8 @@ Refs are checked in formulas (`text.formula`, `class_when`, `style_when[].when`,
 a formula `loop.count`, `on_click.to`), in the `${ref}` placeholders of `roll.dice` / `roll.reason`, and in `on_click.set`, which must name a
 store field (`$index` / `$item` aren't writable).
 
-Duplicate names in one scope aren't rejected here; like the renderer, the
-first one wins.
+Duplicate names in one scope aren't rejected here (publishing does that in
+`layout_validation.py`); like the renderer, the first one wins.
 """
 
 from __future__ import annotations

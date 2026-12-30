@@ -471,10 +471,9 @@ def _validate_publishable_nodes(nodes: list, *, path: str) -> None:
         node_type = node["type"]
 
         name = node.get("name")
-        computed = node_type == "text" and node.get("formula") is not None
         # Without one the renderer stores the value under a key no save accepts.
-        if name is None and (computed or node_type in _NAMED_TYPES):
-            what = "computed text" if computed else node_type
+        if name is None and _holds_value(node):
+            what = "computed text" if node_type == "text" else node_type
             raise ValidationError(
                 f"Template {what} at {node_path} needs a 'name' (a non-empty string)"
             )
@@ -532,9 +531,58 @@ def _validate_key(key: object, *, path: str) -> None:
         raise ValidationError(f"Invalid key '{key}' at {path}: {_KEY_RULE}")
 
 
+def _validate_unique_names(nodes: list, *, path: str) -> None:
+    """Refuse two value fields with one name in a value scope, since a ref could
+    only ever reach the first. Scopes mirror ``layout_scopes.py``; a collapsible's
+    name is a namespace of its own."""
+    seen: dict[str, str] = {}
+
+    def visit(nodes: list, path: str) -> None:
+        for index, node in enumerate(nodes):
+            node_path = f"{path}[{index}]"
+            node_type = node["type"]
+
+            name = node.get("name")
+            if name is not None and _holds_value(node):
+                if name in seen:
+                    raise ValidationError(
+                        f"Template field at {node_path}: name '{name}' is already "
+                        f"used by another field in this scope at {seen[name]}"
+                    )
+                seen[name] = node_path
+
+            content_path = f"{node_path}.content"
+            if node_type == "repeater":
+                visit(node.get("header", []), f"{node_path}.header")
+                _validate_unique_names(node.get("content", []), path=content_path)
+            elif node_type == "template_grid":
+                visit(node.get("header", []), f"{node_path}.header")
+                _validate_unique_names(
+                    node.get("template", []), path=f"{node_path}.template"
+                )
+            elif node_type == "grid":
+                for child_index, child in enumerate(node.get("content", [])):
+                    child_path = f"{content_path}[{child_index}].content"
+                    if child["type"] == "grid_header":
+                        visit(child.get("content", []), child_path)
+                    elif child["type"] == "grid_row":
+                        _validate_unique_names(
+                            child.get("content", []), path=child_path
+                        )
+            else:
+                visit(node.get("content", []), content_path)
+
+    visit(nodes, path)
+
+
+def _holds_value(node: dict) -> bool:
+    computed = node["type"] == "text" and node.get("formula") is not None
+    return computed or node["type"] in _NAMED_TYPES
+
+
 def validate_publishable_layout(layout: object) -> None:
-    """Shape check, per-element publish rules (names, keys, and `select` values), and
-    the fields every published template must have.
+    """Shape check, per-element publish rules (names, keys, and `select` values),
+    the fields every published template must have, and unique names per scope.
 
     Drafts only need :func:`validate_template_layout`; this is the stricter gate
     for publishing. Each required field must appear exactly once in the root
@@ -557,6 +605,8 @@ def validate_publishable_layout(layout: object) -> None:
             raise ValidationError(
                 f"Template has more than one '{name}' field ({', '.join(paths)})"
             )
+
+    _validate_unique_names(layout["elements"], path="elements")  # type: ignore[index]
 
 
 def _collect_root_fields(

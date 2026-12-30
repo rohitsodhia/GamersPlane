@@ -8,8 +8,8 @@ to the row's own scope.
 
 Each scope maps a field's `name` (what refs use) to the field, which carries
 its `id` (the value-store key; the name when there's no id, like the
-renderer). Duplicate names aren't rejected; like the renderer, the first one
-wins.
+renderer). Duplicate names aren't rejected here, since drafts may hold them;
+like the renderer, the first one wins.
 """
 
 from __future__ import annotations
