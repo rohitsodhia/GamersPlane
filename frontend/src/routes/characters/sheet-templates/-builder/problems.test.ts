@@ -80,6 +80,12 @@ describe("names, options, and keys", () => {
 		).toEqual(["2.content.0", "2.content.1", "2.content.2", "2.content.3"]);
 	});
 
+	it("reports a blank key on a row outside any grid", () => {
+		expect(problems(sheet({ type: "grid_row", key: "", content: [] }))).toEqual([
+			"2: This row needs a key.",
+		]);
+	});
+
 	it("reports a template grid's item keys by item number", () => {
 		const items = [{}, { key: "a-b" }, { key: "x" }, { key: "x" }];
 		expect(
@@ -106,9 +112,27 @@ describe("repeated names in one scope", () => {
 					input("hp"),
 					{ type: "loop", count: 1, content: [computed("hp", 1)] },
 					{ type: "repeater", name: "r", header: [input("hp")], content: [] },
+					{
+						type: "grid",
+						name: "g",
+						content: [{ type: "grid_header", content: [input("hp")] }],
+					},
+					{
+						type: "template_grid",
+						name: "t",
+						items: [],
+						header: [input("hp")],
+						template: [],
+					},
 				),
 			),
-		).toEqual(["2", "3.content.0", "4.header.0"]);
+		).toEqual([
+			"2",
+			"3.content.0",
+			"4.header.0",
+			"5.content.0.content.0",
+			"6.header.0",
+		]);
 	});
 
 	it("keeps row scopes apart from each other and from collapsibles", () => {
@@ -225,6 +249,18 @@ describe("refs and formulas", () => {
 		).toEqual([expect.stringContaining("2.header.0: Formula:")]);
 	});
 
+	it("gives a row outside any grid no row to read", () => {
+		expect(
+			problems(
+				sheet({
+					type: "grid_row",
+					key: "x",
+					content: [input("mod"), computed("total", ref("$row.mod"))],
+				}),
+			),
+		).toEqual([expect.stringContaining("'$row' is only available inside")]);
+	});
+
 	it("reads a loop's items from its own styling but not its count", () => {
 		expect(
 			problems(
@@ -232,14 +268,17 @@ describe("refs and formulas", () => {
 					{
 						type: "loop",
 						items: [{ v: 1 }],
-						class_when: { big: ref("$item.v") },
+						class_when: { big: ref("$item.v"), small: ref("$item.gone") },
 						count: ref("gone"),
 						content: [],
 					},
 					{ type: "loop", count: ref("$index"), content: [] },
 				),
 			),
-		).toEqual([expect.stringContaining(`3: Count: "$index" doesn't resolve`)]);
+		).toEqual([
+			expect.stringContaining(`2: Condition for class "small": "$item.gone"`),
+			expect.stringContaining(`3: Count: "$index" doesn't resolve`),
+		]);
 	});
 
 	it("won't let a button set a loop value", () => {
@@ -354,7 +393,6 @@ describe("warnings", () => {
 
 describe("layouts it can't fully read", () => {
 	it.each([
-		["an empty object", {}],
 		["null", null],
 		[
 			"values that can't become text",

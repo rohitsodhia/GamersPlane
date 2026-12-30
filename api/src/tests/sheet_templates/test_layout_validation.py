@@ -243,13 +243,7 @@ class TestValidateTemplateLayoutRejects:
         with pytest.raises(ValidationError, match="missing a 'type'"):
             validate_template_layout({"schema_version": 1, "elements": [node]})
 
-    def test_rejects_an_unknown_element_type(self):
-        with pytest.raises(ValidationError, match="unknown type 'row'"):
-            validate_template_layout(
-                {"schema_version": 1, "elements": [{"type": "row", "content": []}]}
-            )
-
-    def test_reports_the_path_to_a_nested_bad_node(self):
+    def test_rejects_a_nested_unknown_type_with_its_path(self):
         layout = {
             "schema_version": 1,
             "elements": [
@@ -257,7 +251,10 @@ class TestValidateTemplateLayoutRejects:
             ],
         }
 
-        with pytest.raises(ValidationError, match=r"elements\[0\].content\[0\]"):
+        with pytest.raises(
+            ValidationError,
+            match=r"elements\[0\]\.content\[0\] has unknown type 'bogus'",
+        ):
             validate_template_layout(layout)
 
     def test_rejects_a_child_array_key_that_is_not_an_array(self):
@@ -764,8 +761,36 @@ class TestPublishableUniqueNames:
                 r"elements\[2\]\.template\[0\]",
                 r"elements\[2\]\.template\[1\]",
             ),
+            (
+                {
+                    "type": "repeater",
+                    "name": "r",
+                    "content": [_input("hp"), _input("hp")],
+                },
+                r"elements\[2\]\.content\[0\]",
+                r"elements\[2\]\.content\[1\]",
+            ),
+            (
+                {
+                    "type": "template_grid",
+                    "name": "hp",
+                    "items": [],
+                    "header": [_input("hp")],
+                    "template": [],
+                },
+                r"elements\[2\]",
+                r"elements\[2\]\.header\[0\]",
+            ),
         ],
-        ids=["transparent-container", "header", "row", "grid-header", "template"],
+        ids=[
+            "transparent-container",
+            "header",
+            "row",
+            "grid-header",
+            "template",
+            "repeater-row",
+            "template-grid-header",
+        ],
     )
     def test_rejects_a_repeated_name_in_one_scope(self, element, first, second):
         layout = _layout(NAME, NOTES, element)

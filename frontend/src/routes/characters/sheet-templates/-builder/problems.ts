@@ -92,12 +92,15 @@ function repeats(keys: (string | null)[]): [string, number[]][] {
 	return [...positions].filter(([, at]) => at.length > 1);
 }
 
+// A blank key in a grid is found by two checks; the same text makes it one problem.
+const MISSING_ROW_KEY = "This row needs a key.";
+
 function checkGridRowKeys(node: Json, path: NodePath, report: Report) {
 	const rows = entries(node["content"], [...path, "content"]).filter(
 		([row]) => row["type"] === "grid_row",
 	);
 	for (const [row, rowPath] of rows) {
-		if (isBlank(row["key"])) report(rowPath, "This row needs a key.");
+		if (isBlank(row["key"])) report(rowPath, MISSING_ROW_KEY);
 	}
 	const keys = rows.map(([row]) =>
 		isBlank(row["key"]) ? null : (row["key"] as string),
@@ -201,9 +204,13 @@ function checkNodes(
 		if (node["type"] === "grid") checkGridRowKeys(node, path, report);
 		if (node["type"] === "grid_row" && typeof node["key"] === "string") {
 			const invalid = keyError(node["key"]);
-			// A blank key in a grid is reported as missing by the grid's own check.
-			if (invalid && !isBlank(node["key"])) {
-				report(path, `"${node["key"]}" can't be a key. ${invalid}`);
+			if (invalid) {
+				report(
+					path,
+					isBlank(node["key"])
+						? MISSING_ROW_KEY
+						: `"${node["key"]}" can't be a key. ${invalid}`,
+				);
 			}
 		}
 		if (node["type"] === "template_grid") checkItemKeys(node, path, report);

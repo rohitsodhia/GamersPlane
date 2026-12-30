@@ -94,7 +94,12 @@ export function refContext(
 			context.row = scopeOfList(node.content);
 		} else if (node.type === "template_grid" && slot === "template") {
 			context.row = scopeOfList(node.template);
-		} else if (node.type === "grid_row" && slot === "content") {
+		} else if (
+			node.type === "grid_row" &&
+			slot === "content" &&
+			// Anywhere else a row is drawn as a plain container, with no scope of its own.
+			getNode(layout, path.slice(0, end - 2))?.type === "grid"
+		) {
 			context.row = scopeOfList(node.content);
 		}
 	}
