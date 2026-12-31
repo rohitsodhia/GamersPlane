@@ -63,6 +63,8 @@ interface GridProps extends DesignNodeProps {
 	gridTemplateColumns?: string;
 	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
 	rowClass?: string;
+	/** Applied to every row wrapper, under the row's own `style`. */
+	rowStyle?: CSSProperties;
 	className?: string;
 	style?: CSSProperties;
 	header?: GridHeader;
@@ -94,6 +96,7 @@ export function Grid({
 	name,
 	gridTemplateColumns,
 	rowClass,
+	rowStyle,
 	className,
 	style,
 	header,
@@ -168,7 +171,7 @@ export function Grid({
 					<CollapsibleScopeProvider>
 						<div
 							className={clsx(styles["grid-row"], rowClass, row.rowClass)}
-							style={row.style}
+							style={{ ...rowStyle, ...row.style }}
 							data-sheet-node={row["data-sheet-node"]}
 							data-grid-item={row["data-grid-item"]}
 						>

@@ -28,8 +28,10 @@ interface RepeaterProps extends DesignNodeProps {
 	 */
 	gridTemplateColumns?: string;
 	rowClass?: string;
+	rowStyle?: CSSProperties;
 	addLabel?: string;
 	addClass?: string;
+	addStyle?: CSSProperties;
 	addButtonPos?: AddButtonPos;
 	min?: number;
 	max?: number;
@@ -72,8 +74,10 @@ export function Repeater({
 	rowLayout = "stack",
 	gridTemplateColumns,
 	rowClass,
+	rowStyle,
 	addLabel = "Add",
 	addClass,
+	addStyle,
 	addButtonPos = "bottom",
 	min = 0,
 	max,
@@ -165,6 +169,7 @@ export function Repeater({
 			<button
 				type="button"
 				className={clsx(styles["repeater-add"], addClass)}
+				style={addStyle}
 				onClick={addRow}
 			>
 				{addLabel}
@@ -181,6 +186,7 @@ export function Repeater({
 			rowLayout,
 			isGrid,
 			rowClass,
+			rowStyle,
 			addButtonPos,
 			addButton,
 			canAdd,

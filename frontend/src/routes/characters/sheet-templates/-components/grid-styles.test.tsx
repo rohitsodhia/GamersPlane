@@ -87,4 +87,71 @@ describe("grid row and header styling", () => {
 			textAlign: "right",
 		});
 	});
+
+	it("layers a row's own bundle over the grid's row_class, per property", () => {
+		const schema = {
+			schema_version: 1,
+			classes: {
+				every: { "background-color": "red", "font-style": "italic" },
+				own: { "background-color": "blue" },
+			},
+			elements: [
+				{
+					type: "grid",
+					name: "g",
+					row_class: "every boxed",
+					content: [
+						{
+							type: "grid_row",
+							key: "a",
+							class: "own",
+							content: [{ type: "text", text: "Cell" }],
+						},
+					],
+				},
+			],
+		} as SheetSchema;
+		render(
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer schema={schema} />
+			</SheetValuesProvider>,
+		);
+
+		const row = screen.getByText("Cell").parentElement;
+		expect(row).toHaveClass("char-sheet--boxed");
+		expect(row).toHaveStyle({
+			backgroundColor: "rgb(0, 0, 255)",
+			fontStyle: "italic",
+		});
+	});
+});
+
+describe("repeater row and add button styling", () => {
+	it("applies bundles and utility classes from row_class and add_class", () => {
+		const schema = {
+			schema_version: 1,
+			classes: { shade: { "background-color": "red" }, loud: { color: "blue" } },
+			elements: [
+				{
+					type: "repeater",
+					name: "r",
+					row_class: "shade boxed",
+					add_class: "loud centered",
+					content: [{ type: "text", text: "Cell" }],
+				},
+			],
+		} as SheetSchema;
+		render(
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer schema={schema} />
+			</SheetValuesProvider>,
+		);
+
+		const row = screen.getByText("Cell").parentElement;
+		expect(row).toHaveClass("char-sheet--boxed");
+		expect(row).toHaveStyle({ backgroundColor: "rgb(255, 0, 0)" });
+		const add = screen.getByRole("button", { name: "Add" });
+		expect(add).toHaveClass("char-sheet--centered");
+		expect(add).toHaveStyle({ color: "rgb(0, 0, 255)" });
+	});
 });

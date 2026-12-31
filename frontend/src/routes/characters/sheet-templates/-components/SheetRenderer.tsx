@@ -39,7 +39,6 @@ import {
 	useSheetStore,
 } from "./sheet-values";
 import {
-	prefixClassTokens,
 	resolveElementStyles,
 	resolveOrient,
 	validateColumns,
@@ -116,19 +115,6 @@ function commonDomProps(
 	if (style != null) props.style = style;
 	if (designPath != null) props["data-sheet-node"] = pathKey(designPath);
 	return props;
-}
-
-/**
- * Prefixes a container's row / add-control class string the way
- * `resolveElementStyles` does for `class`, dropping malformed tokens.
- */
-function sanitizeClassAttr(
-	raw: string | undefined,
-	context: string,
-): string | undefined {
-	if (raw == null) return undefined;
-	const kept = prefixClassTokens([raw], context);
-	return kept.length > 0 ? kept.join(" ") : undefined;
 }
 
 /**
@@ -401,6 +387,18 @@ function Block({
 	// controls, so it can't use the static `REGISTRY` path; it gets render
 	// callbacks instead of `children`.
 	if (node.type === "repeater") {
+		const row = resolveElementStyles(
+			node.row_class,
+			undefined,
+			bundles,
+			`repeater "${node.name}" row_class`,
+		);
+		const add = resolveElementStyles(
+			node.add_class,
+			undefined,
+			bundles,
+			`repeater "${node.name}" add_class`,
+		);
 		return maybeWrapWhen(
 			node,
 			path,
@@ -411,15 +409,11 @@ function Block({
 				header={node.header}
 				rowLayout={node.row_layout}
 				gridTemplateColumns={validateColumns(node.columns, `repeater "${node.name}"`)}
-				rowClass={sanitizeClassAttr(
-					node.row_class,
-					`repeater "${node.name}" row_class`,
-				)}
+				rowClass={row.className}
+				rowStyle={row.style}
 				addLabel={node.add_label}
-				addClass={sanitizeClassAttr(
-					node.add_class,
-					`repeater "${node.name}" add_class`,
-				)}
+				addClass={add.className}
+				addStyle={add.style}
 				addButtonPos={node.add_button_pos}
 				min={node.min}
 				max={node.max}
@@ -492,6 +486,12 @@ function Block({
 			bundles,
 			(emptyPath, label) => designEmpty(ctx, emptyPath, label),
 		);
+		const row = resolveElementStyles(
+			node.row_class,
+			undefined,
+			bundles,
+			`grid "${node.name}" row_class`,
+		);
 		return maybeWrapWhen(
 			node,
 			path,
@@ -499,7 +499,8 @@ function Block({
 			<Grid
 				name={node.name}
 				gridTemplateColumns={validateColumns(node.columns, `grid "${node.name}"`)}
-				rowClass={sanitizeClassAttr(node.row_class, `grid "${node.name}" row_class`)}
+				rowClass={row.className}
+				rowStyle={row.style}
 				{...dom}
 				header={header}
 				rows={rows}
