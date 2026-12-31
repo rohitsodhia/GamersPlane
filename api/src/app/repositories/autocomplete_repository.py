@@ -141,30 +141,35 @@ class AutocompleteRepository:
     async def get_term(self, term_id: int) -> AutocompleteTerm | None:
         return await self.db_session.get(AutocompleteTerm, term_id)
 
-    async def find_term(
-        self, list_id: int, search_name: str
-    ) -> AutocompleteTerm | None:
-        return await self.db_session.scalar(
-            select(AutocompleteTerm)
-            .where(AutocompleteTerm.list_id == list_id)
-            .where(AutocompleteTerm.search_name == search_name)
-        )
-
     async def update_term(
         self,
         term: AutocompleteTerm,
         *,
         name: str | None,
-        search_name: str | None,
         status: AutocompleteTerm.Status | None,
     ) -> None:
-        """Change whichever of the values are given."""
-        if name is not None and search_name is not None:
+        """Change whichever of the values are given. `name` must have the term's
+        search name; see :meth:`replace_term` for one that doesn't."""
+        if name is not None:
             term.name = name
-            term.search_name = search_name
         if status is not None:
             term.status = status
         await self.db_session.flush()
+
+    async def replace_term(
+        self, term: AutocompleteTerm, name: str, search_name: str
+    ) -> int:
+        """Reject `term` in favour of an approved `name`, returning that one's id.
+        Characters still hold the old text, so without its rejected row it would
+        be queued again."""
+        await self.add_approved_terms(term.list_id, {search_name: name})
+        term.status = AutocompleteTerm.Status.REJECTED
+        await self.db_session.flush()
+        return await self.db_session.scalar(
+            select(AutocompleteTerm.id)
+            .where(AutocompleteTerm.list_id == term.list_id)
+            .where(AutocompleteTerm.search_name == search_name)
+        )
 
     async def add_approved_terms(
         self, list_id: int, names: dict[str, str]

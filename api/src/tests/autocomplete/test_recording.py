@@ -140,6 +140,13 @@ class TestRecordOnUpdate:
             ("dnd5e", "items", "Rope", Status.PENDING, 1)
         ]
 
+    async def test_saves_when_no_key_has_a_list(
+        self, db_session, repository, character, lists
+    ):
+        await repository.update(character, values={"ft1": "Alert"})
+
+        assert await _terms(db_session) == []
+
     async def test_leaves_other_systems_lists_alone(
         self, create, db_session, repository, character, lists
     ):

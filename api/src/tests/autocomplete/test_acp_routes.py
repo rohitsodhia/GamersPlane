@@ -291,41 +291,53 @@ class TestUpdateTerm:
         assert response.json()["status"] == "approved"
         assert response.json()["name"] == "Stealth"
 
-    async def test_a_rename_is_searched_by_the_new_name(self, acp_client, add_term):
-        term = await add_term("Stelth")
+    async def test_a_new_name_is_a_new_term_and_the_old_one_is_rejected(
+        self, acp_client, add_term, skills, db_session
+    ):
+        term = await add_term("Stelth", status=Status.PENDING, use_count=2)
 
         response = await acp_client.patch(
             f"/autocomplete/acp/terms/{term.id}", json={"name": " Stealth "}
         )
 
         assert response.status_code == 200
-        assert await _names(acp_client, status="approved", search="stealth") == [
-            "Stealth"
-        ]
+        body = response.json()
+        assert body["id"] != term.id
+        assert (body["name"], body["status"]) == ("Stealth", "approved")
+        assert await _stored(db_session, skills.id) == {
+            "Stelth": (Status.REJECTED, 2),
+            "Stealth": (Status.APPROVED, 0),
+        }
 
-    async def test_fixes_capitalization(self, acp_client, add_term):
-        term = await add_term("stealth")
+    async def test_a_new_name_already_in_the_list_uses_that_term(
+        self, acp_client, add_term, skills, db_session
+    ):
+        existing = await add_term("Perception", use_count=5)
+        term = await add_term("Percepton", status=Status.PENDING, use_count=1)
 
         response = await acp_client.patch(
-            f"/autocomplete/acp/terms/{term.id}", json={"name": "Stealth"}
+            f"/autocomplete/acp/terms/{term.id}", json={"name": "perception"}
         )
 
         assert response.status_code == 200
-        assert response.json()["name"] == "Stealth"
+        assert response.json()["id"] == existing.id
+        assert await _stored(db_session, skills.id) == {
+            "Perception": (Status.APPROVED, 5),
+            "Percepton": (Status.REJECTED, 1),
+        }
 
-    async def test_rejects_a_name_already_in_the_list(self, acp_client, add_term):
-        await add_term("Perception")
-        term = await add_term("Percepton", status=Status.PENDING)
+    async def test_fixes_capitalization_in_place(
+        self, acp_client, add_term, skills, db_session
+    ):
+        term = await add_term("stealth", status=Status.PENDING, use_count=3)
 
         response = await acp_client.patch(
             f"/autocomplete/acp/terms/{term.id}",
-            json={"name": "perception", "status": "approved"},
+            json={"name": "Stealth", "status": "approved"},
         )
 
-        assert response.status_code == 409
-        assert response.json()["errors"][0]["detail"] == (
-            '"Perception" is already in this list (approved)'
-        )
+        assert response.status_code == 200
+        assert await _stored(db_session, skills.id) == {"Stealth": (Status.APPROVED, 3)}
 
     async def test_rejects_an_unsearchable_name(self, acp_client, add_term):
         term = await add_term("Stealth")

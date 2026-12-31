@@ -46,6 +46,8 @@ uv run ruff format src/  # format
 
 **Alembic migrations** live in `api/src/alembic/`. Run via `api/alembic.sh` (from `api/`; it runs `docker compose exec`). Staging has a live database, so schema changes are **new revisions**; edit an existing migration only when explicitly asked to.
 
+**Maintenance jobs** (nightly count repairs and cleanup) live in `api/src/app/maintenance/`, one module per job, registered in `JOBS` in `__main__.py`. The server's cron runs them all with `python -m app.maintenance` (inside the API container, from `/app/src`; add a job's name to run just that one). The cron line is in `docs/pre-staging-checklist.md`.
+
 ### Frontend (`frontend/`)
 
 Node.js with npm (not pnpm, despite the pnpm section in package.json).

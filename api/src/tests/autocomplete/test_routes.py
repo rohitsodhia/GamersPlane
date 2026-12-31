@@ -72,15 +72,17 @@ class TestSearchTerms:
     ):
         client, _user = authed_client
         await add_term("Deep Art", use_count=50)
-        await add_term("Artistry", use_count=1)
         await add_term("Artisan", use_count=1)
+        await add_term("Artful", use_count=1)
         await add_term("Art", use_count=2)
+        await add_term("Artistry", use_count=3)
         await add_term("History", use_count=99)
 
         assert await _search(client, "art") == [
-            "Art",
-            "Artisan",
             "Artistry",
+            "Art",
+            "Artful",
+            "Artisan",
             "Deep Art",
         ]
 

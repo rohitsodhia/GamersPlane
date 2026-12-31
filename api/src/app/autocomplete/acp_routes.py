@@ -134,19 +134,19 @@ async def get_terms(
 async def update_term(
     term_id: int, data: schemas.TermUpdateInput, db_session: DBSessionDependency
 ):
+    """Changing only a name's capitals, accents, or punctuation edits the term. Any
+    other new name is a different term: it's added as approved (or approved, if
+    the list has it), and the old one is rejected."""
     repository = AutocompleteRepository(db_session)
     term = await repository.get_term(term_id)
     if term is None:
         raise NotFoundException("Term not found")
-    name = search_name = None
+    name = None
     if data.name is not None:
         name, search_name = require_term(data.name)
-        existing = await repository.find_term(term.list_id, search_name)
-        if existing is not None and existing.id != term.id:
-            raise ConflictException(
-                f'"{existing.name}" is already in this list ({existing.status.value})'
+        if search_name != term.search_name:
+            return await repository.get_term_data(
+                await repository.replace_term(term, name, search_name)
             )
-    await repository.update_term(
-        term, name=name, search_name=search_name, status=data.status
-    )
+    await repository.update_term(term, name=name, status=data.status)
     return await repository.get_term_data(term.id)

@@ -35,9 +35,9 @@ class TestRun:
     @pytest.mark.parametrize(
         "error, line, logged",
         [
-            (RuntimeError("boom"), "first: FAILED", "boom"),
+            (RuntimeError("boom"), "first: FAILED", True),
             # The job has logged the cause itself.
-            (JobFailed("half done"), "first: half done", ""),
+            (JobFailed("half done"), "first: half done", False),
         ],
         ids=["unexpected", "partial"],
     )
@@ -52,7 +52,7 @@ class TestRun:
         assert status == 1
         assert ran == ["first", "second", "third"]
         assert _lines(capsys) == [line, "second: done", "third: done"]
-        assert logged in maintenance_log.text
+        assert ("first failed" in maintenance_log.text) == logged
 
     async def test_runs_only_the_named_jobs_in_registry_order(self, jobs, capsys):
         ran, _ = jobs

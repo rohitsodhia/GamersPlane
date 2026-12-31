@@ -91,19 +91,15 @@ function TermRow({ term }: { term: Term }) {
 		update.mutate({ id: term.id, status });
 	};
 
-	const save = (status?: TermStatus) => {
+	const submit = (event: FormEvent) => {
+		event.preventDefault();
 		const name = draft.trim();
 		if (!name) {
 			setError("Name is required.");
 			return;
 		}
 		setError(null);
-		update.mutate({ id: term.id, name, status });
-	};
-
-	const submit = (event: FormEvent) => {
-		event.preventDefault();
-		save();
+		update.mutate({ id: term.id, name, status: "approved" });
 	};
 
 	const errorId = `term-${term.id}-error`;
@@ -129,18 +125,8 @@ function TermRow({ term }: { term: Term }) {
 					/>
 					<div className={styles["actions"]}>
 						<button type="submit" className="skew-btn" disabled={update.isPending}>
-							Save
+							{term.status === "approved" ? "Save" : "Save and approve"}
 						</button>
-						{term.status === "pending" && (
-							<button
-								type="button"
-								className="skew-btn"
-								disabled={update.isPending}
-								onClick={() => save("approved")}
-							>
-								Save and approve
-							</button>
-						)}
 						<button
 							type="button"
 							className="skew-btn"

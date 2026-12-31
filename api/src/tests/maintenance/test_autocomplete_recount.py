@@ -136,14 +136,11 @@ class TestAutocompleteRecount:
         other_list = await create(
             AutocompleteListFactory, system_id=other_system.id, key="skills"
         )
-        other_term = await create(
-            AutocompleteTermFactory, list_id=other_list.id, name="Elsewhere"
-        )
+        await create(AutocompleteTermFactory, list_id=other_list.id, name="Elsewhere")
 
         summary = await run_step(autocomplete_recount.recount_terms)
 
         assert summary == "4 corrected, 1 added, 1 removed"
-        assert other_term.use_count == 0
         assert await _terms(db_session) == {
             "Elsewhere": (Status.APPROVED, 0),
             "Stealth": (Status.APPROVED, 2),
