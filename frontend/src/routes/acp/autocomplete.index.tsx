@@ -260,6 +260,7 @@ function AddTerms({
 					<Select
 						id="autocomplete-add-list"
 						name="autocomplete_add_list"
+						placeholder="Choose a list"
 						items={lists}
 						getId={(list) => String(list.id)}
 						getLabel={(list) => `${list.system_name}, ${list.label}`}

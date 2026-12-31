@@ -17,6 +17,7 @@ export function Select<T>({
 	getLabel,
 	selectedId,
 	onChange,
+	placeholder,
 	isDisabled,
 	isBusy,
 	isInvalid,
@@ -35,6 +36,8 @@ export function Select<T>({
 	getLabel: (item: T) => string;
 	selectedId: string;
 	onChange: (id: string) => void;
+	/** Shown while nothing is selected. React Aria's default is "Select an item". */
+	placeholder?: string;
 	isDisabled?: boolean;
 	/** Marks the trigger `aria-busy`. */
 	isBusy?: boolean;
@@ -57,6 +60,7 @@ export function Select<T>({
 			name={name}
 			aria-describedby={ariaDescribedBy}
 			selectedKey={selectedId}
+			placeholder={placeholder}
 			isDisabled={isDisabled}
 			isInvalid={isInvalid}
 			// The default, "native", would set a custom error on the hidden <select>
@@ -87,6 +91,12 @@ export function Select<T>({
 			    A consumer that sets `--rac-select-width` in its own stylesheet opts
 			    back into a fixed width. */}
 			<span className="react-aria-Select-sizer" aria-hidden="true">
+				{placeholder && (
+					<span className="react-aria-Select-sizer-row">
+						<span>{placeholder}</span>
+						<span>▼</span>
+					</span>
+				)}
 				{items.map((item) => (
 					<span key={getId(item)} className="react-aria-Select-sizer-row">
 						<span>{getLabel(item)}</span>
