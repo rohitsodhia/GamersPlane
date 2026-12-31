@@ -968,7 +968,7 @@ A `loop` has no wrapper of its own — its `class` / `styles` / `class_when` /
             { "op": "+", "args": [ { "ref": "$index" }, 1 ] },
             { "ref": "wounds_taken" }
           ] },
-          "styles": { "color": "#b5342a" } }
+          "styles": { "color": "light-dark(#b5342a, #ff8a75)" } }
       ],
       "content": [ { "type": "text", "text": "Dramatic Wound" } ]
     }
@@ -1119,7 +1119,7 @@ Reactive visual state driven by values.
   "name": "score",
   "style_when": [
     { "when": { "op": ">=", "args": [ { "ref": "score" }, 16 ] },
-      "styles": { "background-color": "#e6f5e6" } }
+      "styles": { "background-color": "light-dark(#e6f5e6, #1f4a2a)" } }
   ],
   "class_when": {
     "multiline": { "op": ">", "args": [ { "ref": "score" }, 20 ] }
@@ -1200,7 +1200,7 @@ dropped (dev-warned), never sent to the DOM.
 | `font-weight` | `normal` \| `bold` \| `bolder` \| `lighter` \| `100`–`900` in hundreds |
 | `font-style` | `normal` \| `italic` \| `oblique` |
 | `text-align` | `left` \| `right` \| `center` \| `justify` \| `start` \| `end` |
-| `background-color` `color` `border-color` | `#rgb`–`#rrggbbaa` hex, `rgb()/rgba()`, `hsl()/hsla()`, or a bare CSS color name. **No `var()` / `oklch()`.** |
+| `background-color` `color` `border-color` | `#rgb`–`#rrggbbaa` hex, `rgb()/rgba()`, `hsl()/hsla()`, a bare CSS color name, or `light-dark(<light>, <dark>)` with two of those. `border-color` takes 1–4 space-separated colors. **No `var()` / `oklch()`.** |
 | `background-image` | `url(...)` — **https:// or a root-relative `/path` only**. No `data:` / other schemes, no protocol-relative `//host` URLs, and no backslashes or spaces in the URL. |
 | `background-size` | 1–2 tokens of `cover` \| `contain` \| `auto` \| length |
 | `background-position` | 1–2 tokens of `left` \| `right` \| `center` \| `top` \| `bottom` \| length |
@@ -1211,6 +1211,12 @@ dropped (dev-warned), never sent to the DOM.
 
 Notes:
 
+- Text is dark in the site's light theme and light in its dark theme, but a
+  plain color stays the same in both. A pale `background-color` alone makes
+  text unreadable in the dark theme, and a dark `color` alone does the same. Use
+  `light-dark()` to give each theme its own color, such as
+  `"background-color": "light-dark(#e6f5e6, #1f4a2a)"`, or set both
+  `background-color` and `color`.
 - `--char-sheet-label-col` is the one custom property a template may set. It
   inherits, so put it on the `section` whose groups and grids
   should share a different label width; the nearest ancestor's value wins, and
@@ -1643,7 +1649,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
             { "type": "input", "name": "score", "maxlength": 2, "default": 10,
               "style_when": [
                 { "when": { "op": ">=", "args": [ { "ref": "$row.score" }, 16 ] },
-                  "styles": { "background-color": "#e6f5e6" } }
+                  "styles": { "background-color": "light-dark(#e6f5e6, #1f4a2a)" } }
               ] },
             { "type": "text", "name": "mod", "format": "signed",
               "formula": { "op": "floor", "args": [
@@ -1651,7 +1657,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
                   { "op": "-", "args": [ { "ref": "$row.score" }, 10 ] }, 2 ] } ] },
               "style_when": [
                 { "when": { "op": "<", "args": [ { "ref": "$row.mod" }, 0 ] },
-                  "styles": { "color": "#b5342a" } }
+                  "styles": { "color": "light-dark(#b5342a, #ff8a75)" } }
               ] },
             { "type": "checkbox", "name": "save_prof" }
           ]
