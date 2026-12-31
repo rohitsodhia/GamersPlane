@@ -234,6 +234,34 @@
 	font-size: var(--font-size-sm);
 }
 
+/* --- Suggestions (`autocomplete`) -------------------------------------------- */
+
+/* Portalled to <body>, outside `.root`. At least the field's width, and wide
+   enough to read under a narrow one. */
+.suggestions {
+	display: flex;
+	flex-direction: column;
+	width: max-content;
+	min-width: max(var(--trigger-width), 12rem);
+	max-width: max(var(--trigger-width), min(24rem, 100vw - 1.5rem));
+	overflow-wrap: anywhere;
+}
+
+/* The popover is the surface; rac.css only strips the menu's own when it is a
+   direct child. */
+.suggestions :global(.react-aria-Menu) {
+	margin: 0;
+	border: none;
+	outline: none;
+}
+
+/* Outranks rac.css dropping the highlight from a popover's menu items: here the
+   highlighted one is what Enter will pick. */
+.suggestions :global(.react-aria-Menu .react-aria-MenuItem[data-focused]) {
+	background-color: var(--gp-red);
+	color: #fff;
+}
+
 /* --- Select ----------------------------------------------------------------- */
 
 /* The dropdown itself (trigger + popover) is styled globally in rac.css, where

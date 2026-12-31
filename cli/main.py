@@ -10,6 +10,7 @@ import typer
 from mimesis import Text
 from sqlalchemy import text
 
+from app.autocomplete.terms import normalize_search_name
 from app.sheet_templates.layout_validation import validate_template_layout
 from app.configs import configs
 from app.database import session_manager
@@ -28,6 +29,7 @@ from app.models import (
     UserMeta,
 )
 from app.repositories import (
+    AutocompleteRepository,
     CharacterRepository,
     SheetTemplateRepository,
     ForumRepository,
@@ -507,11 +509,32 @@ async def cli_seed():
         sheet_template_version, _ = await sheet_template_repo.publish_draft(
             sheet_template
         )
+        # The test layout names this list, and publishing needs it to exist.
+        autocomplete_repo = AutocompleteRepository(session)
+        skills_list = await autocomplete_repo.add_list("dnd5", "skills", "Skills")
+        await autocomplete_repo.add_approved_terms(
+            skills_list.id,
+            {
+                normalize_search_name(name): name
+                for name in (
+                    "Acrobatics",
+                    "Arcana",
+                    "Athletics",
+                    "Perception",
+                    "Performance",
+                    "Persuasion",
+                    "Sleight of Hand",
+                    "Stealth",
+                )
+            },
+        )
+        typer.echo("Autocomplete list added")
+
         with open("data/test_sheet_layout.json") as f:
             test_layout = json.load(f)
         test_sheet_template = await sheet_template_repo.create(
             name="Test All Elements",
-            system_id="custom",
+            system_id="dnd5",
             layout=test_layout,
         )
         test_template_version, _ = await sheet_template_repo.publish_draft(
@@ -683,7 +706,8 @@ async def cli_create_sheet_template(
     test_layout: bool = typer.Option(
         False,
         prompt="Use the test layout?",
-        help="Use data/test_sheet_layout.json, which exercises every element type.",
+        help="Use data/test_sheet_layout.json, which exercises every element type. "
+        "Publishing it needs a system with a `skills` autocomplete list.",
     ),
     publish: bool = typer.Option(
         True,

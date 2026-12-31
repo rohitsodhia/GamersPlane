@@ -865,6 +865,11 @@ describe("setValueType", () => {
 		);
 	});
 
+	it("drops the suggestion list, which only text takes", () => {
+		const node = { type: "input", name: "a", autocomplete: "skills" };
+		expect(convert(node, true)).not.toHaveProperty("autocomplete");
+	});
+
 	it("drops the number-only keys going back to text, keeping the default as a string", () => {
 		const node = {
 			type: "input",

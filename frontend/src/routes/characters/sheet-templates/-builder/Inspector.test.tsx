@@ -165,6 +165,64 @@ describe("select size", () => {
 	});
 });
 
+describe("suggestions", () => {
+	const LISTS = [{ key: "skills", label: "Skill names" }];
+
+	function show(extra: object, systemLists?: typeof LISTS) {
+		const onSetKey = vi.fn();
+		render(
+			<Inspector
+				schema={layout({ type: "input", name: "skill", ...extra })}
+				selection={FIRST}
+				systemLists={systemLists}
+				onSetKey={onSetKey}
+				onEdit={vi.fn()}
+			/>,
+		);
+		return { onSetKey, user: userEvent.setup() };
+	}
+
+	const setting = () => screen.queryByRole("button", { name: /Suggestions/ });
+
+	it("shows a list by its label, and drops the key for None", async () => {
+		const { onSetKey, user } = show({ autocomplete: "skills" }, LISTS);
+		expect(setting()).toHaveTextContent("Skill names");
+
+		await user.click(setting() as HTMLElement);
+		await user.click(await screen.findByRole("option", { name: "None" }));
+		expect(onSetKey).toHaveBeenLastCalledWith("autocomplete", undefined);
+	});
+
+	it("offers the system's lists where none is set", async () => {
+		const { onSetKey, user } = show({}, LISTS);
+		expect(setting()).toHaveTextContent("None");
+
+		await user.click(setting() as HTMLElement);
+		await user.click(await screen.findByRole("option", { name: "Skill names" }));
+		expect(onSetKey).toHaveBeenLastCalledWith("autocomplete", "skills");
+	});
+
+	it.each([
+		["the system has no lists", {}, []],
+		["the field is a whole number", { value_type: "int" }, LISTS],
+	])("is hidden when %s", (_label, extra, systemLists) => {
+		show(extra, systemLists);
+
+		expect(setting()).not.toBeInTheDocument();
+	});
+
+	it.each([
+		["no list has it", LISTS, "feats (missing)"],
+		["the lists haven't loaded", undefined, "feats"],
+	])("shows a stored key when %s", (_label, systemLists, shown) => {
+		show({ autocomplete: "feats" }, systemLists);
+
+		expect(setting()?.querySelector(".react-aria-SelectValue")).toHaveTextContent(
+			new RegExp(`^${shown.replace(/[()]/g, "\\$&")}$`),
+		);
+	});
+});
+
 describe("Advanced section", () => {
 	const INPUT = layout({ type: "input", name: "str" });
 	const advanced = () =>

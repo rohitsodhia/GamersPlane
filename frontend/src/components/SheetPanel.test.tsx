@@ -31,6 +31,7 @@ beforeEach(() => {
 			user_id: 1,
 			values: {},
 			layout,
+			sheet_template: { system: { id: "dnd5" } },
 			can_edit_live: false,
 		}),
 	}));

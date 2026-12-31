@@ -33,6 +33,32 @@ async def _search(client, search, key="skills"):
     return response.json()["terms"]
 
 
+class TestGetSystemLists:
+    async def test_lists_the_systems_lists_by_label(
+        self, authed_client, create, system
+    ):
+        client, _user = authed_client
+        other_system = await create(SystemFactory, id="pathfinder")
+        for system_id, key, label in [
+            (system.id, "abilities", "Skills"),
+            (system.id, "talents", "Feats"),
+            (other_system.id, "spells", "Spells"),
+        ]:
+            await create(
+                AutocompleteListFactory, system_id=system_id, key=key, label=label
+            )
+
+        response = await client.get("/autocomplete/dnd5e")
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "lists": [
+                {"key": "talents", "label": "Feats"},
+                {"key": "abilities", "label": "Skills"},
+            ]
+        }
+
+
 class TestSearchTerms:
     async def test_suggests_only_approved_terms(self, authed_client, add_term):
         client, _user = authed_client

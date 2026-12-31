@@ -1,3 +1,4 @@
+import type { SystemList } from "#/queries/autocomplete";
 import type { Expr } from "../-components/formula";
 import { printFormula } from "../-components/formula-text";
 import type { NodePath } from "../-components/node-path";
@@ -74,6 +75,13 @@ export interface FieldDescriptor {
 	savedName?: true;
 	/** `enum` only. An object option writes `value` to the JSON and shows `label`. */
 	options?: readonly FieldOption[];
+	/** `enum` only: options that depend on what's loaded, in place of `options`. */
+	dynamicOptions?: (
+		node: SheetElement,
+		context: FieldContext,
+	) => readonly FieldOption[];
+	/** `enum` only: what choosing nothing is called. Default "Not set". */
+	unsetLabel?: string;
 	/** What the renderer assumes when the key is absent; shown, never written. */
 	default?: string | number | boolean;
 	required?: boolean;
@@ -100,6 +108,8 @@ export type Parsed = { ok: true; value: unknown } | { ok: false; error: string }
 export interface FieldContext {
 	headerCell: boolean;
 	inGroup: boolean;
+	/** The system's autocomplete lists; undefined until they've loaded. */
+	systemLists?: readonly SystemList[];
 }
 
 export interface TemplateContext {
@@ -356,6 +366,30 @@ const ALLOW_NEGATIVE_FIELD = bool("allow_negative", "Allow negative", {
 	},
 });
 
+const storedListKey = (node: SheetElement) =>
+	(node as { autocomplete?: unknown }).autocomplete;
+
+const AUTOCOMPLETE_FIELD = choice("autocomplete", "Suggestions", [], {
+	unsetLabel: "None",
+	hint: "Players can still type anything.",
+	visible: (node, context) =>
+		!isWholeInput(node) &&
+		(storedListKey(node) !== undefined || (context?.systemLists?.length ?? 0) > 0),
+	dynamicOptions: (node, { systemLists }) => {
+		const options = (systemLists ?? []).map(({ key, label }) => ({
+			value: key,
+			label,
+		}));
+		const stored = storedListKey(node);
+		if (typeof stored !== "string" || options.some(({ value }) => value === stored)) {
+			return options;
+		}
+		// Without the lists there's no telling whether it's missing.
+		const label = systemLists === undefined ? stored : `${stored} (missing)`;
+		return [...options, { value: stored, label }];
+	},
+});
+
 const SIGNED_LABEL = "Show + sign";
 
 // A checkbox over `format`, which holds "signed" or nothing the builder writes.
@@ -551,6 +585,7 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 			signedField({ visible: isWholeInput }),
 			number("maxlength", "Max length"),
 			INPUT_DEFAULT_FIELD,
+			AUTOCOMPLETE_FIELD,
 			SIZE_FIELD,
 			LIVE_FIELD,
 			ATTACH_LABEL_FIELD,

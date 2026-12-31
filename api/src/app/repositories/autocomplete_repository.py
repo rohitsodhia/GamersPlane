@@ -59,6 +59,15 @@ class AutocompleteRepository:
         )
         return set(await self.db_session.scalars(query))
 
+    async def get_system_lists(self, system_id: str) -> list:
+        """The ``key`` and ``label`` of each of the system's lists, by label."""
+        query = (
+            select(AutocompleteList.key, AutocompleteList.label)
+            .where(AutocompleteList.system_id == system_id)
+            .order_by(AutocompleteList.label, AutocompleteList.id)
+        )
+        return list((await self.db_session.execute(query)).all())
+
     async def get_lists(self) -> list:
         """Every list by system, then label, with its term counts by status."""
         query = _list_data_query().order_by(

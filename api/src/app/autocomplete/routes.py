@@ -10,6 +10,12 @@ from app.repositories import AutocompleteRepository
 autocomplete = APIRouter(prefix="/autocomplete")
 
 
+@autocomplete.get("/{system_id}", response_model=schemas.SystemListsResponse)
+async def get_system_lists(system_id: str, db_session: DBSessionDependency):
+    lists = await AutocompleteRepository(db_session).get_system_lists(system_id)
+    return {"lists": lists}
+
+
 @autocomplete.get("/{system_id}/{list_key}", response_model=schemas.SearchTermsResponse)
 async def search_terms(
     system_id: str,

@@ -396,7 +396,7 @@
 			"type": "section",
 			"class": "boxed",
 			"content": [
-				{ "type": "header", "text": "Skills (repeater: grid subgrid, dynamic ref, row roll, header add)" },
+				{ "type": "header", "text": "Skills (repeater: grid subgrid, autocomplete, dynamic ref, row roll, header add)" },
 				{
 					"type": "repeater",
 					"name": "skills",
@@ -421,7 +421,7 @@
 								"advantage": true,
 								"icon": { "x": "end", "y": "middle" }
 							},
-							"content": [{ "type": "input", "name": "skill", "maxlength": 30 }]
+							"content": [{ "type": "input", "name": "skill", "maxlength": 30, "autocomplete": "skills" }]
 						},
 						{
 							"type": "select",

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { JSONContent } from "@tiptap/core";
 import clsx from "clsx";
@@ -10,6 +11,7 @@ import { TiptapContent } from "#/components/TiptapContent";
 import { systemLogoUrl } from "#/lib/logos";
 import { useHbMargined } from "#/lib/use-hb-margined";
 import { useUnsavedChangesWarning } from "#/lib/use-unsaved-changes-warning";
+import { systemListsQueryOptions } from "#/queries/autocomplete";
 import type { SheetTemplate, SheetTemplateStatus } from "#/queries/sheetTemplate";
 import { ModeToggle } from "../-builder/ModeToggle";
 import { findMalformed } from "../-builder/malformed";
@@ -119,11 +121,17 @@ export function TemplateEditor({
 
 	const hbMargined = useHbMargined<HTMLHeadingElement>();
 
+	// Left undefined while loading or on failure, when no list can be called missing.
+	const { data: systemLists } = useQuery({
+		...systemListsQueryOptions(system.id),
+		enabled: isOwner,
+	});
+
 	const draftLabel = `Draft of v${(latestVersionNumber ?? 0) + 1}`;
 	const versionLabel = isDraft ? draftLabel : `v${versionNumber}`;
 
 	const preview = hasLayout ? (
-		<SheetValuesProvider mode="edit">
+		<SheetValuesProvider mode="edit" systemId={system.id}>
 			<SheetRenderer schema={schema as SheetSchema} />
 		</SheetValuesProvider>
 	) : (
@@ -403,6 +411,7 @@ export function TemplateEditor({
 									onOpenCode={openCode}
 									history={builderHistory}
 									isLocked={saving}
+									systemLists={systemLists}
 								/>
 							) : (
 								preview

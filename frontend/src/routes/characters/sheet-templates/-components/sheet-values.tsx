@@ -151,6 +151,8 @@ interface SheetValuesContext {
 	mode: SheetMode;
 	/** Set only in display mode, when the viewer may change live fields. */
 	liveSave: LiveSave | undefined;
+	/** The template's system, whose lists `autocomplete` fields suggest from. */
+	systemId: string | undefined;
 }
 
 const ValuesContext = createContext<SheetValuesContext | null>(null);
@@ -179,12 +181,15 @@ export function SheetValuesProvider({
 	mode = "edit",
 	onLiveSave,
 	canEditLive = false,
+	systemId,
 	children,
 }: {
 	initialValues?: ScopeValues;
 	mode?: SheetMode;
 	onLiveSave?: LiveSave;
 	canEditLive?: boolean;
+	/** Without it, `autocomplete` fields offer no suggestions. */
+	systemId?: string;
 	children: ReactNode;
 }) {
 	const storeRef = useRef<SheetStore>(null);
@@ -193,8 +198,8 @@ export function SheetValuesProvider({
 	}
 	const liveSave = mode === "display" && canEditLive ? onLiveSave : undefined;
 	const value = useMemo<SheetValuesContext>(
-		() => ({ store: storeRef.current as SheetStore, mode, liveSave }),
-		[mode, liveSave],
+		() => ({ store: storeRef.current as SheetStore, mode, liveSave, systemId }),
+		[mode, liveSave, systemId],
 	);
 	return (
 		<ValuesContext.Provider value={value}>
@@ -232,6 +237,10 @@ export function useSheetStore(): SheetStore {
 
 export function useSheetMode(): SheetMode {
 	return useValuesContext().mode;
+}
+
+export function useSheetSystemId(): string | undefined {
+	return useValuesContext().systemId;
 }
 
 /**

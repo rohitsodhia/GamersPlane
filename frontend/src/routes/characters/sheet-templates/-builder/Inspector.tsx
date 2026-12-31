@@ -1,3 +1,4 @@
+import type { SystemList } from "#/queries/autocomplete";
 import type { NodePath } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
@@ -38,11 +39,14 @@ export function Inspector({
 	schema,
 	selection,
 	required,
+	systemLists,
 	onSetKey,
 	onEdit,
 }: {
 	schema: Layout;
 	selection: NodePath;
+	/** Undefined while they're loading, or if they couldn't be. */
+	systemLists?: readonly SystemList[];
 	/** Set when the selection is, or binds, a required field; its name is then fixed. */
 	required?: RequiredName | null;
 	onSetKey: (key: string, value: unknown) => void;
@@ -53,10 +57,12 @@ export function Inspector({
 	if (!node) return null;
 	const parentPath = parentOf(selection)?.parentPath;
 	const parentNode = parentPath ? getNode(schema, parentPath) : undefined;
-	const fields = visibleFields(node, {
+	const context = {
 		headerCell: isHeaderCell(schema, selection),
 		inGroup: parentNode?.type === "group",
-	});
+		systemLists,
+	};
+	const fields = visibleFields(node, context);
 	const hasOtherControls =
 		parentNode?.type === "group" && controlIndexes(parentNode).length > 1;
 
@@ -87,7 +93,10 @@ export function Inspector({
 			);
 		}
 		if (field.kind === "enum") {
-			return <EnumField key={key} field={field} node={node} onWrite={onWrite} />;
+			const resolved = field.dynamicOptions
+				? { ...field, options: field.dynamicOptions(node, context) }
+				: field;
+			return <EnumField key={key} field={resolved} node={node} onWrite={onWrite} />;
 		}
 		return (
 			<TextField

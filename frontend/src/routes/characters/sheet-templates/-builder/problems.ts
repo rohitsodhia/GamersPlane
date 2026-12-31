@@ -2,6 +2,8 @@
 // refuses; keep them in step with `layout_validation.py` and `layout_refs.py`
 // in api/src/app/sheet_templates. Warnings are things that publish but don't work.
 
+import type { SystemList } from "#/queries/autocomplete";
+import { LIST_KEY_PATTERN } from "#/queries/autocomplete-acp";
 import { CONTROL_TYPES } from "../-components/control-types";
 import { isOpName, OP_ARITY } from "../-components/formula";
 import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
@@ -183,6 +185,29 @@ function hasConditions({ class_when, style_when }: Json): boolean {
 	);
 }
 
+function checkAutocomplete(
+	node: Json,
+	path: NodePath,
+	report: Report,
+	systemLists: readonly SystemList[] | undefined,
+) {
+	if (!Object.hasOwn(node, "autocomplete")) return;
+	const key = node["autocomplete"];
+	if (node["type"] !== "input") {
+		report(path, "Only a text field can have suggestions.");
+	} else if (typeof key !== "string" || !LIST_KEY_PATTERN.test(key)) {
+		const shown = typeof key === "string" ? key : JSON.stringify(key);
+		report(
+			path,
+			`"${shown}" can't be a suggestion list key. Use up to 30 lowercase letters, digits, and underscores, starting with a letter.`,
+		);
+	} else if (node["value_type"] === "int") {
+		report(path, "A whole number field can't have suggestions.");
+	} else if (systemLists && !systemLists.some((list) => list.key === key)) {
+		report(path, `This system has no suggestion list "${key}".`);
+	}
+}
+
 const DRAWING_ORDER = ["header", "content", "template"] as const;
 
 /** The rules that don't depend on where a node sits, over every node. */
@@ -191,10 +216,12 @@ function checkNodes(
 	listPath: NodePath,
 	report: Report,
 	order: Map<string, number>,
+	systemLists: readonly SystemList[] | undefined,
 ) {
 	for (const [node, path] of entries(list, listPath)) {
 		order.set(pathKey(path), order.size);
 		checkName(node, path, report);
+		checkAutocomplete(node, path, report, systemLists);
 		if (
 			node["type"] === "select" &&
 			(node["values"] === undefined || node["values"] === null)
@@ -224,7 +251,7 @@ function checkNodes(
 			);
 		}
 		for (const key of DRAWING_ORDER) {
-			checkNodes(node[key], [...path, key], report, order);
+			checkNodes(node[key], [...path, key], report, order, systemLists);
 		}
 	}
 }
@@ -480,8 +507,14 @@ function checkScope(scope: Scope, report: Report, required: Set<string>) {
 	}
 }
 
-/** Every problem in `layout`: whole-template ones first, then in document order. */
-export function findProblems(source: Layout): Problem[] {
+/**
+ * Every problem in `layout`: whole-template ones first, then in document order.
+ * Without `systemLists` a suggestion list can't be called missing.
+ */
+export function findProblems(
+	source: Layout,
+	systemLists?: readonly SystemList[],
+): Problem[] {
 	// The Code tab can hold any JSON, `null` included.
 	const layout: Layout = isRecord(source) ? source : {};
 	const whole: Problem[] = [];
@@ -495,7 +528,7 @@ export function findProblems(source: Layout): Problem[] {
 	};
 
 	const order = new Map<string, number>();
-	checkNodes(layout[ROOT_SLOT], [ROOT_SLOT], report, order);
+	checkNodes(layout[ROOT_SLOT], [ROOT_SLOT], report, order, systemLists);
 
 	const walk: Walk = { layout, report, scopes: [], computed: [] };
 	visit(walk, layout[ROOT_SLOT], [ROOT_SLOT], newScope(walk));

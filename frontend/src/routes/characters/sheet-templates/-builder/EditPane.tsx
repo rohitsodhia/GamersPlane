@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Fragment, type ReactNode } from "react";
 import { Tabs } from "#/components/Tabs";
+import type { SystemList } from "#/queries/autocomplete";
 import { type NodePath, pathKey } from "../-components/node-path";
 import styles from "./builder.module.css";
 import { hasInspectorLists, Inspector, InspectorLists } from "./Inspector";
@@ -67,8 +68,10 @@ export function EditPane({
 	onOpenCode,
 	layers,
 	problems,
+	systemLists,
 }: {
 	schema: Layout;
+	systemLists?: readonly SystemList[];
 	/** Every problem in the template; the pane shows the selection's. */
 	problems: readonly Problem[];
 	selection: NodePath | null;
@@ -203,6 +206,7 @@ export function EditPane({
 				schema={schema}
 				selection={selection}
 				required={required}
+				systemLists={systemLists}
 				onSetKey={onSetKey}
 				onEdit={onEdit}
 			/>
