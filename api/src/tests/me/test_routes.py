@@ -169,6 +169,7 @@ class TestGetCurrentUser:
             RolePermission.ValidPermissions.MANAGE_USERS,
             RolePermission.ValidPermissions.MANAGE_FAQS,
             RolePermission.ValidPermissions.MANAGE_REPORTS,
+            RolePermission.ValidPermissions.MANAGE_AUTOCOMPLETE,
         ],
     )
     async def test_a_global_acp_section_permission_alone_opens_the_acp(

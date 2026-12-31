@@ -393,6 +393,7 @@ function RouteComponent() {
 				key={characterId}
 				mode="edit"
 				initialValues={character.values ?? {}}
+				systemId={template.system.id}
 			>
 				<CharacterSheetForm
 					characterId={characterId}

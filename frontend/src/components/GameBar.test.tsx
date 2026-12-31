@@ -69,6 +69,7 @@ function respondWith(details: GameDetails | null, character: object | "error" = 
 							user_id: 1,
 							values: {},
 							layout: {},
+							sheet_template: { system: { id: "dnd5" } },
 							...character,
 						}),
 					};

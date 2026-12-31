@@ -2,10 +2,15 @@ import re
 
 import pytest
 
+from app.exceptions import ValidationError
 from app.repositories import SheetTemplateRepository
 from app.sheet_templates.defaults import default_template_layout
 from app.sheet_templates.layout_validation import SCHEMA_VERSION
-from tests.factories import ActivatedUserFactory, SystemFactory
+from tests.factories import (
+    ActivatedUserFactory,
+    AutocompleteListFactory,
+    SystemFactory,
+)
 
 
 def _strip_ids(node):
@@ -143,6 +148,81 @@ class TestVersions:
         assert (await repository.get_version(published.id)).layout == {
             "elements": ["v1"]
         }
+
+
+class TestPublishAutocomplete:
+    @pytest.fixture
+    async def repository(self, create, db_session, wrap_in_savepoint):
+        principal = await create(ActivatedUserFactory)
+        return SheetTemplateRepository(db_session, principal=principal)
+
+    @pytest.fixture
+    async def systems(self, create, wrap_in_savepoint):
+        """Only the other system has an "items" list."""
+        system = await create(SystemFactory, id="dnd5e")
+        other = await create(SystemFactory, id="pathfinder")
+        await create(AutocompleteListFactory, system_id=system.id, key="skills")
+        await create(AutocompleteListFactory, system_id=other.id, key="items")
+        return system, other
+
+    @staticmethod
+    async def _template(repository, system, *elements):
+        layout = default_template_layout()
+        layout["elements"] += elements
+        return await repository.create(
+            name="Fighter", system_id=system.id, layout=layout
+        )
+
+    @staticmethod
+    def _input(name, key):
+        return {"type": "input", "name": name, "autocomplete": key}
+
+    async def test_publishes_when_the_system_has_every_list(self, repository, systems):
+        template = await self._template(
+            repository, systems[0], self._input("skill", "skills")
+        )
+
+        version, _ = await repository.publish_draft(template)
+
+        assert version.number == 1
+
+    @pytest.mark.parametrize(
+        "container, path",
+        [
+            (
+                lambda child: {"type": "repeater", "name": "r", "content": [child]},
+                "content[0]",
+            ),
+            (
+                lambda child: {"type": "repeater", "name": "r", "header": [child]},
+                "header[0]",
+            ),
+            (
+                lambda child: {
+                    "type": "template_grid",
+                    "name": "g",
+                    "items": [{"key": "k"}],
+                    "template": [child],
+                },
+                "template[0]",
+            ),
+        ],
+        ids=["repeater", "header", "template-grid"],
+    )
+    async def test_rejects_a_list_the_system_does_not_have(
+        self, repository, systems, container, path
+    ):
+        layout_index = len(default_template_layout()["elements"])
+        template = await self._template(
+            repository, systems[0], container(self._input("item", "items"))
+        )
+
+        message = (
+            f"elements[{layout_index}].{path}.autocomplete: system 'dnd5e' has no "
+            "autocomplete list 'items'"
+        )
+        with pytest.raises(ValidationError, match=re.escape(message)):
+            await repository.publish_draft(template)
 
 
 class TestListOrder:

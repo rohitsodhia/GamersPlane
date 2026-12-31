@@ -224,6 +224,11 @@ export interface InputElement extends BaseElement, LiveCapable {
 	 * document on first mount, in edit mode). Coerced to the `value_type`.
 	 */
 	default?: string | number;
+	/**
+	 * Key of a list of the template's system to suggest from while typing; any
+	 * text is still accepted. Not with `value_type: "int"`.
+	 */
+	autocomplete?: string;
 	/** Default `"full"`. */
 	size?: SheetSize;
 	/**

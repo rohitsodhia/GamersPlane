@@ -1,6 +1,5 @@
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
 from random import seed
 
 from fastapi import Depends, FastAPI, Request
@@ -9,11 +8,14 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import middleware
 from app.auth.routes import auth
+from app.autocomplete.acp_routes import autocomplete_acp
+from app.autocomplete.routes import autocomplete
 from app.characters.routes import characters
 from app.configs import configs
 from app.contact.routes import contact
 from app.database import (
     get_db_session,
+    init_session_manager,
     session_manager,
 )
 from app.deck_types.routes import deck_types
@@ -84,25 +86,7 @@ def create_app(init_db=True) -> FastAPI:
         app_logger.setLevel(logging.INFO)
 
     if init_db:
-        ssh_config = {}
-        if (
-            configs.DATABASE_SSH_USERNAME
-            and configs.DATABASE_SSH_PKEY
-            and Path(configs.DATABASE_SSH_PKEY).exists()
-        ):
-            ssh_config = {
-                "ssh_user": configs.DATABASE_SSH_USERNAME,
-                "ssh_pkey": configs.DATABASE_SSH_PKEY,
-            }
-        session_manager.init(
-            host=configs.DATABASE_HOST,
-            port=configs.DATABASE_PORT,
-            user=configs.DATABASE_USER,
-            password=configs.DATABASE_PASSWORD,
-            database=configs.DATABASE_DATABASE,
-            dialect=configs.DATABASE_DIALECT,
-            ssh_config=ssh_config,
-        )
+        init_session_manager()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -195,6 +179,9 @@ def create_app(init_db=True) -> FastAPI:
     app.include_router(rbac)
     app.include_router(sheet_templates)
     app.include_router(characters)
+    # Before the public router, whose `/{system_id}/{list_key}` also matches ACP paths.
+    app.include_router(autocomplete_acp)
+    app.include_router(autocomplete)
     app.include_router(contact)
     app.include_router(faqs)
     app.include_router(publishers)

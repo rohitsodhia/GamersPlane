@@ -93,6 +93,13 @@ function RouteComponent() {
 								</Link>
 							</li>
 						)}
+						{hasPermission(me, "manage_autocomplete") && (
+							<li>
+								<Link to="/acp/autocomplete" onClick={closeMenu}>
+									Autocomplete
+								</Link>
+							</li>
+						)}
 						{me.forumModerate && (
 							<li>
 								<Link to="/acp/forums" onClick={closeMenu}>

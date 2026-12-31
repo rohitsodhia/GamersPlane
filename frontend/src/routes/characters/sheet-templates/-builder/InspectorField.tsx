@@ -151,7 +151,7 @@ export function EnumField({
 	const items = [
 		...(field.required || fallback !== null
 			? []
-			: [{ value: UNSET, label: "Not set" }]),
+			: [{ value: UNSET, label: field.unsetLabel ?? "Not set" }]),
 		...(fallbackOption
 			? [fallbackOption, ...options.filter((o) => o !== fallbackOption)]
 			: options),

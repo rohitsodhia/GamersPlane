@@ -176,6 +176,8 @@ export const pages = [
 	{ name: "acp-rbac", path: "/acp/rbac", auth: "in" },
 	{ name: "acp-role", path: "/acp/role/1", auth: "in" },
 	{ name: "acp-faqs", path: "/acp/faqs", auth: "in" },
+	{ name: "acp-autocomplete", path: "/acp/autocomplete", auth: "in" },
+	{ name: "acp-autocomplete-lists", path: "/acp/autocomplete/lists", auth: "in" },
 	{ name: "acp-forums", path: "/acp/forums", auth: "in" },
 	{ name: "acp-forum-details", path: "/acp/forums/1/details", auth: "in" },
 	{ name: "acp-forum-permissions", path: "/acp/forums/1/permissions", auth: "in" },

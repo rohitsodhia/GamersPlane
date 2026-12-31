@@ -1,0 +1,156 @@
+.page {
+	--gap: 0.75rem;
+	--small-text: 0.875rem;
+}
+
+.page-link {
+	display: inline-block;
+	margin-bottom: 1rem;
+}
+
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--gap);
+	margin-bottom: 1rem;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+	max-width: 100%;
+
+	label {
+		font-size: var(--small-text);
+	}
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	padding: 0.5rem;
+	border-bottom: 1px solid var(--border-subtle);
+
+	&:last-of-type {
+		border-bottom: none;
+	}
+}
+
+.summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.75rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.name {
+	font-weight: bold;
+}
+
+.meta {
+	font-size: var(--small-text);
+	color: var(--text-muted);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+
+	:global(.skew-btn) {
+		font-size: 1rem;
+	}
+}
+
+.edit-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	flex: 1;
+
+	input {
+		flex: 1 1 12rem;
+		min-width: 0;
+	}
+}
+
+.error {
+	flex-basis: 100%;
+	color: var(--gp-red-text);
+	font-size: var(--small-text);
+}
+
+.section {
+	margin-top: 2rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--border-subtle);
+
+	h3 {
+		font-size: 1.2rem;
+		margin-bottom: 0.5rem;
+	}
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--gap);
+	max-width: 30rem;
+
+	input[type="text"],
+	textarea {
+		width: 100%;
+	}
+
+	textarea {
+		min-height: 8rem;
+	}
+
+	.field {
+		align-self: stretch;
+		align-items: flex-start;
+	}
+
+	/* rac.css makes it 100% wide on phones, which collapses unless it's stretched. */
+	:global(.react-aria-ComboBox) {
+		align-self: stretch;
+	}
+}
+
+.hint,
+.empty {
+	color: var(--text-muted);
+}
+
+.hint {
+	font-size: var(--small-text);
+	margin-bottom: 0;
+}
+
+.empty {
+	padding: 1rem 0;
+}
+
+.system {
+	margin-bottom: 1rem;
+
+	h3 {
+		font-size: 1.2rem;
+		margin-bottom: 0.25rem;
+	}
+}

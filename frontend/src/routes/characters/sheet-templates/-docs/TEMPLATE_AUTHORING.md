@@ -65,7 +65,10 @@ the builder.
   type converts the default in the same undo step, and a default that isn't a
   whole number is removed. A negative default is removed too, unless **Allow
   negative** is on. Whole number also adds **Show + sign**
-  (`format: "signed"`, §4.1).
+  (`format: "signed"`, §4.1). A **Text** field has **Suggestions**
+  (`autocomplete`, §4.1) when its system has lists: **None**, or one of them by
+  name. A key the system has no list for shows as `skill (missing)`. Changing the
+  type to **Whole number** removes it in the same undo step.
 - **Calculated field**, under Fields, adds a `text` with a `name` and
   `formula: 0`. Its **Saved as** behaves like any field's: in a group whose only
   field it is, the name follows the label and is edited from the group, and
@@ -295,6 +298,9 @@ Regardless of `type`, any node may include:
 
 **Saving a draft** refuses JSON it can't use, and says where it is:
 
+- `autocomplete` anywhere but a text `input` (§4.1), or a value that isn't a list
+  key: up to 30 lowercase letters, digits, and underscores, starting with a
+  letter.
 - A value of the wrong type. `name`, `key`, `id`, `class`, `text`, button and
   item labels, `target`, `row_class`, `add_label`, and `add_class` are strings.
   `col`, `min`, `max`, `maxlength`, and `rows` are numbers, and a loop's `count`
@@ -320,7 +326,8 @@ it out.
 `template_grid`), a `key` on every `grid_row` and `template_grid` item,
 unique within its table, and `values` on every `select`. No two value fields in
 one scope (§1.4) can share a `name`, though a `collapsible` may share a field's
-name. It checks names (§1.4) and formulas and refs (§7.2) too.
+name. It checks names (§1.4) and formulas and refs (§7.2) too, and that every
+`autocomplete` names a list of the template's system.
 
 ---
 
@@ -589,6 +596,7 @@ Single-line text field.
 | `format` | string | Optional. `"number"` (default) or `"signed"`. `"signed"`, with `value_type: "int"`, shows non-negatives with a leading `+` (`+3`, `+0`) where the value is read; the edit box, the stored value, and formulas are unaffected. Any other value is rejected when the template is saved. |
 | `maxlength` | number | Optional. Forwarded to the input's `maxLength`. |
 | `default` | string \| number | Optional. Coerced to the `value_type`: a string, or a number for `"int"`. |
+| `autocomplete` | string | Optional. The key of a list to suggest from while typing (below). Text inputs only. |
 | `size` | string | Optional. A width token, below. Default `full`. |
 | `attach_label` | boolean | Optional. See §2.2. |
 
@@ -604,6 +612,18 @@ have no minus key. A value saved while the field was text stays as it is until
 edited: one that isn't a whole number (`12 (+1)`) still shows, and can be
 deleted from, have digits changed, or be replaced. These rules apply in the
 browser only; stored values aren't checked when saved.
+
+**Suggestions.** `autocomplete` names one of the lists the site manages for the
+template's system, such as `"skills"`. The visual builder's **Suggestions**
+setting shows which there are; the `custom` system has none. Matches appear after
+two characters, and players can still type anything. What they type that isn't on
+the list is reviewed by the site before others see it. Only text inputs take it.
+Publishing fails if the system has no list with that key, and if a list is later
+removed the field is a plain text input.
+
+```jsonc
+{ "type": "input", "name": "skill", "autocomplete": "skills" }
+```
 
 **Sizes.** `input`, `select`, and computed `text` (§3.4) take one `size` token
 from this closed set; anything else is ignored (dev-warned) and rejected when
@@ -1547,7 +1567,7 @@ way (it needs `$index` / `$item`).
 | `header` | — | — | `text` |
 | `text` (literal) | — | — | `text` |
 | `text` (computed) | writes `name` | — | `formula`, `name`; optional `size` |
-| `input` | `name → string` | — | `name`; optional `size` |
+| `input` | `name → string` | — | `name`; optional `size`, `autocomplete` |
 | `textarea` | `name → string` (Tiptap JSON doc when `richtext`) | — | `name` |
 | `select` | `name → string` | — | `name`, `values`; optional `size` |
 | `checkbox` | `name → boolean` | — | `name` |

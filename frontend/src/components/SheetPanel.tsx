@@ -113,6 +113,7 @@ function SheetPanelContent({
 							initialValues={character.values ?? {}}
 							onLiveSave={onLiveSave}
 							canEditLive={character.can_edit_live}
+							systemId={character.sheet_template.system.id}
 						>
 							<SheetRenderer
 								schema={character.layout}

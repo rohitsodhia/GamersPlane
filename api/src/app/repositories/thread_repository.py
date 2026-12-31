@@ -1,14 +1,36 @@
 from collections.abc import Collection
 from datetime import UTC, datetime
 
-from sqlalchemy import ScalarResult, false, func, select, update
+from sqlalchemy import ScalarResult, Select, and_, false, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.configs import configs
 from app.helpers.sql import in_array
 from app.models import Forum, Post, Thread, User
 from app.repositories.read_tracking_repository import ReadTrackingRepository
+
+
+def _forum_counts_query() -> Select:
+    """Each forum's ``id`` with the ``threads`` and ``posts`` it should count."""
+    return (
+        select(
+            Forum.id,
+            func.count(func.distinct(Thread.id)).label("threads"),
+            func.count(Post.id).label("posts"),
+        )
+        .outerjoin(Thread, and_(Thread.forum_id == Forum.id, Thread.deleted.is_(None)))
+        .outerjoin(
+            Post,
+            and_(
+                Post.thread_id == Thread.id,
+                Post.state == Post.States.PUBLISHED,
+                Post.deleted.is_(None),
+            ),
+        )
+        .group_by(Forum.id)
+    )
 
 
 class ThreadRepository:
@@ -44,6 +66,131 @@ class ThreadRepository:
         forum = await self.db_session.get(Forum, forum_id)
         if forum is not None:
             await self.db_session.refresh(forum, ["thread_count", "post_count"])
+
+    async def _adjust_post_count(self, thread: Thread, delta: int) -> bool:
+        """Move the thread's post count in SQL, locking its row, and give the loaded
+        ``Thread`` the result. Returns False if the thread has been deleted, in
+        which case its posts are no longer part of the forum's count.
+
+        Lock the thread's row before its forum's, here and everywhere else."""
+        row = (
+            await self.db_session.execute(
+                update(Thread)
+                .where(Thread.id == thread.id)
+                .values(post_count=Thread.post_count + delta)
+                .returning(Thread.post_count, Thread.updated_at, Thread.deleted)
+                .execution_options(synchronize_session=False)
+            )
+        ).one()
+        # Rather than refresh(), so nothing else on the object is reloaded.
+        set_committed_value(thread, "post_count", row.post_count)
+        set_committed_value(thread, "updated_at", row.updated_at)
+        return row.deleted is None
+
+    async def find_post_count_drift(self) -> list[int]:
+        """Ids of the live threads whose ``post_count`` is wrong."""
+        actual = (
+            select(Post.thread_id, func.count().label("posts"))
+            .where(Post.state == Post.States.PUBLISHED, Post.deleted.is_(None))
+            .group_by(Post.thread_id)
+            .subquery()
+        )
+        query = (
+            select(Thread.id)
+            .outerjoin(actual, actual.c.thread_id == Thread.id)
+            .where(
+                Thread.deleted.is_(None),
+                Thread.post_count != func.coalesce(actual.c.posts, 0),
+            )
+            .order_by(Thread.id)
+            .execution_options(skip_filter=True)
+        )
+        return list(await self.db_session.scalars(query))
+
+    async def recount_post_counts(self, thread_ids: list[int]) -> int:
+        """Set ``post_count`` from the posts of the given threads, returning how
+        many changed. Their rows stay locked until the transaction ends."""
+        # Locked first: an UPDATE that had to wait for a row would still count
+        # from the snapshot it started with. NO KEY UPDATE doesn't block the
+        # key-share lock that inserting a post takes.
+        await self.db_session.execute(
+            select(Thread.id)
+            .where(in_array(Thread.id, thread_ids))
+            .order_by(Thread.id)
+            .with_for_update(key_share=True)
+            .execution_options(skip_filter=True)
+        )
+        actual = (
+            select(Thread.id, func.count(Post.id).label("posts"))
+            .outerjoin(
+                Post,
+                and_(
+                    Post.thread_id == Thread.id,
+                    Post.state == Post.States.PUBLISHED,
+                    Post.deleted.is_(None),
+                ),
+            )
+            .where(in_array(Thread.id, thread_ids))
+            .group_by(Thread.id)
+            .subquery()
+        )
+        result = await self.db_session.execute(
+            update(Thread)
+            .where(
+                Thread.id == actual.c.id,
+                Thread.deleted.is_(None),
+                Thread.post_count != actual.c.posts,
+            )
+            # Set to itself so `onupdate` doesn't move it.
+            .values(post_count=actual.c.posts, updated_at=Thread.updated_at)
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount
+
+    async def find_forum_count_drift(self) -> list[int]:
+        """Ids of the forums whose ``thread_count`` or ``post_count`` is wrong."""
+        actual = _forum_counts_query().subquery()
+        query = (
+            select(Forum.id)
+            .join(actual, actual.c.id == Forum.id)
+            .where(
+                or_(
+                    Forum.thread_count != actual.c.threads,
+                    Forum.post_count != actual.c.posts,
+                )
+            )
+            .order_by(Forum.id)
+            .execution_options(skip_filter=True)
+        )
+        return list(await self.db_session.scalars(query))
+
+    async def recount_forum_counts(self, forum_ids: list[int]) -> int:
+        """:meth:`recount_post_counts` for forums' own threads and posts."""
+        await self.db_session.execute(
+            select(Forum.id)
+            .where(in_array(Forum.id, forum_ids))
+            .order_by(Forum.id)
+            .with_for_update(key_share=True)
+            .execution_options(skip_filter=True)
+        )
+        actual = _forum_counts_query().where(in_array(Forum.id, forum_ids)).subquery()
+        result = await self.db_session.execute(
+            update(Forum)
+            .where(
+                Forum.id == actual.c.id,
+                or_(
+                    Forum.thread_count != actual.c.threads,
+                    Forum.post_count != actual.c.posts,
+                ),
+            )
+            .values(
+                thread_count=actual.c.threads,
+                post_count=actual.c.posts,
+                updated_at=Forum.updated_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount
 
     async def get(self, thread_id: int) -> Thread | None:
         thread = await self.db_session.get(Thread, thread_id)
@@ -169,24 +316,32 @@ class ThreadRepository:
             thread.first_post_id = post.id
         thread.last_post_id = post.id
         thread.last_post_at = post.published_at
-        thread.post_count += 1
         await self.db_session.flush()
-        await self._adjust_forum_counts(thread.forum_id, post_delta=1)
+        if await self._adjust_post_count(thread, 1):
+            await self._adjust_forum_counts(thread.forum_id, post_delta=1)
         return thread
 
     async def delete(self, thread: Thread) -> Thread:
         thread.deleted = datetime.now(UTC)
         self.db_session.add(thread)
         await self.db_session.flush()
+        # Read after the flush has locked the row, so no post can be added between
+        # this and the forum update. The loaded value may be out of date.
+        post_count = await self.db_session.scalar(
+            select(Thread.post_count)
+            .where(Thread.id == thread.id)
+            .execution_options(skip_filter=True)
+        )
+        set_committed_value(thread, "post_count", post_count)
         await self._adjust_forum_counts(
-            thread.forum_id, thread_delta=-1, post_delta=-thread.post_count
+            thread.forum_id, thread_delta=-1, post_delta=-post_count
         )
         return thread
 
     async def detach_post(self, thread: Thread, post: Post) -> Thread:
         assert post.id != thread.first_post_id
-        thread.post_count -= 1
-        await self._adjust_forum_counts(thread.forum_id, post_delta=-1)
+        if await self._adjust_post_count(thread, -1):
+            await self._adjust_forum_counts(thread.forum_id, post_delta=-1)
         if post.id == thread.last_post_id:
             new_last_post = await self.db_session.execute(
                 select(Post.id, Post.published_at)

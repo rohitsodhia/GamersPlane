@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, undefer
 
 from app.configs import configs
-from app.exceptions import ConflictException, NotFoundException
+from app.exceptions import ConflictException, NotFoundException, ValidationError
 from app.models import (
     SheetTemplate,
     SheetTemplateFavorite,
@@ -14,11 +14,13 @@ from app.models import (
     System,
     User,
 )
+from app.repositories.autocomplete_repository import AutocompleteRepository
 from app.sheet_templates.defaults import default_template_layout
 from app.sheet_templates.layout_ids import IdDiff, mint_ids, validate_publish_ids
 from app.sheet_templates.layout_refs import validate_layout_refs
 from app.sheet_templates.layout_validation import (
     SCHEMA_VERSION,
+    autocomplete_uses,
     validate_publishable_layout,
 )
 
@@ -312,11 +314,26 @@ class SheetTemplateRepository:
 
         validate_publishable_layout(draft.layout)
         validate_layout_refs(draft.layout)
+        await self._check_autocomplete_lists(draft.layout, sheet_template.system_id)
         id_diff = validate_publish_ids(
             previous.layout if previous is not None else None, draft.layout
         )
 
         return await self.publish(draft), id_diff
+
+    async def _check_autocomplete_lists(self, layout: dict, system_id: str) -> None:
+        uses = autocomplete_uses(layout)
+        if not uses:
+            return
+        found = await AutocompleteRepository(self.db_session).get_list_keys(
+            system_id, {key for _, key in uses}
+        )
+        for path, key in uses:
+            if key not in found:
+                raise ValidationError(
+                    f"Template element at {path}: system '{system_id}' has no "
+                    f"autocomplete list '{key}'"
+                )
 
     async def discard_draft(
         self, sheet_template: SheetTemplate

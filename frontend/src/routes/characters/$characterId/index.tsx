@@ -163,6 +163,7 @@ function RouteComponent() {
 				initialValues={character.values ?? {}}
 				onLiveSave={onLiveSave}
 				canEditLive={character.can_edit_live}
+				systemId={template.system.id}
 			>
 				<SheetRenderer schema={character.layout} />
 			</SheetValuesProvider>

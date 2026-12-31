@@ -429,7 +429,8 @@ const isNegative = (value: unknown) => (parseWholeNumber(value) ?? 0) < 0;
 /**
  * Switches an `input` between text and whole number, converting its `default`
  * to match in the same result. A default the new type can't hold is removed:
- * unparseable text, or a negative number where negatives aren't allowed.
+ * unparseable text, or a negative number where negatives aren't allowed. A
+ * whole number also loses `autocomplete`, which only text takes.
  */
 export function setValueType(
 	layout: Layout,
@@ -451,6 +452,7 @@ export function setValueType(
 		const next = typeof current === "string" ? parseWholeNumber(current) : current;
 		const kept = allow_negative !== true && isNegative(next) ? undefined : next;
 		schema = setKey(schema, path, "default", kept).schema;
+		schema = setKey(schema, path, "autocomplete", undefined).schema;
 	}
 	return { schema, selection: path };
 }

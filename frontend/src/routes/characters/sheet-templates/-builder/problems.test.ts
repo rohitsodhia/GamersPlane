@@ -104,6 +104,34 @@ describe("names, options, and keys", () => {
 	});
 });
 
+describe("suggestion lists", () => {
+	const field = (name: string, extra: object) => ({ ...input(name), ...extra });
+	const layout = sheet(
+		field("a", { autocomplete: "skills" }),
+		field("b", { autocomplete: "feats" }),
+		field("c", { autocomplete: "Skills" }),
+		field("d", { autocomplete: "skills", value_type: "int" }),
+		{ type: "textarea", name: "e", autocomplete: "skills" },
+	);
+
+	it("reports what publishing refuses", () => {
+		const found = findProblems(layout, [{ key: "skills", label: "Skills" }]).map(
+			({ path, message }) => `${path?.[1]}: ${message}`,
+		);
+
+		expect(found).toEqual([
+			'3: This system has no suggestion list "feats".',
+			expect.stringContaining(`4: "Skills" can't be a suggestion list key.`),
+			"5: A whole number field can't have suggestions.",
+			"6: Only a text field can have suggestions.",
+		]);
+	});
+
+	it("calls no list missing before the lists have loaded", () => {
+		expect(at(layout)).toEqual(["4", "5", "6"]);
+	});
+});
+
 describe("repeated names in one scope", () => {
 	it("marks every block, through transparent containers and headers", () => {
 		expect(

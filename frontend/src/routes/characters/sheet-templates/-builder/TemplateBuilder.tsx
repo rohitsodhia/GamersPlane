@@ -8,6 +8,7 @@ import {
 	useRef,
 } from "react";
 import { Button } from "react-aria-components";
+import type { SystemList } from "#/queries/autocomplete";
 import { DesignCanvas, nodeSelector, parsePathKey } from "../-components/design-canvas";
 import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import { SheetRenderer } from "../-components/SheetRenderer";
@@ -94,6 +95,7 @@ export function TemplateBuilder({
 	onOpenCode,
 	history,
 	isLocked = false,
+	systemLists,
 }: {
 	/** Any parsed layout, including `{}` and one with no `elements` yet. */
 	schema: Layout;
@@ -102,11 +104,16 @@ export function TemplateBuilder({
 	history: BuilderHistory;
 	/** Ignores input that `inert` on an ancestor doesn't stop: document listeners. */
 	isLocked?: boolean;
+	/** The system's autocomplete lists; undefined until they've loaded. */
+	systemLists?: readonly SystemList[];
 }) {
 	// The compiler skips this component, and React Aria rebuilds the whole tree
 	// whenever the row objects change.
 	const layers = useMemo(() => layerTree(schema), [schema]);
-	const problems = useMemo(() => findProblems(schema), [schema]);
+	const problems = useMemo(
+		() => findProblems(schema, systemLists),
+		[schema, systemLists],
+	);
 	const marks = useMemo(() => problemLevels(problems), [problems]);
 	const layerProblems = useMemo(
 		() => rowProblems(layers, problems),
@@ -511,6 +518,7 @@ export function TemplateBuilder({
 					focusItem={focusItem}
 					required={requiredInfo}
 					problems={problems}
+					systemLists={systemLists}
 					block={block}
 					layers={
 						<LayersTree
