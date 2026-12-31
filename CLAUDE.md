@@ -86,6 +86,7 @@ Usage, flags, and output details are in the header of `frontend/screenshots/run.
 - Tell it to read files with the Read tool (using offset/limit for partial reads), not `cat`/`sed -n`/`head`/`tail` in Bash, and to change files only with Edit/Write. Bash reads need manual approval.
 - Split large work into phases, with a review between each.
 - When it reports back, review its diff (`git diff`, plus targeted reads only where something needs a closer look) before reporting to the user. Send fixes back to the subagent rather than making them in the main session.
+- When a feature is done, before it's merged, run `/code-review` on the branch as well as the end-of-feature test review (see Testing). They check different things: the code, and the tests.
 
 ### Testing
 
