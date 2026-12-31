@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import middleware
 from app.auth.routes import auth
+from app.autocomplete.acp_routes import autocomplete_acp
 from app.autocomplete.routes import autocomplete
 from app.characters.routes import characters
 from app.configs import configs
@@ -196,6 +197,8 @@ def create_app(init_db=True) -> FastAPI:
     app.include_router(rbac)
     app.include_router(sheet_templates)
     app.include_router(characters)
+    # Before the public router, whose `/{system_id}/{list_key}` also matches ACP paths.
+    app.include_router(autocomplete_acp)
     app.include_router(autocomplete)
     app.include_router(contact)
     app.include_router(faqs)

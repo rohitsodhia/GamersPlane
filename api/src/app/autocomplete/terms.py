@@ -5,6 +5,7 @@ import unicodedata
 from app.sheet_templates.layout_scopes import Scope, scope_for
 
 MAX_TERM_LENGTH = 100
+LIST_KEY_PATTERN = r"[a-z][a-z0-9_]{0,29}"
 
 _APOSTROPHES = frozenset("'\u2018\u2019\u02bc")
 
@@ -27,7 +28,9 @@ def normalize_search_name(value: str) -> str:
     return " ".join(unicodedata.normalize("NFC", "".join(kept)).split())
 
 
-def _display_name(value: str) -> str:
+def clean_term(value: str) -> tuple[str, str] | None:
+    """`value` as a term's ``(name, search name)``, or None if it can't be one:
+    nothing searchable, or too long."""
     # Postgres can't store NULs or lone surrogates in a varchar, and recording a
     # suggestion mustn't fail the character's save.
     printable = "".join(
@@ -35,7 +38,11 @@ def _display_name(value: str) -> str:
         for char in value
         if char.isspace() or unicodedata.category(char) not in ("Cc", "Cs")
     )
-    return " ".join(printable.split())
+    name = " ".join(printable.split())
+    search_name = normalize_search_name(name)
+    if not search_name or max(len(name), len(search_name)) > MAX_TERM_LENGTH:
+        return None
+    return name, search_name
 
 
 def collect_terms(values: object, layout: object) -> dict[tuple[str, str], str]:
@@ -56,13 +63,8 @@ def collect_terms(values: object, layout: object) -> dict[tuple[str, str], str]:
                     for row in (field.rows or {}).values():
                         walk(row.scope, value.get(row.id))
             elif field.autocomplete and isinstance(value, str):
-                name = _display_name(value)
-                search_name = normalize_search_name(name)
-                if (
-                    search_name
-                    and len(name) <= MAX_TERM_LENGTH
-                    and len(search_name) <= MAX_TERM_LENGTH
-                ):
+                if term := clean_term(value):
+                    name, search_name = term
                     terms.setdefault((field.autocomplete, search_name), name)
 
     if isinstance(layout, dict):

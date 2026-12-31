@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 import re
 
+from app.autocomplete.terms import LIST_KEY_PATTERN
 from app.exceptions import ValidationError
 from app.sheet_templates.layout_scopes import SCALAR_FIELD_TYPES
 from app.sheet_templates.layout_shapes import (
@@ -303,7 +304,7 @@ def _validate_value_type(node_type: str, node: dict, *, path: str) -> None:
         )
 
 
-_LIST_KEY_RE = re.compile(r"[a-z][a-z0-9_]{0,29}")
+_LIST_KEY_RE = re.compile(LIST_KEY_PATTERN)
 
 
 def _validate_autocomplete(node_type: str, node: dict, *, path: str) -> None:

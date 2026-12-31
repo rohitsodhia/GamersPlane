@@ -75,7 +75,8 @@ async def get_current_user(
     current_user: Principal, db_session: DBSessionDependency, full: bool = False
 ):
     # The ACP door is derived: forum moderators, role admins, and holders of any
-    # global ACP section permission (manage_users/faqs/reports; admin satisfies all).
+    # global ACP section permission (manage_users/faqs/reports/autocomplete; admin
+    # satisfies all).
     roots = await moderated_roots(db_session, current_user)
     forum_moderate = bool(roots)
     # Admins and moderators of a site (non-game) forum can create site roles; a
@@ -110,6 +111,7 @@ async def get_current_user(
             RolePermission.ValidPermissions.MANAGE_USERS.value,
             RolePermission.ValidPermissions.MANAGE_FAQS.value,
             RolePermission.ValidPermissions.MANAGE_REPORTS.value,
+            RolePermission.ValidPermissions.MANAGE_AUTOCOMPLETE.value,
         ),
         "forumModerate": forum_moderate,
         "siteModerate": site_moderate,

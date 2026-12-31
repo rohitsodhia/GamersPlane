@@ -1,10 +1,49 @@
 from collections.abc import Collection
 
-from sqlalchemy import case, func, select
+from sqlalchemy import Select, case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AutocompleteList, AutocompleteTerm, SheetTemplate
+from app.models import AutocompleteList, AutocompleteTerm, SheetTemplate, System
+
+
+def _list_data_query() -> Select:
+    counts = [
+        func.count(AutocompleteTerm.id)
+        .filter(AutocompleteTerm.status == status)
+        .label(f"{status.value}_count")
+        for status in AutocompleteTerm.Status
+    ]
+    return (
+        select(
+            AutocompleteList.id,
+            AutocompleteList.system_id,
+            System.name.label("system_name"),
+            AutocompleteList.key,
+            AutocompleteList.label,
+            *counts,
+        )
+        .join(System, System.id == AutocompleteList.system_id)
+        .outerjoin(AutocompleteTerm, AutocompleteTerm.list_id == AutocompleteList.id)
+        .group_by(AutocompleteList.id, System.id)
+    )
+
+
+def _term_data_query() -> Select:
+    return (
+        select(
+            AutocompleteTerm.id,
+            AutocompleteTerm.name,
+            AutocompleteTerm.status,
+            AutocompleteTerm.use_count,
+            AutocompleteList.id.label("list_id"),
+            AutocompleteList.label.label("list_label"),
+            System.id.label("system_id"),
+            System.name.label("system_name"),
+        )
+        .join(AutocompleteList, AutocompleteList.id == AutocompleteTerm.list_id)
+        .join(System, System.id == AutocompleteList.system_id)
+    )
 
 
 class AutocompleteRepository:
@@ -19,6 +58,149 @@ class AutocompleteRepository:
             .where(AutocompleteList.key.in_(keys))
         )
         return set(await self.db_session.scalars(query))
+
+    async def get_lists(self) -> list:
+        """Every list by system, then label, with its term counts by status."""
+        query = _list_data_query().order_by(
+            System.sort_name, System.id, AutocompleteList.label, AutocompleteList.id
+        )
+        return list((await self.db_session.execute(query)).all())
+
+    async def get_list_data(self, list_id: int):
+        """A list as :meth:`get_lists` returns it."""
+        query = _list_data_query().where(AutocompleteList.id == list_id)
+        return (await self.db_session.execute(query)).one()
+
+    async def get_list(self, list_id: int) -> AutocompleteList | None:
+        return await self.db_session.get(AutocompleteList, list_id)
+
+    async def add_list(self, system_id: str, key: str, label: str) -> AutocompleteList:
+        term_list = AutocompleteList(system_id=system_id, key=key, label=label)
+        self.db_session.add(term_list)
+        await self.db_session.flush()
+        return term_list
+
+    async def set_list_label(self, term_list: AutocompleteList, label: str) -> None:
+        term_list.label = label
+        await self.db_session.flush()
+
+    async def delete_list(self, term_list: AutocompleteList) -> None:
+        """Delete the list and its terms."""
+        await self.db_session.execute(
+            delete(AutocompleteTerm).where(AutocompleteTerm.list_id == term_list.id)
+        )
+        await self.db_session.delete(term_list)
+        await self.db_session.flush()
+
+    async def get_terms(
+        self,
+        status: AutocompleteTerm.Status,
+        *,
+        system_id: str | None,
+        list_id: int | None,
+        search: str | None,
+        by_name: bool,
+        page: int,
+        per_page: int,
+    ) -> tuple[list, int]:
+        """A page of the terms matching the filters (`search` already
+        normalized), and how many match in all."""
+        query = _term_data_query().where(AutocompleteTerm.status == status)
+        if system_id is not None:
+            query = query.where(AutocompleteList.system_id == system_id)
+        if list_id is not None:
+            query = query.where(AutocompleteList.id == list_id)
+        if search is not None:
+            query = query.where(
+                AutocompleteTerm.search_name.contains(search, autoescape=True)
+            )
+        total = await self.db_session.scalar(
+            select(func.count()).select_from(query.subquery())
+        )
+        order = [AutocompleteTerm.search_name, AutocompleteTerm.id]
+        if not by_name:
+            order.insert(0, AutocompleteTerm.use_count.desc())
+        query = query.order_by(*order).limit(per_page).offset((page - 1) * per_page)
+        return list((await self.db_session.execute(query)).all()), total or 0
+
+    async def get_term_data(self, term_id: int):
+        """A term as :meth:`get_terms` returns it."""
+        query = _term_data_query().where(AutocompleteTerm.id == term_id)
+        return (await self.db_session.execute(query)).one()
+
+    async def get_term(self, term_id: int) -> AutocompleteTerm | None:
+        return await self.db_session.get(AutocompleteTerm, term_id)
+
+    async def find_term(
+        self, list_id: int, search_name: str
+    ) -> AutocompleteTerm | None:
+        return await self.db_session.scalar(
+            select(AutocompleteTerm)
+            .where(AutocompleteTerm.list_id == list_id)
+            .where(AutocompleteTerm.search_name == search_name)
+        )
+
+    async def update_term(
+        self,
+        term: AutocompleteTerm,
+        *,
+        name: str | None,
+        search_name: str | None,
+        status: AutocompleteTerm.Status | None,
+    ) -> None:
+        """Change whichever of the values are given."""
+        if name is not None and search_name is not None:
+            term.name = name
+            term.search_name = search_name
+        if status is not None:
+            term.status = status
+        await self.db_session.flush()
+
+    async def add_approved_terms(
+        self, list_id: int, names: dict[str, str]
+    ) -> dict[str, int]:
+        """Put each of `names` (``search name -> name``) in the list as approved.
+        A pending or rejected one is approved under the given spelling; an
+        approved one is left alone. Returns the count of each outcome."""
+        added: set[str] = set()
+        approved = 0
+        if names:
+            statement = (
+                insert(AutocompleteTerm)
+                .values(
+                    [
+                        {
+                            "list_id": list_id,
+                            "search_name": search_name,
+                            "name": name,
+                            "status": AutocompleteTerm.Status.APPROVED,
+                            "use_count": 0,
+                        }
+                        # Sorted as `record_terms` does, so the two lock in one order.
+                        for search_name, name in sorted(names.items())
+                    ]
+                )
+                # Rather than looking first: a character save can add one meanwhile.
+                .on_conflict_do_nothing(index_elements=["list_id", "search_name"])
+                .returning(AutocompleteTerm.search_name)
+            )
+            added = set(await self.db_session.scalars(statement))
+            query = (
+                select(AutocompleteTerm)
+                .where(AutocompleteTerm.list_id == list_id)
+                .where(AutocompleteTerm.search_name.in_(names.keys() - added))
+                .where(AutocompleteTerm.status != AutocompleteTerm.Status.APPROVED)
+            )
+            for term in await self.db_session.scalars(query):
+                term.status = AutocompleteTerm.Status.APPROVED
+                term.name = names[term.search_name]
+                approved += 1
+            await self.db_session.flush()
+        return {
+            "added": len(added),
+            "approved": approved,
+            "unchanged": len(names) - len(added) - approved,
+        }
 
     async def record_terms(
         self, sheet_template_id: int, terms: dict[tuple[str, str], str]

@@ -49,6 +49,8 @@ import { Route as RegisterSuccessRouteImport } from './routes/register/success'
 import { Route as ToolsCardsRouteImport } from './routes/tools/cards'
 import { Route as ToolsDiceRouteImport } from './routes/tools/dice'
 import { Route as UserUserIdRouteImport } from './routes/user.$userId'
+import { Route as AcpAutocompleteIndexRouteImport } from './routes/acp/autocomplete.index'
+import { Route as AcpAutocompleteListsRouteImport } from './routes/acp/autocomplete.lists'
 import { Route as AcpForumsIndexRouteImport } from './routes/acp/forums/index'
 import { Route as AcpForumsForumIdRouteImport } from './routes/acp/forums/$forumId'
 import { Route as AcpReportsIndexRouteImport } from './routes/acp/reports.index'
@@ -281,6 +283,16 @@ const UserUserIdRoute = UserUserIdRouteImport.update({
   path: '/user/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcpAutocompleteIndexRoute = AcpAutocompleteIndexRouteImport.update({
+  id: '/autocomplete/',
+  path: '/autocomplete/',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
+const AcpAutocompleteListsRoute = AcpAutocompleteListsRouteImport.update({
+  id: '/autocomplete/lists',
+  path: '/autocomplete/lists',
+  getParentRoute: () => AcpRouteRoute,
+} as any)
 const AcpForumsIndexRoute = AcpForumsIndexRouteImport.update({
   id: '/forums/',
   path: '/forums/',
@@ -485,6 +497,7 @@ export interface FileRoutesByFullPath {
   '/games/': typeof GamesIndexRoute
   '/pms/': typeof PmsIndexRoute
   '/register/': typeof RegisterIndexRoute
+  '/acp/autocomplete/lists': typeof AcpAutocompleteListsRoute
   '/acp/forums/$forumId': typeof AcpForumsForumIdRouteWithChildren
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
   '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
@@ -500,6 +513,7 @@ export interface FileRoutesByFullPath {
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
   '/games/$gameId/npcs': typeof GamesGameIdNpcsRoute
+  '/acp/autocomplete/': typeof AcpAutocompleteIndexRoute
   '/acp/forums/': typeof AcpForumsIndexRoute
   '/acp/reports/': typeof AcpReportsIndexRoute
   '/acp/systems/': typeof AcpSystemsIndexRoute
@@ -555,6 +569,7 @@ export interface FileRoutesByTo {
   '/games': typeof GamesIndexRoute
   '/pms': typeof PmsIndexRoute
   '/register': typeof RegisterIndexRoute
+  '/acp/autocomplete/lists': typeof AcpAutocompleteListsRoute
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
   '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
   '/acp/systems/new': typeof AcpSystemsNewRoute
@@ -569,6 +584,7 @@ export interface FileRoutesByTo {
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
   '/games/$gameId/npcs': typeof GamesGameIdNpcsRoute
+  '/acp/autocomplete': typeof AcpAutocompleteIndexRoute
   '/acp/forums': typeof AcpForumsIndexRoute
   '/acp/reports': typeof AcpReportsIndexRoute
   '/acp/systems': typeof AcpSystemsIndexRoute
@@ -627,6 +643,7 @@ export interface FileRoutesById {
   '/games/': typeof GamesIndexRoute
   '/pms/': typeof PmsIndexRoute
   '/register/': typeof RegisterIndexRoute
+  '/acp/autocomplete/lists': typeof AcpAutocompleteListsRoute
   '/acp/forums/$forumId': typeof AcpForumsForumIdRouteWithChildren
   '/acp/role/$roleId': typeof AcpRoleRoleIdRoute
   '/acp/systems/$systemId': typeof AcpSystemsSystemIdRoute
@@ -642,6 +659,7 @@ export interface FileRoutesById {
   '/forums/thread/$threadId': typeof ForumsThreadThreadIdRoute
   '/games/$gameId/edit': typeof GamesGameIdEditRoute
   '/games/$gameId/npcs': typeof GamesGameIdNpcsRoute
+  '/acp/autocomplete/': typeof AcpAutocompleteIndexRoute
   '/acp/forums/': typeof AcpForumsIndexRoute
   '/acp/reports/': typeof AcpReportsIndexRoute
   '/acp/systems/': typeof AcpSystemsIndexRoute
@@ -701,6 +719,7 @@ export interface FileRouteTypes {
     | '/games/'
     | '/pms/'
     | '/register/'
+    | '/acp/autocomplete/lists'
     | '/acp/forums/$forumId'
     | '/acp/role/$roleId'
     | '/acp/systems/$systemId'
@@ -716,6 +735,7 @@ export interface FileRouteTypes {
     | '/forums/thread/$threadId'
     | '/games/$gameId/edit'
     | '/games/$gameId/npcs'
+    | '/acp/autocomplete/'
     | '/acp/forums/'
     | '/acp/reports/'
     | '/acp/systems/'
@@ -771,6 +791,7 @@ export interface FileRouteTypes {
     | '/games'
     | '/pms'
     | '/register'
+    | '/acp/autocomplete/lists'
     | '/acp/role/$roleId'
     | '/acp/systems/$systemId'
     | '/acp/systems/new'
@@ -785,6 +806,7 @@ export interface FileRouteTypes {
     | '/forums/thread/$threadId'
     | '/games/$gameId/edit'
     | '/games/$gameId/npcs'
+    | '/acp/autocomplete'
     | '/acp/forums'
     | '/acp/reports'
     | '/acp/systems'
@@ -842,6 +864,7 @@ export interface FileRouteTypes {
     | '/games/'
     | '/pms/'
     | '/register/'
+    | '/acp/autocomplete/lists'
     | '/acp/forums/$forumId'
     | '/acp/role/$roleId'
     | '/acp/systems/$systemId'
@@ -857,6 +880,7 @@ export interface FileRouteTypes {
     | '/forums/thread/$threadId'
     | '/games/$gameId/edit'
     | '/games/$gameId/npcs'
+    | '/acp/autocomplete/'
     | '/acp/forums/'
     | '/acp/reports/'
     | '/acp/systems/'
@@ -1209,6 +1233,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UserUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/acp/autocomplete/': {
+      id: '/acp/autocomplete/'
+      path: '/autocomplete'
+      fullPath: '/acp/autocomplete/'
+      preLoaderRoute: typeof AcpAutocompleteIndexRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
+    '/acp/autocomplete/lists': {
+      id: '/acp/autocomplete/lists'
+      path: '/autocomplete/lists'
+      fullPath: '/acp/autocomplete/lists'
+      preLoaderRoute: typeof AcpAutocompleteListsRouteImport
+      parentRoute: typeof AcpRouteRoute
+    }
     '/acp/forums/': {
       id: '/acp/forums/'
       path: '/forums'
@@ -1447,11 +1485,13 @@ interface AcpRouteRouteChildren {
   AcpRbacRoute: typeof AcpRbacRoute
   AcpUsersRoute: typeof AcpUsersRoute
   AcpIndexRoute: typeof AcpIndexRoute
+  AcpAutocompleteListsRoute: typeof AcpAutocompleteListsRoute
   AcpForumsForumIdRoute: typeof AcpForumsForumIdRouteWithChildren
   AcpRoleRoleIdRoute: typeof AcpRoleRoleIdRoute
   AcpSystemsSystemIdRoute: typeof AcpSystemsSystemIdRoute
   AcpSystemsNewRoute: typeof AcpSystemsNewRoute
   AcpUsersUserIdRoute: typeof AcpUsersUserIdRoute
+  AcpAutocompleteIndexRoute: typeof AcpAutocompleteIndexRoute
   AcpForumsIndexRoute: typeof AcpForumsIndexRoute
   AcpReportsIndexRoute: typeof AcpReportsIndexRoute
   AcpSystemsIndexRoute: typeof AcpSystemsIndexRoute
@@ -1464,11 +1504,13 @@ const AcpRouteRouteChildren: AcpRouteRouteChildren = {
   AcpRbacRoute: AcpRbacRoute,
   AcpUsersRoute: AcpUsersRoute,
   AcpIndexRoute: AcpIndexRoute,
+  AcpAutocompleteListsRoute: AcpAutocompleteListsRoute,
   AcpForumsForumIdRoute: AcpForumsForumIdRouteWithChildren,
   AcpRoleRoleIdRoute: AcpRoleRoleIdRoute,
   AcpSystemsSystemIdRoute: AcpSystemsSystemIdRoute,
   AcpSystemsNewRoute: AcpSystemsNewRoute,
   AcpUsersUserIdRoute: AcpUsersUserIdRoute,
+  AcpAutocompleteIndexRoute: AcpAutocompleteIndexRoute,
   AcpForumsIndexRoute: AcpForumsIndexRoute,
   AcpReportsIndexRoute: AcpReportsIndexRoute,
   AcpSystemsIndexRoute: AcpSystemsIndexRoute,
