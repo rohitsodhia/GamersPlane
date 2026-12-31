@@ -1,3 +1,4 @@
+from .autocomplete_factory import AutocompleteListFactory, AutocompleteTermFactory
 from .deck_type_factory import DeckTypeFactory
 from .faq_factory import FAQFactory
 from .forum_factory import ForumFactory

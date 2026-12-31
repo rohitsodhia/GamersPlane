@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import middleware
 from app.auth.routes import auth
+from app.autocomplete.routes import autocomplete
 from app.characters.routes import characters
 from app.configs import configs
 from app.contact.routes import contact
@@ -195,6 +196,7 @@ def create_app(init_db=True) -> FastAPI:
     app.include_router(rbac)
     app.include_router(sheet_templates)
     app.include_router(characters)
+    app.include_router(autocomplete)
     app.include_router(contact)
     app.include_router(faqs)
     app.include_router(publishers)

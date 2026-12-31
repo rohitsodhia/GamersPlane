@@ -5,6 +5,7 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, undefer
 
+from app.autocomplete.terms import collect_terms
 from app.characters.schemas import MAX_VALUES_SIZE
 from app.configs import configs
 from app.exceptions import ValidationError
@@ -17,6 +18,7 @@ from app.models import (
     System,
     User,
 )
+from app.repositories.autocomplete_repository import AutocompleteRepository
 from app.sheet_templates.character_values import (
     character_name,
     set_live_value,
@@ -63,10 +65,12 @@ class CharacterRepository:
             validate_character_values(
                 values, character.sheet_template_version.layout, character.values
             )
+            old_values = character.values
             character.values = values
             character.name = character_name(
                 values, character.sheet_template_version.layout
             )
+            await self._record_new_terms(character, old_values)
         await self.db_session.flush()
 
         return character
@@ -84,12 +88,31 @@ class CharacterRepository:
             raise ValidationError(
                 f"Character values can't exceed {MAX_VALUES_SIZE // 1024} KB"
             )
+        old_values = character.values
         # A new dict, so SQLAlchemy sees the JSON column change.
         character.values = values
         character.name = character_name(values, layout)
+        await self._record_new_terms(character, old_values)
         await self.db_session.flush()
 
         return character
+
+    async def _record_new_terms(
+        self, character: Character, old_values: dict | None
+    ) -> None:
+        """Count the autocomplete terms the character has now but didn't in
+        `old_values`, so resaving doesn't count them again."""
+        layout = character.sheet_template_version.layout
+        old = collect_terms(old_values, layout)
+        added = {
+            term: name
+            for term, name in collect_terms(character.values, layout).items()
+            if term not in old
+        }
+        if added:
+            await AutocompleteRepository(self.db_session).record_terms(
+                character.sheet_template_id, added
+            )
 
     async def move_template(
         self,

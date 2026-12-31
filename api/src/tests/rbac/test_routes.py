@@ -133,6 +133,7 @@ class TestGetPermissions:
             "manage_faqs",
             "manage_systems",
             "manage_reports",
+            "manage_autocomplete",
             "role_admin",
             "forum_read",
             "forum_write",

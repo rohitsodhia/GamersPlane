@@ -475,6 +475,58 @@ class TestValidateValueType:
             )
 
 
+class TestValidateAutocomplete:
+    @pytest.mark.parametrize("key", ["s", "class_features_2", "a" * 30])
+    def test_accepts_a_list_key_on_a_text_input(self, key):
+        validate_template_layout(
+            _layout(
+                {
+                    "type": "input",
+                    "name": "x",
+                    "value_type": "text",
+                    "autocomplete": key,
+                }
+            )
+        )
+
+    @pytest.mark.parametrize(
+        "key",
+        ["", 1, "Skills", "2nd", "a-b", "a" * 31],
+        ids=[
+            "empty",
+            "number",
+            "uppercase",
+            "leading-digit",
+            "hyphen",
+            "too-long",
+        ],
+    )
+    def test_rejects_a_bad_list_key(self, key):
+        with pytest.raises(ValidationError, match="must be a list key"):
+            validate_template_layout(
+                _layout({"type": "input", "name": "x", "autocomplete": key})
+            )
+
+    def test_rejects_it_on_other_types(self):
+        with pytest.raises(ValidationError, match="isn't allowed on a 'textarea'"):
+            validate_template_layout(
+                _layout({"type": "textarea", "name": "x", "autocomplete": "skills"})
+            )
+
+    def test_rejects_it_on_a_whole_number_input(self):
+        with pytest.raises(ValidationError, match="whole number input"):
+            validate_template_layout(
+                _layout(
+                    {
+                        "type": "input",
+                        "name": "x",
+                        "value_type": "int",
+                        "autocomplete": "skills",
+                    }
+                )
+            )
+
+
 class TestValidateInputFormat:
     @pytest.mark.parametrize("value", ["number", "signed"])
     def test_accepts_each_format(self, value):

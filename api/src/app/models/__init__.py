@@ -1,3 +1,4 @@
+from .autocomplete import AutocompleteList, AutocompleteTerm
 from .character import Character
 from .character_avatar import CharacterAvatar
 from .character_favorite import CharacterFavorite

@@ -44,6 +44,8 @@ class Field:
     live: bool = False
     # Textarea only: stores a rich-text document rather than a string.
     richtext: bool = False
+    # Input only: the key of the suggestion list its value draws from.
+    autocomplete: str | None = None
 
 
 def scope_for(nodes: object) -> Scope:
@@ -139,12 +141,14 @@ def _field_for(node: dict, name: str) -> Field | None:
             live=node.get("live") is True,
         )
     if node_type in SCALAR_FIELD_TYPES:
+        autocomplete = node.get("autocomplete") if node_type == "input" else None
         return Field(
             "value",
             node_id,
             node_type,
             live=node.get("live") is True,
             richtext=node_type == "textarea" and node.get("richtext") is True,
+            autocomplete=autocomplete if isinstance(autocomplete, str) else None,
         )
     if node_type == "text" and node.get("formula") is not None:
         return Field("value", node_id, node_type)

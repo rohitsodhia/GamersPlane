@@ -1,3 +1,4 @@
+from .autocomplete_repository import AutocompleteRepository
 from .character_repository import CharacterRepository
 from .deck_repository import DeckRepository
 from .event_repository import EventRepository

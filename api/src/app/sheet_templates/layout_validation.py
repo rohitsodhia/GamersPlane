@@ -154,6 +154,9 @@ def _validate_node(node: object, *, path: str, depth: int) -> None:
     if "allow_negative" in node:
         _validate_allow_negative(node_type, node, path=f"{path}.allow_negative")
 
+    if "autocomplete" in node:
+        _validate_autocomplete(node_type, node, path=f"{path}.autocomplete")
+
     if node_type == "input" and "format" in node:
         _validate_input_format(node["format"], path=f"{path}.format")
 
@@ -298,6 +301,44 @@ def _validate_value_type(node_type: str, node: dict, *, path: str) -> None:
         raise ValidationError(
             f"Template 'value_type' at {path} must be one of {', '.join(_VALUE_TYPES)}"
         )
+
+
+_LIST_KEY_RE = re.compile(r"[a-z][a-z0-9_]{0,29}")
+
+
+def _validate_autocomplete(node_type: str, node: dict, *, path: str) -> None:
+    if node_type != "input":
+        raise ValidationError(
+            f"'autocomplete' at {path} isn't allowed on a '{node_type}' (only input)"
+        )
+    key = node["autocomplete"]
+    if not isinstance(key, str) or not _LIST_KEY_RE.fullmatch(key):
+        raise ValidationError(
+            f"Template 'autocomplete' at {path} must be a list key: up to 30 "
+            "lowercase letters, digits, and underscores, starting with a letter"
+        )
+    if node.get("value_type") == "int":
+        raise ValidationError(
+            f"'autocomplete' at {path} isn't allowed on a whole number input"
+        )
+
+
+def autocomplete_uses(layout: dict) -> list[tuple[str, str]]:
+    """The ``(path, list key)`` of every `autocomplete` in a layout that has
+    passed :func:`validate_template_layout`."""
+    uses: list[tuple[str, str]] = []
+
+    def visit(nodes: list, path: str) -> None:
+        for index, node in enumerate(nodes):
+            node_path = f"{path}[{index}]"
+            if "autocomplete" in node:
+                uses.append((f"{node_path}.autocomplete", node["autocomplete"]))
+            for child_key in _CHILD_ELEMENT_KEYS:
+                if child_key in node:
+                    visit(node[child_key], f"{node_path}.{child_key}")
+
+    visit(layout["elements"], "elements")
+    return uses
 
 
 _INPUT_FORMATS = ("number", "signed")
