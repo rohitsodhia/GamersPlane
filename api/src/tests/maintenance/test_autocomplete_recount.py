@@ -3,9 +3,14 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
+from app.autocomplete.terms import normalize_search_name
 from app.maintenance import autocomplete_recount
 from app.models import AutocompleteTerm
-from app.repositories import CharacterRepository, SheetTemplateRepository
+from app.repositories import (
+    AutocompleteRepository,
+    CharacterRepository,
+    SheetTemplateRepository,
+)
 from tests.factories import (
     ActivatedUserFactory,
     AutocompleteListFactory,
@@ -199,6 +204,18 @@ class TestAutocompleteRecount:
         assert summary == "0 corrected, 0 added, 0 removed"
         assert await _terms(db_session) == {"Fresh": (Status.PENDING, 0)}
 
+    async def test_leaves_the_count_of_a_term_updated_since_the_run_started(
+        self, db_session, run_step, add_term
+    ):
+        await add_term(
+            "Fresh", use_count=5, updated_at=datetime.now(UTC) + timedelta(hours=1)
+        )
+
+        summary = await run_step(autocomplete_recount.recount_terms)
+
+        assert summary == "0 corrected, 0 added, 0 removed"
+        assert await _terms(db_session) == {"Fresh": (Status.PENDING, 5)}
+
     @pytest.mark.parametrize(
         "bad_layout, bad_values",
         [
@@ -238,3 +255,40 @@ class TestAutocompleteRecount:
             "Gone": (Status.PENDING, 0),
         }
         assert f"Skipped character {bad.id}" in maintenance_log.messages
+
+
+def _row(list_id, name, use_count):
+    return {
+        "list_id": list_id,
+        "search_name": normalize_search_name(name),
+        "name": name,
+        "use_count": use_count,
+    }
+
+
+class TestSetUseCounts:
+    async def test_skips_the_rows_of_a_list_that_no_longer_exists(
+        self, db_session, skills
+    ):
+        repository = AutocompleteRepository(db_session)
+        gone = _row(skills.id + 1000, "Rope", 1)
+
+        # A batch with nothing left to write, then a mixed one.
+        await repository.set_use_counts([gone], datetime.now(UTC))
+        await repository.set_use_counts(
+            [_row(skills.id, "Stealth", 2), gone], datetime.now(UTC)
+        )
+
+        assert await _terms(db_session) == {"Stealth": (Status.PENDING, 2)}
+
+    async def test_leaves_a_term_updated_since_the_given_time(
+        self, db_session, skills, add_term
+    ):
+        # Saved after the recount read the terms, so its row looks like a new one.
+        await add_term("Fresh", use_count=1, updated_at=datetime.now(UTC))
+
+        await AutocompleteRepository(db_session).set_use_counts(
+            [_row(skills.id, "Fresh", 7)], LONG_AGO + timedelta(days=1)
+        )
+
+        assert await _terms(db_session) == {"Fresh": (Status.PENDING, 1)}

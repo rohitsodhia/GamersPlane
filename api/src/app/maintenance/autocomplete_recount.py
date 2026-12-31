@@ -107,7 +107,10 @@ async def recount_terms(db_session: AsyncSession) -> str:
         name, count = uses.get(key, (None, 0))
         if term is None:
             added += 1
-        elif term.id in removed or term.use_count == count:
+        # A use recorded during the scan isn't in `uses`; the next run counts it.
+        elif (
+            term.id in removed or term.use_count == count or term.updated_at >= started
+        ):
             continue
         else:
             name = term.name
@@ -122,7 +125,7 @@ async def recount_terms(db_session: AsyncSession) -> str:
             }
         )
     for batch in batched(rows, BATCH_SIZE):
-        await repository.set_use_counts(list(batch))
+        await repository.set_use_counts(list(batch), started)
         await db_session.commit()
 
     summary = f"{corrected} corrected, {added} added, {len(removed)} removed"

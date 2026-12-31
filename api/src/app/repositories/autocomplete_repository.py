@@ -48,8 +48,29 @@ def _term_data_query() -> Select:
 
 
 class AutocompleteRepository:
+    """Anything locking several of a list's terms, or writing ones for a list that
+    may be gone, locks the list's row first, several lists in id order. Writers of
+    use counts share the lock; deleting a list or approving terms takes it alone."""
+
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
+
+    async def _share_lists(self, list_ids: Collection[int] | Select) -> set[int]:
+        """Returns the ids of the lists that still exist."""
+        query = (
+            select(AutocompleteList.id)
+            .where(AutocompleteList.id.in_(list_ids))
+            .order_by(AutocompleteList.id)
+            .with_for_update(read=True, key_share=True)
+        )
+        return set(await self.db_session.scalars(query))
+
+    async def _lock_list(self, list_id: int) -> None:
+        await self.db_session.execute(
+            select(AutocompleteList.id)
+            .where(AutocompleteList.id == list_id)
+            .with_for_update()
+        )
 
     async def get_list_keys(self, system_id: str, keys: Collection[str]) -> set[str]:
         """Which of `keys` are lists of the system."""
@@ -96,6 +117,7 @@ class AutocompleteRepository:
 
     async def delete_list(self, term_list: AutocompleteList) -> None:
         """Delete the list and its terms."""
+        await self._lock_list(term_list.id)
         await self.db_session.execute(
             delete(AutocompleteTerm).where(AutocompleteTerm.list_id == term_list.id)
         )
@@ -177,6 +199,7 @@ class AutocompleteRepository:
         """Put each of `names` (``search name -> name``) in the list as approved.
         A pending or rejected one is approved under the given spelling; an
         approved one is left alone. Returns the count of each outcome."""
+        await self._lock_list(list_id)
         added: set[str] = set()
         approved = 0
         if names:
@@ -191,8 +214,7 @@ class AutocompleteRepository:
                             "status": AutocompleteTerm.Status.APPROVED,
                             "use_count": 0,
                         }
-                        # Sorted as `record_terms` does, so the two lock in one order.
-                        for search_name, name in sorted(names.items())
+                        for search_name, name in names.items()
                     ]
                 )
                 # Rather than looking first: a character save can add one meanwhile.
@@ -228,6 +250,8 @@ class AutocompleteRepository:
             .join(SheetTemplate, SheetTemplate.system_id == AutocompleteList.system_id)
             .where(SheetTemplate.id == sheet_template_id)
             .where(AutocompleteList.key.in_({key for key, _ in terms}))
+            .order_by(AutocompleteList.id)
+            .with_for_update(read=True, key_share=True, of=AutocompleteList)
             # A deleted template's characters are still edited.
             .execution_options(skip_filter=True)
         )
@@ -283,7 +307,7 @@ class AutocompleteRepository:
 
     async def get_all_term_uses(self) -> list:
         """Every term's ``id``, ``list_id``, ``search_name``, ``name``, ``status``,
-        and ``use_count``."""
+        ``use_count``, and ``updated_at``."""
         query = select(
             AutocompleteTerm.id,
             AutocompleteTerm.list_id,
@@ -291,13 +315,19 @@ class AutocompleteRepository:
             AutocompleteTerm.name,
             AutocompleteTerm.status,
             AutocompleteTerm.use_count,
+            AutocompleteTerm.updated_at,
         )
         return list((await self.db_session.execute(query)).all())
 
-    async def set_use_counts(self, rows: list[dict]) -> None:
+    async def set_use_counts(self, rows: list[dict], before: datetime) -> None:
         """Set each row's ``use_count``, adding missing terms as pending. Each row
         has ``list_id``, ``search_name``, ``name``, and ``use_count``; pass them
-        ordered by the first two, as ``record_terms`` locks."""
+        ordered by the first two, as ``record_terms`` locks. Rows of deleted lists
+        are skipped, as are terms updated since `before`."""
+        list_ids = await self._share_lists({row["list_id"] for row in rows})
+        rows = [row for row in rows if row["list_id"] in list_ids]
+        if not rows:
+            return
         statement = insert(AutocompleteTerm)
         statement = statement.on_conflict_do_update(
             index_elements=["list_id", "search_name"],
@@ -306,6 +336,7 @@ class AutocompleteRepository:
                 "use_count": statement.excluded.use_count,
                 "updated_at": AutocompleteTerm.updated_at,
             },
+            where=AutocompleteTerm.updated_at < before,
         )
         await self.db_session.execute(
             statement,
@@ -317,6 +348,9 @@ class AutocompleteRepository:
     ) -> set[int]:
         """Delete those of `term_ids` that are pending and were neither created nor
         updated since `before`. Returns the ids deleted."""
+        await self._share_lists(
+            select(AutocompleteTerm.list_id).where(AutocompleteTerm.id.in_(term_ids))
+        )
         # A DELETE locks in no set order, so lock in `record_terms`'s first. The
         # "C" collation sorts as Python does.
         await self.db_session.execute(
