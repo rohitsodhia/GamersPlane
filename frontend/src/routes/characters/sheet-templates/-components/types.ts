@@ -303,11 +303,11 @@ export interface RepeaterElement extends BaseElement {
 	 * flex rows.
 	 */
 	columns?: string[];
-	/** Extra author class (prefixed like `class`) applied to each row wrapper. */
+	/** Extra author class (resolved like `class`, bundles included) applied to each row wrapper. */
 	row_class?: string;
 	/** Text for the auto-rendered add control. Default "Add". */
 	add_label?: string;
-	/** Extra author class (prefixed like `class`) for the add control. */
+	/** Extra author class (resolved like `class`, bundles included) for the add control. */
 	add_class?: string;
 	/**
 	 * Placement of the auto-rendered add control. Ignored when the template
@@ -575,7 +575,7 @@ export interface TemplateGridElement extends BaseElement {
 	 * tracks, applied as inline style.
 	 */
 	columns?: string[];
-	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
+	/** Extra author class (resolved like `class`, bundles included) applied to every row wrapper. */
 	row_class?: string;
 }
 
@@ -593,7 +593,7 @@ export interface GridElement extends BaseElement {
 	content?: (GridHeaderElement | GridRowElement)[];
 	/** Track sizes; see `TemplateGridElement.columns`. */
 	columns?: string[];
-	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
+	/** Extra author class (resolved like `class`, bundles included) applied to every row wrapper. */
 	row_class?: string;
 }
 

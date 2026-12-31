@@ -762,9 +762,9 @@ is an array of row records, each keyed by its child elements' own `name`s.
 | `header` | array | Optional. Column headers, rendered once above the rows. Use literal `text`, never `label` (a header describes a whole column, not one control). When `header` is set, put no `label`s in the row template. |
 | `row_layout` | `"stack"` \| `"row"` | Optional. Field arrangement within a row. Default `"stack"`. |
 | `columns` | string[] | Optional. Grid track list (§8.4). One entry per header cell **plus one for every non-header cell a row can render** (a `collapsible`, an add/remove `button`, a toggle), in template order. Only meaningful with `row_layout: "row"`. When present, header and rows lay out as aligned CSS-grid subgrids so headers sit over their inputs. |
-| `row_class` | string | Optional. Extra class on each row wrapper. |
+| `row_class` | string | Optional. Extra class or `classes` bundle on each row wrapper. |
 | `add_label` | string | Optional. Text for the auto-rendered add control. Default `"Add"`. |
-| `add_class` | string | Optional. Extra class on the add control. |
+| `add_class` | string | Optional. Extra class or `classes` bundle on the add control. |
 | `add_button_pos` | string | Optional. `"top"`, `"bottom"` (default), `"header"` (needs `header`), `"row-end"` (trailing the last row). Ignored when the template places its own add button (§5.2). |
 | `min` | number | Optional. Minimum rows; remove is hidden at this floor. Default `0`. |
 | `max` | number | Optional. Maximum rows; add is hidden at this ceiling. |
@@ -846,7 +846,7 @@ Keys common to both:
 |---|---|---|
 | `name` | string | Required. Storage key (holds the object). |
 | `columns` | string[] | Optional. Grid track list (§8.4), one entry per column. Falls back to a label column + one flexible column. |
-| `row_class` | string | Optional. Extra class on every row wrapper. |
+| `row_class` | string | Optional. Extra class or `classes` bundle on every row wrapper. |
 
 A field in a table is named, for screen readers, by its row's label (a first
 cell that is a `label` or literal `text`) and its column's header. Each cell takes
@@ -1179,9 +1179,12 @@ prefixed. A prefixed token with no rule in `char-sheet.css` is inert (a
 misspelling does nothing, with no warning). A token with characters outside
 lowercase letters, digits, `-`, and `_` is dropped with a dev warning. Because
 of the prefix, a token can never reach a global or app class, and the internal
-styling the components apply to themselves isn't authorable (§13). The same rule applies to
-`class_when` keys (§7.5) and to `row_class` / `add_class` on `repeater` /
-`template_grid` / `grid`.
+styling the components apply to themselves isn't authorable (§13).
+
+`row_class` (on `repeater`, `template_grid`, and `grid`) and `add_class` (on
+`repeater`) resolve tokens the same way, bundles included. `class_when` keys
+(§7.5) are always prefixed and can't name a bundle; use `style_when` for
+conditional styles.
 
 ### 8.2 Inline `styles` allowlist
 
@@ -1246,7 +1249,9 @@ Notes:
 ### 8.3 Reusable bundles (`classes`)
 
 Define named `styles` bundles at the top of the schema; reference one (or
-several, space-separated) by putting the name in an element's `class`.
+several, space-separated) by putting the name in an element's `class`, or in
+`row_class` / `add_class`. On a `grid`, a `grid_row`'s own `class` and `styles`
+beat the grid's `row_class`, property by property.
 
 ```jsonc
 {

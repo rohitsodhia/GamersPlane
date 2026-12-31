@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import {
@@ -20,6 +20,7 @@ export interface RepeaterRowParams {
 	rowLayout: RowLayout;
 	isGrid: boolean;
 	rowClass?: string;
+	rowStyle?: CSSProperties;
 	addButtonPos: AddButtonPos;
 	/** The auto-rendered add control for a trailing "row-end" slot, or null (at `max`, or template places its own). */
 	addButton: ReactNode;
@@ -46,6 +47,7 @@ export function buildRepeaterRow({
 	rowLayout,
 	isGrid,
 	rowClass,
+	rowStyle,
 	addButtonPos,
 	addButton,
 	canAdd,
@@ -106,6 +108,7 @@ export function buildRepeaterRow({
 							isGrid && styles["repeater-row--grid"],
 							rowClass,
 						)}
+						style={rowStyle}
 					>
 						{cells}
 					</div>
