@@ -246,6 +246,79 @@ class TestThreadRepository:
         assert thread.last_post_at == third_post.published_at
         assert thread.post_count == 2
 
+    @pytest.fixture
+    async def thread_with_reply(self, repository, create, forum):
+        thread = await repository.create(forum.id, Thread.Options())
+        posts = [await create(PostFactory, thread=thread) for _ in range(2)]
+        for post in posts:
+            await repository.attach_new_post(thread, post)
+        return thread, posts[1]
+
+    async def _set_row_count(self, db_session, thread, count):
+        """Change the row behind the loaded object, as another request would."""
+        await db_session.execute(
+            text("UPDATE threads SET post_count = :count WHERE id = :id"),
+            {"count": count, "id": thread.id},
+        )
+
+    async def _row_count(self, db_session, thread):
+        return await db_session.scalar(
+            text("SELECT post_count FROM threads WHERE id = :id"), {"id": thread.id}
+        )
+
+    async def test_attach_new_post_adds_to_the_rows_count(
+        self, repository, create, db_session, thread_with_reply
+    ):
+        thread, _ = thread_with_reply
+        await self._set_row_count(db_session, thread, 7)
+        post = await create(PostFactory, thread=thread)
+
+        await repository.attach_new_post(thread, post)
+
+        assert await self._row_count(db_session, thread) == 8
+        assert thread.post_count == 8
+        assert thread not in db_session.dirty
+
+    async def test_detach_post_takes_from_the_rows_count(
+        self, repository, db_session, thread_with_reply
+    ):
+        thread, reply = thread_with_reply
+        await self._set_row_count(db_session, thread, 7)
+
+        await repository.detach_post(thread, reply)
+
+        assert await self._row_count(db_session, thread) == 6
+        assert thread.post_count == 6
+
+    async def test_delete_takes_the_rows_count_from_the_forum(
+        self, repository, db_session, forum, thread_with_reply
+    ):
+        thread, _ = thread_with_reply
+        await self._set_row_count(db_session, thread, 1)
+
+        await repository.delete(thread)
+
+        assert forum.post_count == 1
+
+    @pytest.mark.parametrize("action", ["attach_new_post", "detach_post"])
+    async def test_post_changes_on_a_deleted_thread_leave_the_forum_count(
+        self, repository, create, db_session, forum, thread_with_reply, action
+    ):
+        thread, reply = thread_with_reply
+        post = (
+            await create(PostFactory, thread=thread)
+            if action == "attach_new_post"
+            else reply
+        )
+        await db_session.execute(
+            text("UPDATE threads SET deleted = now() WHERE id = :id"),
+            {"id": thread.id},
+        )
+
+        await getattr(repository, action)(thread, post)
+
+        assert forum.post_count == 2
+
     async def test_get_last_posts_by_forum_ids_across_multiple_threads(
         self, repository, create, forum
     ):

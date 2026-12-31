@@ -1,6 +1,7 @@
 from collections.abc import Collection
+from datetime import datetime
 
-from sqlalchemy import Select, case, delete, func, select
+from sqlalchemy import Select, case, delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -253,6 +254,86 @@ class AutocompleteRepository:
         # could exceed Postgres's parameter limit.
         await self.db_session.execute(statement, rows)
         await self.db_session.flush()
+
+    async def get_oldest_transaction_start(self) -> datetime:
+        """When the oldest transaction open on this database began (this one, if no
+        other is older). Terms are stamped with their transaction's start, so
+        anything committed from now on is stamped no earlier than this."""
+        return await self.db_session.scalar(
+            text(
+                "SELECT least(now(), min(xact_start)) FROM pg_stat_activity "
+                "WHERE datname = current_database()"
+            )
+        )
+
+    async def get_all_list_ids(self) -> dict[tuple[str, str], int]:
+        """``(system id, key) -> list id`` for every list."""
+        query = select(
+            AutocompleteList.system_id, AutocompleteList.key, AutocompleteList.id
+        )
+        return {
+            (system_id, key): id
+            for system_id, key, id in await self.db_session.execute(query)
+        }
+
+    async def get_all_term_uses(self) -> list:
+        """Every term's ``id``, ``list_id``, ``search_name``, ``name``, ``status``,
+        and ``use_count``."""
+        query = select(
+            AutocompleteTerm.id,
+            AutocompleteTerm.list_id,
+            AutocompleteTerm.search_name,
+            AutocompleteTerm.name,
+            AutocompleteTerm.status,
+            AutocompleteTerm.use_count,
+        )
+        return list((await self.db_session.execute(query)).all())
+
+    async def set_use_counts(self, rows: list[dict]) -> None:
+        """Set each row's ``use_count``, adding missing terms as pending. Each row
+        has ``list_id``, ``search_name``, ``name``, and ``use_count``; pass them
+        ordered by the first two, as ``record_terms`` locks."""
+        statement = insert(AutocompleteTerm)
+        statement = statement.on_conflict_do_update(
+            index_elements=["list_id", "search_name"],
+            # `updated_at` marks terms in recent use, which a recount isn't.
+            set_={
+                "use_count": statement.excluded.use_count,
+                "updated_at": AutocompleteTerm.updated_at,
+            },
+        )
+        await self.db_session.execute(
+            statement,
+            [{**row, "status": AutocompleteTerm.Status.PENDING} for row in rows],
+        )
+
+    async def delete_stale_pending_terms(
+        self, term_ids: list[int], before: datetime
+    ) -> set[int]:
+        """Delete those of `term_ids` that are pending and were neither created nor
+        updated since `before`. Returns the ids deleted."""
+        # A DELETE locks in no set order, so lock in `record_terms`'s first. The
+        # "C" collation sorts as Python does.
+        await self.db_session.execute(
+            select(AutocompleteTerm.id)
+            .where(AutocompleteTerm.id.in_(term_ids))
+            .order_by(
+                AutocompleteTerm.list_id, AutocompleteTerm.search_name.collate("C")
+            )
+            .with_for_update()
+        )
+        statement = (
+            delete(AutocompleteTerm)
+            .where(
+                AutocompleteTerm.id.in_(term_ids),
+                AutocompleteTerm.status == AutocompleteTerm.Status.PENDING,
+                AutocompleteTerm.created_at < before,
+                AutocompleteTerm.updated_at < before,
+            )
+            .returning(AutocompleteTerm.id)
+            .execution_options(synchronize_session=False)
+        )
+        return set(await self.db_session.scalars(statement))
 
     async def search(
         self, system_id: str, key: str, search: str, limit: int = 10

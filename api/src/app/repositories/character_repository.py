@@ -270,6 +270,38 @@ class CharacterRepository:
             )
         )
 
+    async def get_batch_refs(self, after_id: int, limit: int) -> list:
+        """The next live characters by id, as ``(id, sheet_template_version_id,
+        system_id)``, whatever the state of their template."""
+        query = (
+            select(
+                Character.id,
+                Character.sheet_template_version_id,
+                SheetTemplate.system_id,
+            )
+            .join(SheetTemplate, SheetTemplate.id == Character.sheet_template_id)
+            .where(Character.id > after_id, Character.deleted.is_(None))
+            .order_by(Character.id)
+            .limit(limit)
+            .execution_options(skip_filter=True)
+        )
+        return list((await self.db_session.execute(query)).all())
+
+    async def get_values(self, ids: list[int]) -> dict[int, dict | None]:
+        query = (
+            select(Character.id, Character.values)
+            .where(Character.id.in_(ids))
+            .execution_options(skip_filter=True)
+        )
+        return {id: values for id, values in await self.db_session.execute(query)}
+
+    async def get_version_layout(self, version_id: int) -> dict | None:
+        return await self.db_session.scalar(
+            select(SheetTemplateVersion.layout).where(
+                SheetTemplateVersion.id == version_id
+            )
+        )
+
     async def has_character_on_template(self, template_id: int) -> bool:
         """Whether the principal has a character using the template, whichever
         version it's pinned to."""

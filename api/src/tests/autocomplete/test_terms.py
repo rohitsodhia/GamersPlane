@@ -1,6 +1,10 @@
 import pytest
 
-from app.autocomplete.terms import collect_terms, normalize_search_name
+from app.autocomplete.terms import (
+    collect_terms,
+    has_autocomplete_fields,
+    normalize_search_name,
+)
 
 
 class TestNormalizeSearchName:
@@ -73,6 +77,19 @@ LAYOUT = {
         },
     ],
 }
+
+
+class TestHasAutocompleteFields:
+    @pytest.mark.parametrize(
+        "element",
+        LAYOUT["elements"][2:],
+        ids=["repeater-row", "grid-row", "template-grid-row"],
+    )
+    def test_finds_a_field_nested_in_rows(self, element):
+        assert has_autocomplete_fields({"elements": [element]})
+
+    def test_is_false_without_one(self):
+        assert not has_autocomplete_fields({"elements": [LAYOUT["elements"][1]]})
 
 
 class TestCollectTerms:

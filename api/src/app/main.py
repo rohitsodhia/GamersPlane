@@ -1,6 +1,5 @@
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
 from random import seed
 
 from fastapi import Depends, FastAPI, Request
@@ -16,6 +15,7 @@ from app.configs import configs
 from app.contact.routes import contact
 from app.database import (
     get_db_session,
+    init_session_manager,
     session_manager,
 )
 from app.deck_types.routes import deck_types
@@ -86,25 +86,7 @@ def create_app(init_db=True) -> FastAPI:
         app_logger.setLevel(logging.INFO)
 
     if init_db:
-        ssh_config = {}
-        if (
-            configs.DATABASE_SSH_USERNAME
-            and configs.DATABASE_SSH_PKEY
-            and Path(configs.DATABASE_SSH_PKEY).exists()
-        ):
-            ssh_config = {
-                "ssh_user": configs.DATABASE_SSH_USERNAME,
-                "ssh_pkey": configs.DATABASE_SSH_PKEY,
-            }
-        session_manager.init(
-            host=configs.DATABASE_HOST,
-            port=configs.DATABASE_PORT,
-            user=configs.DATABASE_USER,
-            password=configs.DATABASE_PASSWORD,
-            database=configs.DATABASE_DATABASE,
-            dialect=configs.DATABASE_DIALECT,
-            ssh_config=ssh_config,
-        )
+        init_session_manager()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

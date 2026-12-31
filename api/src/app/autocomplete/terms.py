@@ -45,6 +45,18 @@ def clean_term(value: str) -> tuple[str, str] | None:
     return name, search_name
 
 
+def has_autocomplete_fields(layout: dict) -> bool:
+    def walk(scope: Scope) -> bool:
+        return any(
+            field.autocomplete
+            or walk(field.row_scope or {})
+            or any(walk(row.scope) for row in (field.rows or {}).values())
+            for field in scope.values()
+        )
+
+    return walk(scope_for(layout.get("elements")))
+
+
 def collect_terms(values: object, layout: object) -> dict[tuple[str, str], str]:
     """Each term entered in an `autocomplete` field of `values`, as
     ``(list key, search name) -> name``. The first spelling of a term wins."""
