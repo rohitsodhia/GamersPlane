@@ -27,11 +27,20 @@ const HSL_COLOR_RE =
 // Not checked against the real color-name table — a made-up name just fails
 // silently in the browser, same as any other invalid CSS value.
 const NAMED_COLOR_RE = /^[a-zA-Z]+$/;
-const isColor = (v: string) =>
+const isPlainColor = (v: string) =>
 	HEX_COLOR_RE.test(v) ||
 	RGB_COLOR_RE.test(v) ||
 	HSL_COLOR_RE.test(v) ||
 	NAMED_COLOR_RE.test(v);
+
+const LIGHT_DARK_RE = /^light-dark\((.*)\)$/;
+const isLightDark = (v: string) => {
+	const m = LIGHT_DARK_RE.exec(v);
+	if (!m) return false;
+	const args = splitTopLevel(m[1], ",");
+	return args.length === 2 && args.every(isPlainColor);
+};
+const isColor = (v: string) => isPlainColor(v) || isLightDark(v);
 
 const isEnum =
 	<T extends string>(values: readonly T[]) =>
@@ -40,7 +49,7 @@ const isEnum =
 
 const isSpaceSeparated =
 	(tokenOk: (t: string) => boolean, maxTokens: number) => (v: string) => {
-		const tokens = v.trim().split(/\s+/);
+		const tokens = splitTopLevel(v, " ");
 		return tokens.length > 0 && tokens.length <= maxTokens && tokens.every(tokenOk);
 	};
 

@@ -100,6 +100,30 @@ describe("resolveElementStyles — styles", () => {
 	});
 });
 
+describe("colors", () => {
+	it.each([
+		["color", "light-dark(#b5342a, #ff8a75)"],
+		["background-color", "light-dark(rgb(1, 2, 3), hsl(120, 50%, 20%))"],
+		["border-color", "light-dark(red, blue) rgb(1, 2, 3) #fff"],
+	])("accepts %s: %s", (property, value) => {
+		expect(Object.values(resolveStyles({ [property]: value }, ctx) ?? {})).toEqual([
+			value,
+		]);
+	});
+
+	it.each([
+		["color", "light-dark(red)"],
+		["color", "light-dark(red, blue, green)"],
+		["color", "light-dark(red, light-dark(red, blue))"],
+		["color", "light-dark(red, var(--x))"],
+		["color", "light-dark(red, url(https://example.com/a.png))"],
+		["color", "light-dark(red, blue) green"],
+		["border-color", "red red red red light-dark(red, blue)"],
+	])("rejects %s: %s", (property, value) => {
+		expect(resolveStyles({ [property]: value }, ctx)).toBeUndefined();
+	});
+});
+
 describe("background-image", () => {
 	it.each([
 		["https://example.com/a.png", "https URL, unquoted"],

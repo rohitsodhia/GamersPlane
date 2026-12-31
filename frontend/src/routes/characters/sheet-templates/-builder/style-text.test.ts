@@ -32,6 +32,11 @@ describe("parseStyles", () => {
 		});
 	});
 
+	it("reads a light-dark() color back as it was written", () => {
+		const styles = { "border-color": "light-dark(#aaa, #555) red", top: "0" };
+		expect(parseStyles(formatStyles(styles))).toEqual({ ok: true, value: styles });
+	});
+
 	it.each([
 		["constructor: red", '"constructor" isn\'t allowed.'],
 		["color:", '"color" needs a value.'],
