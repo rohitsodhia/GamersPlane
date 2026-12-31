@@ -366,11 +366,12 @@ async def cli_seed():
         admin_role.users.append(primary_user)
         session.add(admin_role)
         moderator_role = Role(
-            id=Role.MODERATOR_ID, name="Moderators", owner=primary_user
+            id=Role.MODERATOR_ID, name="Moderator", owner=primary_user
         )
         moderator_role.grant(RolePermission.ValidPermissions.MANAGE_USERS)
         moderator_role.grant(RolePermission.ValidPermissions.MANAGE_FAQS)
         moderator_role.grant(RolePermission.ValidPermissions.MANAGE_REPORTS)
+        moderator_role.grant(RolePermission.ValidPermissions.MANAGE_AUTOCOMPLETE)
         moderator_role.grant(
             RolePermission.ValidPermissions.FORUM_MODERATE,
             scope_type=RolePermission.ScopeTypes.FORUM,
