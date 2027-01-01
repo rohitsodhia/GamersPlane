@@ -62,7 +62,7 @@
 				{
 					"type": "group",					"content": [
 						{ "type": "label", "text": "Level (default)" },
-						{ "type": "input", "name": "level", "value_type": "int", "maxlength": 2, "default": 3, "size": "xs" }
+						{ "type": "input", "name": "level", "value_type": "int", "maxlength": 2, "default": 3 }
 					]
 				},
 				{
@@ -79,7 +79,7 @@
 				{
 					"type": "group",					"content": [
 						{ "type": "label", "text": "Speed (attach_label on first)" },
-						{ "type": "input", "name": "speed", "value_type": "int", "maxlength": 3, "attach_label": true, "size": "sm" },
+						{ "type": "input", "name": "speed", "value_type": "int", "maxlength": 3, "attach_label": true },
 						{ "type": "select", "name": "speed_unit", "default": "ft", "values": ["ft", "m"] }
 					]
 				},
@@ -464,7 +464,7 @@
 					"type": "repeater",
 					"name": "classes",
 					"row_layout": "row",
-					"columns": ["10rem", "5rem", "max-content", "1fr", "max-content"],
+					"columns": ["1fr", "5rem", "max-content", "max-content"],
 					"header": [
 						{ "type": "text", "text": "Class" },
 						{ "type": "text", "text": "Level" }

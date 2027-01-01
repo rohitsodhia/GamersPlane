@@ -3,7 +3,7 @@ import type { Expr } from "../-components/formula";
 import { printFormula } from "../-components/formula-text";
 import type { NodePath } from "../-components/node-path";
 import { sectionKind } from "../-components/section-kind";
-import { isNonNegativeLength } from "../-components/style-allowlist";
+import { isNonNegativeLength, validateColumns } from "../-components/style-allowlist";
 import type {
 	AddButtonPos,
 	GridItem,
@@ -15,7 +15,7 @@ import type {
 	SheetSize,
 	StyleWhen,
 } from "../-components/types";
-import { parseWholeNumber } from "../-components/whole-number";
+import { parseWholeNumber, wholeNumberSize } from "../-components/whole-number";
 import {
 	firstLabelIndex,
 	hasClassToken,
@@ -84,6 +84,8 @@ export interface FieldDescriptor {
 	unsetLabel?: string;
 	/** What the renderer assumes when the key is absent; shown, never written. */
 	default?: string | number | boolean;
+	/** A default that depends on the node or where it sits, in place of `default`. */
+	dynamicDefault?: (node: SheetElement, context: FieldContext) => string;
 	required?: boolean;
 	/** Shown in the pane's collapsed Advanced section instead of the default view. */
 	advanced?: true;
@@ -108,6 +110,8 @@ export type Parsed = { ok: true; value: unknown } | { ok: false; error: string }
 export interface FieldContext {
 	headerCell: boolean;
 	inGroup: boolean;
+	/** In a table row, where an unsized input fills its column. */
+	inTable: boolean;
 	/** The system's autocomplete lists; undefined until they've loaded. */
 	systemLists?: readonly SystemList[];
 }
@@ -342,7 +346,11 @@ const ATTACH_LABEL_FIELD = bool("attach_label", "Label targets this field", {
 		write: (layout, path, value) => setAttachLabel(layout, path, value === true),
 	},
 });
-const SIZE_FIELD = choice("size", "Size", SIZES, { default: "full" });
+const SIZE_FIELD = choice("size", "Size", SIZES, {
+	default: "full",
+	dynamicDefault: (node, { inTable }) =>
+		isWholeInput(node) && !inTable ? wholeNumberSize(node.maxlength) : "full",
+});
 // A select with no size renders at its natural width, unlike an input.
 const SELECT_SIZE_FIELD = choice("size", "Size", SIZES);
 
@@ -986,6 +994,21 @@ export function isHeaderCell(layout: Layout, path: NodePath): boolean {
 		(parent.type === "template_grid" || parent.type === "repeater") &&
 		ref.slot === "header"
 	);
+}
+
+/** Whether the node at `path` renders in a table row, as `InTableContext` has it. */
+export function isInTable(layout: Layout, path: NodePath): boolean {
+	for (let end = path.length - 2; end >= 2; end -= 2) {
+		const node = getNode(layout, path.slice(0, end));
+		const slot = path[end];
+		if (node?.type === "collapsible") return false;
+		if (node?.type === "grid_row") return true;
+		if (node?.type === "template_grid" && slot === "template") return true;
+		if (node?.type === "repeater" && slot === "content") {
+			return validateColumns(node.columns, "repeater") != null;
+		}
+	}
+	return false;
 }
 
 // Not in any descriptor's `fields`: it applies to every type, but only inside a header.

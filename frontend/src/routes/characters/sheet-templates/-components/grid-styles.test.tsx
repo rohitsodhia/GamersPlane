@@ -126,6 +126,62 @@ describe("grid row and header styling", () => {
 	});
 });
 
+describe("an author's text-align in a table", () => {
+	// Cells read this variable in place of their default, inherited or their own.
+	const authorAlign = (element: Element | null | undefined) =>
+		(element as HTMLElement).style.getPropertyValue("--char-sheet-author-align");
+
+	it("is published from a header, a row, a row_class bundle, and a cell", () => {
+		const schema = {
+			schema_version: 1,
+			classes: { end: { "text-align": "right" } },
+			elements: [
+				{
+					type: "grid",
+					name: "g",
+					content: [
+						{
+							type: "grid_header",
+							styles: { "text-align": "left" },
+							content: [{ type: "text", text: "Head" }],
+						},
+						{
+							type: "grid_row",
+							key: "a",
+							styles: { "text-align": "center" },
+							content: [
+								{ type: "text", text: "Row" },
+								{ type: "input", name: "x", styles: { "text-align": "right" } },
+							],
+						},
+					],
+				},
+				{
+					type: "repeater",
+					name: "r",
+					row_layout: "row",
+					columns: ["1fr"],
+					row_class: "end",
+					min: 1,
+					content: [{ type: "text", text: "Bundled" }],
+				},
+			],
+		} as SheetSchema;
+		const { container } = render(
+			<SheetValuesProvider mode="edit">
+				<SheetRenderer schema={schema} />
+			</SheetValuesProvider>,
+		);
+
+		expect(authorAlign(screen.getByText("Head").parentElement?.parentElement)).toBe(
+			"start",
+		);
+		expect(authorAlign(screen.getByText("Row").parentElement)).toBe("center");
+		expect(authorAlign(screen.getByText("Bundled").parentElement)).toBe("end");
+		expect(authorAlign(container.querySelector('[name="x"]'))).toBe("end");
+	});
+});
+
 describe("repeater row and add button styling", () => {
 	it("applies bundles and utility classes from row_class and add_class", () => {
 		const schema = {

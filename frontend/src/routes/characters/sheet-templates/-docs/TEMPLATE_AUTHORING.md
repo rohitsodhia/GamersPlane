@@ -597,11 +597,11 @@ Single-line text field.
 | `maxlength` | number | Optional. Forwarded to the input's `maxLength`. |
 | `default` | string \| number | Optional. Coerced to the `value_type`: a string, or a number for `"int"`. |
 | `autocomplete` | string | Optional. The key of a list to suggest from while typing (below). Text inputs only. |
-| `size` | string | Optional. A width token, below. Default `full`. |
+| `size` | string | Optional. A width token, below. Default `full`; for a whole number it follows `maxlength`. |
 | `attach_label` | boolean | Optional. See §2.2. |
 
 ```jsonc
-{ "type": "input", "name": "score", "value_type": "int", "maxlength": 2, "default": 10, "size": "xs" }
+{ "type": "input", "name": "score", "value_type": "int", "maxlength": 2, "default": 10 }
 ```
 
 **Whole numbers.** A `value_type: "int"` input takes digits only, with an
@@ -638,11 +638,23 @@ alike, so a sheet looks the same in both modes.
 | `lg` | `12.5rem` | a name, a title |
 | `full` | all the available space | a field that should fill its line or cell |
 
-Widths never exceed the container. Defaults without a `size`: an `input` is
+Widths never exceed the container. Defaults without a `size`: a text `input` is
 `full` (in a `group` that is the space beside the label column; in a `section`,
 the section); a `select` and a computed `text` keep their natural content width.
-Inside a `template_grid`, `grid`, or a grid-mode `repeater` the track decides the width and `size`
-has no effect.
+
+A whole number `input` (`value_type: "int"`) takes its default from `maxlength`,
+so you rarely need to give it a `size`:
+
+| `maxlength` | Default `size` |
+|---|---|
+| `1` or `2` | `xs` |
+| `3`, `4`, or none | `sm` |
+| `5` or more | `md` |
+
+In a table (`template_grid`, `grid`, or a `repeater` with `columns`) the column
+track decides the width: an `input` without a `size`, whole number or not, fills
+its column, so leave `size` off there. How a cell's content sits in its column is
+covered in §5.5.
 
 ### 4.2 `textarea`
 
@@ -761,7 +773,7 @@ is an array of row records, each keyed by its child elements' own `name`s.
 | `content` | array | Required. The **row template** — rendered once per row. |
 | `header` | array | Optional. Column headers, rendered once above the rows. Use literal `text`, never `label` (a header describes a whole column, not one control). When `header` is set, put no `label`s in the row template. |
 | `row_layout` | `"stack"` \| `"row"` | Optional. Field arrangement within a row. Default `"stack"`. |
-| `columns` | string[] | Optional. Grid track list (§8.4). One entry per header cell **plus one for every non-header cell a row can render** (a `collapsible`, an add/remove `button`, a toggle), in template order. Only meaningful with `row_layout: "row"`. When present, header and rows lay out as aligned CSS-grid subgrids so headers sit over their inputs. |
+| `columns` | string[] | Optional. Grid track list (§8.4). One entry per header cell **plus one for every non-header cell a row can render** (an add/remove `button`, a toggle), in template order. A `collapsible` takes no entry: it spans the row on its own line, under the other cells (§9.2). Only meaningful with `row_layout: "row"`. When present, header and rows lay out as aligned CSS-grid subgrids so headers sit over their inputs. |
 | `row_class` | string | Optional. Extra class or `classes` bundle on each row wrapper. |
 | `add_label` | string | Optional. Text for the auto-rendered add control. Default `"Add"`. |
 | `add_class` | string | Optional. Extra class or `classes` bundle on the add control. |
@@ -776,16 +788,17 @@ column alignment.
 
 A header also names its field for screen readers. Headers go to those cells in
 order; with `columns`, one with `col` names the cell in that column (counting
-every cell), and the headers after it carry on from there. With `columns`, each
-header sits over the cell it names, so a button placed before a field keeps its
-own column with nothing above it.
+every cell but a `collapsible`), and the headers after it carry on from there.
+With `columns`, each header sits over the cell it names, so a button placed
+before a field keeps its own column with nothing above it. A `repeater` with
+`columns` is a table, so its cells and headers are aligned as in §5.5.
 
 ```jsonc
 {
   "type": "repeater",
   "name": "classes",
   "row_layout": "row",
-  "columns": [ "10rem", "5rem", "max-content", "1fr", "max-content" ],
+  "columns": [ "1fr", "5rem", "max-content", "max-content" ],
   "header": [
     { "type": "text", "text": "Class" },
     { "type": "text", "text": "Level" }
@@ -794,10 +807,10 @@ own column with nothing above it.
     { "type": "group", "content": [ { "type": "input", "name": "class" } ] },
     { "type": "group", "content": [ { "type": "input", "name": "level" } ] },
     { "type": "collapsible-toggle", "target": "note", "label": "Note" },
+    { "type": "button", "label": "[ Add Class ]", "on_click": { "row": "add" } },
     { "type": "collapsible", "name": "note", "collapsed": true, "content": [
       { "type": "textarea", "name": "note", "rows": 2 }
-    ] },
-    { "type": "button", "label": "[ Add Class ]", "on_click": { "row": "add" } }
+    ] }
   ]
 }
 ```
@@ -849,9 +862,10 @@ Keys common to both:
 | `row_class` | string | Optional. Extra class or `classes` bundle on every row wrapper. |
 
 A field in a table is named, for screen readers, by its row's label (a first
-cell that is a `label` or literal `text`) and its column's header. Each cell takes
-one column, so headers run from the first column (the label column included)
-unless `col` pins them. A `group` cell with its own `label` keeps that name.
+cell that is a `label` or literal `text`) and its column's header. Each cell but a
+`collapsible` (§9.2) takes one column, so headers run from the first column (the
+label column included) unless `col` pins them. A `group` cell with its own
+`label` keeps that name. Cells and headers are aligned as in §5.5.
 
 #### `template_grid` — `items` + `template`
 
@@ -929,6 +943,31 @@ header is a `grid_header` node inside `content`.
 | `template_grid` | Fixed by author (`items`) | Yes — object keyed by `key` |
 | `grid` | Fixed by author (`grid_row`s) | Yes — object keyed by `key` |
 | `loop` | Fixed by author (or a formula) | **No** — see §6 |
+
+### 5.5 Alignment in tables
+
+In a table (`template_grid`, `grid`, or a `repeater` with `columns`), each cell is
+aligned by what the template puts in it, whatever value it holds, the same in
+edit and display mode. You don't need any styling for this.
+
+| Cell | Alignment |
+|---|---|
+| Anything in the first column | left |
+| Text `input`, `textarea` | left |
+| Whole number `input`, computed `text`, `checkbox`, `select` | centered |
+| Literal `text` | centered |
+| `button`, `collapsible-toggle`, `collapsible` | unchanged by this rule |
+
+A `group` cell is aligned like the one control or computed `text` it holds. With
+its own `label`, or with several of them, it stays left.
+
+A header is aligned like the column under it. In a `grid`, whose rows can differ,
+a header is centered only when every row with a cell in that column centers it. A
+header over no cell stays left.
+
+A `text-align` of your own wins over all of this, whether it is on the cell, the
+header cell, a `grid_header` or `grid_row`, or comes from a `class` or
+`row_class` bundle (§8.3).
 
 ---
 
@@ -1236,10 +1275,12 @@ Notes:
   ```
 
 - Font properties and `text-align` set on a container only partly reach its
-  children: a `group`'s label and a `header` keep their own font size, and text
-  boxes keep their own alignment. Set those on the element itself. `text-align`
-  has no visible effect on a box only as wide as its content (a computed `text`
-  with no `size`, a `button`, or a `collapsible-toggle`).
+  children: a `group`'s label and a `header` keep their own font size, and
+  outside tables text boxes keep their own alignment. Set those on the element
+  itself. `text-align` has no visible effect on a box only as wide as its content
+  (a `button`, a `collapsible-toggle`, or, outside tables, a computed `text` with
+  no `size`). In a table it replaces the default alignment (§5.5), text boxes
+  included.
 - `z-index` is not settable. Setting `position: "absolute"` automatically stamps
   `z-index: 5` — enough to overlay fields on a `background-image` without manual
   stacking fights.
@@ -1409,6 +1450,11 @@ The two are matched within the **nearest disclosure scope**: one is minted at
 the template root, and one per `repeater` / `template_grid` / `grid` row. So a `collapsible` named
 `note` and its toggle can appear in every repeater row and each pair toggles
 independently.
+
+Directly inside a table row (a `repeater` with `columns`, a `grid_row`, or a
+`template_grid`'s `template`), a `collapsible` takes no column. It spans the whole
+row on its own line under the other cells, wherever you write it. Write it
+**last**, so the tab order matches what people see.
 
 ```jsonc
 { "type": "section", "content": [

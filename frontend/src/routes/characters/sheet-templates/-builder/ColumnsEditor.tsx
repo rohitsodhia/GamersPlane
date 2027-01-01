@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { takesColumn } from "../-components/header-match";
 import { isValidColumnTrack } from "../-components/style-allowlist";
 import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
@@ -8,16 +9,19 @@ const NEW_TRACK = "1fr";
 
 const IDENTITIES: readonly Identity<string>[] = [(track) => track];
 
+const columnCells = (cells: SheetElement[] | undefined) =>
+	(cells ?? []).filter(takesColumn).length;
+
 /**
- * How many cells the widest row of a table renders, or `null` when it has no
+ * How many columns the widest row of a table fills, or `null` when it has no
  * rows to compare. A template grid's rows start with a synthesized label cell.
  */
 export function widestRowCells(node: SheetElement): number | null {
-	if (node.type === "template_grid") return 1 + (node.template?.length ?? 0);
-	if (node.type === "repeater") return node.content?.length ?? 0;
+	if (node.type === "template_grid") return 1 + columnCells(node.template);
+	if (node.type === "repeater") return columnCells(node.content);
 	if (node.type !== "grid") return null;
 	const widths = (node.content ?? []).flatMap((row) =>
-		row.type === "grid_row" ? [row.content?.length ?? 0] : [],
+		row.type === "grid_row" ? [columnCells(row.content)] : [],
 	);
 	return widths.length > 0 ? Math.max(...widths) : null;
 }

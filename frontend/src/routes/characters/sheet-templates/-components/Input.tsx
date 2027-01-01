@@ -6,6 +6,7 @@ import {
 	useContext,
 	useState,
 } from "react";
+import { InTableContext } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { DesignContext, type DesignNodeProps } from "./design-node";
 import { formatSigned } from "./formula";
@@ -19,6 +20,7 @@ import {
 	inputDefault,
 	parseWholeNumber,
 	storedWholeNumber,
+	wholeNumberSize,
 } from "./whole-number";
 
 interface InputProps extends DesignNodeProps {
@@ -55,8 +57,11 @@ export function Input({
 	style,
 	"data-sheet-node": sheetNode,
 }: InputProps) {
+	const inTable = useContext(InTableContext);
+	const defaultSize =
+		valueType === "int" && !inTable ? wholeNumberSize(maxlength) : "full";
 	const className = clsx(
-		sizeClass(size, `input "${name}"`) ?? styles["size-full"],
+		sizeClass(size, `input "${name}"`) ?? styles[`size-${defaultSize}`],
 		authorClassName,
 	);
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<

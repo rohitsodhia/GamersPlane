@@ -1,5 +1,11 @@
 import clsx from "clsx";
 import { type CSSProperties, type ReactNode, useId } from "react";
+import {
+	type CellAlign,
+	cellAlign,
+	gridHeaderAligns,
+	InTableContext,
+} from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import type { DesignNodeProps } from "./design-node";
@@ -74,7 +80,12 @@ interface GridProps extends DesignNodeProps {
 	 * and unknown-type handling stay in one place; Grid only decides the row set
 	 * and the layout.
 	 */
-	renderCell: (cell: SheetElement, rowKey: string, cellIndex: number) => ReactNode;
+	renderCell: (
+		cell: SheetElement,
+		rowKey: string,
+		cellIndex: number,
+		align: CellAlign | undefined,
+	) => ReactNode;
 	/** Renders one header cell. Same rationale as `renderCell`. */
 	renderHeaderCell: (cell: SheetElement, index: number) => ReactNode;
 }
@@ -114,9 +125,9 @@ export function Grid({
 		const rowLabelId = isLiteralLabel(row.cells[0])
 			? `${baseId}-r${rowIndex}`
 			: undefined;
-		const cellHeaders = matchHeaderCells(headerCols, row.cells.length, () => true);
+		const cellHeaders = matchHeaderCells(headerCols, row.cells, () => true);
 		return row.cells.map((cell, ci) => {
-			const content = renderCell(cell, row.key, ci);
+			const content = renderCell(cell, row.key, ci, cellAlign(row.cells, ci));
 			const key = cell?.id || `cell-${ci}`;
 			if (ci === 0 && rowLabelId != null) {
 				return (
@@ -157,6 +168,10 @@ export function Grid({
 					<HeaderCells
 						cells={header.cells}
 						ids={headerIds}
+						aligns={gridHeaderAligns(
+							headerCols,
+							rows.map((row) => row.cells),
+						)}
 						renderCell={renderHeaderCell}
 					/>
 				</div>
@@ -169,15 +184,17 @@ export function Grid({
 					template={row.template}
 				>
 					<CollapsibleScopeProvider>
-						<div
-							className={clsx(styles["grid-row"], rowClass, row.rowClass)}
-							style={{ ...rowStyle, ...row.style }}
-							data-sheet-node={row["data-sheet-node"]}
-							data-grid-item={row["data-grid-item"]}
-						>
-							{row.empty}
-							{renderRowCells(row, rowIndex)}
-						</div>
+						<InTableContext.Provider value>
+							<div
+								className={clsx(styles["grid-row"], rowClass, row.rowClass)}
+								style={{ ...rowStyle, ...row.style }}
+								data-sheet-node={row["data-sheet-node"]}
+								data-grid-item={row["data-grid-item"]}
+							>
+								{row.empty}
+								{renderRowCells(row, rowIndex)}
+							</div>
+						</InTableContext.Provider>
 					</CollapsibleScopeProvider>
 				</KeyedScopeProvider>
 			))}

@@ -26,6 +26,7 @@
 .char-sheet--centered.char-sheet--centered {
 	align-items: center;
 	text-align: center;
+	--char-sheet-author-align: center;
 }
 
 .char-sheet--multiline.char-sheet--multiline {

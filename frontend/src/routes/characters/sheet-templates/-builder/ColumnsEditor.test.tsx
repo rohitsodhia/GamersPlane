@@ -141,4 +141,24 @@ describe("widestRowCells", () => {
 			2,
 		);
 	});
+
+	it("counts no column for a collapsible, in any kind of table", () => {
+		const cells = [{}, { type: "collapsible" }];
+
+		expect(widestRowCells(el({ type: "repeater", name: "r", content: cells }))).toBe(1);
+		expect(
+			widestRowCells(
+				el({ type: "template_grid", name: "g", items: [], template: cells }),
+			),
+		).toBe(2);
+		expect(
+			widestRowCells(
+				el({
+					type: "grid",
+					name: "g",
+					content: [{ type: "grid_row", key: "a", content: cells }],
+				}),
+			),
+		).toBe(1);
+	});
 });

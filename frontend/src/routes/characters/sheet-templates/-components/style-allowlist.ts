@@ -209,6 +209,14 @@ export function resolveStyles(
 	}
 
 	if (resolved.position === "absolute") resolved.zIndex = "5";
+	if (resolved.textAlign) {
+		// Table cells default their own alignment, which would otherwise beat one
+		// inherited from a row. `start` / `end`, because flex alignment takes
+		// those in places it won't take `left` / `right`.
+		const logical: Record<string, string> = { left: "start", right: "end" };
+		resolved["--char-sheet-author-align"] =
+			logical[resolved.textAlign] ?? resolved.textAlign;
+	}
 
 	return Object.keys(resolved).length > 0 ? (resolved as CSSProperties) : undefined;
 }

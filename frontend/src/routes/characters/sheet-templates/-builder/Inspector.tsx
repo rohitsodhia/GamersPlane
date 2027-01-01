@@ -12,6 +12,7 @@ import {
 	type FieldDescriptor,
 	isGridItemList,
 	isHeaderCell,
+	isInTable,
 	typeLabel,
 	visibleFields,
 } from "./descriptors";
@@ -60,6 +61,7 @@ export function Inspector({
 	const context = {
 		headerCell: isHeaderCell(schema, selection),
 		inGroup: parentNode?.type === "group",
+		inTable: isInTable(schema, selection),
 		systemLists,
 	};
 	const fields = visibleFields(node, context);
@@ -93,9 +95,11 @@ export function Inspector({
 			);
 		}
 		if (field.kind === "enum") {
-			const resolved = field.dynamicOptions
-				? { ...field, options: field.dynamicOptions(node, context) }
-				: field;
+			const resolved = {
+				...field,
+				options: field.dynamicOptions?.(node, context) ?? field.options,
+				default: field.dynamicDefault?.(node, context) ?? field.default,
+			};
 			return <EnumField key={key} field={resolved} node={node} onWrite={onWrite} />;
 		}
 		return (

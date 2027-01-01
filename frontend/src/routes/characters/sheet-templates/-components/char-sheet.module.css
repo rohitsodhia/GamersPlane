@@ -170,9 +170,9 @@
 }
 
 /* Not on every checkbox: an author-sized one (a `bubble` class with a fixed
-   width and height) must keep its size. */
-.group > .field--checkbox,
-.repeater-row--row > .field--checkbox {
+   width and height) must keep its size. A display-mode mark has no input. */
+.group > .field--checkbox:has(> input),
+.repeater-row--row > .field--checkbox:has(> input) {
 	min-height: var(--char-sheet-control-h);
 }
 
@@ -180,6 +180,13 @@
 .group > .field--text,
 .repeater-row--row > .field--text {
 	align-items: center;
+}
+
+/* Only beside real controls (edit mode, or a row with a `live` one): display
+   values are plain lines of text, which a taller box would sit below. */
+.root--edit .group > .field--text,
+.root--edit .repeater-row--row > .field--text,
+.repeater-row--row:has(input[type="text"], .select) > .field--text {
 	min-height: var(--char-sheet-control-h);
 }
 
@@ -377,8 +384,32 @@
 	min-height: 0;
 }
 
+/* In a table-style row a collapsible takes no track: it goes under the cells,
+   across every column. */
+.repeater-row--grid > .collapsible,
+.grid-row > .collapsible {
+	order: 1;
+	grid-column: 1 / -1;
+	/* Otherwise its content, even closed, widens the tracks it spans. */
+	contain: inline-size;
+	transition: padding-top var(--collapse-duration) ease;
+}
+
+.repeater-row--grid > .collapsible[data-open="true"],
+.grid-row > .collapsible[data-open="true"] {
+	padding-top: 0.5rem;
+}
+
+/* The row's gap would show under a closed one. */
+.repeater-row--grid:has(> .collapsible),
+.grid-row:has(> .collapsible) {
+	row-gap: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.collapsible-body {
+	.collapsible-body,
+	.repeater-row--grid > .collapsible,
+	.grid-row > .collapsible {
 		transition: none;
 	}
 
@@ -437,6 +468,13 @@
 .repeater-row--stack {
 	flex-direction: column;
 	align-items: flex-start;
+}
+
+/* Containers fill the row as they would a vertical section; controls keep their
+   own width. */
+.repeater-row--stack
+	> :is(.orient-vertical, .orient-horizontal, .group, .grid, .repeater, .collapsible) {
+	align-self: stretch;
 }
 
 .repeater-row--stack + .repeater-row--stack {
@@ -533,8 +571,12 @@
 	margin-bottom: 0.15rem;
 	font-weight: 600;
 	font-size: var(--font-size-sm);
-	/* Set on the row, not its cells, so a `grid_header`'s `text-align` reaches them. */
-	text-align: center;
+}
+
+/* An inline span ignores `text-align`. A rolled one carries the author's styles
+   on its wrapper. */
+.header-cell > :is(.text, .rollable) {
+	display: block;
 }
 
 /* A row's leading literal `text` / `label` (rolled ones sit in a wrapper span)
@@ -547,24 +589,60 @@
 .grid-row > .field {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	text-align: center;
-}
-
-/* Display mode: a stored value (the span that replaces an input) sits centered
-   in its track like the input does, and like a computed value already does. */
-.grid-row > .value {
-	text-align: center;
 }
 
 .grid-row > input[type="text"] {
 	width: 100%;
 	box-sizing: border-box;
-	text-align: center;
 }
 
 .text-value {
 	font-variant-numeric: tabular-nums;
+}
+
+/* --- Table cell alignment ---------------------------------------------------- */
+
+/* `cellAlign` picks the class. `--char-sheet-author-align` is set, and inherited,
+   wherever an author chose a `text-align`, so theirs wins over these defaults.
+   Must follow the rules for checkboxes and stacked groups above. */
+.cell--center {
+	--char-sheet-cell-align: var(--char-sheet-author-align, center);
+}
+
+.cell--start {
+	--char-sheet-cell-align: var(--char-sheet-author-align, start);
+}
+
+.cell--center,
+.cell--start {
+	text-align: var(--char-sheet-cell-align);
+}
+
+/* Text boxes don't inherit `text-align`. `:where` lets an author class on the
+   input itself still win. */
+:where(.group.cell--center, .group.cell--start) input[type="text"] {
+	text-align: inherit;
+}
+
+.field:is(.cell--center, .cell--start),
+.group:is(.cell--center, .cell--start) {
+	justify-content: var(--char-sheet-cell-align);
+}
+
+.group:global(.char-sheet--stacked):is(.cell--center, .cell--start) {
+	align-items: var(--char-sheet-cell-align);
+}
+
+/* A box narrower than its track has to move as a whole. */
+:is(.cell--center, .cell--start):is(
+	.select,
+	.field--checkbox,
+	.size-xs,
+	.size-sm,
+	.size-md,
+	.size-lg
+) {
+	justify-self: var(--char-sheet-cell-align);
 }
 
 /* --- List + Loop ---------------------------------------------------------- */

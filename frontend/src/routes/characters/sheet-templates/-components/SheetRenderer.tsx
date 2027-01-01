@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import {
 	type ComponentType,
 	type CSSProperties,
@@ -12,6 +13,7 @@ import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
+import type { CellAlign } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { CONTROL_TYPES } from "./control-types";
@@ -355,6 +357,8 @@ function renderNode(
 	path: string,
 	jsonPath: NodePath,
 	ctx: RenderCtx,
+	/** For a cell of a table; see `cellAlign`. */
+	align?: CellAlign,
 ) {
 	return (
 		<BlockBoundary
@@ -364,7 +368,7 @@ function renderNode(
 			context={path}
 			data-sheet-node={ctx.design ? pathKey(jsonPath) : undefined}
 		>
-			<Block node={node} path={path} jsonPath={jsonPath} ctx={ctx} />
+			<Block node={node} path={path} jsonPath={jsonPath} ctx={ctx} align={align} />
 		</BlockBoundary>
 	);
 }
@@ -374,14 +378,17 @@ function Block({
 	path,
 	jsonPath,
 	ctx,
+	align,
 }: {
 	node: SheetElement;
 	path: string;
 	jsonPath: NodePath;
 	ctx: RenderCtx;
+	align?: CellAlign;
 }) {
 	const { bundles } = ctx;
 	const dom = commonDomProps(node, path, bundles, ctx.design ? jsonPath : undefined);
+	if (align) dom.className = clsx(styles[`cell--${align}`], dom.className);
 
 	// The repeater renders its template dynamically and owns its add/remove
 	// controls, so it can't use the static `REGISTRY` path; it gets render
@@ -418,12 +425,13 @@ function Block({
 				min={node.min}
 				max={node.max}
 				{...dom}
-				renderCell={(cell, rowKey, cellIndex) =>
+				renderCell={(cell, rowKey, cellIndex, align) =>
 					renderNode(
 						cell,
 						`${path}/row/${rowKey}/${cellIndex}`,
 						[...jsonPath, "content", cellIndex],
 						ctx,
+						align,
 					)
 				}
 				renderHeaderCell={(cell, i) =>
@@ -504,12 +512,13 @@ function Block({
 				{...dom}
 				header={header}
 				rows={rows}
-				renderCell={(cell, rowKey, cellIndex) =>
+				renderCell={(cell, rowKey, cellIndex, align) =>
 					renderNode(
 						cell,
 						`${path}/row/${rowKey}/${cellIndex}`,
 						rowPaths.get(rowKey)?.[cellIndex] ?? jsonPath,
 						ctx,
+						align,
 					)
 				}
 				renderHeaderCell={(cell, i) =>
@@ -622,7 +631,7 @@ export function SheetRenderer({
 
 	return (
 		<div className={styles["container"]}>
-			<div className={styles["root"]}>
+			<div className={clsx(styles["root"], mode === "edit" && styles["root--edit"])}>
 				<DesignContext.Provider value={design}>
 					<RollContext.Provider value={onRoll}>
 						<RollBlockedContext.Provider value={rollBlockedReason}>

@@ -4,12 +4,6 @@
 		"center": {
 			"text-align": "center"
 		},
-		"auto_x": {
-			"margin": "0 auto"
-		},
-		"full_width": {
-			"width": "100%"
-		},
 		"row_end": {
 			"margin": "auto 0 0",
 			"height": "2.25rem"
@@ -99,27 +93,17 @@
 					"add_label": "[ Add Class ]",
 					"content": [
 						{
-							"type": "group",
-							"content": [
-								{
-									"type": "input",
-									"name": "class",
-									"maxlength": 40,
-									"id": "b075ade5"
-								}
-							]
+							"type": "input",
+							"name": "class",
+							"maxlength": 40,
+							"id": "b075ade5"
 						},
 						{
-							"type": "group",
-							"content": [
-								{
-									"type": "input",
-									"name": "level",
-									"maxlength": 2,
-									"id": "0b4b1948",
-									"value_type": "int"
-								}
-							]
+							"type": "input",
+							"name": "level",
+							"maxlength": 2,
+							"id": "0b4b1948",
+							"value_type": "int"
 						},
 						{
 							"type": "button",
@@ -193,7 +177,7 @@
 			"content": [
 				{
 					"type": "section",
-					"width": "18rem",
+					"width": "20rem",
 					"grow": 1.2,
 					"content": [
 						{
@@ -230,7 +214,6 @@
 											"maxlength": 2,
 											"default": 2,
 											"id": "31fb5f2e",
-											"size": "xs",
 											"value_type": "int"
 										}
 									]
@@ -241,11 +224,15 @@
 							"type": "template_grid",
 							"name": "abilities",
 							"label_roll": {
-								"dice": "1d20+${$row.mod}"
+								"dice": "1d20+${$row.mod}",
+								"advantage": true,
+								"icon": {
+									"x": "end"
+								}
 							},
 							"columns": [
 								"5.5rem",
-								"2.5rem",
+								"3.75rem",
 								"2.5rem",
 								"2.75rem",
 								"2.5rem"
@@ -367,121 +354,147 @@
 											}
 										]
 									},
-									"id": "d6dd2c92"
+									"id": "d6dd2c92",
+									"roll": {
+										"dice": "1d20+${$row.save}",
+										"reason": "Saving throw",
+										"advantage": true
+									}
 								}
 							],
 							"id": "e9ac6d3a"
 						},
 						{
-							"type": "group",
+							"type": "grid",
+							"name": "vitals",
+							"columns": [
+								"5.5rem",
+								"3.75rem"
+							],
 							"content": [
 								{
-									"type": "label",
-									"text": "Total HP"
+									"type": "grid_row",
+									"key": "hp_total",
+									"content": [
+										{
+											"type": "text",
+											"text": "Total HP"
+										},
+										{
+											"type": "input",
+											"name": "value",
+											"maxlength": 4,
+											"id": "385305f2",
+											"value_type": "int"
+										}
+									],
+									"id": "9cc1bd3a"
 								},
 								{
-									"type": "input",
-									"name": "hp_total",
-									"maxlength": 4,
-									"id": "385305f2",
-									"size": "sm",
-									"value_type": "int"
-								}
-							]
-						},
-						{
-							"type": "group",
-							"content": [
-								{
-									"type": "label",
-									"text": "Temp HP"
+									"type": "grid_row",
+									"key": "hp_temp",
+									"content": [
+										{
+											"type": "text",
+											"text": "Temp HP"
+										},
+										{
+											"type": "input",
+											"name": "value",
+											"maxlength": 4,
+											"live": true,
+											"id": "6009b1aa",
+											"value_type": "int"
+										}
+									],
+									"id": "48c12b30"
 								},
 								{
-									"type": "input",
-									"name": "hp_temp",
-									"maxlength": 4,
-									"live": true,
-									"id": "6009b1aa",
-									"size": "sm",
-									"value_type": "int"
-								}
-							]
-						},
-						{
-							"type": "group",
-							"content": [
-								{
-									"type": "label",
-									"text": "Current HP"
+									"type": "grid_row",
+									"key": "hp_current",
+									"content": [
+										{
+											"type": "text",
+											"text": "Current HP"
+										},
+										{
+											"type": "input",
+											"name": "value",
+											"maxlength": 4,
+											"live": true,
+											"id": "d54d3841",
+											"value_type": "int"
+										}
+									],
+									"id": "cc107d1c"
 								},
 								{
-									"type": "input",
-									"name": "hp_current",
-									"maxlength": 4,
-									"live": true,
-									"id": "d54d3841",
-									"size": "sm",
-									"value_type": "int"
-								}
-							]
-						},
-						{
-							"type": "group",
-							"content": [
-								{
-									"type": "label",
-									"text": "AC"
+									"type": "grid_row",
+									"key": "ac",
+									"content": [
+										{
+											"type": "text",
+											"text": "AC"
+										},
+										{
+											"type": "input",
+											"name": "value",
+											"maxlength": 3,
+											"id": "8bb045c2",
+											"value_type": "int"
+										}
+									],
+									"id": "bb2d8fcc"
 								},
 								{
-									"type": "input",
-									"name": "ac",
-									"maxlength": 3,
-									"id": "8bb045c2",
-									"size": "xs",
-									"value_type": "int"
-								}
-							]
-						},
-						{
-							"type": "group",
-							"content": [
-								{
-									"type": "label",
-									"text": "Initiative"
+									"type": "grid_row",
+									"key": "initiative",
+									"content": [
+										{
+											"type": "text",
+											"text": "Initiative",
+											"roll": {
+												"dice": "1d20+${$row.value}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
+										},
+										{
+											"type": "input",
+											"name": "value",
+											"maxlength": 3,
+											"id": "dc21831b",
+											"value_type": "int",
+											"allow_negative": true,
+											"format": "signed"
+										}
+									],
+									"id": "b55db979"
 								},
 								{
-									"type": "input",
-									"name": "initiative",
-									"maxlength": 3,
-									"id": "dc21831b",
-									"size": "xs",
-									"value_type": "int",
-									"allow_negative": true,
-									"format": "signed"
+									"type": "grid_row",
+									"key": "speed",
+									"content": [
+										{
+											"type": "text",
+											"text": "Speed"
+										},
+										{
+											"type": "input",
+											"name": "value",
+											"maxlength": 3,
+											"id": "e42cd265",
+											"value_type": "int"
+										}
+									],
+									"id": "cefa5405"
 								}
-							]
-						},
-						{
-							"type": "group",
-							"content": [
-								{
-									"type": "label",
-									"text": "Speed"
-								},
-								{
-									"type": "input",
-									"name": "speed",
-									"maxlength": 3,
-									"id": "e42cd265",
-									"size": "xs",
-									"value_type": "int"
-								}
-							]
+							],
+							"id": "6ad441c4"
 						}
-					],
-					"styles": {
-						"--char-sheet-label-col": "6rem"
-					}
+					]
 				},
 				{
 					"type": "section",
@@ -499,21 +512,16 @@
 								"minmax(6rem, 1fr)",
 								"2.5rem",
 								"2.75rem",
-								"4.5rem",
-								"0.75rem"
+								"4.75rem",
+								"0.875rem"
 							],
 							"content": [
 								{
 									"type": "grid_header",
 									"content": [
 										{
-											"type": "group",
-											"content": [
-												{
-													"type": "text",
-													"text": "Skill"
-												}
-											]
+											"type": "text",
+											"text": "Skill"
 										},
 										{
 											"type": "text",
@@ -535,7 +543,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Acrobatics"
+											"text": "Acrobatics",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -569,8 +584,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Dex",
-											"class": "center"
+											"text": "Dex"
 										}
 									],
 									"id": "08ff468b"
@@ -581,7 +595,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Animal Handling"
+											"text": "Animal Handling",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -615,8 +636,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Wis",
-											"class": "center"
+											"text": "Wis"
 										}
 									],
 									"id": "dc13d8d1"
@@ -627,7 +647,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Arcana"
+											"text": "Arcana",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -661,8 +688,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Int",
-											"class": "center"
+											"text": "Int"
 										}
 									],
 									"id": "67d494db"
@@ -673,7 +699,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Athletics"
+											"text": "Athletics",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -707,8 +740,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Str",
-											"class": "center"
+											"text": "Str"
 										}
 									],
 									"id": "78b5869d"
@@ -719,7 +751,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Deception"
+											"text": "Deception",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -753,8 +792,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Cha",
-											"class": "center"
+											"text": "Cha"
 										}
 									],
 									"id": "1254c06a"
@@ -765,7 +803,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "History"
+											"text": "History",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -799,8 +844,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Int",
-											"class": "center"
+											"text": "Int"
 										}
 									],
 									"id": "e727fd05"
@@ -811,7 +855,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Insight"
+											"text": "Insight",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -845,8 +896,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Wis",
-											"class": "center"
+											"text": "Wis"
 										}
 									],
 									"id": "6d61b815"
@@ -857,7 +907,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Intimidation"
+											"text": "Intimidation",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -891,8 +948,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Cha",
-											"class": "center"
+											"text": "Cha"
 										}
 									],
 									"id": "74b8380d"
@@ -903,7 +959,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Investigation"
+											"text": "Investigation",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -937,8 +1000,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Int",
-											"class": "center"
+											"text": "Int"
 										}
 									],
 									"id": "aa5b287e"
@@ -949,7 +1011,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Medicine"
+											"text": "Medicine",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -983,8 +1052,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Wis",
-											"class": "center"
+											"text": "Wis"
 										}
 									],
 									"id": "5adf304b"
@@ -995,7 +1063,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Nature"
+											"text": "Nature",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1029,8 +1104,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Int",
-											"class": "center"
+											"text": "Int"
 										}
 									],
 									"id": "4ea7050a"
@@ -1041,7 +1115,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Perception"
+											"text": "Perception",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1075,8 +1156,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Wis",
-											"class": "center"
+											"text": "Wis"
 										}
 									],
 									"id": "b58534b6"
@@ -1087,7 +1167,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Performance"
+											"text": "Performance",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1121,8 +1208,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Cha",
-											"class": "center"
+											"text": "Cha"
 										}
 									],
 									"id": "1f087fa8"
@@ -1133,7 +1219,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Persuasion"
+											"text": "Persuasion",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1167,8 +1260,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Cha",
-											"class": "center"
+											"text": "Cha"
 										}
 									],
 									"id": "c5646a8e"
@@ -1179,7 +1271,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Religion"
+											"text": "Religion",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1213,8 +1312,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Int",
-											"class": "center"
+											"text": "Int"
 										}
 									],
 									"id": "e30a3d23"
@@ -1225,7 +1323,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Sleight of Hand"
+											"text": "Sleight of Hand",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1259,8 +1364,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Dex",
-											"class": "center"
+											"text": "Dex"
 										}
 									],
 									"id": "b8036b00"
@@ -1271,7 +1375,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Stealth"
+											"text": "Stealth",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1305,8 +1416,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Dex",
-											"class": "center"
+											"text": "Dex"
 										}
 									],
 									"id": "7b9fbb11"
@@ -1317,7 +1427,14 @@
 									"content": [
 										{
 											"type": "text",
-											"text": "Survival"
+											"text": "Survival",
+											"roll": {
+												"dice": "1d20+${$row.bonus}",
+												"advantage": true,
+												"icon": {
+													"x": "end"
+												}
+											}
 										},
 										{
 											"type": "checkbox",
@@ -1351,8 +1468,7 @@
 										},
 										{
 											"type": "text",
-											"text": "Wis",
-											"class": "center"
+											"text": "Wis"
 										}
 									],
 									"id": "7e0e43f5"
@@ -1368,8 +1484,8 @@
 								"minmax(6rem, 1fr)",
 								"2.5rem",
 								"2.75rem",
-								"4.5rem",
-								"0.75rem"
+								"4.75rem",
+								"0.875rem"
 							],
 							"header": [
 								{
@@ -1377,54 +1493,30 @@
 									"text": "Other Skill"
 								},
 								{
-									"type": "group",
-									"content": [
-										{
-											"type": "text",
-											"text": "Prof?",
-											"class": "auto_x"
-										}
-									]
+									"type": "text",
+									"text": "Prof?"
 								},
 								{
-									"type": "group",
-									"content": [
-										{
-											"type": "text",
-											"text": "Bonus",
-											"class": "auto_x"
-										}
-									]
+									"type": "text",
+									"text": "Bonus"
 								},
 								{
-									"type": "group",
-									"content": [
-										{
-											"type": "text",
-											"text": "Stat",
-											"class": "auto_x"
-										}
-									]
+									"type": "text",
+									"text": "Stat"
 								}
 							],
 							"add_label": "[ Add Skill ]",
 							"content": [
 								{
-									"type": "group",
-									"content": [
-										{
-											"type": "input",
-											"name": "skill",
-											"maxlength": 40,
-											"id": "db55db42"
-										}
-									]
+									"type": "input",
+									"name": "skill",
+									"maxlength": 40,
+									"id": "db55db42"
 								},
 								{
 									"type": "checkbox",
 									"name": "prof",
-									"id": "999cada1",
-									"class": "auto_x"
+									"id": "999cada1"
 								},
 								{
 									"type": "text",
@@ -1450,45 +1542,42 @@
 										]
 									},
 									"id": "22bf64fe",
-									"class": "center"
+									"roll": {
+										"dice": "1d20+${$row.bonus}",
+										"reason": "${$row.skill}",
+										"advantage": true
+									}
 								},
 								{
-									"type": "group",
-									"content": [
+									"type": "select",
+									"name": "stat",
+									"values": [
 										{
-											"type": "select",
-											"name": "stat",
-											"values": [
-												{
-													"value": "str",
-													"label": "Str"
-												},
-												{
-													"value": "dex",
-													"label": "Dex"
-												},
-												{
-													"value": "con",
-													"label": "Con"
-												},
-												{
-													"value": "int",
-													"label": "Int"
-												},
-												{
-													"value": "wis",
-													"label": "Wis"
-												},
-												{
-													"value": "cha",
-													"label": "Cha"
-												}
-											],
-											"id": "393701f9",
-											"size": "full",
-											"class": "center"
+											"value": "str",
+											"label": "Str"
+										},
+										{
+											"value": "dex",
+											"label": "Dex"
+										},
+										{
+											"value": "con",
+											"label": "Con"
+										},
+										{
+											"value": "int",
+											"label": "Int"
+										},
+										{
+											"value": "wis",
+											"label": "Wis"
+										},
+										{
+											"value": "cha",
+											"label": "Cha"
 										}
-									]
+									],
+									"id": "393701f9"
 								},
 								{
 									"type": "button",
@@ -1518,27 +1607,22 @@
 							"add_label": "[ Add Feat/Ability ]",
 							"content": [
 								{
-									"type": "group",
-									"content": [
-										{
-											"type": "input",
-											"name": "name",
-											"maxlength": 60,
-											"id": "3e02609b"
-										},
-										{
-											"type": "collapsible-toggle",
-											"target": "notes",
-											"label": "Notes"
-										},
-										{
-											"type": "button",
-											"label": "×",
-											"on_click": {
-												"row": "remove"
-											}
-										}
-									]
+									"type": "input",
+									"name": "name",
+									"maxlength": 60,
+									"id": "3e02609b"
+								},
+								{
+									"type": "collapsible-toggle",
+									"target": "notes",
+									"label": "Notes"
+								},
+								{
+									"type": "button",
+									"label": "×",
+									"on_click": {
+										"row": "remove"
+									}
 								},
 								{
 									"type": "collapsible",
@@ -1556,7 +1640,9 @@
 							],
 							"id": "ffdb11b7",
 							"columns": [
-								"minmax(0, 1fr)"
+								"minmax(0, 1fr)",
+								"max-content",
+								"max-content"
 							],
 							"header": [
 								{
@@ -1591,7 +1677,6 @@
 								{
 									"type": "section",
 									"orient_children": "horizontal",
-									"class": "full_width",
 									"content": [
 										{
 											"type": "section",
@@ -1625,6 +1710,11 @@
 												{
 													"type": "group",
 													"class": "stacked centered",
+													"roll": {
+														"dice": "1d20+${$row.ab}",
+														"reason": "${$row.name} attack",
+														"advantage": true
+													},
 													"content": [
 														{
 															"type": "label",
@@ -1635,8 +1725,10 @@
 															"name": "ab",
 															"maxlength": 4,
 															"id": "24870768",
-															"size": "sm",
-															"class": "center"
+															"class": "center",
+															"value_type": "int",
+															"allow_negative": true,
+															"format": "signed"
 														}
 													]
 												},
@@ -1672,7 +1764,6 @@
 								},
 								{
 									"type": "group",
-									"class": "full_width",
 									"styles": {
 										"--char-sheet-label-col": "3rem"
 									},
@@ -1707,160 +1798,104 @@
 						{
 							"type": "repeater",
 							"name": "spells",
-							"row_layout": "stack",
+							"row_layout": "row",
 							"add_label": "[ Add Spell ]",
 							"content": [
 								{
-									"type": "section",
-									"orient_children": "horizontal",
-									"class": "full_width",
-									"content": [
+									"type": "input",
+									"name": "name",
+									"maxlength": 60,
+									"id": "006a077a"
+								},
+								{
+									"type": "select",
+									"name": "stat",
+									"values": [
 										{
-											"type": "section",
-											"width": "10rem",
-											"grow": 1,
-											"content": [
-												{
-													"type": "group",
-													"content": [
-														{
-															"type": "label",
-															"text": "Spell"
-														},
-														{
-															"type": "input",
-															"name": "name",
-															"maxlength": 60,
-															"id": "006a077a"
-														}
-													],
-													"class": "stacked"
-												}
-											]
+											"value": "str",
+											"label": "Str"
 										},
 										{
-											"type": "section",
-											"orient_children": "horizontal",
-											"width": "16.5rem",
-											"grow": 0,
-											"content": [
-												{
-													"type": "group",
-													"content": [
-														{
-															"type": "label",
-															"text": "Stat"
-														},
-														{
-															"type": "select",
-															"name": "stat",
-															"values": [
-																{
-																	"value": "str",
-																	"label": "Str"
-																},
-																{
-																	"value": "dex",
-																	"label": "Dex"
-																},
-																{
-																	"value": "con",
-																	"label": "Con"
-																},
-																{
-																	"value": "int",
-																	"label": "Int"
-																},
-																{
-																	"value": "wis",
-																	"label": "Wis"
-																},
-																{
-																	"value": "cha",
-																	"label": "Cha"
-																}
-															],
-															"id": "3b4da3c6"
-														}
-													],
-													"class": "stacked"
-												},
-												{
-													"type": "group",
-													"content": [
-														{
-															"type": "label",
-															"text": "AB"
-														},
-														{
-															"type": "text",
-															"name": "ab",
-															"format": "signed",
-															"formula": {
-																"op": "+",
-																"args": [
-																	{
-																		"ref": "abilities.$($row.stat).mod"
-																	},
-																	{
-																		"ref": "prof_bonus"
-																	}
-																]
-															},
-															"id": "281bbd24"
-														}
-													],
-													"class": "stacked centered"
-												},
-												{
-													"type": "group",
-													"content": [
-														{
-															"type": "label",
-															"text": "Save DC"
-														},
-														{
-															"type": "text",
-															"name": "dc",
-															"formula": {
-																"op": "+",
-																"args": [
-																	{
-																		"op": "+",
-																		"args": [
-																			8,
-																			{
-																				"ref": "abilities.$($row.stat).mod"
-																			}
-																		]
-																	},
-																	{
-																		"ref": "prof_bonus"
-																	}
-																]
-															},
-															"id": "afd8b45f"
-														}
-													],
-													"class": "stacked centered"
-												},
-												{
-													"type": "collapsible-toggle",
-													"target": "notes",
-													"label": "Notes",
-													"class": "row_end"
-												},
-												{
-													"type": "button",
-													"label": "×",
-													"on_click": {
-														"row": "remove"
-													},
-													"class": "row_end"
-												}
-											]
+											"value": "dex",
+											"label": "Dex"
+										},
+										{
+											"value": "con",
+											"label": "Con"
+										},
+										{
+											"value": "int",
+											"label": "Int"
+										},
+										{
+											"value": "wis",
+											"label": "Wis"
+										},
+										{
+											"value": "cha",
+											"label": "Cha"
 										}
-									]
+									],
+									"id": "3b4da3c6"
+								},
+								{
+									"type": "text",
+									"name": "ab",
+									"format": "signed",
+									"formula": {
+										"op": "+",
+										"args": [
+											{
+												"ref": "abilities.$($row.stat).mod"
+											},
+											{
+												"ref": "prof_bonus"
+											}
+										]
+									},
+									"id": "281bbd24",
+									"roll": {
+										"dice": "1d20+${$row.ab}",
+										"reason": "${$row.name} attack",
+										"advantage": true,
+										"icon": {
+											"y": "start"
+										}
+									}
+								},
+								{
+									"type": "text",
+									"name": "dc",
+									"formula": {
+										"op": "+",
+										"args": [
+											{
+												"op": "+",
+												"args": [
+													8,
+													{
+														"ref": "abilities.$($row.stat).mod"
+													}
+												]
+											},
+											{
+												"ref": "prof_bonus"
+											}
+										]
+									},
+									"id": "afd8b45f"
+								},
+								{
+									"type": "collapsible-toggle",
+									"target": "notes",
+									"label": "Notes"
+								},
+								{
+									"type": "button",
+									"label": "×",
+									"on_click": {
+										"row": "remove"
+									}
 								},
 								{
 									"type": "collapsible",
@@ -1873,14 +1908,36 @@
 											"rows": 3,
 											"id": "a681ed65"
 										}
-									],
-									"class": "full_width",
-									"styles": {
-										"margin": "-0.5rem 0 0"
-									}
+									]
 								}
 							],
-							"id": "966e0091"
+							"id": "966e0091",
+							"columns": [
+								"minmax(5.5rem, 1fr)",
+								"max-content",
+								"max-content",
+								"max-content",
+								"max-content",
+								"max-content"
+							],
+							"header": [
+								{
+									"type": "text",
+									"text": "Spell"
+								},
+								{
+									"type": "text",
+									"text": "Stat"
+								},
+								{
+									"type": "text",
+									"text": "AB"
+								},
+								{
+									"type": "text",
+									"text": "DC"
+								}
+							]
 						}
 					]
 				}

@@ -275,6 +275,58 @@ describe("Advanced section", () => {
 
 describe("whole number fields", () => {
 	const INT = layout({ type: "input", name: "hp", value_type: "int" });
+	const SHORT = { type: "input", name: "hp", value_type: "int", maxlength: 2 };
+
+	it.each([
+		["outside a table", layout(SHORT), FIRST, "Extra small"],
+		[
+			"in a table row",
+			layout({
+				type: "template_grid",
+				name: "g",
+				template: [{ type: "group", content: [SHORT] }],
+			}),
+			["elements", 0, "template", 0, "content", 0],
+			"Full width",
+		],
+		[
+			"in a grid row",
+			layout({
+				type: "grid",
+				name: "g",
+				content: [{ type: "grid_row", key: "a", content: [SHORT] }],
+			}),
+			["elements", 0, "content", 0, "content", 0],
+			"Full width",
+		],
+		[
+			"in a repeater with columns",
+			layout({ type: "repeater", name: "r", columns: ["1fr"], content: [SHORT] }),
+			["elements", 0, "content", 0],
+			"Full width",
+		],
+		[
+			"in a repeater without columns",
+			layout({ type: "repeater", name: "r", content: [SHORT] }),
+			["elements", 0, "content", 0],
+			"Extra small",
+		],
+		[
+			"under a table row",
+			layout({
+				type: "repeater",
+				name: "r",
+				columns: ["1fr"],
+				content: [{ type: "collapsible", name: "more", content: [SHORT] }],
+			}),
+			["elements", 0, "content", 0, "content", 0],
+			"Extra small",
+		],
+	])("names the size an unsized one gets %s", (_where, schema, selection, label) => {
+		setup(schema, selection as NodePath);
+
+		expect(screen.getByRole("button", { name: /Size/ })).toHaveTextContent(label);
+	});
 
 	it("switches the type in one op, offering Allow negative only for whole numbers", async () => {
 		const { edits, rerenderAll, user } = setup(

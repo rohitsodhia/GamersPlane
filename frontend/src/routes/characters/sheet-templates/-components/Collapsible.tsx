@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
+import { InTableContext } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { useCollapsible } from "./collapsible-scope";
 import type { DesignNodeProps } from "./design-node";
@@ -39,7 +40,10 @@ export function Collapsible({
 			data-open={open}
 		>
 			<div id={bodyId} className={styles["collapsible-body"]} inert={!open}>
-				<div className={styles["collapsible-body-inner"]}>{children}</div>
+				<div className={styles["collapsible-body-inner"]}>
+					{/* In a table row it sits under the columns, not in one. */}
+					<InTableContext.Provider value={false}>{children}</InTableContext.Provider>
+				</div>
 			</div>
 		</div>
 	);

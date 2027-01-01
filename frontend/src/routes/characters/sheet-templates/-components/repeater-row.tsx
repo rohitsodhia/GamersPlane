@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { CSSProperties, ReactNode } from "react";
+import { InTableContext } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import {
@@ -101,17 +102,19 @@ export function buildRepeaterRow({
 		<ScopeProvider key={rowKey} name={name} index={rowIndex} template={template}>
 			<CollapsibleScopeProvider>
 				<RepeaterRowActionsProvider value={actions}>
-					<div
-						className={clsx(
-							styles["repeater-row"],
-							styles[`repeater-row--${rowLayout}`],
-							isGrid && styles["repeater-row--grid"],
-							rowClass,
-						)}
-						style={rowStyle}
-					>
-						{cells}
-					</div>
+					<InTableContext.Provider value={isGrid}>
+						<div
+							className={clsx(
+								styles["repeater-row"],
+								styles[`repeater-row--${rowLayout}`],
+								isGrid && styles["repeater-row--grid"],
+								rowClass,
+							)}
+							style={rowStyle}
+						>
+							{cells}
+						</div>
+					</InTableContext.Provider>
 				</RepeaterRowActionsProvider>
 			</CollapsibleScopeProvider>
 		</ScopeProvider>

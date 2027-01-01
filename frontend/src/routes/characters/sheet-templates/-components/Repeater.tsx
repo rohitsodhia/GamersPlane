@@ -7,10 +7,11 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { type CellAlign, cellAlign } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { DesignContext, type DesignNodeProps } from "./design-node";
 import { HeaderCells } from "./HeaderCells";
-import { matchHeaderCells } from "./header-match";
+import { matchHeaderCells, takesColumn } from "./header-match";
 import { templatePlacesAddButton } from "./repeater-context";
 import { buildRepeaterRow } from "./repeater-row";
 import { useHeaderCellIds, useRepeaterRows, useSheetMode } from "./sheet-values";
@@ -42,7 +43,12 @@ interface RepeaterProps extends DesignNodeProps {
 	 * this so recursion, keying, and unknown-type handling stay in one place;
 	 * the Repeater only decides how many rows exist and where its own controls go.
 	 */
-	renderCell: (cell: SheetElement, rowKey: string, cellIndex: number) => ReactNode;
+	renderCell: (
+		cell: SheetElement,
+		rowKey: string,
+		cellIndex: number,
+		align: CellAlign | undefined,
+	) => ReactNode;
 	/** Renders one header cell. Same rationale as `renderCell`. */
 	renderHeaderCell: (cell: SheetElement, index: number) => ReactNode;
 }
@@ -105,14 +111,22 @@ export function Repeater({
 	// `col` places a header only on the grid's tracks.
 	const cellHeaders = matchHeaderCells(
 		(header ?? []).map((cell) => (isGrid ? cell?.col : undefined)),
-		template.length,
-		(i) => HEADERABLE_TYPES.has(template[i]?.type),
+		template,
+		(cell) => cell != null && HEADERABLE_TYPES.has(cell.type),
 	);
 	// Each header sits over the cell it names, past any button that takes none.
 	const headerColumns = isGrid
 		? headerIds.map((_, header) => {
 				const cell = cellHeaders.indexOf(header);
-				return cell === -1 ? undefined : cell + 1;
+				return cell === -1
+					? undefined
+					: template.slice(0, cell).filter(takesColumn).length + 1;
+			})
+		: undefined;
+	const headerAligns = isGrid
+		? headerIds.map((_, header): CellAlign => {
+				const cell = cellHeaders.indexOf(header);
+				return cellAlign(template, cell) === "center" ? "center" : "start";
 			})
 		: undefined;
 
@@ -195,7 +209,8 @@ export function Repeater({
 			removeRow,
 			headerIds,
 			cellHeaders,
-			renderCell,
+			renderCell: (cell, key, i) =>
+				renderCell(cell, key, i, isGrid ? cellAlign(template, i) : undefined),
 		});
 
 	const showHeader = (header != null && header.length > 0) || addButtonPos === "header";
@@ -221,6 +236,7 @@ export function Repeater({
 						cells={header ?? []}
 						ids={headerIds}
 						columns={headerColumns}
+						aligns={headerAligns}
 						cellClassName={styles["repeater-header-cell"]}
 						renderCell={renderHeaderCell}
 					/>

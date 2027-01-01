@@ -59,6 +59,74 @@ describe("size", () => {
 		expect(container.querySelector(sizeSelector)).toBeNull();
 	});
 
+	const whole = (name: string, extra: object = {}) => ({
+		type: "input",
+		name,
+		value_type: "int",
+		...extra,
+	});
+	const classOf = (container: HTMLElement, name: string) =>
+		container.querySelector(`[name="${name}"]`)?.className;
+
+	it.each([
+		[1, "xs"],
+		[2, "xs"],
+		[3, "sm"],
+		[4, "sm"],
+		[5, "md"],
+		[undefined, "sm"],
+		[0, "sm"],
+		["2", "sm"],
+	])("sizes a whole number input with maxlength %j as %s", (maxlength, size) => {
+		const { container } = renderSheet([whole("n", { maxlength })]);
+		expect(classOf(container, "n")).toContain(styles[`size-${size}`]);
+	});
+
+	it("takes a valid size over maxlength, and maxlength over an unknown size", () => {
+		const { container } = renderSheet([
+			whole("a", { maxlength: 2, size: "full" }),
+			whole("b", { maxlength: 2, size: "huge" }),
+		]);
+		expect(classOf(container, "a")).toContain(styles["size-full"]);
+		expect(classOf(container, "b")).toContain(styles["size-xs"]);
+	});
+
+	it("leaves a whole number to its column in a table, but not under a row", () => {
+		const cell = (name: string) => whole(name, { maxlength: 2 });
+		const { container } = renderSheet([
+			{
+				type: "grid",
+				name: "g",
+				content: [
+					{
+						type: "grid_row",
+						key: "a",
+						content: [
+							cell("direct"),
+							{ type: "group", content: [cell("grouped")] },
+							{ type: "collapsible", name: "more", content: [cell("under")] },
+						],
+					},
+				],
+			},
+			{
+				type: "repeater",
+				name: "r",
+				row_layout: "row",
+				columns: ["1fr"],
+				content: [cell("repeated")],
+			},
+			{ type: "repeater", name: "s", content: [cell("stacked")] },
+		]);
+
+		for (const name of ["direct", "grouped", "repeated"]) {
+			expect(classOf(container, name)).toContain(styles["size-full"]);
+		}
+		for (const name of ["under", "stacked"]) {
+			expect(classOf(container, name)).toContain(styles["size-xs"]);
+		}
+	});
+
 	it("sizes a computed text and ignores size on a literal one", () => {
 		const { container } = renderSheet([
 			{ type: "text", name: "t", size: "md", formula: { op: "+", args: [1, 2] } },

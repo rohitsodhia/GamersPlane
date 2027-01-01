@@ -1,3 +1,12 @@
+import type { SheetSize } from "./types";
+
+/** The `size` of a whole number input that names none, from its `maxlength`. */
+export function wholeNumberSize(maxlength: unknown): SheetSize {
+	if (!Number.isInteger(maxlength) || (maxlength as number) < 1) return "sm";
+	if ((maxlength as number) <= 2) return "xs";
+	return (maxlength as number) <= 4 ? "sm" : "md";
+}
+
 /**
  * The number `value` stands for when it is a whole number: a safe integer, or
  * text holding one (optionally signed). Anything else is `undefined`.
