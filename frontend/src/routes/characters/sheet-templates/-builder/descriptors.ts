@@ -1,6 +1,7 @@
 import type { SystemList } from "#/queries/autocomplete";
 import type { Expr } from "../-components/formula";
 import { printFormula } from "../-components/formula-text";
+import { hasLabel, isNumberGroup } from "../-components/group-layout";
 import type { NodePath } from "../-components/node-path";
 import { sectionKind } from "../-components/section-kind";
 import { isNonNegativeLength, validateColumns } from "../-components/style-allowlist";
@@ -20,7 +21,9 @@ import {
 	firstLabelIndex,
 	hasClassToken,
 	isComputed,
+	labelPosition,
 	namedFieldIndex,
+	withClassToken,
 } from "./group-field";
 import { keyError, nameError, namesInScope } from "./names";
 import { getAt, getNode, type Layout, parentOf } from "./paths";
@@ -34,10 +37,10 @@ import {
 	setAttachLabel,
 	setGroupControlName,
 	setKey,
+	setLabelPosition,
 	setLabelText,
 	setRichText,
 	setRowRemoveButton,
-	setStacked,
 	setValueType,
 } from "./tree-ops";
 
@@ -112,6 +115,10 @@ export interface FieldContext {
 	inGroup: boolean;
 	/** In a table row, where an unsized input fills its column. */
 	inTable: boolean;
+	/** Side by side with its siblings, where a group's label goes above. */
+	inRow?: boolean;
+	/** One above another, where a number beside its label is boxed. */
+	inColumn?: boolean;
 	/** The system's autocomplete lists; undefined until they've loaded. */
 	systemLists?: readonly SystemList[];
 }
@@ -423,6 +430,22 @@ const LABEL_POSITIONS: readonly Labeled<"beside" | "above">[] = [
 	{ value: "above", label: "Above" },
 ];
 
+const classOf = (node: SheetElement) => (node as { class?: string }).class;
+
+// Where the renderer's CSS draws the box (see `.group--number`).
+function takesNumberBox(node: SheetElement, context?: FieldContext): boolean {
+	const cls = classOf(node);
+	const styles = (node as { styles?: object }).styles;
+	return (
+		context?.inColumn === true &&
+		hasLabel(node) &&
+		isNumberGroup(node) &&
+		labelPosition(cls, false) === "beside" &&
+		!hasClassToken(cls, "boxed") &&
+		!Object.keys(styles ?? {}).some((key) => /^border-(width|style|color)$/.test(key))
+	);
+}
+
 // The group's label and its control's name are edited from the group, since the
 // canvas selects the label and the control only when clicked directly.
 const GROUP_FIELDS: readonly FieldDescriptor[] = [
@@ -442,13 +465,37 @@ const GROUP_FIELDS: readonly FieldDescriptor[] = [
 		label: "Label position",
 		kind: "enum",
 		options: LABEL_POSITIONS,
-		default: "beside",
+		dynamicDefault: (node, { inRow }) => (inRow && hasLabel(node) ? "above" : "beside"),
 		virtual: {
-			read: (node) =>
-				hasClassToken((node as { class?: string }).class, "stacked")
-					? "above"
-					: undefined,
-			write: (layout, path, value) => setStacked(layout, path, value === "above"),
+			// Unset where the class tokens say nothing, so the default shows.
+			read: (node) => {
+				const cls = (node as { class?: string }).class;
+				const position = labelPosition(cls, false);
+				return position === labelPosition(cls, true) ? position : undefined;
+			},
+			write: (layout, path, value) =>
+				setLabelPosition(layout, path, value as "above" | "beside" | undefined),
+		},
+	},
+	{
+		key: "number_box",
+		label: "Box around the number",
+		kind: "boolean",
+		default: true,
+		visible: takesNumberBox,
+		virtual: {
+			read: (node) => !hasClassToken(classOf(node), "plain"),
+			write: (layout, path, value) =>
+				setKey(
+					layout,
+					path,
+					"class",
+					withClassToken(
+						classOf(getNode(layout, path) as SheetElement),
+						"plain",
+						value === false,
+					),
+				),
 		},
 	},
 	{
@@ -682,6 +729,10 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		fields: [
 			text("text", "Text", { required: true }),
 			bool("headerbar", "Header bar", { default: true }),
+			bool("margin_content", "Add margins to the content below", {
+				default: true,
+				visible: (node) => (node as { headerbar?: boolean }).headerbar !== false,
+			}),
 			CLASS_FIELD,
 		],
 		complexKeys: BASE_COMPLEX,

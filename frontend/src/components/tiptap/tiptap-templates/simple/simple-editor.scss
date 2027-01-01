@@ -6,6 +6,12 @@
 	position: relative;
 	isolation: isolate;
 	width: 100%;
+
+	// The docked toolbar is fixed to the screen, so it has to stack against the
+	// whole page, not just inside its own editor, or later content paints over it.
+	&:has(> .tiptap-toolbar--docked) {
+		isolation: auto;
+	}
 }
 
 .simple-editor-search-and-replace {

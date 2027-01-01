@@ -1,13 +1,28 @@
 import clsx from "clsx";
-import type { CSSProperties, ReactNode } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useContext,
+	useSyncExternalStore,
+} from "react";
 import { InTableContext } from "./cell-align";
 import styles from "./char-sheet.module.css";
+import { holdsNothing } from "./collapsible-empty";
 import { useCollapsible } from "./collapsible-scope";
-import type { DesignNodeProps } from "./design-node";
+import { DesignContext, type DesignNodeProps } from "./design-node";
+import {
+	useScope,
+	useSheetMode,
+	useSheetStore,
+	useSheetSubscribe,
+} from "./sheet-values";
+import type { SheetElement } from "./types";
 
 interface CollapsibleProps extends DesignNodeProps {
 	name: string;
 	collapsed?: boolean;
+	/** The content as authored, to tell whether any of it is filled in. */
+	nodes: SheetElement[];
 	className?: string;
 	style?: CSSProperties;
 	children?: ReactNode;
@@ -21,16 +36,27 @@ interface CollapsibleProps extends DesignNodeProps {
 export function Collapsible({
 	name,
 	collapsed = false,
+	nodes,
 	className,
 	style,
 	children,
 	"data-sheet-node": sheetNode,
 }: CollapsibleProps) {
-	const { open, bodyId } = useCollapsible(name, collapsed);
+	const store = useSheetStore();
+	const scope = useScope();
+	const reading = useSheetMode() === "display";
+	const design = useContext(DesignContext);
+	const subscribe = useSheetSubscribe();
+	const readEmpty = () =>
+		reading && !design && holdsNothing(nodes, scope, (path) => store.get(path));
+	const empty = useSyncExternalStore(subscribe, readEmpty, readEmpty);
+	const { open, bodyId } = useCollapsible(name, collapsed, empty);
 
 	if (import.meta.env.DEV && !name) {
 		console.warn("[sheet] collapsible has no `name`; nothing can toggle it");
 	}
+
+	if (empty) return null;
 
 	return (
 		<div

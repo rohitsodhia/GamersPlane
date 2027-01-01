@@ -6,7 +6,7 @@ import { SheetRenderer } from "./SheetRenderer";
 import { SheetValuesProvider } from "./sheet-values";
 import type { SheetElement, SheetSchema } from "./types";
 
-const LABEL = "fit-content(var(--char-sheet-label-col))";
+const LABEL = "fit-content(var(--char-sheet-table-label-col))";
 const TEXT = "minmax(7rem, 1fr)";
 const CONTENT = "fit-content(10rem)";
 

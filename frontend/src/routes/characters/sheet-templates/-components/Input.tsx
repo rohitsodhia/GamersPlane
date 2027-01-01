@@ -61,8 +61,12 @@ export function Input({
 	const defaultSize =
 		valueType === "int" && !inTable ? wholeNumberSize(maxlength) : "full";
 	const authored = sizeClass(size, `input "${name}"`);
+	// A labelled group side by side gives this a set width; the CSS decides where.
+	const defaultText = !authored && valueType !== "int";
 	const className = clsx(
 		authored ?? styles[`size-${defaultSize}`],
+		defaultText && styles["default-text"],
+		defaultText && Number(maxlength) <= 20 && styles["default-text--short"],
 		// The minimum width an automatic table holds a `full` whole number to.
 		inTable &&
 			!authored &&

@@ -18,11 +18,15 @@ export function CollapsibleToggle({
 	style,
 	"data-sheet-node": sheetNode,
 }: CollapsibleToggleProps) {
-	const { open, bodyId, toggle } = useCollapsibleToggle(target);
+	const { open, bodyId, empty, toggle } = useCollapsibleToggle(target);
 	return (
 		<button
 			type="button"
-			className={clsx(styles["collapsible-toggle"], className)}
+			className={clsx(
+				styles["collapsible-toggle"],
+				empty && styles["collapsible-toggle--empty"],
+				className,
+			)}
 			style={style}
 			data-sheet-node={sheetNode}
 			aria-expanded={open}

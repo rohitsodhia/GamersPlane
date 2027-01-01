@@ -196,7 +196,7 @@ _TABLE: dict[str, _Check] = {"columns": _columns, "row_class": _string}
 
 _BY_TYPE: dict[str, dict[str, _Check]] = {
     "label": {"text": _string},
-    "header": {"text": _string, "headerbar": _boolean},
+    "header": {"text": _string, "headerbar": _boolean, "margin_content": _boolean},
     "text": {"text": _string},
     "input": {"default": _input_default, "maxlength": _number},
     "textarea": {

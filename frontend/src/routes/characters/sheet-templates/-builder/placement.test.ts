@@ -145,6 +145,33 @@ describe("slotAxis", () => {
 		expect(axisOf(node, slot)).toBe(expected);
 	});
 
+	const label = { type: "label", text: "HP" };
+	const hp = { type: "input", name: "hp" };
+	it("keeps a one-control group in a column horizontal", () => {
+		const column = {
+			type: "section",
+			content: [{ type: "group", content: [label, hp] }],
+		};
+		expect(slotAxis(layoutOf(column), ["elements", 0, "content", 0], "content")).toBe(
+			"horizontal",
+		);
+	});
+
+	it.each([
+		["one control", { content: [label, hp] }, "vertical"],
+		["several controls", { content: [label, hp, hp] }, "horizontal"],
+		["the inline class", { class: "inline", content: [label, hp] }, "horizontal"],
+	])("lays out a group in a row with %s", (_name, extra, expected) => {
+		const row = {
+			type: "section",
+			orient_children: "horizontal",
+			content: [{ type: "group", ...extra }],
+		};
+		expect(slotAxis(layoutOf(row), ["elements", 0, "content", 0], "content")).toBe(
+			expected,
+		);
+	});
+
 	it("treats the sheet root as vertical", () => {
 		expect(slotAxis(layoutOf(), null, "elements")).toBe("vertical");
 	});

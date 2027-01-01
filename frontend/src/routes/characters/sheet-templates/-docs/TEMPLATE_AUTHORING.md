@@ -88,8 +88,11 @@ the builder.
 - On a field's `group`, the pane's **Label** edits its first `label`, and
   the field's saved `name` follows the label until you edit the name by hand
   (a name still generated from the old label, or a preset placeholder such as
-  `field_2`, is renamed). **Label position** sets or clears the `stacked` token
-  in the group's `class`.
+  `field_2`, is renamed). **Label position** shows where the label is now (§2.2)
+  and writes `stacked` or `inline` to the group's `class` only when you choose
+  the other position.
+- A **Header** with its bar on has **Add margins to the content below**
+  (`margin_content`, §3.1), on by default.
 - The first field added to a `group` gets **Label targets this field**
   (`attach_label: true`, under **Advanced**) automatically, and fields added
   after it don't. This covers adding, moving, dragging, and duplicating a field
@@ -228,7 +231,8 @@ The sheet renders in one of two modes:
 - **edit** — inputs are real form controls; the user types into them; computed
   fields and defaults are written back into the store.
 - **display** — every control renders its stored value as static text
-  (`input`/`textarea`/`select` → a `<span>`, `checkbox` → `✓` / `—`). Buttons
+  (`input`/`textarea`/`select` → a `<span>`, `checkbox` → `✓` or blank, §4.4).
+  A `collapsible` with nothing filled in is left out (§9.2). Buttons
   render but do nothing. Missing defaults and computed values are filled in
   once at the start (§10); after that the store is only written by `live`
   fields (§4.5), which stay editable.
@@ -311,8 +315,8 @@ Regardless of `type`, any node may include:
 - A value of the wrong type. `name`, `key`, `id`, `class`, `text`, button and
   item labels, `target`, `row_class`, `add_label`, and `add_class` are strings.
   `col`, `min`, `max`, `maxlength`, and `rows` are numbers, and a loop's `count`
-  is a number or a formula. `attach_label`, `headerbar`, `collapsed`, and
-  `richtext` are booleans.
+  is a number or a formula. `attach_label`, `headerbar`, `margin_content`,
+  `collapsed`, and `richtext` are booleans.
 - `styles`, each `classes` bundle, and each `style_when` entry's `styles` are
   objects whose values are strings or numbers. `class_when` is an object, and
   `style_when` is a list of `{ "when", "styles" }`.
@@ -346,8 +350,8 @@ The organization element: a titled-by-convention block (usually a `header`
 followed by content) with a styling hook, and the only layout wrapper.
 It is borderless by default; add `boxed` to draw a border, padding, and rounded
 corners around it. A `section` stacks its children vertically by default. To
-place things side by side, set `orient_children: "horizontal"` on it and give
-the pieces `width` and `grow` (§2.4). Transparent for values.
+place things side by side, set `orient_children: "horizontal"` on it (§2.4).
+Transparent for values.
 
 ```jsonc
 { "type": "section", "content": [
@@ -384,15 +388,48 @@ The label-wiring container. A `group`:
   controls, the one flagged `attach_label: true`),
 - and every `label` child points its `htmlFor` at that id.
 
-Layout is a `class` on the group, **not** an enum:
+Where the label goes depends on where the group sits, and you rarely need to set
+it:
 
-- default — inline: label and control on one row, label pinned to a
-  fixed-width column (`--char-sheet-label-col`, settable, §8.2) so a stack of
-  groups lines up,
-- `stacked` — label above the control,
-- `centered`, together with `stacked` —
-  label above, with the label and the value or control centered under it. Use
-  it for short values such as a computed bonus.
+- **In a column** (a vertical `section`, a `collapsible`, the template root, and
+  so on): the label is beside the control, in a fixed-width column
+  (`--char-sheet-label-col`, settable, §8.2) so a stack of groups lines up.
+- **Side by side** (directly in a horizontal `section`, or in a `repeater` row
+  with `row_layout: "row"` that isn't a table): the label is above the control.
+  Several controls stay side by side under the label.
+
+Change it with a `class` on the group:
+
+- `stacked` — label above, with everything in the group stacked under it,
+- `inline` — label beside the control. Side by side, the label is only as wide
+  as its text,
+- `centered`, where the label is above — the label and the value or control
+  centered under it. Use it for short values such as a computed bonus.
+- `plain` — no box around a number (below).
+
+**Boxed numbers.** Where the sheet is read, a number whose label is beside it in
+a column gets a thin outline, centred in it, so a column of scores is easy to
+scan. That is a group with a label and one value: a whole number `input` or a
+computed `text` that works out to a number. Literal `text` such as a unit may sit
+beside it. The visual builder's **Box around the number** setting turns it off by
+writing `plain`.
+
+- There is no box in a table, where the label is above (side by side, or
+  `stacked`), on an `inline` group side by side, on text fields or checkboxes, or
+  while editing.
+- A `live` field the viewer can edit stays a filled input, its number centred the
+  same way. Someone who can't edit it sees the box.
+- A border of your own on the group or around the value (`styles`, a bundle, or
+  `boxed`) replaces the box, and your `text-align` wins over the centring.
+
+**Text fields side by side.** A text `input` without a `size`, in a labelled
+group with one control that is side by side, has a set width, the same when read
+and edited: `lg` (`12.5rem`), or `md` (`6.25rem`) when its `maxlength` is 20 or
+less. This keeps short values from pulling the next field in, and longer values
+wrap. A `size`, or a `width` in the input's `styles`, replaces it. On a sheet
+37.5rem or narrower, the `lg` ones share each line two at a time (except `inline`
+groups). Groups in a column, in a table, or with several controls are not
+affected.
 
 ```jsonc
 { "type": "group", "content": [
@@ -454,26 +491,24 @@ renderer ignores an unknown value and uses the default. A `group` is unaffected
 by this key: its own orientation (label beside the control, or `stacked` for
 label above) is separate.
 
-In a horizontal section, a child is content-sized (it takes only the room it
-needs) unless it is a `section` with `width` or `grow`. Those two keys turn a
-section into a flex item, and they only matter when its **parent is
-horizontal**; elsewhere they are ignored and the section just stacks its
-children.
+In a horizontal section, a child `section` takes a share of the line, and any
+other child is content-sized (it takes only the room it needs). A section's
+`width` and `grow` set how big its share is. They only matter when its **parent
+is horizontal**; elsewhere they are ignored.
 
 | Key | Type | Notes |
 |---|---|---|
-| `width` | string | Optional. The preferred width: **one** non-negative length in `px`, `rem`, or `em` (or `0`). Not `fr`, `%`, `auto`, `minmax()`, `calc()`, or `var()`. The section never grows wider than its container. Default `15rem` once the section is sized. |
-| `grow` | number | Optional. How leftover space on the line is shared: a section with `grow: 2` takes twice the extra room of one with `grow: 1`; `0` keeps the section at its `width`. Non-negative. Default `1` once the section is sized. |
+| `width` | string | Optional. The preferred width: **one** non-negative length in `px`, `rem`, or `em` (or `0`). Not `fr`, `%`, `auto`, `minmax()`, `calc()`, or `var()`. The section never grows wider than its container. Default `15rem`. |
+| `grow` | number | Optional. How leftover space on the line is shared: a section with `grow: 2` takes twice the extra room of one with `grow: 1`; `0` keeps the section at its `width`. Non-negative. Default `1`. |
 
-Setting either key makes the section sized; the other one then takes its
-default. A section with neither key renders exactly as before. A sized section
-shrinks below its `width` when the container is narrower than it, and wraps to
-its own line when the line is full. With the defaults, sized sections of equal
-standing share each line equally and wrap beneath each other as the sheet
-narrows.
+A section shrinks below its `width` when the container is narrower than it, and
+wraps to its own line when the line is full. With the defaults, sections side by
+side share each line equally and wrap beneath each other as the sheet narrows. A
+`width` in a section's `styles` (§8.2), with neither key, fixes its width
+instead.
 
-The primary tool is a horizontal section of sized sections, each with a
-preferred `width` and a `grow` share of any leftover space:
+The primary tool is a horizontal section of sections. Give one a `width` or a
+`grow` only where the equal shares aren't what you want:
 
 ```jsonc
 { "type": "section", "orient_children": "horizontal", "content": [
@@ -487,19 +522,19 @@ narrow for both, the second wraps underneath and they stretch to fill their
 lines.
 
 A horizontal section accepts **any** children, mixed freely: groups, sections,
-nested horizontal sections, fields. Unsized children are rendered directly, not
-wrapped. This is the quick way to put a few small items on one line, for example
-three stacked groups for label-above fields side by side:
+nested horizontal sections, fields. This is the quick way to put a few small
+items on one line, for example three fields side by side, each with its label
+above (§2.2):
 
 ```jsonc
 { "type": "section", "orient_children": "horizontal", "content": [
-  { "type": "group", "class": "stacked", "content": [
+  { "type": "group", "content": [
     { "type": "label", "text": "HP" }, { "type": "input", "name": "hp", "size": "sm" }
   ] },
-  { "type": "group", "class": "stacked", "content": [
+  { "type": "group", "content": [
     { "type": "label", "text": "AC" }, { "type": "input", "name": "ac", "size": "sm" }
   ] },
-  { "type": "group", "class": "stacked", "content": [
+  { "type": "group", "content": [
     { "type": "label", "text": "Speed" }, { "type": "input", "name": "speed", "size": "sm" }
   ] }
 ] }
@@ -512,8 +547,8 @@ its parent, and its own children wrap inside it.
 
 ```jsonc
 { "type": "section", "orient_children": "horizontal", "content": [
-  { "type": "group", "class": "stacked", "content": [ /* ... */ ] },
-  { "type": "group", "class": "stacked", "content": [ /* ... */ ] }
+  { "type": "section", "content": [ /* ... */ ] },
+  { "type": "section", "content": [ /* ... */ ] }
 ] }
 ```
 
@@ -529,6 +564,15 @@ A section heading — renders an `<h2>`. No value.
 |---|---|---|
 | `text` | string | Required. |
 | `headerbar` | boolean | Optional, default `true`: the heading renders as the site-wide dark heading bar (the `headerbar hb-dark` classes). Set `false` for a plain `<h2>` you can style with `class`. |
+| `margin_content` | boolean | Optional, default `true`: what follows the bar gets margins (below). Only used with the bar. |
+
+In a vertical `section`, everything after a header bar gets a margin on both
+sides, so that it lines up with the bar's slanted ends. The bar itself keeps its
+full width, and so does a later header bar in the section, whose own
+`margin_content` then applies to what follows it. Set `margin_content: false` for
+content that should reach the edges. There are no margins on a sheet 37.5rem or
+narrower, after a plain header, after a header that isn't directly in a
+`section`, or on an element with `position: absolute`.
 
 ```jsonc
 { "type": "header", "text": "Abilities" }
@@ -646,8 +690,10 @@ alike, so a sheet looks the same in both modes.
 | `full` | all the available space | a field that should fill its line or cell |
 
 Widths never exceed the container. Defaults without a `size`: a text `input` is
-`full` (in a `group` that is the space beside the label column; in a `section`,
-the section); a `select` and a computed `text` keep their natural content width.
+`full` (in a `group` that is the space beside or under its label; in a
+`section`, the section), except in a labelled group side by side, where it is
+`lg` or `md` (§2.2); a `select` and a computed `text` keep their natural content
+width.
 
 A whole number `input` (`value_type: "int"`) takes its default from `maxlength`,
 so you rarely need to give it a `size`:
@@ -719,7 +765,11 @@ one.
 
 ### 4.4 `checkbox`
 
-Single boolean. Renders a box in edit mode, `✓` / `—` in display mode.
+Single boolean. Renders a box in edit mode. In display mode a checked one shows
+`✓` and an unchecked one shows nothing, in the same space (screen readers hear
+"Not checked"). A box you gave a border or a size, such as a bubble (§8.3), keeps
+its empty shape. A `live` checkbox (§4.5) is still a box for those who can change
+it; everyone else sees `✓` or `—`.
 
 | Key | Type | Notes |
 |---|---|---|
@@ -983,13 +1033,13 @@ tables to line up with each other.
 
 | Cell | Width |
 |---|---|
-| Literal `text` or `label` in the first column | the longest one, up to `--char-sheet-label-col`, then it wraps |
+| Literal `text` or `label` in the first column | the longest one, up to `11rem` (or `--char-sheet-label-col` where you set it, §8.2), then it wraps |
 | Text `input`, `textarea` | a share of the leftover space, at least `7rem` (`15rem` for `richtext`) |
 | Whole number `input` | its width from `maxlength` (§4.1), widened to the header's longest word |
 | `input`, `select`, or computed `text` with a `size` | that size; `full` shares the leftover space like a text `input` |
 | `checkbox` | the box, widened to the header's longest word |
 | Computed `text`, other literal `text` or `label` | its content, up to `10rem` before it wraps |
-| `select` | its control, which fits the longest option, or in display mode the chosen text; up to `10rem` (a longer choice is cut off with an ellipsis), and a control no narrower than `5rem` |
+| `select` | its control, which fits the longest option, or in display mode the chosen text; up to `10rem` (a longer choice is cut off with an ellipsis). The control doesn't shrink below this, so a crowded table scrolls instead |
 | `button`, `collapsible-toggle` | its text |
 | `group` with one field and no `label` of its own | as that field |
 | `group` with its own `label`, or several fields | wide enough for all of it, sharing leftover space if it holds a text field |
@@ -1241,8 +1291,10 @@ tokens:
 
 | Token | Use |
 |---|---|
-| `stacked` | Stack a `group` (label above the control) instead of the default label + control row. |
-| `centered` | With `stacked`: center the label and the control or value under it. |
+| `stacked` | Put a `group`'s label above, with everything in it stacked (§2.2). |
+| `inline` | Put a `group`'s label beside the control, including side by side (§2.2). |
+| `centered` | Where the label is above: center it and the control or value under it. |
+| `plain` | Draw no box around a `group`'s number where the sheet is read (§2.2). |
 | `boxed` | Draw a border, padding, and rounded corners around a `section` (sections are borderless by default). |
 | `multiline` | Preserve newlines in a display-mode value. |
 
@@ -1298,7 +1350,9 @@ Notes:
   inherits, so put it on the `section` whose groups and grids
   should share a different label width; the nearest ancestor's value wins, and
   `grid` `columns` that reference `var(--char-sheet-label-col)` follow it. It
-  also beats the narrow-container `7rem` default for that subtree.
+  is `8rem` unless set. Row labels in automatic tables (§5.6) may be as wide as
+  `11rem`, or as this where you set it. A value of yours also beats the
+  narrow-container `7rem` default for that subtree.
 
   ```jsonc
   { "type": "section", "styles": { "--char-sheet-label-col": "6rem" }, "content": [
@@ -1361,8 +1415,9 @@ Allowed per entry:
 - `<n>fr` (`1fr`, `2.5fr`)
 - `auto` \| `min-content` \| `max-content`
 - `var(--char-sheet-*)` — notably `var(--char-sheet-label-col)`, the shared
-  label-column width (default `11rem`) that `group`s also use, so a stack
-  of grids and groups lines up
+  label-column width (default `8rem`) that `group`s also use, so a stack
+  of grids and groups lines up. `var(--char-sheet-table-label-col)` is the cap
+  on row labels in automatic tables (§5.6)
 - `minmax(<size>, <size>)`
 - `fit-content(<length or --char-sheet var>)`: the content's width, up to that
   limit
@@ -1385,8 +1440,11 @@ behaves the same on a full page, in the narrow game-bar panel, and on a phone.
 - A horizontal `section` has no breakpoint: its items wrap onto the next line
   whenever the available width runs out (§2.4).
 - At 37.5rem (600px) or narrower, `--char-sheet-label-col` shrinks to `7rem`
-  (unless an element sets its own, §8.2),
-  groups (other than `stacked` ones) wrap their label above the control, and
+  (unless an element sets its own, §8.2), content below header bars loses its
+  margins (§3.1),
+  groups in a column wrap their label above the control (except `inline` ones,
+  and those whose only control or value is a whole number `input`, a
+  `checkbox`, or a computed `text`), and
   `template_grid` / `grid` / `repeater` tables scroll inside their own box instead of widening the
   page. In a table with automatic widths (§5.6), a crowded table also wraps its
   row labels as narrow as their longest word before it starts to scroll.
@@ -1496,6 +1554,21 @@ Directly inside a table row (a row of a `repeater` table (§5.1), a `grid_row`, 
 `template_grid`'s `template`), a `collapsible` takes no column. It spans the whole
 row on its own line under the other cells, wherever you write it. Write it
 **last**, so the tab order matches what people see.
+
+**Empty regions are left out in display mode.** When every field in a
+`collapsible` is empty, the region and the toggles that target it are hidden. In a
+table or side-by-side row the hidden toggle keeps its space, so nothing else
+moves. Edit mode and the builder always show both.
+
+- Empty means unset or blank text, rich text with no text or media, an unchecked
+  checkbox, or a repeater with no row holding a value. `0` is a value, and so is a
+  `default` the player hasn't changed.
+- Fields inside sections, groups, tables, and repeaters all count. In a table or
+  repeater, literal `text` cells are treated as labels.
+- A region is always shown if it holds a `live` field, no fields at all, or
+  anything else worth reading: literal `text` outside a table (use a `label` for a
+  field's name), a `header`, a computed `text`, a button that sets a value, a
+  `loop`, or a `roll`.
 
 ```jsonc
 { "type": "section", "content": [
@@ -1672,7 +1745,7 @@ way (it needs `$index` / `$item`).
 | `section` | — | yes (transparent) | `content`; optional `orient_children`, `width`, `grow` |
 | `group` | — | yes (transparent) | `content` |
 | `label` | — | — | `text` |
-| `header` | — | — | `text` |
+| `header` | — | — | `text`; optional `headerbar`, `margin_content` |
 | `text` (literal) | — | — | `text` |
 | `text` (computed) | writes `name` | — | `formula`, `name`; optional `size` |
 | `input` | `name → string` | — | `name`; optional `size`, `autocomplete` |
@@ -1888,7 +1961,8 @@ short token in `class` (§8.1); the renderer prefixes it with `char-sheet--`.
 | Token | Class in the DOM | Effect |
 |---|---|---|
 | `stacked` | `char-sheet--stacked` | Switches a `group` to a column: label above the control, label not pinned to the label column. |
-| `centered` | `char-sheet--centered` | With `stacked`: centers the label and the control or value horizontally. |
+| `inline` | `char-sheet--inline` | Keeps a `group`'s label beside the control, side by side and on narrow sheets. |
+| `centered` | `char-sheet--centered` | Where a `group`'s label is above: centers the label and the control or value horizontally. |
 | `boxed` | `char-sheet--boxed` | Border, `0.75rem` padding, and rounded corners (for a `section`). |
 | `multiline` | `char-sheet--multiline` | `white-space: pre-wrap`, so newlines survive in a display-mode value. |
 

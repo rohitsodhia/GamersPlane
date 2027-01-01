@@ -85,7 +85,14 @@ export function Computed({
 			style={style}
 			data-sheet-node={sheetNode}
 		>
-			<span id={domId} className={clsx(styles["value"], styles["text-value"])}>
+			<span
+				id={domId}
+				className={clsx(
+					styles["value"],
+					styles["text-value"],
+					typeof value === "number" && styles["number-value"],
+				)}
+			>
 				{formatValue(value, format)}
 			</span>
 		</div>

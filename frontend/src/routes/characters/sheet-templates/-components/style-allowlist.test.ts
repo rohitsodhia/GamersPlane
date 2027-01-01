@@ -153,6 +153,7 @@ describe("--char-sheet-label-col", () => {
 	it.each(["11rem", "7.5em", "120px", "0"])("accepts %s", (value) => {
 		expect(resolveStyles({ "--char-sheet-label-col": value }, ctx)).toEqual({
 			"--char-sheet-label-col": value,
+			"--char-sheet-table-label-col": value,
 		});
 	});
 

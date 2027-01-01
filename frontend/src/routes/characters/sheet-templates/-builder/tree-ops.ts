@@ -1,3 +1,4 @@
+import { hasLabel } from "../-components/group-layout";
 import { type NodePath, pathKey, ROOT_SLOT } from "../-components/node-path";
 import { scopeKeysFor } from "../-components/scope-keys";
 import type { SheetElement, SheetSchema } from "../-components/types";
@@ -23,6 +24,7 @@ import {
 } from "./names";
 import {
 	CHILD_KEYS,
+	flowAt,
 	getAt,
 	getNode,
 	isValidPath,
@@ -598,17 +600,25 @@ export function setGroupControlName(
 	return { ...result, selection: groupPath };
 }
 
-export function setStacked(
+/**
+ * Puts a group's label above or beside its control, writing `stacked` or
+ * `inline` only where the group's place doesn't already do that.
+ */
+export function setLabelPosition(
 	layout: Layout,
 	groupPath: NodePath,
-	stacked: boolean,
+	position: "above" | "beside" | undefined,
 ): OpResult {
 	const group = requireGroup(layout, groupPath);
+	const aboveByDefault = flowAt(layout, groupPath) === "row" && hasLabel(group);
+	const stacked = position === "above" && !aboveByDefault;
+	const inline = position === "beside" && aboveByDefault;
+	const cls = (group as { class?: string }).class;
 	return setKey(
 		layout,
 		groupPath,
 		"class",
-		withClassToken((group as { class?: string }).class, "stacked", stacked),
+		withClassToken(withClassToken(cls, "stacked", stacked), "inline", inline),
 	);
 }
 

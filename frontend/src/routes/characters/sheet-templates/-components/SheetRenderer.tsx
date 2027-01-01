@@ -21,6 +21,14 @@ import { DesignContext, type DesignNodeProps } from "./design-node";
 import { completeDisplayValues } from "./display-values";
 import { Grid, type GridHeader, type GridRow } from "./Grid";
 import { Group } from "./Group";
+import {
+	childFlow,
+	type Flow,
+	hasLabel,
+	hasSeveralControls,
+	isNumberGroup,
+	isShortGroup,
+} from "./group-layout";
 import { Header } from "./Header";
 import { Input } from "./Input";
 import { Label } from "./Label";
@@ -52,6 +60,7 @@ import { Textarea } from "./Textarea";
 import type {
 	BaseElement,
 	GridElement,
+	HeaderElement,
 	RepeaterElement,
 	SheetElement,
 	SheetSchema,
@@ -327,20 +336,50 @@ function designEmpty(ctx: RenderCtx, jsonPath: NodePath, label: string): ReactNo
 	);
 }
 
+/** Where a node sits, and what that asks of it. */
+interface Place {
+	flow: Flow;
+	/** For a cell of a table; see `tableCellClass`. */
+	cellClass?: string;
+	/** Below a header bar in a vertical section. */
+	margined?: boolean;
+}
+
+const isHeaderBar = (node: SheetElement) =>
+	isNode(node) && node.type === "header" && node.headerbar !== false;
+
 function renderChildren(
 	list: SheetElement[] | undefined,
 	path: string,
 	jsonPath: NodePath,
 	ctx: RenderCtx,
 	emptyLabel: string,
-	/** The child a `group`'s controls may be `aria-labelledby`. */
-	labelIndex?: number,
+	flow: Flow,
+	options: {
+		/** The child a `group`'s controls may be `aria-labelledby`. */
+		labelIndex?: number;
+		/** Add margins to what follows a header bar, as a vertical section does. */
+		marginBelowHeaders?: boolean;
+	} = {},
 ): ReactNode {
+	const { labelIndex, marginBelowHeaders } = options;
 	if (ctx.design && (list == null || list.length === 0)) {
 		return designEmpty(ctx, jsonPath, emptyLabel);
 	}
+	let margined = false;
 	return (list ?? []).map((child, i) => {
-		const element = renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx);
+		const bar = marginBelowHeaders && isHeaderBar(child);
+		if (bar) margined = (child as HeaderElement).margin_content !== false;
+		const element = renderNode(
+			child,
+			`${path}/${i}`,
+			[...jsonPath, "content", i],
+			ctx,
+			{
+				flow,
+				margined: margined && !bar,
+			},
+		);
 		return i === labelIndex ? (
 			<GroupLabelSlot key={element.key}>{element}</GroupLabelSlot>
 		) : (
@@ -358,8 +397,7 @@ function renderNode(
 	path: string,
 	jsonPath: NodePath,
 	ctx: RenderCtx,
-	/** For a cell of a table; see `tableCellClass`. */
-	cellClass?: string,
+	place: Place,
 ) {
 	return (
 		<BlockBoundary
@@ -369,13 +407,7 @@ function renderNode(
 			context={path}
 			data-sheet-node={ctx.design ? pathKey(jsonPath) : undefined}
 		>
-			<Block
-				node={node}
-				path={path}
-				jsonPath={jsonPath}
-				ctx={ctx}
-				cellClass={cellClass}
-			/>
+			<Block node={node} path={path} jsonPath={jsonPath} ctx={ctx} place={place} />
 		</BlockBoundary>
 	);
 }
@@ -397,22 +429,28 @@ function Block({
 	path,
 	jsonPath,
 	ctx,
-	cellClass,
+	place,
 }: {
 	node: SheetElement;
 	path: string;
 	jsonPath: NodePath;
 	ctx: RenderCtx;
-	cellClass?: string;
+	place: Place;
 }) {
 	const { bundles } = ctx;
 	const dom = commonDomProps(node, path, bundles, ctx.design ? jsonPath : undefined);
-	if (cellClass) dom.className = clsx(cellClass, dom.className);
+	if (place.cellClass) dom.className = clsx(place.cellClass, dom.className);
+	// An absolutely placed element sits where its author put it.
+	if (place.margined && dom.style?.position !== "absolute") {
+		dom.className = clsx(styles["below-header"], dom.className);
+	}
 
 	// The repeater renders its template dynamically and owns its add/remove
 	// controls, so it can't use the static `REGISTRY` path; it gets render
 	// callbacks instead of `children`.
 	if (node.type === "repeater") {
+		const tracks = tableTracks(node);
+		const cellFlow = childFlow(node, place.flow);
 		const row = resolveElementStyles(
 			node.row_class,
 			undefined,
@@ -434,7 +472,7 @@ function Block({
 				template={nodeList(node.content)}
 				header={node.header}
 				rowLayout={node.row_layout}
-				{...tableTracks(node)}
+				{...tracks}
 				rowClass={row.className}
 				rowStyle={row.style}
 				addLabel={node.add_label}
@@ -450,11 +488,13 @@ function Block({
 						`${path}/row/${rowKey}/${cellIndex}`,
 						[...jsonPath, "content", cellIndex],
 						ctx,
-						cellClass,
+						{ flow: cellFlow, cellClass },
 					)
 				}
 				renderHeaderCell={(cell, i) =>
-					renderNode(cell, `${path}/header/${i}`, [...jsonPath, "header", i], ctx)
+					renderNode(cell, `${path}/header/${i}`, [...jsonPath, "header", i], ctx, {
+						flow: "cell",
+					})
 				}
 			/>,
 		);
@@ -464,17 +504,26 @@ function Block({
 	// registry path, which forwards raw values.
 	if (node.type === "section") {
 		const context = `section at ${path}`;
+		const orient = resolveOrient(node.orient_children, "vertical", context);
 		return maybeWrapWhen(
 			node,
 			path,
 			dom,
 			<Section
 				{...dom}
-				orient={resolveOrient(node.orient_children, "vertical", context)}
+				orient={orient}
 				width={validateSectionWidth(node.width, context)}
 				grow={validateSectionGrow(node.grow, context)}
 			>
-				{renderChildren(node.content, path, jsonPath, ctx, sectionKind(node))}
+				{renderChildren(
+					node.content,
+					path,
+					jsonPath,
+					ctx,
+					sectionKind(node),
+					childFlow(node, place.flow),
+					{ marginBelowHeaders: orient === "vertical" },
+				)}
 			</Section>,
 		);
 	}
@@ -482,6 +531,19 @@ function Block({
 	// The renderer picks which control owns the group's label id.
 	if (node.type === "group") {
 		const labelIndex = nodeList(node.content).findIndex((c) => c?.type === "label");
+		const labelled = hasLabel(node);
+		const inRow = place.flow === "row" && labelled;
+		dom.className = clsx(
+			inRow && styles["group--in-row"],
+			inRow && hasSeveralControls(node) && styles["group--in-row-multi"],
+			place.flow === "column" && isShortGroup(node) && styles["group--short"],
+			place.flow === "column" &&
+				labelled &&
+				isNumberGroup(node) &&
+				styles["group--number"],
+			dom.className,
+		);
+		if (!dom.className) delete dom.className;
 		return maybeWrapWhen(
 			node,
 			path,
@@ -493,7 +555,15 @@ function Block({
 				roll={node.roll}
 				rollReason={groupRollReason(node.content ?? [])}
 			>
-				{renderChildren(node.content, path, jsonPath, ctx, "group", labelIndex)}
+				{renderChildren(
+					node.content,
+					path,
+					jsonPath,
+					ctx,
+					"group",
+					childFlow(node, place.flow),
+					{ labelIndex },
+				)}
 				{ctx.design &&
 				node.content?.length &&
 				!node.content.some((c) => CONTROL_TYPES.has(c?.type))
@@ -537,11 +607,13 @@ function Block({
 						`${path}/row/${rowKey}/${cellIndex}`,
 						rowPaths.get(rowKey)?.[cellIndex] ?? jsonPath,
 						ctx,
-						cellClass,
+						{ flow: "cell", cellClass },
 					)
 				}
 				renderHeaderCell={(cell, i) =>
-					renderNode(cell, `${path}/header/${i}`, headerPaths[i] ?? jsonPath, ctx)
+					renderNode(cell, `${path}/header/${i}`, headerPaths[i] ?? jsonPath, ctx, {
+						flow: "cell",
+					})
 				}
 			/>,
 		);
@@ -569,6 +641,7 @@ function Block({
 						`${path}/${index}/${cellIndex}`,
 						[...jsonPath, "content", cellIndex],
 						ctx,
+						{ flow: childFlow(node, place.flow) },
 					)
 				}
 			/>
@@ -591,12 +664,22 @@ function Block({
 	if (ctx.design && node.type === "collapsible") props["collapsed"] = false;
 
 	const content = "content" in node ? node.content : undefined;
+	if (node.type === "collapsible") props["nodes"] = content;
 	const children =
 		node.type === "collapsible"
-			? renderChildren(content, path, jsonPath, ctx, "collapsible")
+			? renderChildren(
+					content,
+					path,
+					jsonPath,
+					ctx,
+					"collapsible",
+					childFlow(node, place.flow),
+				)
 			: Array.isArray(content)
 				? content.map((child, i) =>
-						renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx),
+						renderNode(child, `${path}/${i}`, [...jsonPath, "content", i], ctx, {
+							flow: childFlow(node, place.flow),
+						}),
 					)
 				: undefined;
 
@@ -657,7 +740,9 @@ export function SheetRenderer({
 							<RootScopeProvider nodes={schema.elements}>
 								<CollapsibleScopeProvider>
 									{schema.elements.map((node, i) =>
-										renderNode(node, `${i}`, [ROOT_SLOT, i], ctx),
+										renderNode(node, `${i}`, [ROOT_SLOT, i], ctx, {
+											flow: "column",
+										}),
 									)}
 								</CollapsibleScopeProvider>
 							</RootScopeProvider>

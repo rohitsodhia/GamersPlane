@@ -41,6 +41,9 @@
 	--line-height: 1.5rem;
 
 	--skew-angle: 20deg;
+	/* Unitless, so the sheet renderer can work out a bar's slant from them too. */
+	--hb-line-height: 1.7;
+	--hb-h2-scale: 1.7;
 
 	--game-bar-height: 2.75rem;
 
@@ -328,7 +331,7 @@ p {
 
 .headerbar,
 .skew-btn {
-	--line-height: 1.7em;
+	--line-height: calc(var(--hb-line-height) * 1em);
 	--hb-height-resolved: var(--hb-height, var(--line-height));
 
 	/* clip-path: polygon(1em 0%, 100% 0%, calc(100% - 1em) 100%, 0% 100%); */
@@ -399,7 +402,7 @@ h1.headerbar {
 }
 
 h2.headerbar {
-	font-size: 1.7em;
+	font-size: calc(var(--hb-h2-scale) * 1em);
 
 	&::before {
 		background-color: oklch(0.25 0 0);

@@ -127,6 +127,26 @@ describe("size", () => {
 		}
 	});
 
+	// The set width itself is CSS, applied to these in a side-by-side group.
+	it.each([
+		[{ maxlength: 20 }, true, true],
+		[{ maxlength: 21 }, true, false],
+		[{}, true, false],
+		[{ size: "xs" }, false, false],
+		[{ value_type: "int", maxlength: 2 }, false, false],
+	])(
+		"marks input %j as default-width text: %s, short: %s",
+		(extra, isDefault, isShort) => {
+			const { container } = renderSheet(
+				[{ type: "input", name: "a", ...extra }],
+				"display",
+			);
+			const value = container.querySelector(`.${styles["value"]}`);
+			expect(value?.classList.contains(styles["default-text"])).toBe(isDefault);
+			expect(value?.classList.contains(styles["default-text--short"])).toBe(isShort);
+		},
+	);
+
 	it("sizes a computed text and ignores size on a literal one", () => {
 		const { container } = renderSheet([
 			{ type: "text", name: "t", size: "md", formula: { op: "+", args: [1, 2] } },

@@ -11,6 +11,7 @@
 import {
 	createContext,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useId,
 	useLayoutEffect,
@@ -27,6 +28,9 @@ interface CollapsibleScope {
 	register(name: string, open: boolean): void;
 	/** Derived the same for the region and its toggle (`aria-controls`). */
 	bodyId(name: string): string;
+	/** Whether the region is left out for holding nothing (see `holdsNothing`). */
+	isEmpty(name: string): boolean;
+	setEmpty(name: string, empty: boolean): void;
 }
 
 const CollapsibleScopeContext = createContext<CollapsibleScope | null>(null);
@@ -34,10 +38,18 @@ const CollapsibleScopeContext = createContext<CollapsibleScope | null>(null);
 export function CollapsibleScopeProvider({ children }: { children: ReactNode }) {
 	const scopeId = useId();
 	const [open, setOpen] = useState<Record<string, boolean>>({});
+	const [empty, setEmptied] = useState<Record<string, boolean>>({});
+	// Stable, as the region's effect depends on it: two regions sharing a name
+	// would otherwise overwrite each other forever.
+	const setEmpty = useCallback(
+		(name: string, value: boolean) =>
+			setEmptied((e) => ((e[name] ?? false) === value ? e : { ...e, [name]: value })),
+		[],
+	);
 
-	// `open` is in the dep list so the context value changes identity on every
-	// toggle/register — that is what wakes the consuming `Collapsible`s and
-	// toggles (a memoised-stable value would leave them frozen).
+	// `open` and `empty` are in the dep list so the context value changes identity
+	// on every change to either — that is what wakes the consuming `Collapsible`s
+	// and toggles (a memoised-stable value would leave them frozen).
 	const value = useMemo<CollapsibleScope>(
 		() => ({
 			isOpen: (name, fallback) => (Object.hasOwn(open, name) ? open[name] : fallback),
@@ -45,8 +57,10 @@ export function CollapsibleScopeProvider({ children }: { children: ReactNode }) 
 			register: (name, initial) =>
 				setOpen((o) => (Object.hasOwn(o, name) ? o : { ...o, [name]: initial })),
 			bodyId: (name) => `${scopeId}-collapsible-${name}`,
+			isEmpty: (name) => Object.hasOwn(empty, name) && empty[name],
+			setEmpty,
 		}),
-		[scopeId, open],
+		[scopeId, open, empty, setEmpty],
 	);
 
 	return (
@@ -68,8 +82,13 @@ function useCollapsibleScope(): CollapsibleScope {
  * Registers in a layout effect, so the first render falls back to `!collapsed`
  * and the DOM settles before paint.
  */
-export function useCollapsible(name: string, collapsed: boolean) {
+export function useCollapsible(name: string, collapsed: boolean, empty: boolean) {
 	const scope = useCollapsibleScope();
+	const { setEmpty } = scope;
+	useLayoutEffect(() => {
+		setEmpty(name, empty);
+		return () => setEmpty(name, false);
+	}, [setEmpty, name, empty]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `collapsed` is an authoring value, not runtime state; register no-ops after the first call anyway
 	useLayoutEffect(() => {
 		scope.register(name, !collapsed);
@@ -82,6 +101,7 @@ export function useCollapsibleToggle(target: string) {
 	return {
 		open: scope.isOpen(target, false),
 		bodyId: scope.bodyId(target),
+		empty: scope.isEmpty(target),
 		toggle: () => scope.toggle(target),
 	};
 }

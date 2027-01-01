@@ -267,7 +267,9 @@ describe("seed templates", () => {
 		};
 		visit(schema.elements, ["elements"]);
 		expect(broken).toEqual([]);
-		expect(checked.formula).toBeGreaterThan(0);
-		expect(checked.roll).toBeGreaterThan(0);
+		// A sheet with no formulas or rolls has nothing to find.
+		const source = JSON.stringify(schema);
+		expect(checked.formula > 0).toBe(source.includes('"formula"'));
+		expect(checked.roll > 0).toBe(source.includes('"dice"'));
 	});
 });

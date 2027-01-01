@@ -707,6 +707,96 @@ describe("virtual fields", () => {
 		expect(groupOf(edits[0]).class).toBe("big wide");
 	});
 
+	const inRow = (cls?: string) =>
+		layout({
+			type: "section",
+			orient_children: "horizontal",
+			content: [
+				{
+					type: "group",
+					class: cls,
+					content: [
+						{ type: "label", text: "Strength" },
+						{ type: "input", name: "strength" },
+					],
+				},
+			],
+		});
+
+	it.each([
+		["a column", fieldGroup(), "Beside", "Above", "stacked"],
+		["a row", inRow(), "Above", "Beside", "inline"],
+		["a row, set to inline", inRow("inline"), "Beside", "Above", undefined],
+	])(
+		"shows the label position of a group in %s and writes the other",
+		async (_where, schema, shown, chosen, written) => {
+			const { edits, user } = setup(schema, GROUP);
+			const position = screen.getByRole("button", { name: /Label position/ });
+			expect(position).toHaveTextContent(shown);
+
+			await user.click(position);
+			await user.click(await screen.findByRole("option", { name: chosen }));
+
+			expect(groupOf(edits[0]).class).toBe(written);
+		},
+	);
+
+	const numberGroup = (cls?: string, extra: object = {}) =>
+		layout({
+			type: "group",
+			class: cls,
+			content: [
+				{ type: "label", text: "Strength" },
+				{ type: "input", name: "strength", value_type: "int" },
+			],
+			...extra,
+		});
+
+	it.each([
+		["big", true, "big plain"],
+		["big plain", false, "big"],
+	])(
+		"writes the number box setting of a group with class %j",
+		async (cls, checked, written) => {
+			const { edits, user } = setup(numberGroup(cls), FIRST);
+			const box = screen.getByRole("checkbox", { name: "Box around the number" });
+			expect(box).toHaveProperty("checked", checked);
+
+			await user.click(box);
+
+			expect((edits[0].schema.elements[0] as { class?: string }).class).toBe(written);
+		},
+	);
+
+	it.each([
+		["side by side", inRow(), GROUP],
+		["with its label above", numberGroup("stacked"), FIRST],
+		["boxed by its author", numberGroup("boxed"), FIRST],
+		[
+			"with a border of its own",
+			numberGroup(undefined, { styles: { "border-width": "1px" } }),
+			FIRST,
+		],
+		["holding text", fieldGroup(), GROUP],
+	])("offers no number box for a group %s", (_which, schema, selection) => {
+		setup(schema, selection);
+
+		expect(
+			screen.queryByRole("checkbox", { name: "Box around the number" }),
+		).toBeNull();
+	});
+
+	it("offers content margins only while the header has its bar", () => {
+		const { rerenderWith } = setup(HEADER, FIRST);
+		expect(screen.getByLabelText("Add margins to the content below")).toBeChecked();
+
+		rerenderWith("headerbar", false);
+
+		expect(
+			screen.queryByLabelText("Add margins to the content below"),
+		).not.toBeInTheDocument();
+	});
+
 	it("says for a few seconds that only the ticked field is targeted", () => {
 		vi.useFakeTimers();
 		const { edits, rerenderAll } = setup(

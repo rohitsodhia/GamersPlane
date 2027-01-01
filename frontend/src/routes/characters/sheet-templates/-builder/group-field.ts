@@ -72,6 +72,16 @@ const tokensOf = (cls: string | undefined) => (cls ?? "").split(/\s+/).filter(Bo
 export const hasClassToken = (cls: string | undefined, token: string) =>
 	tokensOf(cls).includes(token);
 
+/** Where a group's label is, going by its class tokens and what it sits in. */
+export function labelPosition(
+	cls: string | undefined,
+	inRow: boolean,
+): "above" | "beside" {
+	if (hasClassToken(cls, "stacked")) return "above";
+	if (hasClassToken(cls, "inline")) return "beside";
+	return inRow ? "above" : "beside";
+}
+
 /** `cls` with `token` added or removed; `undefined` when no tokens remain. */
 export function withClassToken(
 	cls: string | undefined,

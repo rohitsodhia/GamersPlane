@@ -25,6 +25,12 @@
 	}
 }
 
+/* A game background makes the page its own stacking context, which traps a docked
+   editor toolbar under this bar. The toolbar covers the same strip, so hide the bar. */
+:global(main.game-background:has(.tiptap-toolbar--docked)) ~ .bar {
+	visibility: hidden;
+}
+
 /* Both clusters stretch to the bar's full height, and so does every item in
    them (see `.cluster`). */
 .content {

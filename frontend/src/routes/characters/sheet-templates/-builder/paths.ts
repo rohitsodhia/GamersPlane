@@ -1,3 +1,4 @@
+import { childFlow, type Flow } from "../-components/group-layout";
 import { type NodePath, type PathSegment, ROOT_SLOT } from "../-components/node-path";
 import type { SheetElement, SheetSchema } from "../-components/types";
 
@@ -62,6 +63,16 @@ export function parentOf(path: NodePath): ParentRef | null {
 	if (typeof slot !== "string" || typeof index !== "number") return null;
 	const parentPath = path.length === 2 ? null : path.slice(0, -2);
 	return { parentPath, slot, index };
+}
+
+/** How the node at `path` is placed, as the renderer works it out. */
+export function flowAt(layout: Layout, path: NodePath): Flow {
+	const ref = parentOf(path);
+	if (!ref?.parentPath) return "column";
+	const parent = getNode(layout, ref.parentPath);
+	if (!parent) return "column";
+	if (ref.slot === "header") return "cell";
+	return childFlow(parent, flowAt(layout, ref.parentPath));
 }
 
 /** Element paths from the outermost ancestor down to `path`'s parent. */

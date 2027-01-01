@@ -40,6 +40,27 @@ function lines(node: JSONContent): string[] {
 	return isTextBlock ? [children.map(inlineText).join("")] : children.flatMap(lines);
 }
 
+const BLANK_TYPES = new Set([
+	...TEXT_BLOCK_TYPES,
+	"doc",
+	"text",
+	"hardBreak",
+	"bulletList",
+	"orderedList",
+	"listItem",
+	"blockquote",
+]);
+
+/** No text and nothing else to look at (an image, a rule, a table, and so on). */
+export function isBlankRichText(node: JSONContent | undefined): boolean {
+	if (node == null) return true;
+	return (
+		BLANK_TYPES.has(node.type ?? "") &&
+		(node.text ?? "").trim() === "" &&
+		childrenOf(node).every(isBlankRichText)
+	);
+}
+
 export function plainTextValue(value: unknown): string | undefined {
 	if (typeof value === "string") return value;
 	if (typeof value === "number") return String(value);

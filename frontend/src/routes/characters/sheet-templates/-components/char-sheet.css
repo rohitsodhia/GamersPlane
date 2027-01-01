@@ -5,7 +5,8 @@
  * prefixes each token with `char-sheet--`), so add a rule only to make something
  * authorable. Keep it flat and additive — sheets in the wild depend on these
  * names. Internal styling lives in `char-sheet.module.css`. A hook shaped for one
- * demo sheet belongs in that sheet's schema JSON, not here.
+ * demo sheet belongs in that sheet's schema JSON, not here. `inline` and `plain`
+ * have their rules in the module, as they depend on where the group sits.
  *
  * Each selector repeats its class so it outranks the module's single-class rules
  * on the same element (`group`, `orient-*`) without depending on stylesheet order.

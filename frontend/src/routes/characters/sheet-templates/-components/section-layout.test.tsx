@@ -40,34 +40,52 @@ const inRow = (child: Record<string, unknown>) => ({
 });
 
 describe("section sizing", () => {
-	it("is not a flex item and sets no inline vars without width or grow", () => {
+	it("sets no inline vars without width or grow", () => {
 		const { container } = renderSheet([inRow(section())]);
 		const child = sheetRoot(container)?.firstElementChild
 			?.firstElementChild as HTMLElement;
-		expect(child.classList.contains(styles["sized"])).toBe(false);
 		expect(child.style.getPropertyValue("--char-sheet-section-width")).toBe("");
 		expect(child.style.getPropertyValue("--char-sheet-section-grow")).toBe("");
 	});
 
 	it("exposes width and grow as inline custom properties", () => {
 		const { container } = renderSheet([inRow(section({ width: "12rem", grow: 2 }))]);
-		const child = container.querySelector<HTMLElement>(`.${styles["sized"]}`);
+		const child = sheetRoot(container)?.firstElementChild
+			?.firstElementChild as HTMLElement;
 		expect(child?.style.getPropertyValue("--char-sheet-section-width")).toBe("12rem");
 		expect(child?.style.getPropertyValue("--char-sheet-section-grow")).toBe("2");
 	});
 
-	it("is sized when only one key is set, leaving the other to the default", () => {
+	it("sets only the key that is given", () => {
 		const { container } = renderSheet([inRow(section({ grow: 0 }))]);
-		const child = container.querySelector<HTMLElement>(`.${styles["sized"]}`);
+		const child = sheetRoot(container)?.firstElementChild
+			?.firstElementChild as HTMLElement;
 		expect(child?.style.getPropertyValue("--char-sheet-section-grow")).toBe("0");
 		expect(child?.style.getPropertyValue("--char-sheet-section-width")).toBe("");
 	});
 
 	it("drops an invalid width or grow with a warning", () => {
 		const { container } = renderSheet([inRow(section({ width: "1fr", grow: -1 }))]);
-		expect(container.querySelector(`.${styles["sized"]}`)).toBeNull();
+		const child = sheetRoot(container)?.firstElementChild
+			?.firstElementChild as HTMLElement;
+		expect(child.getAttribute("style")).toBeFalsy();
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining("width"));
 		expect(warn).toHaveBeenCalledWith(expect.stringContaining("grow"));
+	});
+});
+
+describe("a section's own width style", () => {
+	it.each([
+		["a width in styles", { styles: { width: "200px" } }, true],
+		["a width key too", { styles: { width: "200px" }, width: "10rem" }, false],
+	])("gives way to %s as the keys say", (_name, extra, expected) => {
+		const { container } = renderSheet([section({ class: "t-s", ...extra })]);
+
+		expect(
+			container
+				.querySelector(".char-sheet--t-s")
+				?.classList.contains(styles["own-width"]),
+		).toBe(expected);
 	});
 });
 

@@ -14,14 +14,25 @@
 }
 
 .root {
-	/* Width of the leading label column, shared by inline `group`s
-	   (all but `char-sheet--stacked`) and any `grid` whose `columns`
-	   references it, so a stack of both lines up. Sheets may re-set it on a `section`. */
-	--char-sheet-label-col: 11rem;
+	/* Width of the leading label column, shared by `group`s with their label
+	   beside them and any `grid` whose `columns` references it, so a stack of
+	   both lines up. Sheets may re-set it on a `section`. */
+	--char-sheet-label-col: 8rem;
+	/* The most an automatic table gives its row labels. Follows the label column
+	   once an author sets that (see `resolveStyles`). */
+	--char-sheet-table-label-col: 11rem;
+	/* Twice the inline margin of an `h2.headerbar`, where its slanted ends reach. */
+	--char-sheet-header-margin: calc(
+		var(--hb-line-height) *
+		var(--hb-h2-scale) *
+		1rem *
+		tan(var(--skew-angle))
+	);
 	/* Matches the height of a text input (1.5em line, 0.3em padding, 1px borders),
 	   so a checkbox or a link beside inputs centers on their line instead of
 	   hanging from the top or bottom of the row. */
 	--char-sheet-control-h: calc(2.1em + 2px);
+	--char-sheet-size-xs: 2.5rem;
 
 	display: flex;
 	flex-direction: column;
@@ -47,11 +58,18 @@
 	flex-flow: row wrap;
 }
 
-/* `.sized` marks a section with `width` or `grow`; the value comes from
-   `--char-sheet-section-*`, set inline, and a missing one takes the default.
-   `min()` keeps a wide section from overflowing a narrow container; the zero
-   minimum lets it shrink below its content. */
-.orient-horizontal > .sized {
+/* A section's `width` / `grow` arrive inline; reset here so that a nested
+   section doesn't inherit its parent's. */
+.orient-vertical,
+.orient-horizontal {
+	--char-sheet-section-width: initial;
+	--char-sheet-section-grow: initial;
+}
+
+/* Sections side by side share the line. `min()` keeps a wide one from
+   overflowing a narrow container; the zero minimum lets it shrink below its
+   content. */
+.orient-horizontal > :is(.orient-vertical, .orient-horizontal):not(.own-width) {
 	flex: var(--char-sheet-section-grow, 1) 1
 		min(var(--char-sheet-section-width, 15rem), 100%);
 	min-width: 0;
@@ -74,8 +92,41 @@
 
 /* Fixed label column so a stack of groups aligns its controls (and lines
    up with a sibling `grid`'s first track). */
-.group:not(:global(.char-sheet--stacked)) > .label {
+.group:not(:global(.char-sheet--stacked), .group--in-row) > .label {
 	flex: 0 0 var(--char-sheet-label-col);
+}
+
+/* --- Labelled groups side by side ------------------------------------------- */
+
+/* The label goes above unless the author says `inline`, which leaves it beside,
+   as wide as its text. With one control this is the same box as `stacked`. */
+.group--in-row:where(:not(:global(.char-sheet--inline), .group--in-row-multi)) {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.group--in-row:where(:not(:global(.char-sheet--inline), .group--in-row-multi))
+	> .field--checkbox {
+	align-self: center;
+}
+
+/* Several controls stay side by side, under the label. */
+.group--in-row-multi:where(
+	:not(:global(.char-sheet--inline), :global(.char-sheet--stacked))
+) {
+	flex-wrap: wrap;
+	align-content: flex-start;
+}
+
+.group--in-row-multi:where(
+		:not(:global(.char-sheet--inline), :global(.char-sheet--stacked))
+	)
+	> :is(.label, .rollable--label) {
+	flex: 1 0 100%;
+}
+
+.group--in-row-multi:global(.char-sheet--centered) {
+	justify-content: center;
 }
 
 /* Design mode only: stands in for an empty container so it has a box to select.
@@ -111,19 +162,27 @@
 /* --- Size tokens (`size` on input, select, computed text) ------------------- */
 
 .size-xs {
-	--char-sheet-size: 2.5rem;
+	--char-sheet-size: var(--char-sheet-size-xs);
 }
 
 .size-sm {
 	--char-sheet-size: 3.75rem;
 }
 
-.size-md {
+/* A text input with no `size`, in a labelled group side by side, takes `md` or
+   `lg` by its `maxlength`, so a short value doesn't pull the next field in. */
+.size-md,
+.group--in-row:not(.group--in-row-multi) > .default-text--short {
 	--char-sheet-size: 6.25rem;
 }
 
-.size-lg {
+.size-lg,
+.group--in-row:not(.group--in-row-multi) > .default-text:not(.default-text--short) {
 	--char-sheet-size: 12.5rem;
+}
+
+.group--in-row:not(.group--in-row-multi) > .default-text {
+	min-width: 0;
 }
 
 .size-full {
@@ -151,7 +210,11 @@
 /* In a row of controls `width: 100%` would claim the whole line; a `full`
    control takes what the label leaves. The basis is what makes it wrap under
    its label when the container is narrow. */
-.group:not(:global(.char-sheet--stacked)) > .size-full,
+.group:not(
+		:global(.char-sheet--stacked),
+		.group--in-row:not(.group--in-row-multi, :global(.char-sheet--inline))
+	)
+	> .size-full:where(:not(.group--in-row:not(.group--in-row-multi) > .default-text)),
 .repeater-row--row > .size-full {
 	flex: 1 1 6rem;
 	min-width: 0;
@@ -200,6 +263,11 @@
 	justify-content: flex-start;
 }
 
+/* Holds the room a check mark would take. */
+.unchecked-mark {
+	visibility: hidden;
+}
+
 /* Same box as the shared RAC checkbox (1.2em, field border, red when checked);
    the native control is used so labels and live saves keep working. The
    global `margin-right` on checkboxes would push it off-center in a fixed-size
@@ -228,6 +296,71 @@
 .root input[type="checkbox"]:focus-visible {
 	outline: 2px solid var(--gp-red);
 	outline-offset: 1px;
+}
+
+/* --- Boxed numbers (reading) ------------------------------------------------- */
+
+/* A lone number beside its label in a column. The author classes `stacked`,
+   `plain`, and `boxed`, or a border of their own on the group or around the
+   value, turn it off. `:where` throughout, so any author rule wins. */
+:where(
+	.root:not(.root--edit)
+		.group--number:not(
+			:global(.char-sheet--stacked),
+			:global(.char-sheet--plain),
+			:global(.char-sheet--boxed),
+			[style*="border:"],
+			[style*="border-width"],
+			[style*="border-style"],
+			[style*="border-color"]
+		)
+) {
+	/* A whole number's value, and a calculated one, rolled or not. A calculated
+	   value's author styles are on a wrapper, which may have its own frame. */
+	> :where(.value),
+	> :where(.field--text, .rollable):where(
+			:not(
+				:global(.char-sheet--boxed),
+				[style*="border:"],
+				[style*="border-width"],
+				[style*="border-style"],
+				[style*="border-color"]
+			)
+		)
+		:where(.number-value) {
+		box-sizing: border-box;
+		display: inline-block;
+		min-width: var(--char-sheet-size-xs);
+		min-height: var(--char-sheet-control-h);
+		padding: 0.3em 0.25em;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius);
+		line-height: 1.5;
+		text-align: var(--char-sheet-author-align, center);
+	}
+
+	/* A roll icon keeps clear of the box: halfway down it when it follows the
+	   value, and outside it when placed on a side. */
+	> .rollable--after-text > .roll-icon {
+		margin-top: calc((var(--char-sheet-control-h) - 1lh) / 2);
+	}
+
+	> .rollable[style*="--roll-x: 100%"] .number-value {
+		margin-inline-end: 0.6em;
+	}
+
+	> .rollable[style*="--roll-x: 0%"] {
+		margin-inline-start: -0.6em;
+
+		.number-value {
+			margin-inline-start: 0.6em;
+		}
+	}
+
+	/* A `live` one stays a filled input, its number centred like the boxes. */
+	> :where(input[type="text"]) {
+		text-align: var(--char-sheet-author-align, center);
+	}
 }
 
 /* --- Live fields (editable in display mode) ---------------------------------- */
@@ -358,6 +491,17 @@
 
 .collapsible-toggle:hover {
 	text-decoration: underline;
+}
+
+/* Its region holds nothing. Beside other things it keeps its place, so they
+   don't move; on a line of its own it would only leave a gap. */
+.collapsible-toggle--empty {
+	visibility: hidden;
+}
+
+:is(.root, .orient-vertical, .collapsible-body-inner, .repeater-row--stack)
+	> .collapsible-toggle--empty {
+	display: none;
 }
 
 /* Body height animates via the grid-rows 0fr/1fr trick — widely supported, no
@@ -690,13 +834,35 @@
 	min-width: var(--char-sheet-min);
 }
 
-/* The default `max-content` width would push a capped or crowded column wider;
-   `auto` still takes it where there is room, and lets the trigger ellipsize
-   where there isn't. */
-.cell--auto.select:not(.size-xs, .size-sm, .size-md, .size-lg),
-.group.cell--auto > .select:not(.size-xs, .size-sm, .size-md, .size-lg) {
-	--rac-select-width: auto;
-	min-width: 5rem;
+/* The trigger is as wide as the widest option, so the column holds that much
+   and a crowded table scrolls instead of cutting options off. The cap stays off
+   a select the author gave a width. */
+.cell--auto.select:not(
+	.size-xs,
+	.size-sm,
+	.size-md,
+	.size-lg,
+	[style^="width:"],
+	[style*=" width:"]
+),
+.group.cell--auto
+	> .select:not(
+		.size-xs,
+		.size-sm,
+		.size-md,
+		.size-lg,
+		[style^="width:"],
+		[style*=" width:"]
+	) {
+	flex-shrink: 0;
+	max-width: 10rem;
+}
+
+/* At any width, as a section beside others can be narrower than its selects. */
+.grid:has(.cell--auto.select, .group.cell--auto > .select),
+.repeater--grid:has(.cell--auto.select, .group.cell--auto > .select) {
+	max-width: 100%;
+	overflow-x: auto;
 }
 
 /* A stretched box would take the column's width rather than its own. `:where`
@@ -764,7 +930,7 @@ span.rollable {
 	display: inline-block;
 }
 
-.group:not(:global(.char-sheet--stacked)) > .rollable--label {
+.group:not(:global(.char-sheet--stacked), .group--in-row) > .rollable--label {
 	flex: 0 0 var(--char-sheet-label-col);
 }
 
@@ -903,24 +1069,72 @@ button.roll-icon {
 	cursor: pointer;
 }
 
+/* --- Content below a header bar -------------------------------------------- */
+
+.below-header {
+	margin-inline: var(--char-sheet-header-margin);
+}
+
+/* A percentage width doesn't allow for the margins. */
+.below-header:is(
+	.size-full,
+	.textarea,
+	.textarea--richtext,
+	.value--richtext,
+	.value--multiline
+) {
+	width: calc(100% - 2 * var(--char-sheet-header-margin));
+}
+
 /* --- Narrow screens ------------------------------------------------------- */
 
 @container char-sheet (max-width: 37.5rem) {
-	/* Grids reference this for their first track too, so the shorter column
+	/* Grids reference these for their first track too, so the shorter column
 	   shrinks them along with the inline groups. */
 	.root {
 		--char-sheet-label-col: 7rem;
+		--char-sheet-table-label-col: 7rem;
+		--char-sheet-header-margin: 0rem;
 	}
 
 	/* A label column plus a control rarely fits; the label goes above and any
-	   controls (a value plus a unit, say) wrap beneath it. */
-	.group:not(:global(.char-sheet--stacked)) {
+	   controls (a value plus a unit, say) wrap beneath it. A short control stays
+	   beside its label. */
+	.group:not(
+		:global(.char-sheet--stacked),
+		:global(.char-sheet--inline),
+		.group--in-row,
+		.group--short
+	) {
 		flex-wrap: wrap;
 	}
 
-	.group:not(:global(.char-sheet--stacked)) > .label,
-	.group:not(:global(.char-sheet--stacked)) > .rollable--label {
+	.group:not(
+			:global(.char-sheet--stacked),
+			:global(.char-sheet--inline),
+			.group--in-row,
+			.group--short
+		)
+		> :is(.label, .rollable--label) {
 		flex: 1 0 100%;
+	}
+
+	/* Two default-width text fields don't fit a phone, so they share the line
+	   rather than taking one each. */
+	.group--in-row:where(:not(.group--in-row-multi, :global(.char-sheet--inline))):not(
+		[style^="width:"],
+		[style*=" width:"]
+	):has(
+		> .default-text:not(.default-text--short, [style^="width:"], [style*=" width:"])
+	) {
+		/* Half of a row's `0.75rem` gap. */
+		flex: 0 1 calc(50% - 0.375rem);
+		min-width: 0;
+
+		> .default-text {
+			width: 100%;
+			max-width: min(100%, var(--char-sheet-size));
+		}
 	}
 
 	/* Author-set tracks (`3rem`, `12rem`) can total more than the screen, so the

@@ -6,6 +6,8 @@ interface HeaderProps extends DesignNodeProps {
 	text: string;
 	/** `false` opts out of the site-wide dark `headerbar` style, leaving a plain `<h2>`. */
 	headerbar?: boolean;
+	/** Read by the renderer, which adds margins to the section content after the bar. */
+	margin_content?: boolean;
 	className?: string;
 	style?: CSSProperties;
 }

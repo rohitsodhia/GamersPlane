@@ -26,7 +26,7 @@ import {
 	TextField,
 } from "./InspectorField";
 import { ItemsEditor } from "./ItemsEditor";
-import { getNode, type Layout, parentOf } from "./paths";
+import { flowAt, getNode, type Layout, parentOf } from "./paths";
 import { hasRollEditor, RollEditor } from "./RollEditor";
 import type { RequiredName } from "./required";
 import type { OpResult } from "./tree-ops";
@@ -63,6 +63,8 @@ export function Inspector({
 		headerCell: isHeaderCell(schema, selection),
 		inGroup: parentNode?.type === "group",
 		inTable: isInTable(schema, selection),
+		inRow: flowAt(schema, selection) === "row",
+		inColumn: flowAt(schema, selection) === "column",
 		systemLists,
 	};
 	const fields = visibleFields(node, context);

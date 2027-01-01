@@ -209,6 +209,10 @@ export function resolveStyles(
 	}
 
 	if (resolved.position === "absolute") resolved.zIndex = "5";
+	// Automatic tables cap row labels wider than the label column, until an
+	// author sets one.
+	const labelCol = resolved["--char-sheet-label-col"];
+	if (labelCol) resolved["--char-sheet-table-label-col"] = labelCol;
 	if (resolved.textAlign) {
 		// Table cells default their own alignment, which would otherwise beat one
 		// inherited from a row. `start` / `end`, because flex alignment takes

@@ -59,7 +59,7 @@ const TRACKS: Record<Exclude<Kind["type"], "sized">, string> = {
 	nested: "minmax(10rem, 1fr)",
 	text: "minmax(7rem, 1fr)",
 	whole: "max-content",
-	label: "fit-content(var(--char-sheet-label-col))",
+	label: "fit-content(var(--char-sheet-table-label-col))",
 	content: "fit-content(10rem)",
 	select: "fit-content(10rem)",
 	checkbox: "min-content",

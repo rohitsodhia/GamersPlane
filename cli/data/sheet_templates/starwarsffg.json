@@ -1,0 +1,696 @@
+{
+	"schema_version": 1,
+	"elements": [
+		{
+			"type": "section",
+			"orient_children": "horizontal",
+			"content": [
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Name"
+						},
+						{
+							"type": "input",
+							"name": "name",
+							"maxlength": 50,
+							"id": "e502a2cd"
+						}
+					]
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Species"
+						},
+						{
+							"type": "input",
+							"name": "species",
+							"maxlength": 50,
+							"id": "05a885c0"
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "section",
+			"orient_children": "horizontal",
+			"content": [
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Career"
+						},
+						{
+							"type": "input",
+							"name": "career",
+							"maxlength": 50,
+							"id": "3014ecda"
+						}
+					]
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Specialization"
+						},
+						{
+							"type": "input",
+							"name": "specialization",
+							"maxlength": 50,
+							"id": "2786cc6d"
+						}
+					]
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Total XP"
+						},
+						{
+							"type": "input",
+							"name": "total_xp",
+							"value_type": "int",
+							"id": "ae0a3350"
+						}
+					]
+				},
+				{
+					"type": "group",
+					"content": [
+						{
+							"type": "label",
+							"text": "Spent XP"
+						},
+						{
+							"type": "input",
+							"name": "spent_xp",
+							"value_type": "int",
+							"id": "ee3eb232"
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "section",
+			"orient_children": "horizontal",
+			"content": [
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Brawn"
+								},
+								{
+									"type": "input",
+									"name": "bra",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "5ee983a8"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Agility"
+								},
+								{
+									"type": "input",
+									"name": "agi",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "6bb0231e"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Intellect"
+								},
+								{
+									"type": "input",
+									"name": "int",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "c7b1891c"
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Cunning"
+								},
+								{
+									"type": "input",
+									"name": "cun",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "252da5ec"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Willpower"
+								},
+								{
+									"type": "input",
+									"name": "wil",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "6e0eefe1"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Presence"
+								},
+								{
+									"type": "input",
+									"name": "pre",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "775f9a26"
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Defense (Melee)"
+								},
+								{
+									"type": "input",
+									"name": "melee",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "475091db"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Defense (Ranged)"
+								},
+								{
+									"type": "input",
+									"name": "ranged",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "be5faa62"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Soak"
+								},
+								{
+									"type": "input",
+									"name": "soak",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "abfb3c7d"
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Strain (Max)"
+								},
+								{
+									"type": "input",
+									"name": "max_strain",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "139345ab"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Strain (Current)"
+								},
+								{
+									"type": "input",
+									"name": "current_strain",
+									"value_type": "int",
+									"maxlength": 2,
+									"live": true,
+									"id": "16c2d480"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Wounds (Max)"
+								},
+								{
+									"type": "input",
+									"name": "max_wounds",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "a0e616a5"
+								}
+							]
+						},
+						{
+							"type": "group",
+							"content": [
+								{
+									"type": "label",
+									"text": "Wounds (Current)"
+								},
+								{
+									"type": "input",
+									"name": "current_wounds",
+									"value_type": "int",
+									"maxlength": 2,
+									"live": true,
+									"id": "df2b2d84"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "section",
+			"orient_children": "horizontal",
+			"content": [
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "header",
+							"text": "Skills"
+						},
+						{
+							"type": "repeater",
+							"name": "skills",
+							"row_layout": "table",
+							"add_label": "[ Add Skill ]",
+							"header": [
+								{
+									"type": "text",
+									"text": "Skill"
+								},
+								{
+									"type": "text",
+									"text": "Stat"
+								},
+								{
+									"type": "text",
+									"text": "Rank"
+								},
+								{
+									"type": "text",
+									"text": "Career"
+								}
+							],
+							"content": [
+								{
+									"type": "input",
+									"name": "name",
+									"maxlength": 60,
+									"id": "48a1c54c"
+								},
+								{
+									"type": "select",
+									"name": "stat",
+									"values": [
+										{
+											"value": "bra",
+											"label": "Brawn"
+										},
+										{
+											"value": "agi",
+											"label": "Agility"
+										},
+										{
+											"value": "int",
+											"label": "Intellect"
+										},
+										{
+											"value": "cun",
+											"label": "Cunning"
+										},
+										{
+											"value": "wil",
+											"label": "Willpower"
+										},
+										{
+											"value": "pre",
+											"label": "Presence"
+										}
+									],
+									"id": "4e207660"
+								},
+								{
+									"type": "input",
+									"name": "rank",
+									"value_type": "int",
+									"maxlength": 2,
+									"id": "90780d8d"
+								},
+								{
+									"type": "checkbox",
+									"name": "career",
+									"id": "b48554c9"
+								},
+								{
+									"type": "button",
+									"label": "×",
+									"on_click": {
+										"row": "remove"
+									}
+								}
+							],
+							"id": "e0cd69b8"
+						}
+					]
+				},
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "header",
+							"text": "Talents"
+						},
+						{
+							"type": "repeater",
+							"name": "talents",
+							"row_layout": "table",
+							"add_label": "[ Add Talent ]",
+							"header": [
+								{
+									"type": "text",
+									"text": "Name"
+								}
+							],
+							"content": [
+								{
+									"type": "input",
+									"name": "name",
+									"maxlength": 60,
+									"id": "0db2cecf"
+								},
+								{
+									"type": "collapsible-toggle",
+									"target": "notes",
+									"label": "Notes"
+								},
+								{
+									"type": "button",
+									"label": "×",
+									"on_click": {
+										"row": "remove"
+									}
+								},
+								{
+									"type": "collapsible",
+									"name": "notes",
+									"collapsed": true,
+									"content": [
+										{
+											"type": "textarea",
+											"name": "notes",
+											"rows": 3,
+											"id": "cb98c01d"
+										}
+									]
+								}
+							],
+							"id": "17312401"
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "section",
+			"orient_children": "horizontal",
+			"content": [
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "header",
+							"text": "Weapons"
+						},
+						{
+							"type": "repeater",
+							"name": "weapons",
+							"row_layout": "stack",
+							"add_label": "[ Add Weapon ]",
+							"content": [
+								{
+									"type": "section",
+									"orient_children": "horizontal",
+									"content": [
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "label",
+													"text": "Name"
+												},
+												{
+													"type": "input",
+													"name": "name",
+													"maxlength": 60,
+													"id": "116293a7"
+												}
+											]
+										},
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "label",
+													"text": "Skill"
+												},
+												{
+													"type": "input",
+													"name": "skill",
+													"maxlength": 60,
+													"id": "88bfe770"
+												}
+											]
+										}
+									]
+								},
+								{
+									"type": "section",
+									"orient_children": "horizontal",
+									"content": [
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "label",
+													"text": "Damage"
+												},
+												{
+													"type": "input",
+													"name": "damage",
+													"maxlength": 20,
+													"id": "468e473b"
+												}
+											]
+										},
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "label",
+													"text": "Range"
+												},
+												{
+													"type": "input",
+													"name": "range",
+													"maxlength": 20,
+													"id": "4075f3d0"
+												}
+											]
+										},
+										{
+											"type": "group",
+											"content": [
+												{
+													"type": "label",
+													"text": "Critical"
+												},
+												{
+													"type": "input",
+													"name": "critical",
+													"maxlength": 20,
+													"id": "21b606a0"
+												}
+											]
+										}
+									]
+								},
+								{
+									"type": "group",
+									"class": "stacked",
+									"content": [
+										{
+											"type": "label",
+											"text": "Notes"
+										},
+										{
+											"type": "input",
+											"name": "notes",
+											"maxlength": 200,
+											"id": "75c39179"
+										}
+									]
+								},
+								{
+									"type": "button",
+									"label": "×",
+									"on_click": {
+										"row": "remove"
+									}
+								}
+							],
+							"id": "2d9f6d12"
+						}
+					]
+				},
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "header",
+							"text": "Items"
+						},
+						{
+							"type": "textarea",
+							"name": "items",
+							"richtext": true,
+							"id": "397edfde"
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "section",
+			"orient_children": "horizontal",
+			"content": [
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "header",
+							"text": "Motivations"
+						},
+						{
+							"type": "textarea",
+							"name": "motivations",
+							"richtext": true,
+							"id": "bffb87ef"
+						}
+					]
+				},
+				{
+					"type": "section",
+					"content": [
+						{
+							"type": "header",
+							"text": "Obligation/Duty/Morality"
+						},
+						{
+							"type": "textarea",
+							"name": "obligations",
+							"richtext": true,
+							"id": "bc00806c"
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "section",
+			"content": [
+				{
+					"type": "header",
+					"text": "Notes"
+				},
+				{
+					"type": "textarea",
+					"name": "notes",
+					"richtext": true,
+					"id": "f6258715"
+				}
+			]
+		}
+	]
+}

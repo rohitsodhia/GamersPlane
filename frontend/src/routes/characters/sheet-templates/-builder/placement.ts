@@ -1,11 +1,12 @@
 // What may go where: each element type's slots, and the rules for placing a node.
 
 import { CONTROL_TYPES } from "../-components/control-types";
+import { hasLabel, hasSeveralControls } from "../-components/group-layout";
 import { type NodePath, ROOT_SLOT } from "../-components/node-path";
 import { isRepeaterRowAction } from "../-components/repeater-context";
 import type { SheetElement } from "../-components/types";
 import { hasClassToken, isComputed } from "./group-field";
-import { CHILD_KEYS, getNode, type Layout, outerLists } from "./paths";
+import { CHILD_KEYS, flowAt, getNode, type Layout, outerLists } from "./paths";
 
 export type ElementType = SheetElement["type"];
 
@@ -195,6 +196,17 @@ export function slotAxis(
 ): Axis {
 	const parent = parentPath ? getNode(layout, parentPath) : undefined;
 	if (!parent) return "vertical";
+	// A labelled group side by side with others stacks its one control.
+	if (
+		parentPath &&
+		parent.type === "group" &&
+		flowAt(layout, parentPath) === "row" &&
+		hasLabel(parent) &&
+		!hasSeveralControls(parent) &&
+		!hasClassToken((parent as { class?: string }).class, "inline")
+	) {
+		return "vertical";
+	}
 	const rule = slotsOf(parent).find((candidate) => candidate.key === slot);
 	return rule?.axis?.(parent) ?? "vertical";
 }

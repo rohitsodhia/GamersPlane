@@ -30,10 +30,15 @@ export function Section({
 	const vars: Record<string, string | number> = {};
 	if (width != null) vars[SECTION_WIDTH_VAR] = width;
 	if (grow != null) vars[SECTION_GROW_VAR] = grow;
-	const sized = width != null || grow != null;
+	// A `width` of the author's own in `styles` would lose to the flex basis.
+	const ownWidth = width == null && grow == null && style?.width != null;
 	return (
 		<div
-			className={clsx(styles[`orient-${orient}`], sized && styles["sized"], className)}
+			className={clsx(
+				styles[`orient-${orient}`],
+				ownWidth && styles["own-width"],
+				className,
+			)}
 			style={{ ...style, ...vars } as CSSProperties}
 			data-sheet-node={sheetNode}
 		>

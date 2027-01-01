@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import styles from "./char-sheet.module.css";
 import type { DesignNodeProps } from "./design-node";
 import { LiveError } from "./LiveError";
-import { useControlBinding, useLiveField } from "./sheet-values";
+import { useControlBinding, useGroupLabelId, useLiveField } from "./sheet-values";
 
 interface CheckboxProps extends DesignNodeProps {
 	name: string;
@@ -15,8 +15,9 @@ interface CheckboxProps extends DesignNodeProps {
 }
 
 /**
- * Renders a checkbox in edit mode and a read-only ✓ / — marker in display mode.
- * A repeater `header` cell above it is picked up as `aria-labelledby`.
+ * Renders a checkbox in edit mode. In display mode: ✓ when checked, and nothing
+ * to see when not (a `live` one shows — to those who can't change it). A
+ * repeater `header` cell above it is picked up as `aria-labelledby`.
  */
 export function Checkbox({
 	name,
@@ -31,6 +32,28 @@ export function Checkbox({
 	>(name, defaultValue);
 	const live = useLiveField(name, liveField, value);
 	const checked = value === true;
+	const groupLabelId = useGroupLabelId(name);
+	const labelIds = ariaLabelledBy ?? groupLabelId;
+
+	const mark =
+		checked || liveField ? (
+			<span id={domId} className={styles["value"]}>
+				{checked ? "✓" : "—"}
+			</span>
+		) : (
+			// An `img` so that it can be named: by what labels the box, then itself.
+			<span
+				id={domId}
+				className={styles["value"]}
+				role="img"
+				aria-label="Not checked"
+				aria-labelledby={labelIds ? `${labelIds} ${domId}` : undefined}
+			>
+				<span className={styles["unchecked-mark"]} aria-hidden="true">
+					✓
+				</span>
+			</span>
+		);
 
 	return (
 		<div
@@ -39,9 +62,7 @@ export function Checkbox({
 			data-sheet-node={sheetNode}
 		>
 			{mode === "display" && !live.editable ? (
-				<span id={domId} className={styles["value"]}>
-					{checked ? "✓" : "—"}
-				</span>
+				mark
 			) : (
 				<>
 					<input

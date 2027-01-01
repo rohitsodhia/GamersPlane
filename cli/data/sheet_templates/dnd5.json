@@ -25,11 +25,9 @@
 							"type": "input",
 							"name": "name",
 							"maxlength": 40,
-							"id": "7cc401cb",
-							"size": "lg"
+							"id": "7cc401cb"
 						}
-					],
-					"class": "stacked"
+					]
 				},
 				{
 					"type": "group",
@@ -42,11 +40,9 @@
 							"type": "input",
 							"name": "race",
 							"maxlength": 40,
-							"id": "05147b68",
-							"size": "lg"
+							"id": "05147b68"
 						}
-					],
-					"class": "stacked"
+					]
 				},
 				{
 					"type": "group",
@@ -59,11 +55,9 @@
 							"type": "input",
 							"name": "background",
 							"maxlength": 40,
-							"id": "398f1bda",
-							"size": "lg"
+							"id": "398f1bda"
 						}
-					],
-					"class": "stacked"
+					]
 				}
 			]
 		},
@@ -161,8 +155,7 @@
 							],
 							"id": "0f4d9faa"
 						}
-					],
-					"class": "stacked"
+					]
 				}
 			]
 		},
@@ -177,9 +170,6 @@
 					"content": [
 						{
 							"type": "section",
-							"styles": {
-								"--char-sheet-label-col": "9rem"
-							},
 							"content": [
 								{
 									"type": "group",
@@ -476,7 +466,7 @@
 				},
 				{
 					"type": "section",
-					"width": "20rem",
+					"width": "22rem",
 					"grow": 1.6,
 					"content": [
 						{
@@ -1600,7 +1590,6 @@
 										{
 											"type": "section",
 											"width": "10rem",
-											"grow": 1,
 											"content": [
 												{
 													"type": "group",
@@ -1623,12 +1612,11 @@
 										{
 											"type": "section",
 											"orient_children": "horizontal",
-											"width": "15rem",
 											"grow": 0,
 											"content": [
 												{
 													"type": "group",
-													"class": "stacked centered",
+													"class": "centered",
 													"roll": {
 														"dice": "1d20+${$row.ab}",
 														"reason": "${$row.name} attack",
@@ -1653,7 +1641,7 @@
 												},
 												{
 													"type": "group",
-													"class": "stacked centered",
+													"class": "centered",
 													"content": [
 														{
 															"type": "label",
@@ -1664,7 +1652,6 @@
 															"name": "damage",
 															"maxlength": 20,
 															"id": "7562c487",
-															"size": "md",
 															"class": "center"
 														}
 													]
@@ -1708,7 +1695,6 @@
 				{
 					"type": "section",
 					"width": "22rem",
-					"grow": 1,
 					"content": [
 						{
 							"type": "header",

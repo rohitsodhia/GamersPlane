@@ -175,9 +175,8 @@ export interface SectionElement extends BaseElement {
 	/** Default `"vertical"`. */
 	orient_children?: OrientChildren;
 	/**
-	 * Inside a horizontal parent, setting `width` or `grow` makes the section a
-	 * flex item. Preferred width: one non-negative px, rem, or em length (or
-	 * `0`). Never exceeds the container. Default `15rem`.
+	 * Preferred width inside a horizontal parent: one non-negative px, rem, or em
+	 * length (or `0`). Never exceeds the container. Default `15rem`.
 	 */
 	width?: string;
 	/** Share of leftover space the section takes; a non-negative number. Default `1`. */
@@ -459,6 +458,11 @@ export interface HeaderElement extends BaseElement {
 	text: string;
 	/** Defaults to true (the site-wide dark `headerbar`); `false` renders a plain `<h2>`. */
 	headerbar?: boolean;
+	/**
+	 * Defaults to true: what follows a header bar in a vertical `section` gets
+	 * a margin on both sides, lining up with the bar's slanted ends.
+	 */
+	margin_content?: boolean;
 }
 
 export interface CheckboxElement extends BaseElement, LiveCapable {
