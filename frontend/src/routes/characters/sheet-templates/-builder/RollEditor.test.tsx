@@ -125,17 +125,24 @@ describe("Rollable", () => {
 	});
 });
 
+async function choose(
+	user: ReturnType<typeof userEvent.setup>,
+	select: string,
+	option: string,
+) {
+	await user.click(screen.getByRole("button", { name: new RegExp(select) }));
+	await user.click(await screen.findByRole("option", { name: option }));
+}
+
+const iconSelect = () => screen.getByRole("button", { name: /Icon position/ });
+
 describe("roll options", () => {
 	it("leaves defaults out of the JSON and keeps keys it doesn't know", async () => {
 		const { stored, user } = setup(labelSheet({ dice: "1d20", extra: 1 }));
-		const choose = async (select: string, option: string) => {
-			await user.click(screen.getByRole("button", { name: new RegExp(select) }));
-			await user.click(await screen.findByRole("option", { name: option }));
-		};
 
 		await user.click(advantage());
-		await choose("When rolled", "Add to the last roll");
-		await choose("Icon position", "Right, middle");
+		await choose(user, "When rolled", "Add to the last roll");
+		await choose(user, "Icon position", "Right, middle");
 		await retype(user, reason(), "Listen");
 		expect(stored()).toEqual({
 			dice: "1d20",
@@ -147,11 +154,51 @@ describe("roll options", () => {
 		});
 
 		await user.click(advantage());
-		await choose("When rolled", "Start a new roll");
-		await choose("Icon position", "Left, middle");
+		await choose(user, "When rolled", "Start a new roll");
+		await choose(user, "Icon position", "After the text (default)");
 		await user.clear(reason());
 		await user.tab();
 		expect(stored()).toEqual({ dice: "1d20", extra: 1 });
+	});
+
+	it("writes Left, middle out, since no icon means after the text", async () => {
+		const { stored, user } = setup(labelSheet({ dice: "1d20" }));
+		expect(iconSelect()).toHaveTextContent("After the text (default)");
+
+		await choose(user, "Icon position", "Left, middle");
+
+		expect(stored()).toEqual({ dice: "1d20", icon: { x: "start" } });
+		expect(iconSelect()).toHaveTextContent("Left, middle");
+	});
+
+	it("shows a stored spot with one axis and writes only the non-default axes", async () => {
+		const { stored, user } = setup(labelSheet({ dice: "1d20", icon: { y: "end" } }));
+		expect(iconSelect()).toHaveTextContent("Left, bottom");
+
+		await choose(user, "Icon position", "Right, top");
+		expect(stored()).toEqual({ dice: "1d20", icon: { x: "end", y: "start" } });
+
+		await choose(user, "Icon position", "Left, top");
+		expect(stored()).toEqual({ dice: "1d20", icon: { y: "start" } });
+	});
+
+	it("defaults a group to Right, middle without listing that spot twice", async () => {
+		const { stored, user } = setup(
+			layout({
+				type: "group",
+				content: [],
+				roll: { dice: "1d20", icon: { x: "end" } },
+			}),
+		);
+		expect(iconSelect()).toHaveTextContent("Right, middle (default)");
+
+		await choose(user, "Icon position", "Left, middle");
+		expect(stored()).toEqual({ dice: "1d20", icon: { x: "start" } });
+
+		await user.click(iconSelect());
+		expect(screen.queryByRole("option", { name: "Right, middle" })).toBeNull();
+		await user.click(screen.getByRole("option", { name: "Right, middle (default)" }));
+		expect(stored()).toEqual({ dice: "1d20" });
 	});
 });
 

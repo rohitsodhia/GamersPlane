@@ -51,11 +51,27 @@ export interface RollableState {
 	icon: ReactNode;
 }
 
-function anchorStyle(roll: RollSpec): CSSProperties {
+/** Where an icon goes when `roll.icon` sets neither axis; a `group` has no one text to follow. */
+export type DefaultRollPlace = "after-text" | "right-middle";
+
+function placeIcon(
+	{ icon }: RollSpec,
+	fallback: DefaultRollPlace,
+): { className: string; style: CSSProperties } {
+	const placed = icon?.x != null || icon?.y != null;
+	if (!placed && fallback === "after-text") {
+		return {
+			className: clsx(styles["rollable"], styles["rollable--after-text"]),
+			style: {},
+		};
+	}
 	return {
-		"--roll-x": ANCHOR_PERCENT[roll.icon?.x ?? "start"],
-		"--roll-y": ANCHOR_PERCENT[roll.icon?.y ?? "middle"],
-	} as CSSProperties;
+		className: styles["rollable"],
+		style: {
+			"--roll-x": ANCHOR_PERCENT[icon?.x ?? (placed ? "start" : "end")],
+			"--roll-y": ANCHOR_PERCENT[icon?.y ?? "middle"],
+		} as CSSProperties,
+	};
 }
 
 /**
@@ -67,6 +83,7 @@ function anchorStyle(roll: RollSpec): CSSProperties {
 export function useRollable(
 	roll: RollSpec,
 	fallbackReason: string,
+	defaultPlace: DefaultRollPlace,
 ): RollableState | null {
 	const mode = useSheetMode();
 	const design = useContext(DesignContext);
@@ -98,10 +115,11 @@ export function useRollable(
 		}
 	}, [error, fallbackReason]);
 
+	const place = placeIcon(roll, defaultPlace);
+
 	if (design) {
 		return {
-			className: styles["rollable"],
-			style: anchorStyle(roll),
+			...place,
 			icon: (
 				<span className={styles["roll-icon"]} aria-hidden="true">
 					<DieOutlineIcon />
@@ -129,8 +147,8 @@ export function useRollable(
 	};
 
 	return {
-		className: clsx(styles["rollable"], clickable && styles["rollable--clickable"]),
-		style: anchorStyle(roll),
+		className: clsx(place.className, clickable && styles["rollable--clickable"]),
+		style: place.style,
 		onClick: (e) => {
 			if (!clickable) return;
 			if (isInteractiveTarget(e.target, e.currentTarget)) return;
@@ -345,7 +363,7 @@ export function Rollable({
 	"data-sheet-node": sheetNode,
 	children,
 }: RollableProps) {
-	const rollable = useRollable(roll, fallbackReason);
+	const rollable = useRollable(roll, fallbackReason, "after-text");
 	if (rollable == null) {
 		return <>{children({ className, style, "data-sheet-node": sheetNode })}</>;
 	}

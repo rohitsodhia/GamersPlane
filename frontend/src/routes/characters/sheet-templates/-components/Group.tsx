@@ -88,7 +88,7 @@ function RollableGroup({
 	style?: CSSProperties;
 	children?: ReactNode;
 }) {
-	const rollable = useRollable(roll, rollReason);
+	const rollable = useRollable(roll, rollReason, "right-middle");
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the click is a pointer convenience over the icon button, which is the keyboard / assistive-tech route
 		// biome-ignore lint/a11y/useKeyWithClickEvents: see above

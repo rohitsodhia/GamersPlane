@@ -288,6 +288,24 @@
 	flex-grow: 1;
 }
 
+/* The shared padding, gap, and arrow leave a trigger this narrow no room for
+   even a two- or three-character value. */
+.select.size-xs {
+	--rac-item-padding-inline: 0.1rem;
+}
+
+.select.size-sm {
+	--rac-item-padding-inline: 0.25rem;
+}
+
+.select:is(.size-xs, .size-sm) :global(.react-aria-Button) {
+	gap: 0.1rem;
+}
+
+.select.size-xs :global(.react-aria-Button) > span[aria-hidden="true"] {
+	font-size: 0.65em;
+}
+
 /* Likewise for a sized computed value's wrapper, which is a flex box. */
 .field--text > .value {
 	flex-grow: 1;
@@ -666,7 +684,8 @@
 /* --- Rollable (`roll`) ------------------------------------------------------ */
 
 /* Positioning context for the dice icon, whose centre is placed on the box edge
-   via `--roll-x` / `--roll-y` (0% / 50% / 100%, set inline from `roll.icon`). */
+   via `--roll-x` / `--roll-y` (0% / 50% / 100%, set inline from `roll.icon`).
+   `--after-text` leaves it where the text ends instead. */
 .rollable {
 	position: relative;
 }
@@ -679,6 +698,12 @@ span.rollable {
 
 .group:not(:global(.char-sheet--stacked)) > .rollable--label {
 	flex: 0 0 var(--char-sheet-label-col);
+}
+
+/* On the baseline, the label's smaller font would make the wrapper's line
+   taller than the label alone, and move it. */
+span.rollable > .label {
+	vertical-align: top;
 }
 
 /* Dice cursor over a clickable roll (an outlined d6, white halo for contrast on
@@ -755,6 +780,30 @@ button.roll-icon {
 	font-size: var(--font-size-sm);
 	line-height: 1.3;
 	white-space: normal;
+}
+
+/* With both insets `auto` an absolutely positioned box keeps its static
+   position, after the inline text, while still taking no room. A computed
+   value's flex wrapper would put that below or beyond the text. */
+.rollable--after-text > .field {
+	display: contents;
+}
+
+/* One line tall, so it centres on the line it starts on. */
+.rollable--after-text > .roll-icon {
+	left: auto;
+	top: auto;
+	transform: none;
+	height: 1lh;
+	margin-left: 0.1em;
+	line-height: inherit;
+}
+
+.rollable--after-text > .roll-notice {
+	left: auto;
+	top: auto;
+	width: max-content;
+	margin-top: 1.9em;
 }
 
 /* Tooltip and popover render in a portal, outside `.root`. */

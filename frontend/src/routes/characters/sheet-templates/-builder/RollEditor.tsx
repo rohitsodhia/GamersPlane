@@ -24,25 +24,42 @@ const MODES = [
 	{ id: "add", label: "Add to the last roll" },
 ];
 
+const DEFAULT_SPOT = "default";
+
 // Middle, middle is left out: the icon would cover the text.
-const ICON_SPOTS: { x: RollIconAnchor; y: RollIconAnchor; label: string }[] = [
-	{ x: "start", y: "start", label: "Left, top" },
-	{ x: "start", y: "middle", label: "Left, middle" },
-	{ x: "start", y: "end", label: "Left, bottom" },
-	{ x: "middle", y: "start", label: "Center, top" },
-	{ x: "middle", y: "end", label: "Center, bottom" },
-	{ x: "end", y: "start", label: "Right, top" },
-	{ x: "end", y: "middle", label: "Right, middle" },
-	{ x: "end", y: "end", label: "Right, bottom" },
+const ICON_SPOTS = [
+	{ id: "start-start", label: "Left, top" },
+	{ id: "start-middle", label: "Left, middle" },
+	{ id: "start-end", label: "Left, bottom" },
+	{ id: "middle-start", label: "Center, top" },
+	{ id: "middle-end", label: "Center, bottom" },
+	{ id: "end-start", label: "Right, top" },
+	{ id: "end-middle", label: "Right, middle" },
+	{ id: "end-end", label: "Right, bottom" },
 ];
 
-/** Only the non-default axes, or no `icon` at all. */
-function iconValue(x: RollIconAnchor, y: RollIconAnchor): RollSpec["icon"] {
-	if (x === "start" && y === "middle") return undefined;
-	return {
-		...(x === "start" ? {} : { x }),
-		...(y === "middle" ? {} : { y }),
-	};
+/** A group's default is a spot on its box, so that spot isn't listed twice. */
+function iconSpots(isGroup: boolean) {
+	return isGroup
+		? [
+				{ id: DEFAULT_SPOT, label: "Right, middle (default)" },
+				...ICON_SPOTS.filter((spot) => spot.id !== "end-middle"),
+			]
+		: [{ id: DEFAULT_SPOT, label: "After the text (default)" }, ...ICON_SPOTS];
+}
+
+function spotId(icon: RollSpec["icon"], isGroup: boolean): string {
+	if (icon?.x == null && icon?.y == null) return DEFAULT_SPOT;
+	const id = `${icon.x ?? "start"}-${icon.y ?? "middle"}`;
+	return isGroup && id === "end-middle" ? DEFAULT_SPOT : id;
+}
+
+/** `icon` needs at least one axis, or it means the default. */
+function iconValue(spot: string): RollSpec["icon"] {
+	if (spot === DEFAULT_SPOT) return undefined;
+	const [x, y] = spot.split("-") as [RollIconAnchor, RollIconAnchor];
+	if (y === "middle") return { x };
+	return x === "start" ? { y } : { x, y };
 }
 
 /** `spec` with `changes` applied and every default dropped; other keys are kept. */
@@ -124,6 +141,7 @@ export function RollEditor({
 					schema={schema}
 					selection={selection}
 					rollKey={key}
+					isGroup={node.type === "group"}
 					spec={spec}
 					idPrefix={id}
 					namePrefix={prefix}
@@ -139,6 +157,7 @@ function RollFields({
 	schema,
 	selection,
 	rollKey,
+	isGroup,
 	spec,
 	idPrefix,
 	namePrefix,
@@ -148,6 +167,7 @@ function RollFields({
 	schema: Layout;
 	selection: NodePath;
 	rollKey: RollKey;
+	isGroup: boolean;
 	spec: RollSpec;
 	idPrefix: string;
 	namePrefix: string;
@@ -232,7 +252,6 @@ function RollFields({
 			),
 		}));
 
-	const spot = `${spec.icon?.x ?? "start"}-${spec.icon?.y ?? "middle"}`;
 	const advantageId = `${idPrefix}-advantage`;
 
 	return (
@@ -307,14 +326,11 @@ function RollFields({
 					id={`${idPrefix}-icon`}
 					name={`${namePrefix}_icon`}
 					ariaLabelledBy={`${idPrefix}-icon-label`}
-					items={ICON_SPOTS}
-					getId={(item) => `${item.x}-${item.y}`}
+					items={iconSpots(isGroup)}
+					getId={(item) => item.id}
 					getLabel={(item) => item.label}
-					selectedId={spot}
-					onChange={(next) => {
-						const [x, y] = next.split("-") as [RollIconAnchor, RollIconAnchor];
-						write({ icon: iconValue(x, y) });
-					}}
+					selectedId={spotId(spec.icon, isGroup)}
+					onChange={(next) => write({ icon: iconValue(next) })}
 				/>
 			</div>
 		</div>

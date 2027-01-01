@@ -234,6 +234,43 @@ describe("rollable elements", () => {
 		}
 	});
 
+	// The root the icon is placed against, read through the class and variables the CSS keys on.
+	const placement = () => {
+		const root = screen.getByRole("button", { name: /^Roll / }).parentElement;
+		return {
+			afterText: root?.className.includes("after-text"),
+			x: root?.style.getPropertyValue("--roll-x"),
+			y: root?.style.getPropertyValue("--roll-y"),
+		};
+	};
+
+	it.each([
+		[undefined, { afterText: true, x: "", y: "" }],
+		[{}, { afterText: true, x: "", y: "" }],
+		[{ x: "start" as const }, { afterText: false, x: "0%", y: "50%" }],
+		[{ y: "start" as const }, { afterText: false, x: "0%", y: "0%" }],
+	])("places a text's icon for %j", (icon, expected) => {
+		renderSheet([athletics({ dice: "1d20", icon })], { onRoll: vi.fn() });
+		expect(placement()).toEqual(expected);
+	});
+
+	it.each([
+		[undefined, "100%"],
+		[{ y: "middle" as const }, "0%"],
+	])("places a group's icon for %j", (icon, x) => {
+		renderSheet(
+			[
+				{
+					type: "group",
+					roll: { dice: "1d6", icon },
+					content: [{ type: "label", text: "Damage" }],
+				},
+			],
+			{ onRoll: vi.fn() },
+		);
+		expect(placement()).toEqual({ afterText: false, x, y: "50%" });
+	});
+
 	it("asks advantage / normal / disadvantage and rolls the chosen form", async () => {
 		const onRoll = vi.fn();
 		renderSheet([athletics({ dice: "1d20+2", advantage: true })], { onRoll });

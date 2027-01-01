@@ -291,11 +291,26 @@
    --autocomplete-measured-width below. */
 .react-aria-Select {
 	display: inline-grid;
+	/* The implicit `auto` track never goes below its content, so the trigger
+	   would spill out of a wrapper narrower than its label. */
+	grid-template-columns: minmax(0, 1fr);
 	width: var(--rac-select-width, max-content);
 	max-width: 100%;
 
+	.react-aria-SelectValue {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.react-aria-Button > span[aria-hidden="true"] {
+		flex-shrink: 0;
+	}
+
 	.react-aria-Button {
 		grid-area: 1 / 1;
+		min-width: 0;
 		width: 100%;
 		display: inline-flex;
 		align-items: center;

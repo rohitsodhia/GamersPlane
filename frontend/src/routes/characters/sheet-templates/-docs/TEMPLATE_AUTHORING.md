@@ -1488,7 +1488,7 @@ makes every generated row label rollable.
 | `reason` | string | Optional. A template with the same `${ref}` syntax; a ref may read a **text** field (a missing or empty one adds nothing), e.g. `"${$row.name} check"`. Defaults to the element's own text (a group uses its first `label` / `text` child). Trimmed and cut to 100 characters. |
 | `advantage` | boolean | Optional. Offers Advantage / Normal / Disadvantage when rolled (see below). |
 | `mode` | `"new"` \| `"add"` | Optional. Default `"new"`. `"add"` asks the composer to append these dice to its latest unposted roll instead of starting a new one. |
-| `icon` | object | Optional. `{ "x": "start"\|"middle"\|"end", "y": "start"\|"middle"\|"end" }`. Default `{ "x": "start", "y": "middle" }`. |
+| `icon` | object | Optional. `{ "x": "start"\|"middle"\|"end", "y": "start"\|"middle"\|"end" }`. Left out, the icon follows the text (a `group`: right edge, middle). See below. |
 
 **Templates.** `${…}` holds a **ref path only** — anything a formula `ref` accepts
 (`str_mod`, `$row.bonus`, `$index`, `$item.x`, dynamic `stats.$(pick).mod`). There
@@ -1535,12 +1535,21 @@ If it isn't valid
 the template or the value; the click does nothing. Publishing also checks the *shape* with every
 `${…}` standing in as `2`, and that every ref resolves.
 
-**Icon placement.** The icon's *center* sits on the point of the element's box
-given by `icon`: `x` is the left edge (`start`), center (`middle`) or right edge
-(`end`); `y` is the top, middle or bottom. It straddles the edge so it doesn't
-cover text. `middle` / `middle` is not allowed. The icon is faint until the row
-is hovered or focused (always visible on touch screens); the whole element gets a
-dice cursor.
+**Icon placement.** Without `icon`, a `text`, `label`, or `label_roll` icon sits
+just after the text itself, wherever the text is aligned, and follows the last
+word when the text wraps. A `group` has no one text, so its icon sits on the
+middle of its right edge. Either way the icon takes no room: nothing moves to
+make way for it, so it overhangs into the gap beside the element. In a column
+sized to its content, where that gap is narrower than the icon, it can reach the
+next cell; set `icon` there.
+
+With at least one axis set, the icon's *center* sits on that point of the
+element's box: `x` is the left edge (`start`), center (`middle`), or right edge
+(`end`), and `y` is the top, middle, or bottom. A missing `x` is `start` and a
+missing `y` is `middle`. `middle` / `middle` is not allowed.
+
+The icon is faint until the row is hovered or focused (always visible on touch
+screens); the whole element gets a dice cursor.
 
 **Advantage.** With `"advantage": true` the dice must contain a single-die d20
 term (`1d20` or `d20`) — checked at publish, and again with the real values. Rolling
@@ -1570,7 +1579,7 @@ count as a single d20. If the built dice have no single d20 (say `${n}d20` with
   { "type": "group",
     "roll": { "dice": "1d20+${$row.bonus}",
               "reason": "${$row.name} check",
-              "advantage": true, "icon": { "x": "end", "y": "middle" } },
+              "advantage": true },
     "content": [
       { "type": "input", "name": "name" },
       { "type": "input", "name": "bonus", "maxlength": 3 }

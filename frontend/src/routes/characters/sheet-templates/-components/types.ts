@@ -129,7 +129,7 @@ export interface LiveCapable {
 	live?: boolean;
 }
 
-/** Where the roll icon's centre sits along one axis of its element's box. */
+/** Where a placed roll icon's centre sits along one axis of its element's box. */
 export type RollIconAnchor = "start" | "middle" | "end";
 
 /**
@@ -159,7 +159,11 @@ export interface RollSpec {
 	advantage?: boolean;
 	/** `"add"` appends to the latest unposted roll instead of starting one. Default `"new"`. */
 	mode?: "new" | "add";
-	/** Anchor of the icon's centre on the element's box. Default `{ x: "start", y: "middle" }`; middle/middle is invalid. */
+	/**
+	 * Anchor of the icon's centre on the element's box; an axis left out is
+	 * `x: "start"` / `y: "middle"`. With neither, the icon follows a `text` /
+	 * `label`'s text, or sits right/middle on a `group`. middle/middle is invalid.
+	 */
 	icon?: { x?: RollIconAnchor; y?: RollIconAnchor };
 }
 

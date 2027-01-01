@@ -225,10 +225,7 @@
 							"name": "abilities",
 							"label_roll": {
 								"dice": "1d20+${$row.mod}",
-								"advantage": true,
-								"icon": {
-									"x": "end"
-								}
+								"advantage": true
 							},
 							"columns": [
 								"5.5rem",
@@ -455,10 +452,7 @@
 											"text": "Initiative",
 											"roll": {
 												"dice": "1d20+${$row.value}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -546,10 +540,7 @@
 											"text": "Acrobatics",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -598,10 +589,7 @@
 											"text": "Animal Handling",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -650,10 +638,7 @@
 											"text": "Arcana",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -702,10 +687,7 @@
 											"text": "Athletics",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -754,10 +736,7 @@
 											"text": "Deception",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -806,10 +785,7 @@
 											"text": "History",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -858,10 +834,7 @@
 											"text": "Insight",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -910,10 +883,7 @@
 											"text": "Intimidation",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -962,10 +932,7 @@
 											"text": "Investigation",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1014,10 +981,7 @@
 											"text": "Medicine",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1066,10 +1030,7 @@
 											"text": "Nature",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1118,10 +1079,7 @@
 											"text": "Perception",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1170,10 +1128,7 @@
 											"text": "Performance",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1222,10 +1177,7 @@
 											"text": "Persuasion",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1274,10 +1226,7 @@
 											"text": "Religion",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1326,10 +1275,7 @@
 											"text": "Sleight of Hand",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1378,10 +1324,7 @@
 											"text": "Stealth",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
@@ -1430,10 +1373,7 @@
 											"text": "Survival",
 											"roll": {
 												"dice": "1d20+${$row.bonus}",
-												"advantage": true,
-												"icon": {
-													"x": "end"
-												}
+												"advantage": true
 											}
 										},
 										{
