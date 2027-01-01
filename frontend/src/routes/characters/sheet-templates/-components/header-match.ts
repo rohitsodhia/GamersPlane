@@ -5,6 +5,23 @@ export const takesColumn = (cell: SheetElement | undefined) =>
 	cell?.type !== "collapsible";
 
 /**
+ * Repeater template node types that an unpinned `header` cell can name. Anything
+ * else (an add / remove `button`, a `collapsible-toggle`, a `collapsible`) uses
+ * up none.
+ */
+const HEADERABLE_TYPES: ReadonlySet<string> = new Set([
+	"group",
+	"input",
+	"textarea",
+	"select",
+	"checkbox",
+	"text",
+]);
+
+export const takesHeader = (cell: SheetElement | undefined) =>
+	cell != null && HEADERABLE_TYPES.has(cell.type);
+
+/**
  * Which header names each cell of a row: an array aligned to the cells, holding
  * a header index or `undefined`. A header with `col` names the cell in that
  * column (each cell that `takesColumn` has one). The others go in order to the

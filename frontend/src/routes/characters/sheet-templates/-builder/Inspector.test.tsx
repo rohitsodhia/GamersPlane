@@ -306,6 +306,12 @@ describe("whole number fields", () => {
 			"Full width",
 		],
 		[
+			"in a table repeater",
+			layout({ type: "repeater", name: "r", row_layout: "table", content: [SHORT] }),
+			["elements", 0, "content", 0],
+			"Full width",
+		],
+		[
 			"in a repeater without columns",
 			layout({ type: "repeater", name: "r", content: [SHORT] }),
 			["elements", 0, "content", 0],
@@ -908,17 +914,53 @@ describe("table columns", () => {
 		layout({ type, name: "t", content: [], ...extra });
 	const columns = () => screen.queryByRole("group", { name: "Columns" });
 
-	it.each(["template_grid", "grid", "repeater"])(
-		"is offered on a %s with none yet",
-		async (type) => {
-			const { onSetKey, user } = setup(table(type), FIRST);
+	const FIELDS = [
+		{ type: "input", name: "a" },
+		{ type: "input", name: "b", value_type: "int", maxlength: 2 },
+	];
+	const AUTOMATIC = ["minmax(7rem, 1fr)", "minmax(2.5rem, min-content)"];
 
-			expect(columns()).toBeInTheDocument();
-			await user.click(screen.getByRole("button", { name: "Add column" }));
+	it.each([
+		[
+			"grid",
+			{ content: [{ type: "grid_row", key: "k", content: FIELDS }] },
+			/Automatic:/,
+		],
+		["repeater", { content: FIELDS, row_layout: "table" }, /Automatic:/],
+		["repeater", { content: FIELDS, row_layout: "row" }, /rows aren't a table/],
+	])(
+		"starts custom widths on a %s from its automatic tracks",
+		async (type, extra, note) => {
+			const { onSetKey, user } = setup(table(type, extra), FIRST);
 
-			expect(onSetKey).toHaveBeenCalledWith("columns", ["1fr"]);
+			expect(columns()).toHaveTextContent(note);
+			await user.click(screen.getByRole("button", { name: "Use custom widths" }));
+
+			expect(onSetKey).toHaveBeenCalledWith("columns", AUTOMATIC);
 		},
 	);
+
+	it.each([
+		["repeater", { row_layout: "table" }, "Return to automatic"],
+		["repeater", { row_layout: "row" }, "Remove custom widths"],
+	])("removes a %s's columns with the button", async (type, extra, name) => {
+		const { onSetKey, user } = setup(
+			table(type, { columns: ["1fr", "2fr"], ...extra }),
+			FIRST,
+		);
+
+		await user.click(screen.getByRole("button", { name }));
+
+		expect(onSetKey).toHaveBeenCalledWith("columns", undefined);
+	});
+
+	it("starts a table with no cells from one flexible column", async () => {
+		const { onSetKey, user } = setup(table("grid"), FIRST);
+
+		await user.click(screen.getByRole("button", { name: "Use custom widths" }));
+
+		expect(onSetKey).toHaveBeenCalledWith("columns", ["1fr"]);
+	});
 
 	it("removes the key when the last track is removed", async () => {
 		const { onSetKey, user } = setup(table("grid", { columns: ["1fr"] }), FIRST);

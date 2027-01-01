@@ -77,6 +77,23 @@ describe("validateColumns — accepted track tokens", () => {
 	});
 });
 
+describe("validateColumns — fit-content", () => {
+	it("takes a length or a sheet variable, and nothing else", () => {
+		expect(
+			validateColumns(
+				["fit-content(10rem)", "fit-content(var(--char-sheet-label-col))"],
+				ctx,
+			),
+		).toBe("fit-content(10rem) fit-content(var(--char-sheet-label-col))");
+		expect(
+			validateColumns(
+				["fit-content(auto)", "fit-content(1fr)", "fit-content(var(--evil))", "1fr"],
+				ctx,
+			),
+		).toBe("1fr");
+	});
+});
+
 describe("validateColumns — rejected entries are dropped, the rest kept", () => {
 	it("drops calc()", () => {
 		expect(validateColumns(["calc(100% - 3rem)", "1fr"], ctx)).toBe("1fr");

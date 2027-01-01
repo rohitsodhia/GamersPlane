@@ -106,7 +106,8 @@ export function buildRepeaterRow({
 						<div
 							className={clsx(
 								styles["repeater-row"],
-								styles[`repeater-row--${rowLayout}`],
+								// A `table` row is dressed as a `row` one with columns.
+								styles[`repeater-row--${rowLayout === "table" ? "row" : rowLayout}`],
 								isGrid && styles["repeater-row--grid"],
 								rowClass,
 							)}

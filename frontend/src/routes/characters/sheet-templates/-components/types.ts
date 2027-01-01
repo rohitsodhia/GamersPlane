@@ -1,6 +1,6 @@
 import type { Expr } from "./formula";
 
-export type RowLayout = "stack" | "row";
+export type RowLayout = "stack" | "row" | "table";
 
 /**
  * Width token for `input`, `select`, and computed `text`: 2.5rem, 3.75rem,
@@ -302,9 +302,9 @@ export interface RepeaterElement extends BaseElement {
 	 * Column tracks, one whole token per entry: one per header cell plus one for
 	 * every non-header cell a row can render. Validated against a closed
 	 * vocabulary (see `validateColumns`); bad entries are dropped with a DEV
-	 * warning. Only meaningful with `row_layout: "row"`. When any entry
-	 * survives, header and rows become subgrids of these tracks; omit for plain
-	 * flex rows.
+	 * warning. When any entry survives, header and rows become subgrids of these
+	 * tracks, whatever the `row_layout`. Without one, `row_layout: "table"`
+	 * derives the tracks (see `autoTable`).
 	 */
 	columns?: string[];
 	/** Extra author class (resolved like `class`, bundles included) applied to each row wrapper. */
@@ -575,8 +575,8 @@ export interface TemplateGridElement extends BaseElement {
 	 * Track sizes, one whole token per entry, e.g.
 	 * `["var(--char-sheet-label-col)", "3rem", "max-content"]`. Validated against
 	 * a closed vocabulary (see `validateColumns`); bad entries are dropped with a
-	 * DEV warning. A valid `columns` wins over the stylesheet's default
-	 * tracks, applied as inline style.
+	 * DEV warning. Without a valid `columns` the tracks are derived (see
+	 * `autoTable`).
 	 */
 	columns?: string[];
 	/** Extra author class (resolved like `class`, bundles included) applied to every row wrapper. */

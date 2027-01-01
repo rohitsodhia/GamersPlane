@@ -60,8 +60,14 @@ export function Input({
 	const inTable = useContext(InTableContext);
 	const defaultSize =
 		valueType === "int" && !inTable ? wholeNumberSize(maxlength) : "full";
+	const authored = sizeClass(size, `input "${name}"`);
 	const className = clsx(
-		sizeClass(size, `input "${name}"`) ?? styles[`size-${defaultSize}`],
+		authored ?? styles[`size-${defaultSize}`],
+		// The minimum width an automatic table holds a `full` whole number to.
+		inTable &&
+			!authored &&
+			valueType === "int" &&
+			styles[`int-${wholeNumberSize(maxlength)}`],
 		authorClassName,
 	);
 	const { domId, mode, ariaLabelledBy, value, setValue } = useControlBinding<

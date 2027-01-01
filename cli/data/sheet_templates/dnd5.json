@@ -74,12 +74,7 @@
 				{
 					"type": "repeater",
 					"name": "classes",
-					"row_layout": "row",
-					"columns": [
-						"10rem",
-						"4rem",
-						"max-content"
-					],
+					"row_layout": "table",
 					"header": [
 						{
 							"type": "text",
@@ -227,13 +222,6 @@
 								"dice": "1d20+${$row.mod}",
 								"advantage": true
 							},
-							"columns": [
-								"5.5rem",
-								"3.75rem",
-								"2.5rem",
-								"2.75rem",
-								"2.5rem"
-							],
 							"items": [
 								{
 									"key": "str",
@@ -364,10 +352,6 @@
 						{
 							"type": "grid",
 							"name": "vitals",
-							"columns": [
-								"5.5rem",
-								"3.75rem"
-							],
 							"content": [
 								{
 									"type": "grid_row",
@@ -506,7 +490,7 @@
 								"minmax(6rem, 1fr)",
 								"2.5rem",
 								"2.75rem",
-								"4.75rem",
+								"5rem",
 								"0.875rem"
 							],
 							"content": [
@@ -1424,7 +1408,7 @@
 								"minmax(6rem, 1fr)",
 								"2.5rem",
 								"2.75rem",
-								"4.75rem",
+								"5rem",
 								"0.875rem"
 							],
 							"header": [
@@ -1543,7 +1527,7 @@
 						{
 							"type": "repeater",
 							"name": "feats",
-							"row_layout": "row",
+							"row_layout": "table",
 							"add_label": "[ Add Feat/Ability ]",
 							"content": [
 								{
@@ -1579,11 +1563,6 @@
 								}
 							],
 							"id": "ffdb11b7",
-							"columns": [
-								"minmax(0, 1fr)",
-								"max-content",
-								"max-content"
-							],
 							"header": [
 								{
 									"type": "text",
@@ -1738,7 +1717,7 @@
 						{
 							"type": "repeater",
 							"name": "spells",
-							"row_layout": "row",
+							"row_layout": "table",
 							"add_label": "[ Add Spell ]",
 							"content": [
 								{
@@ -1797,10 +1776,7 @@
 									"roll": {
 										"dice": "1d20+${$row.ab}",
 										"reason": "${$row.name} attack",
-										"advantage": true,
-										"icon": {
-											"y": "start"
-										}
+										"advantage": true
 									}
 								},
 								{
@@ -1852,14 +1828,6 @@
 								}
 							],
 							"id": "966e0091",
-							"columns": [
-								"minmax(5.5rem, 1fr)",
-								"max-content",
-								"max-content",
-								"max-content",
-								"max-content",
-								"max-content"
-							],
 							"header": [
 								{
 									"type": "text",

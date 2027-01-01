@@ -8,12 +8,12 @@ import {
 	useRef,
 } from "react";
 import "./char-sheet.css";
+import { autoTable } from "./auto-columns";
 import { BlockBoundary, BlockError, warnBlockFailed } from "./BlockBoundary";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { Collapsible } from "./Collapsible";
 import { CollapsibleToggle } from "./CollapsibleToggle";
-import type { CellAlign } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import { CONTROL_TYPES } from "./control-types";
@@ -52,6 +52,7 @@ import { Textarea } from "./Textarea";
 import type {
 	BaseElement,
 	GridElement,
+	RepeaterElement,
 	SheetElement,
 	SheetSchema,
 	StyleBundle,
@@ -357,8 +358,8 @@ function renderNode(
 	path: string,
 	jsonPath: NodePath,
 	ctx: RenderCtx,
-	/** For a cell of a table; see `cellAlign`. */
-	align?: CellAlign,
+	/** For a cell of a table; see `tableCellClass`. */
+	cellClass?: string,
 ) {
 	return (
 		<BlockBoundary
@@ -368,9 +369,27 @@ function renderNode(
 			context={path}
 			data-sheet-node={ctx.design ? pathKey(jsonPath) : undefined}
 		>
-			<Block node={node} path={path} jsonPath={jsonPath} ctx={ctx} align={align} />
+			<Block
+				node={node}
+				path={path}
+				jsonPath={jsonPath}
+				ctx={ctx}
+				cellClass={cellClass}
+			/>
 		</BlockBoundary>
 	);
+}
+
+/** A table's authored tracks, else the derived ones. */
+function tableTracks(node: GridElement | TemplateGridElement | RepeaterElement) {
+	const authored = validateColumns(node.columns, `${node.type} "${node.name}"`);
+	if (authored != null) return { gridTemplateColumns: authored };
+	if (node.type === "repeater" && node.row_layout !== "table") return {};
+	const auto = autoTable(node);
+	return {
+		auto,
+		gridTemplateColumns: auto.columns.map((c) => c.track).join(" ") || undefined,
+	};
 }
 
 function Block({
@@ -378,17 +397,17 @@ function Block({
 	path,
 	jsonPath,
 	ctx,
-	align,
+	cellClass,
 }: {
 	node: SheetElement;
 	path: string;
 	jsonPath: NodePath;
 	ctx: RenderCtx;
-	align?: CellAlign;
+	cellClass?: string;
 }) {
 	const { bundles } = ctx;
 	const dom = commonDomProps(node, path, bundles, ctx.design ? jsonPath : undefined);
-	if (align) dom.className = clsx(styles[`cell--${align}`], dom.className);
+	if (cellClass) dom.className = clsx(cellClass, dom.className);
 
 	// The repeater renders its template dynamically and owns its add/remove
 	// controls, so it can't use the static `REGISTRY` path; it gets render
@@ -415,7 +434,7 @@ function Block({
 				template={nodeList(node.content)}
 				header={node.header}
 				rowLayout={node.row_layout}
-				gridTemplateColumns={validateColumns(node.columns, `repeater "${node.name}"`)}
+				{...tableTracks(node)}
 				rowClass={row.className}
 				rowStyle={row.style}
 				addLabel={node.add_label}
@@ -425,13 +444,13 @@ function Block({
 				min={node.min}
 				max={node.max}
 				{...dom}
-				renderCell={(cell, rowKey, cellIndex, align) =>
+				renderCell={(cell, rowKey, cellIndex, cellClass) =>
 					renderNode(
 						cell,
 						`${path}/row/${rowKey}/${cellIndex}`,
 						[...jsonPath, "content", cellIndex],
 						ctx,
-						align,
+						cellClass,
 					)
 				}
 				renderHeaderCell={(cell, i) =>
@@ -506,19 +525,19 @@ function Block({
 			dom,
 			<Grid
 				name={node.name}
-				gridTemplateColumns={validateColumns(node.columns, `grid "${node.name}"`)}
+				{...tableTracks(node)}
 				rowClass={row.className}
 				rowStyle={row.style}
 				{...dom}
 				header={header}
 				rows={rows}
-				renderCell={(cell, rowKey, cellIndex, align) =>
+				renderCell={(cell, rowKey, cellIndex, cellClass) =>
 					renderNode(
 						cell,
 						`${path}/row/${rowKey}/${cellIndex}`,
 						rowPaths.get(rowKey)?.[cellIndex] ?? jsonPath,
 						ctx,
-						align,
+						cellClass,
 					)
 				}
 				renderHeaderCell={(cell, i) =>

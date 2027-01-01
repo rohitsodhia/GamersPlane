@@ -125,6 +125,11 @@ describe("slotAxis", () => {
 			"horizontal",
 		],
 		[
+			"a table repeater",
+			{ type: "repeater", name: "r", row_layout: "table", content: [] },
+			"horizontal",
+		],
+		[
 			"a repeater with columns",
 			{ type: "repeater", name: "r", columns: "1fr 1fr", content: [] },
 			"horizontal",

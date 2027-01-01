@@ -7,7 +7,15 @@ import { ColumnsEditor, widestRowCells } from "./ColumnsEditor";
 
 function setup(columns: string[], widestRow: number | null = null) {
 	const onChange = vi.fn();
-	render(<ColumnsEditor columns={columns} widestRow={widestRow} onChange={onChange} />);
+	render(
+		<ColumnsEditor
+			columns={columns}
+			automatic={[]}
+			isTable
+			widestRow={widestRow}
+			onChange={onChange}
+		/>,
+	);
 	return { onChange, user: userEvent.setup() };
 }
 
@@ -15,7 +23,15 @@ const track = (n: number) => screen.getByRole("textbox", { name: `Column ${n} si
 
 function Stateful({ initial }: { initial: string[] }) {
 	const [columns, setColumns] = useState(initial);
-	return <ColumnsEditor columns={columns} widestRow={null} onChange={setColumns} />;
+	return (
+		<ColumnsEditor
+			columns={columns}
+			automatic={[]}
+			isTable
+			widestRow={null}
+			onChange={setColumns}
+		/>
+	);
 }
 
 describe("ColumnsEditor", () => {
@@ -86,21 +102,22 @@ describe("ColumnsEditor", () => {
 	});
 
 	it("counts the tracks against the widest row", () => {
-		const { rerender } = render(
-			<ColumnsEditor columns={["a", "b"]} widestRow={3} onChange={vi.fn()} />,
+		const editor = (columns: string[], widestRow: number | null) => (
+			<ColumnsEditor
+				columns={columns}
+				automatic={[]}
+				isTable
+				widestRow={widestRow}
+				onChange={vi.fn()}
+			/>
 		);
+		const { rerender } = render(editor(["a", "b"], 3));
 		expect(screen.getByText("2 tracks; the widest row has 3 cells.")).toBeVisible();
 
-		rerender(
-			<ColumnsEditor
-				columns={["1fr", "1fr", "1fr"]}
-				widestRow={3}
-				onChange={vi.fn()}
-			/>,
-		);
+		rerender(editor(["1fr", "1fr", "1fr"], 3));
 		expect(screen.getByText("3 tracks, matching the widest row.")).toBeVisible();
 
-		rerender(<ColumnsEditor columns={["1fr"]} widestRow={null} onChange={vi.fn()} />);
+		rerender(editor(["1fr"], null));
 		expect(screen.getByText("1 track.")).toBeVisible();
 	});
 });

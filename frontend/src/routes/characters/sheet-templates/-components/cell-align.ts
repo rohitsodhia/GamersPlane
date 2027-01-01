@@ -1,4 +1,7 @@
+import clsx from "clsx";
 import { createContext } from "react";
+import type { AutoColumn } from "./auto-columns";
+import styles from "./char-sheet.module.css";
 import { CONTROL_TYPES } from "./control-types";
 import { matchHeaderCells, takesColumn } from "./header-match";
 import { nodeList } from "./scope-keys";
@@ -44,6 +47,17 @@ export function cellAlign(
 	const isFirstColumn = !cells.slice(0, index).some(takesColumn);
 	return align && isFirstColumn ? "start" : align;
 }
+
+/** The class for a table cell; `column` only where the widths are automatic. */
+export const tableCellClass = (
+	align: CellAlign | undefined,
+	column: AutoColumn | undefined,
+) =>
+	clsx(
+		align && styles[`cell--${align}`],
+		column && styles["cell--auto"],
+		column?.rollRoom && styles["cell--roll-room"],
+	) || undefined;
 
 /**
  * A grid's rows can differ, so a header is centered only when every row with a

@@ -1,4 +1,5 @@
 import type { SystemList } from "#/queries/autocomplete";
+import { autoTable } from "../-components/auto-columns";
 import type { NodePath } from "../-components/node-path";
 import type { SheetElement } from "../-components/types";
 import styles from "./builder.module.css";
@@ -219,6 +220,8 @@ export function InspectorLists({
 			{columns ? (
 				<ColumnsEditor
 					columns={(record["columns"] as string[] | undefined) ?? []}
+					automatic={autoTable(node).columns.map((column) => column.custom)}
+					isTable={node.type !== "repeater" || node.row_layout === "table"}
 					widestRow={widestRowCells(node)}
 					onChange={(next) => onSetKey("columns", next.length > 0 ? next : undefined)}
 				/>

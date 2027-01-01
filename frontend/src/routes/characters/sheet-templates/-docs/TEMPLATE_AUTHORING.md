@@ -151,6 +151,13 @@ the builder.
   strings and a loop's `items`; a table's `columns` list and a template grid's
   `{key, label}` rows have their own editors in the pane, as `style_when` does
   (§7.5).
+- A table's **Columns**, under **Lists**, read **Automatic** until you set them
+  (§5.6). **Use custom widths** writes the current automatic tracks to `columns`,
+  one per column, for you to change. **Return to automatic** removes `columns`,
+  as does deleting the last one. **Repeating rows** are a table when **Row
+  layout** is **Table** or they have custom widths; otherwise the pane says their
+  rows aren't a table, and the button that removes custom widths is named
+  **Remove custom widths**.
 - Beside **CSS classes**, **CSS styles** edits the block's `styles` (§8.2) as a
   semicolon-separated list, such as `color: red; padding: 0.5rem`. It saves when
   you leave the box or press `Enter`, and emptying it removes the key. If any
@@ -292,7 +299,7 @@ Regardless of `type`, any node may include:
 | `styles` | object | Inline style overrides, restricted to an allowlist of properties and value formats (§8.2). Authored kebab-case like CSS. |
 | `class_when` | object | Conditional classes — `{ "token": <formula> }`. The token is added while its formula is truthy. Re-evaluated reactively. (§7.5) |
 | `style_when` | array | Conditional inline styles — `[ { "when": <formula>, "styles": { ... } } ]`. Merged on while `when` is truthy. (§7.5) |
-| `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column, and it names the field in that column (§5.1, §5.3). On a `repeater` it needs `columns`. Ignored elsewhere. |
+| `col` | number | 1-based grid column. Only meaningful on a cell inside a `grid` / `repeater` **header** — pins that header label over a specific column, and it names the field in that column (§5.1, §5.3). On a `repeater` it needs a table (§5.1). Ignored elsewhere. |
 
 ### 1.6 What saving and publishing refuse
 
@@ -651,7 +658,7 @@ so you rarely need to give it a `size`:
 | `3`, `4`, or none | `sm` |
 | `5` or more | `md` |
 
-In a table (`template_grid`, `grid`, or a `repeater` with `columns`) the column
+In a table (`template_grid`, `grid`, or a `repeater` that is one, §5.1) the column
 track decides the width: an `input` without a `size`, whole number or not, fills
 its column, so leave `size` off there. How a cell's content sits in its column is
 covered in §5.5.
@@ -772,8 +779,8 @@ is an array of row records, each keyed by its child elements' own `name`s.
 | `name` | string | Required. Storage key (holds the array). |
 | `content` | array | Required. The **row template** — rendered once per row. |
 | `header` | array | Optional. Column headers, rendered once above the rows. Use literal `text`, never `label` (a header describes a whole column, not one control). When `header` is set, put no `label`s in the row template. |
-| `row_layout` | `"stack"` \| `"row"` | Optional. Field arrangement within a row. Default `"stack"`. |
-| `columns` | string[] | Optional. Grid track list (§8.4). One entry per header cell **plus one for every non-header cell a row can render** (an add/remove `button`, a toggle), in template order. A `collapsible` takes no entry: it spans the row on its own line, under the other cells (§9.2). Only meaningful with `row_layout: "row"`. When present, header and rows lay out as aligned CSS-grid subgrids so headers sit over their inputs. |
+| `row_layout` | `"stack"` \| `"row"` \| `"table"` | Optional. Field arrangement within a row. Default `"stack"`. `"row"` puts the fields side by side, wrapping as space runs out. `"table"` makes the rows a table with automatic column widths (§5.6). |
+| `columns` | string[] | Optional. Grid track list (§8.4). One entry per header cell **plus one for every non-header cell a row can render** (an add/remove `button`, a toggle), in template order. A `collapsible` takes no entry: it spans the row on its own line, under the other cells (§9.2). A `repeater` with `columns` is a table with those widths, whatever its `row_layout`. |
 | `row_class` | string | Optional. Extra class or `classes` bundle on each row wrapper. |
 | `add_label` | string | Optional. Text for the auto-rendered add control. Default `"Add"`. |
 | `add_class` | string | Optional. Extra class or `classes` bundle on the add control. |
@@ -787,18 +794,18 @@ is an array of row records, each keyed by its child elements' own `name`s.
 column alignment.
 
 A header also names its field for screen readers. Headers go to those cells in
-order; with `columns`, one with `col` names the cell in that column (counting
+order; in a table, one with `col` names the cell in that column (counting
 every cell but a `collapsible`), and the headers after it carry on from there.
-With `columns`, each header sits over the cell it names, so a button placed
-before a field keeps its own column with nothing above it. A `repeater` with
-`columns` is a table, so its cells and headers are aligned as in §5.5.
+In a table, each header sits over the cell it names, so a button placed before
+a field keeps its own column with nothing above it. A `repeater` is a table
+when it has `row_layout: "table"` or `columns`; its cells and headers are then
+aligned as in §5.5.
 
 ```jsonc
 {
   "type": "repeater",
   "name": "classes",
-  "row_layout": "row",
-  "columns": [ "1fr", "5rem", "max-content", "max-content" ],
+  "row_layout": "table",
   "header": [
     { "type": "text", "text": "Class" },
     { "type": "text", "text": "Level" }
@@ -858,7 +865,7 @@ Keys common to both:
 | Key | Type | Notes |
 |---|---|---|
 | `name` | string | Required. Storage key (holds the object). |
-| `columns` | string[] | Optional. Grid track list (§8.4), one entry per column. Falls back to a label column + one flexible column. |
+| `columns` | string[] | Optional. Grid track list (§8.4), one entry per column. Without it, the widths are automatic (§5.6). |
 | `row_class` | string | Optional. Extra class or `classes` bundle on every row wrapper. |
 
 A field in a table is named, for screen readers, by its row's label (a first
@@ -883,7 +890,6 @@ label column included) unless `col` pins them. A `group` cell with its own
 {
   "type": "template_grid",
   "name": "stats",
-  "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ],
   "items": [
     { "key": "str", "label": "Strength" },
     { "key": "dex", "label": "Dexterity" },
@@ -917,7 +923,6 @@ header is a `grid_header` node inside `content`.
 {
   "type": "grid",
   "name": "defenses",
-  "columns": [ "var(--char-sheet-label-col)", "1fr" ],
   "content": [
     { "type": "grid_header", "content": [
       { "type": "text", "text": "" },
@@ -946,8 +951,8 @@ header is a `grid_header` node inside `content`.
 
 ### 5.5 Alignment in tables
 
-In a table (`template_grid`, `grid`, or a `repeater` with `columns`), each cell is
-aligned by what the template puts in it, whatever value it holds, the same in
+In a table (`template_grid`, `grid`, or a `repeater` that is one, §5.1), each
+cell is aligned by what the template puts in it, whatever value it holds, the same in
 edit and display mode. You don't need any styling for this.
 
 | Cell | Alignment |
@@ -968,6 +973,36 @@ header over no cell stays left.
 A `text-align` of your own wins over all of this, whether it is on the cell, the
 header cell, a `grid_header` or `grid_row`, or comes from a `class` or
 `row_class` bundle (§8.3).
+
+### 5.6 Automatic column widths
+
+A table without a valid `columns` (a `template_grid`, a `grid`, or a `repeater`
+with `row_layout: "table"`) sizes each column by what the template puts in it.
+You don't need `columns` unless you want particular widths, or two separate
+tables to line up with each other.
+
+| Cell | Width |
+|---|---|
+| Literal `text` or `label` in the first column | the longest one, up to `--char-sheet-label-col`, then it wraps |
+| Text `input`, `textarea` | a share of the leftover space, at least `7rem` (`15rem` for `richtext`) |
+| Whole number `input` | its width from `maxlength` (§4.1), widened to the header's longest word |
+| `input`, `select`, or computed `text` with a `size` | that size; `full` shares the leftover space like a text `input` |
+| `checkbox` | the box, widened to the header's longest word |
+| Computed `text`, other literal `text` or `label` | its content, up to `10rem` before it wraps |
+| `select` | its control, which fits the longest option, or in display mode the chosen text; up to `10rem` (a longer choice is cut off with an ellipsis), and a control no narrower than `5rem` |
+| `button`, `collapsible-toggle` | its text |
+| `group` with one field and no `label` of its own | as that field |
+| `group` with its own `label`, or several fields | wide enough for all of it, sharing leftover space if it holds a text field |
+| Anything else (a nested `section`, list, or table) | a share of the leftover space, at least `10rem` |
+
+`collapsible` takes no column. Where a `grid`'s rows differ, a column takes the
+width of the cell that needs the most room, and a text field beats everything
+else. The rules come from the template alone, and the browser fits them to what
+is on the page, so a column sized to its content can differ between edit and
+display mode. Widths don't depend on whether the page can take rolls: a column
+with a `roll` (§9.3) whose icon follows the text always leaves room for it. With no column that shares the leftover
+space, the table sits at the left. On a narrow screen text fields stay at their
+minimum and the table scrolls sideways inside its own box (§8.5).
 
 ---
 
@@ -1329,6 +1364,8 @@ Allowed per entry:
   label-column width (default `11rem`) that `group`s also use, so a stack
   of grids and groups lines up
 - `minmax(<size>, <size>)`
+- `fit-content(<length or --char-sheet var>)`: the content's width, up to that
+  limit
 - `repeat(<1–50 | auto-fill | auto-fit>, <size|minmax> ...)`
 
 `calc()` and nested `repeat()` are rejected.
@@ -1336,6 +1373,9 @@ Allowed per entry:
 ```jsonc
 "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ]
 ```
+
+`columns` replaces the automatic widths (§5.6) entirely, including the room they
+leave for a roll icon.
 
 ### 8.5 Narrow sheets (container queries)
 
@@ -1348,7 +1388,8 @@ behaves the same on a full page, in the narrow game-bar panel, and on a phone.
   (unless an element sets its own, §8.2),
   groups (other than `stacked` ones) wrap their label above the control, and
   `template_grid` / `grid` / `repeater` tables scroll inside their own box instead of widening the
-  page.
+  page. In a table with automatic widths (§5.6), a crowded table also wraps its
+  row labels as narrow as their longest word before it starts to scroll.
 
 ---
 
@@ -1451,7 +1492,7 @@ the template root, and one per `repeater` / `template_grid` / `grid` row. So a `
 `note` and its toggle can appear in every repeater row and each pair toggles
 independently.
 
-Directly inside a table row (a `repeater` with `columns`, a `grid_row`, or a
+Directly inside a table row (a row of a `repeater` table (§5.1), a `grid_row`, or a
 `template_grid`'s `template`), a `collapsible` takes no column. It spans the whole
 row on its own line under the other cells, wherever you write it. Write it
 **last**, so the tab order matches what people see.
@@ -1539,9 +1580,10 @@ the template or the value; the click does nothing. Publishing also checks the *s
 just after the text itself, wherever the text is aligned, and follows the last
 word when the text wraps. A `group` has no one text, so its icon sits on the
 middle of its right edge. Either way the icon takes no room: nothing moves to
-make way for it, so it overhangs into the gap beside the element. In a column
-sized to its content, where that gap is narrower than the icon, it can reach the
-next cell; set `icon` there.
+make way for it, so it overhangs into the gap beside the element. A table with
+automatic widths leaves that gap for you (§5.6). In a narrow column set by
+`columns`, where the gap is narrower than the icon, it can reach the next cell;
+widen the column or set `icon` there.
 
 With at least one axis set, the icon's *center* sits on that point of the
 element's box: `x` is the left edge (`start`), center (`middle`), or right edge
@@ -1691,7 +1733,6 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
         {
           "type": "template_grid",
           "name": "abilities",
-          "columns": [ "var(--char-sheet-label-col)", "3rem", "2.5rem", "max-content" ],
           "items": [
             { "key": "str", "label": "Strength" },
             { "key": "dex", "label": "Dexterity" },
@@ -1733,8 +1774,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
         {
           "type": "repeater",
           "name": "skills",
-          "row_layout": "row",
-          "columns": [ "12rem", "4rem", "max-content" ],
+          "row_layout": "table",
           "header": [
             { "type": "text", "text": "Skill" },
             { "type": "text", "text": "Bonus" }

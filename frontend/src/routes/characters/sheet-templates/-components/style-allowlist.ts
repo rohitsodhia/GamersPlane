@@ -329,14 +329,22 @@ function isMinmax(tok: string): boolean {
 	return args.length === 2 && args.every(isSizeToken);
 }
 
+/** `fit-content(<length or --char-sheet var>)`. */
+function isFitContent(tok: string): boolean {
+	const m = /^fit-content\((.*)\)$/is.exec(tok);
+	if (!m) return false;
+	const arg = m[1].trim();
+	return isTrackLength(arg) || CHAR_SHEET_VAR_RE.test(arg);
+}
+
 /**
- * One grid track: a size token, a `minmax(...)`, or a
+ * One grid track: a size token, a `minmax(...)`, a `fit-content(...)`, or a
  * `repeat(<int 1–50 | auto-fill | auto-fit>, <size|minmax>+)`. `calc()` and
  * nested `repeat()` are intentionally rejected.
  */
 function isTrackToken(raw: string): boolean {
 	const tok = raw.trim();
-	if (isSizeToken(tok) || isMinmax(tok)) return true;
+	if (isSizeToken(tok) || isMinmax(tok) || isFitContent(tok)) return true;
 
 	const r = /^repeat\((.*)\)$/is.exec(tok);
 	if (r) {
@@ -433,7 +441,7 @@ export function withColumns(
 
 /**
  * Returns `undefined` for an empty or all-invalid list so the element falls back
- * to its CSS default tracks instead of breaking the layout.
+ * to derived tracks instead of breaking the layout.
  */
 export function validateColumns(
 	columns: readonly string[] | undefined,

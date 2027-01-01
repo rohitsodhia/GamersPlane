@@ -104,7 +104,9 @@ const SLOTS: Record<ElementType, readonly SlotDescriptor[]> = {
 					row_layout?: unknown;
 					columns?: unknown;
 				};
-				return row_layout === "row" || columns != null ? "horizontal" : "vertical";
+				return row_layout === "row" || row_layout === "table" || columns != null
+					? "horizontal"
+					: "vertical";
 			},
 		},
 		{ key: "header", label: "Header", accepts: headerContent, axis: horizontal },

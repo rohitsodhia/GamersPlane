@@ -1,16 +1,17 @@
 import clsx from "clsx";
 import { type CSSProperties, type ReactNode, useId } from "react";
+import type { AutoTable } from "./auto-columns";
 import {
-	type CellAlign,
 	cellAlign,
 	gridHeaderAligns,
 	InTableContext,
+	tableCellClass,
 } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
 import type { DesignNodeProps } from "./design-node";
 import { HeaderCells } from "./HeaderCells";
-import { matchHeaderCells } from "./header-match";
+import { matchHeaderCells, takesColumn } from "./header-match";
 import { nodeList } from "./scope-keys";
 import {
 	CellHeaderIdProvider,
@@ -63,10 +64,11 @@ interface GridProps extends DesignNodeProps {
 	name: string;
 	/**
 	 * Pre-validated `grid-template-columns` value (see `validateColumns`), or
-	 * undefined for none — then the tracks come from a helper class on the grid
-	 * or the `.grid` module fallback.
+	 * the derived one; undefined for a table with no cells to derive from.
 	 */
 	gridTemplateColumns?: string;
+	/** Set when the tracks were derived rather than authored; see `autoTable`. */
+	auto?: AutoTable;
 	/** Extra author class (prefixed like `class`) applied to every row wrapper. */
 	rowClass?: string;
 	/** Applied to every row wrapper, under the row's own `style`. */
@@ -84,7 +86,7 @@ interface GridProps extends DesignNodeProps {
 		cell: SheetElement,
 		rowKey: string,
 		cellIndex: number,
-		align: CellAlign | undefined,
+		cellClass: string | undefined,
 	) => ReactNode;
 	/** Renders one header cell. Same rationale as `renderCell`. */
 	renderHeaderCell: (cell: SheetElement, index: number) => ReactNode;
@@ -106,6 +108,7 @@ const hasOwnLabel = (cell: SheetElement | undefined) =>
 export function Grid({
 	name,
 	gridTemplateColumns,
+	auto,
 	rowClass,
 	rowStyle,
 	className,
@@ -127,7 +130,15 @@ export function Grid({
 			: undefined;
 		const cellHeaders = matchHeaderCells(headerCols, row.cells, () => true);
 		return row.cells.map((cell, ci) => {
-			const content = renderCell(cell, row.key, ci, cellAlign(row.cells, ci));
+			const column = takesColumn(cell)
+				? auto?.columns[row.cells.slice(0, ci).filter(takesColumn).length]
+				: undefined;
+			const content = renderCell(
+				cell,
+				row.key,
+				ci,
+				tableCellClass(cellAlign(row.cells, ci), column),
+			);
 			const key = cell?.id || `cell-${ci}`;
 			if (ci === 0 && rowLabelId != null) {
 				return (
@@ -171,6 +182,9 @@ export function Grid({
 						aligns={gridHeaderAligns(
 							headerCols,
 							rows.map((row) => row.cells),
+						)}
+						rollRoom={auto?.headerColumns.map(
+							(column) => column != null && auto.columns[column].rollRoom,
 						)}
 						renderCell={renderHeaderCell}
 					/>

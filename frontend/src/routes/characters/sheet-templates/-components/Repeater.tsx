@@ -7,11 +7,12 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { type CellAlign, cellAlign } from "./cell-align";
+import type { AutoTable } from "./auto-columns";
+import { type CellAlign, cellAlign, tableCellClass } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { DesignContext, type DesignNodeProps } from "./design-node";
 import { HeaderCells } from "./HeaderCells";
-import { matchHeaderCells, takesColumn } from "./header-match";
+import { matchHeaderCells, takesColumn, takesHeader } from "./header-match";
 import { templatePlacesAddButton } from "./repeater-context";
 import { buildRepeaterRow } from "./repeater-row";
 import { useHeaderCellIds, useRepeaterRows, useSheetMode } from "./sheet-values";
@@ -28,6 +29,8 @@ interface RepeaterProps extends DesignNodeProps {
 	 * set, `header` and each row become subgrids of these tracks (see `Grid`).
 	 */
 	gridTemplateColumns?: string;
+	/** Set when the tracks were derived rather than authored; see `autoTable`. */
+	auto?: AutoTable;
 	rowClass?: string;
 	rowStyle?: CSSProperties;
 	addLabel?: string;
@@ -47,24 +50,11 @@ interface RepeaterProps extends DesignNodeProps {
 		cell: SheetElement,
 		rowKey: string,
 		cellIndex: number,
-		align: CellAlign | undefined,
+		cellClass: string | undefined,
 	) => ReactNode;
 	/** Renders one header cell. Same rationale as `renderCell`. */
 	renderHeaderCell: (cell: SheetElement, index: number) => ReactNode;
 }
-
-/**
- * Template node types that an unpinned `header` cell can name. Anything else (an
- * add / remove `button`, a `collapsible-toggle`, a `collapsible`) uses up none.
- */
-const HEADERABLE_TYPES: ReadonlySet<string> = new Set([
-	"group",
-	"input",
-	"textarea",
-	"select",
-	"checkbox",
-	"text",
-]);
 
 /**
  * The add / remove controls are owned here, placed by `add_button_pos` or by a
@@ -79,6 +69,7 @@ export function Repeater({
 	header,
 	rowLayout = "stack",
 	gridTemplateColumns,
+	auto,
 	rowClass,
 	rowStyle,
 	addLabel = "Add",
@@ -112,7 +103,7 @@ export function Repeater({
 	const cellHeaders = matchHeaderCells(
 		(header ?? []).map((cell) => (isGrid ? cell?.col : undefined)),
 		template,
-		(cell) => cell != null && HEADERABLE_TYPES.has(cell.type),
+		takesHeader,
 	);
 	// Each header sits over the cell it names, past any button that takes none.
 	const headerColumns = isGrid
@@ -209,8 +200,13 @@ export function Repeater({
 			removeRow,
 			headerIds,
 			cellHeaders,
-			renderCell: (cell, key, i) =>
-				renderCell(cell, key, i, isGrid ? cellAlign(template, i) : undefined),
+			renderCell: (cell, key, i) => {
+				if (!isGrid) return renderCell(cell, key, i, undefined);
+				const column = takesColumn(cell)
+					? auto?.columns[template.slice(0, i).filter(takesColumn).length]
+					: undefined;
+				return renderCell(cell, key, i, tableCellClass(cellAlign(template, i), column));
+			},
 		});
 
 	const showHeader = (header != null && header.length > 0) || addButtonPos === "header";
@@ -237,13 +233,18 @@ export function Repeater({
 						ids={headerIds}
 						columns={headerColumns}
 						aligns={headerAligns}
+						rollRoom={auto?.headerColumns.map(
+							(column) => column != null && auto.columns[column].rollRoom,
+						)}
 						cellClassName={styles["repeater-header-cell"]}
 						renderCell={renderHeaderCell}
 					/>
 					{addButtonPos === "header" && !inlineAdd && addButton}
 				</div>
 			)}
-			{addButtonPos === "top" && !inlineAdd && <div>{addButton}</div>}
+			{addButtonPos === "top" && !inlineAdd && (
+				<div className={auto && styles["auto-add"]}>{addButton}</div>
+			)}
 			<div
 				className={clsx(
 					styles["repeater-rows"],
@@ -255,7 +256,9 @@ export function Repeater({
 			>
 				{rowKeys.map((rowKey, i) => renderRow(rowKey, i))}
 			</div>
-			{addButtonPos === "bottom" && !inlineAdd && <div>{addButton}</div>}
+			{addButtonPos === "bottom" && !inlineAdd && (
+				<div className={auto && styles["auto-add"]}>{addButton}</div>
+			)}
 		</div>
 	);
 }

@@ -65,21 +65,53 @@ function ColumnRow({
 }
 
 /**
- * The `columns` track list of a table. An entry that isn't an allowed track is
- * never written; it stays in its box with an error until it is fixed.
+ * The `columns` track list of a table, or, with none, the offer to set one. An
+ * entry that isn't an allowed track is never written; it stays in its box with
+ * an error until it is fixed.
  */
 export function ColumnsEditor({
 	columns,
+	automatic,
+	isTable,
 	widestRow,
 	onChange,
 }: {
 	columns: readonly string[];
+	/** The derived tracks, which custom widths start from. */
+	automatic: readonly string[];
+	/** False for a repeater whose rows are only a table once it has `columns`. */
+	isTable: boolean;
 	/** From `widestRowCells`; `null` when there is nothing to compare against. */
 	widestRow: number | null;
+	/** An empty list removes `columns`. */
 	onChange: (next: string[]) => void;
 }) {
+	if (columns.length === 0) {
+		return (
+			<fieldset className={styles["items-editor"]}>
+				<legend className={styles["items-heading"]}>Columns</legend>
+				<p className={styles["field-note"]}>
+					{isTable
+						? "Automatic: each column is sized by what it holds."
+						: "These rows aren't a table. Set Row layout to Table, or use custom widths, to make them one."}
+				</p>
+				<div>
+					<button
+						type="button"
+						className={styles["compact-button"]}
+						onClick={() =>
+							onChange(automatic.length > 0 ? [...automatic] : [NEW_TRACK])
+						}
+					>
+						Use custom widths
+					</button>
+				</div>
+			</fieldset>
+		);
+	}
+
 	let comparison = "";
-	if (columns.length > 0 && widestRow !== null) {
+	if (widestRow !== null) {
 		comparison =
 			columns.length === widestRow
 				? ", matching the widest row"
@@ -114,10 +146,18 @@ export function ColumnsEditor({
 				<code>120px</code>, <code>0</code>), <code>1fr</code>, <code>auto</code>,{" "}
 				<code>min-content</code>, <code>max-content</code>,{" "}
 				<code>var(--char-sheet-label-col)</code> (the shared label column width),{" "}
-				<code>minmax(4rem, 1fr)</code>, or <code>repeat(3, 1fr)</code>.{" "}
-				<code>calc()</code> is not allowed. With no columns, a table gets a label column
-				and one flexible column.
+				<code>minmax(4rem, 1fr)</code>, <code>fit-content(10rem)</code>, or{" "}
+				<code>repeat(3, 1fr)</code>. <code>calc()</code> is not allowed.
 			</p>
+			<div>
+				<button
+					type="button"
+					className={styles["compact-button"]}
+					onClick={() => onChange([])}
+				>
+					{isTable ? "Return to automatic" : "Remove custom widths"}
+				</button>
+			</div>
 		</ListEditor>
 	);
 }

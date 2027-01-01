@@ -564,11 +564,9 @@
 
 /* --- Grid (fixed-row table) ------------------------------------------------- */
 
+/* The tracks are always inline: authored, or derived by `autoTable`. */
 .grid {
 	display: grid;
-	/* Fallback tracks (label column plus one flexible column); a validated
-	   `columns` on the element wins as inline style. */
-	grid-template-columns: var(--char-sheet-label-col) 1fr;
 	gap: 0.4rem 0.75rem;
 }
 
@@ -661,6 +659,76 @@
 	.size-lg
 ) {
 	justify-self: var(--char-sheet-cell-align);
+}
+
+/* --- Automatic column widths ------------------------------------------------- */
+
+/* `autoTable` sizes these columns by content, and a percentage-wide control
+   has none of its own, so each carries the minimum its column must hold. */
+.size-xs,
+.int-xs {
+	--char-sheet-min: 2.5rem;
+}
+
+.size-sm,
+.int-sm {
+	--char-sheet-min: 3.75rem;
+}
+
+.size-md,
+.int-md {
+	--char-sheet-min: 6.25rem;
+}
+
+.size-lg {
+	--char-sheet-min: 12.5rem;
+}
+
+.cell--auto:is(.size-xs, .size-sm, .size-md, .size-lg, .int-xs, .int-sm, .int-md),
+.group.cell--auto
+	> :is(.size-xs, .size-sm, .size-md, .size-lg, .int-xs, .int-sm, .int-md) {
+	min-width: var(--char-sheet-min);
+}
+
+/* The default `max-content` width would push a capped or crowded column wider;
+   `auto` still takes it where there is room, and lets the trigger ellipsize
+   where there isn't. */
+.cell--auto.select:not(.size-xs, .size-sm, .size-md, .size-lg),
+.group.cell--auto > .select:not(.size-xs, .size-sm, .size-md, .size-lg) {
+	--rac-select-width: auto;
+	min-width: 5rem;
+}
+
+/* A stretched box would take the column's width rather than its own. `:where`
+   lets the cell's alignment win. */
+:where(.cell--auto).select {
+	justify-self: start;
+}
+
+/* On the value, as a `min-width` on the wrapper would replace its content's.
+   The cell may be a wrapper around the field: a group, or a roll's span. */
+.cell--auto.field--text > .value,
+.cell--auto > .field--text > .value {
+	/* Inside a roll's span the field has no box, and the value would be inline. */
+	display: inline-block;
+	min-width: 1.5rem;
+}
+
+/* A roll icon after the text takes no room of its own, and is wider than the
+   column gap. Reserved whether or not the page can take rolls. */
+.cell--roll-room:not(.group) {
+	padding-inline-end: 0.6em;
+}
+
+/* A group's icon sits on its edge, so the edge has to move. */
+.group.cell--roll-room {
+	margin-inline-end: 0.6em;
+}
+
+/* The add link's line must not widen the column it happens to start in. */
+.auto-add {
+	grid-column: 1 / -1;
+	contain: inline-size;
 }
 
 /* --- List + Loop ---------------------------------------------------------- */

@@ -11,6 +11,7 @@ export function HeaderCells({
 	columns,
 	cellClassName,
 	aligns,
+	rollRoom,
 	renderCell,
 }: {
 	cells: SheetElement[];
@@ -21,6 +22,8 @@ export function HeaderCells({
 	cellClassName?: string;
 	/** By index; outside a table there are none. */
 	aligns?: CellAlign[];
+	/** By index: over a column whose cells leave room for a roll icon. */
+	rollRoom?: boolean[];
 	renderCell: (cell: SheetElement, index: number) => ReactNode;
 }) {
 	return cells.map((cell, i) => {
@@ -34,6 +37,7 @@ export function HeaderCells({
 					styles["header-cell"],
 					cellClassName,
 					aligns && styles[`cell--${aligns[i]}`],
+					rollRoom?.[i] && styles["cell--roll-room"],
 				)}
 				style={column === undefined ? undefined : { gridColumn: column }}
 			>

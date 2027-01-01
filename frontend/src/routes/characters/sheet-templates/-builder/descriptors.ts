@@ -180,6 +180,7 @@ const ORIENTS: readonly Labeled<OrientChildren>[] = [
 const ROW_LAYOUTS: readonly Labeled<RowLayout>[] = [
 	{ value: "stack", label: "Stacked" },
 	{ value: "row", label: "Side by side" },
+	{ value: "table", label: "Table" },
 ];
 const ADD_POSITIONS: readonly Labeled<AddButtonPos>[] = [
 	{ value: "top", label: "Above rows" },
@@ -1005,7 +1006,9 @@ export function isInTable(layout: Layout, path: NodePath): boolean {
 		if (node?.type === "grid_row") return true;
 		if (node?.type === "template_grid" && slot === "template") return true;
 		if (node?.type === "repeater" && slot === "content") {
-			return validateColumns(node.columns, "repeater") != null;
+			return (
+				node.row_layout === "table" || validateColumns(node.columns, "repeater") != null
+			);
 		}
 	}
 	return false;
