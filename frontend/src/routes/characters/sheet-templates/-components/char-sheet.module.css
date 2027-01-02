@@ -706,6 +706,150 @@
 	text-decoration: underline;
 }
 
+/* --- Row controls (a repeater row's floating move / remove strip) ------------ */
+
+/* Keeps a row scrolled into view clear of the sticky header and its strip. */
+.repeater-row[data-sheet-row] {
+	scroll-margin-top: calc(var(--header-height) + 1.5rem);
+}
+
+/* Fixed, and placed by floating-ui, so a scrolling table can't clip them and
+   they take no room in the row. Hidden by opacity so they stay focusable. */
+.row-controls,
+.row-menu {
+	--row-control-size: 1.75rem;
+
+	display: flex;
+	align-items: center;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
+	background: var(--bg);
+	box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+	/* Above the sheet, below the site header and popovers. */
+	z-index: 10;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.row-controls[data-visible="true"],
+.row-menu[data-visible="true"] {
+	opacity: 1;
+	pointer-events: auto;
+	transition: opacity var(--transition-fast);
+}
+
+.row-controls {
+	width: max-content;
+	min-width: 0;
+}
+
+/* Draws less than it takes taps on, to hide as little of the row's last
+   control as it can. */
+.row-menu {
+	--row-menu-undrawn: 0.5rem;
+
+	justify-content: center;
+	width: var(--row-control-size);
+	padding-left: var(--row-menu-undrawn);
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--text);
+	cursor: pointer;
+}
+
+.row-menu::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0 0 0 var(--row-menu-undrawn);
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius);
+	background: var(--bg);
+	box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+
+.row-menu[hidden] {
+	display: none;
+}
+
+/* Open, it meets the strip, with none of the covered control showing between. */
+.row-menu[aria-expanded="true"] {
+	--row-menu-undrawn: 0px;
+}
+
+.row-menu[aria-expanded="true"]::before {
+	background: var(--field-bg);
+}
+
+.row-controls > button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--row-control-size);
+	height: var(--row-control-size);
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius);
+	background: none;
+	color: var(--text);
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	.row-controls > button:hover {
+		background: var(--field-bg);
+	}
+}
+
+.row-menu:focus-visible,
+.row-controls > button:focus-visible {
+	outline: 2px solid var(--gp-light-blue);
+	outline-offset: -2px;
+}
+
+.row-controls > button[aria-disabled="true"] {
+	background: none;
+	opacity: 0.35;
+	cursor: default;
+}
+
+.row-menu > svg,
+.row-controls > button > svg {
+	width: 1rem;
+	height: 1rem;
+}
+
+.row-controls > .row-controls-remove {
+	color: var(--gp-red-text);
+}
+
+.row-controls > button + .row-controls-remove {
+	margin-left: 0.25rem;
+	border-left: 1px solid var(--border-subtle);
+	border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* A tap on a laptop's touchscreen leaves the primary pointer fine. */
+.row-controls[data-by-touch="true"] {
+	--row-control-size: 44px;
+}
+
+@media (pointer: coarse) {
+	.row-controls {
+		--row-control-size: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.row-controls[data-visible="true"],
+	.row-menu[data-visible="true"] {
+		transition: none;
+	}
+}
+
 /* --- Grid (fixed-row table) ------------------------------------------------- */
 
 /* The tracks are always inline: authored, or derived by `autoTable`. */
@@ -1088,6 +1232,21 @@ button.roll-icon {
 
 /* --- Narrow screens ------------------------------------------------------- */
 
+/* The sheet's width in a 900px window. Columns with header bars hold tables and
+   editors, which need more room than a few short fields. One the author sized
+   keeps wrapping where that says. */
+@container char-sheet (max-width: 52.25rem) {
+	.orient-horizontal:has(
+			> :is(.orient-vertical, .orient-horizontal) > :global(.headerbar):first-child
+		)
+		> :is(.orient-vertical, .orient-horizontal):not(
+			.own-width,
+			[style*="--char-sheet-section-"]
+		) {
+		flex-basis: 100%;
+	}
+}
+
 @container char-sheet (max-width: 37.5rem) {
 	/* Grids reference these for their first track too, so the shorter column
 	   shrinks them along with the inline groups. */
@@ -1143,5 +1302,30 @@ button.roll-icon {
 	.repeater--grid {
 		max-width: 100%;
 		overflow-x: auto;
+	}
+
+	/* On a phone, cutting an option off beats scrolling the table. `auto` lets
+	   the column's minimum drop to the floor; it still grows to fit the options
+	   when there is room. */
+	.cell--auto.select:not(
+		.size-xs,
+		.size-sm,
+		.size-md,
+		.size-lg,
+		[style^="width:"],
+		[style*=" width:"]
+	),
+	.group.cell--auto
+		> .select:not(
+			.size-xs,
+			.size-sm,
+			.size-md,
+			.size-lg,
+			[style^="width:"],
+			[style*=" width:"]
+		) {
+		flex-shrink: 1;
+		width: auto;
+		min-width: 4rem;
 	}
 }

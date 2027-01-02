@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	type RepeaterRowActions,
 	shouldRenderRowAction,
-	templatePlacesAddButton,
+	templatePlacesRowButton,
 } from "./repeater-context";
 import type { SheetElement } from "./types";
 
@@ -33,17 +33,39 @@ describe("shouldRenderRowAction", () => {
 	});
 });
 
-describe("templatePlacesAddButton", () => {
+describe("templatePlacesRowButton", () => {
 	const addButton: SheetElement = {
 		type: "button",
 		label: "Add",
 		on_click: { row: "add" },
 	};
+	const removeButton: SheetElement = {
+		type: "button",
+		label: "×",
+		on_click: { row: "remove" },
+	};
+	const templatePlacesAddButton = (nodes: SheetElement[]) =>
+		templatePlacesRowButton(nodes, "add");
 
 	it("finds an add button at the top level of the template", () => {
 		expect(templatePlacesAddButton([{ type: "input", name: "x" }, addButton])).toBe(
 			true,
 		);
+	});
+
+	it("finds a remove button inside a template grid's template", () => {
+		const template: SheetElement[] = [
+			{ type: "template_grid", name: "g", items: [], template: [removeButton] },
+		];
+		expect(templatePlacesRowButton(template, "remove")).toBe(true);
+	});
+
+	it("leaves a nested repeater's buttons to that repeater", () => {
+		const template: SheetElement[] = [
+			{ type: "repeater", name: "inner", content: [addButton, removeButton] },
+		];
+		expect(templatePlacesAddButton(template)).toBe(false);
+		expect(templatePlacesRowButton(template, "remove")).toBe(false);
 	});
 
 	it("finds an add button nested inside a container's content", () => {
@@ -55,7 +77,7 @@ describe("templatePlacesAddButton", () => {
 
 	it("ignores a remove button and a set-value button", () => {
 		const template: SheetElement[] = [
-			{ type: "button", label: "×", on_click: { row: "remove" } },
+			removeButton,
 			{ type: "button", label: "Reset", on_click: { set: "harm", to: 0 } },
 		];
 		expect(templatePlacesAddButton(template)).toBe(false);

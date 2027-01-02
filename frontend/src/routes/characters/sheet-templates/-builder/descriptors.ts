@@ -27,7 +27,7 @@ import {
 } from "./group-field";
 import { keyError, nameError, namesInScope } from "./names";
 import { getAt, getNode, type Layout, parentOf } from "./paths";
-import { type ElementType, rowRemoveButtonPaths } from "./placement";
+import type { ElementType } from "./placement";
 import type { RequiredName } from "./required";
 import { isTextStyles } from "./style-text";
 import {
@@ -40,7 +40,6 @@ import {
 	setLabelPosition,
 	setLabelText,
 	setRichText,
-	setRowRemoveButton,
 	setValueType,
 } from "./tree-ops";
 
@@ -520,17 +519,6 @@ const GROUP_FIELDS: readonly FieldDescriptor[] = [
 	CLASS_FIELD,
 ];
 
-const ROW_REMOVE_FIELD: FieldDescriptor = {
-	key: "row_remove_button",
-	label: "Show a remove button on each row",
-	kind: "boolean",
-	default: false,
-	virtual: {
-		read: (node) => rowRemoveButtonPaths(node).length > 0,
-		write: (layout, path, value) => setRowRemoveButton(layout, path, value === true),
-	},
-};
-
 export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> } = {
 	section: {
 		type: "section",
@@ -818,7 +806,6 @@ export const DESCRIPTORS: { [K in ElementType]: ElementDescriptor<ElementOf<K>> 
 		}),
 		fields: [
 			NAME_FIELD,
-			ROW_REMOVE_FIELD,
 			choice("row_layout", "Row layout", ROW_LAYOUTS, { default: "stack" }),
 			text("row_class", "Row CSS classes"),
 			text("add_label", "Add button text", { default: "Add" }),

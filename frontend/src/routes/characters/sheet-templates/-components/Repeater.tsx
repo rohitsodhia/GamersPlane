@@ -4,6 +4,7 @@ import {
 	type ReactNode,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -13,8 +14,10 @@ import styles from "./char-sheet.module.css";
 import { DesignContext, type DesignNodeProps } from "./design-node";
 import { HeaderCells } from "./HeaderCells";
 import { matchHeaderCells, takesColumn, takesHeader } from "./header-match";
-import { templatePlacesAddButton } from "./repeater-context";
+import { RowControls } from "./RowControls";
+import { templatePlacesRowButton } from "./repeater-context";
 import { buildRepeaterRow } from "./repeater-row";
+import { focusAfterRemove } from "./row-focus";
 import { useHeaderCellIds, useRepeaterRows, useSheetMode } from "./sheet-values";
 import { withColumns } from "./style-allowlist";
 import type { AddButtonPos, RowLayout, SheetElement } from "./types";
@@ -88,6 +91,7 @@ export function Repeater({
 		rows: storedRows,
 		append,
 		removeAt,
+		move,
 		ensureCount,
 		setCount,
 	} = useRepeaterRows(name);
@@ -162,20 +166,73 @@ export function Repeater({
 		removeAt(rowIndex);
 	};
 
+	const repeaterRef = useRef<HTMLDivElement>(null);
+	const rowsRef = useRef<HTMLDivElement>(null);
+	// `count` keeps a repeated message a new node, so it is announced again.
+	const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
+	const removedFrom = useRef<number | null>(null);
+
+	const moveRow = (rowIndex: number, delta: -1 | 1) => {
+		const to = rowIndex + delta;
+		setKeys((k) => {
+			const next = [...k];
+			next.splice(to, 0, ...next.splice(rowIndex, 1));
+			return next;
+		});
+		move(rowIndex, to);
+		setAnnouncement(({ count }) => ({
+			text: `Moved to position ${to + 1} of ${rowKeys.length}`,
+			count: count + 1,
+		}));
+	};
+
+	useLayoutEffect(() => {
+		const index = removedFrom.current;
+		if (index === null || !repeaterRef.current || !rowsRef.current) return;
+		removedFrom.current = null;
+		focusAfterRemove(repeaterRef.current, rowsRef.current, index);
+	});
+
+	const templateRemove = templatePlacesRowButton(template, "remove");
+	const rowControls = (rowKey: string, rowIndex: number) => {
+		if (!isEdit || design) return null;
+		const removable = canRemove && !templateRemove;
+		if (rowKeys.length < 2 && !removable) return null;
+		return (
+			<RowControls
+				index={rowIndex}
+				count={rowKeys.length}
+				onMove={(delta) => moveRow(rowIndex, delta)}
+				onRemove={
+					removable
+						? () => {
+								removedFrom.current = rowIndex;
+								removeRow(rowKey, rowIndex);
+							}
+						: undefined
+				}
+			/>
+		);
+	};
+
 	// The template may place its own add button (`on_click: { row: "add" }`); then
 	// the auto-rendered control and its `add_button_pos` stand down entirely.
-	const templateAdd = templatePlacesAddButton(template);
+	const templateAdd = templatePlacesRowButton(template, "add");
 	// An explicit add button or "row-end" both sit inline with the last row, so
-	// the standalone header/top/bottom placements must stand down.
-	const inlineAdd = templateAdd || addButtonPos === "row-end";
+	// the standalone header/top/bottom placements must stand down. With every row
+	// removed there is no last row, and they are the only way back.
+	const empty = rowKeys.length === 0;
+	const inlineAdd = !empty && (templateAdd || addButtonPos === "row-end");
+	const standalonePos = empty && addButtonPos === "row-end" ? "bottom" : addButtonPos;
 
 	const addButton =
-		!templateAdd && canAdd ? (
+		(empty || !templateAdd) && canAdd ? (
 			<button
 				type="button"
 				className={clsx(styles["repeater-add"], addClass)}
 				style={addStyle}
 				onClick={addRow}
+				data-row-add=""
 			>
 				{addLabel}
 			</button>
@@ -198,6 +255,7 @@ export function Repeater({
 			addRow,
 			canRemove,
 			removeRow,
+			controls: rowControls(rowKey, rowIndex),
 			headerIds,
 			cellHeaders,
 			renderCell: (cell, key, i) => {
@@ -213,6 +271,8 @@ export function Repeater({
 
 	return (
 		<div
+			ref={repeaterRef}
+			data-repeater=""
 			className={clsx(
 				styles["repeater"],
 				isGrid && styles["repeater--grid"],
@@ -246,6 +306,7 @@ export function Repeater({
 				<div className={auto && styles["auto-add"]}>{addButton}</div>
 			)}
 			<div
+				ref={rowsRef}
 				className={clsx(
 					styles["repeater-rows"],
 					// `display: contents` in grid mode: the wrapper drops out of the box
@@ -256,8 +317,13 @@ export function Repeater({
 			>
 				{rowKeys.map((rowKey, i) => renderRow(rowKey, i))}
 			</div>
-			{addButtonPos === "bottom" && !inlineAdd && (
+			{standalonePos === "bottom" && !inlineAdd && (
 				<div className={auto && styles["auto-add"]}>{addButton}</div>
+			)}
+			{isEdit && !design && (
+				<div role="status" className="visually-hidden">
+					<span key={announcement.count}>{announcement.text}</span>
+				</div>
 			)}
 		</div>
 	);

@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, Fragment, type ReactNode } from "react";
+import { ROW_ATTR } from "./active-row";
 import { InTableContext } from "./cell-align";
 import styles from "./char-sheet.module.css";
 import { CollapsibleScopeProvider } from "./collapsible-scope";
@@ -29,6 +30,8 @@ export interface RepeaterRowParams {
 	addRow: () => void;
 	canRemove: boolean;
 	removeRow: (rowKey: string, rowIndex: number) => void;
+	/** The row's floating move / remove strip, if it has one. */
+	controls: ReactNode;
 	headerIds: string[];
 	/** From `matchHeaderCells`: the header index naming each template node. */
 	cellHeaders: (number | undefined)[];
@@ -55,6 +58,7 @@ export function buildRepeaterRow({
 	addRow,
 	canRemove,
 	removeRow,
+	controls,
 	headerIds,
 	cellHeaders,
 	renderCell,
@@ -90,6 +94,9 @@ export function buildRepeaterRow({
 		);
 	});
 
+	// After the fields and before the trailing add button, which is the tab order.
+	if (controls) cells.push(<Fragment key="row-controls">{controls}</Fragment>);
+
 	if (isLast && addButtonPos === "row-end" && addButton) {
 		cells.push(
 			<span key="add-end" className={styles["repeater-add-cell"]}>
@@ -112,6 +119,7 @@ export function buildRepeaterRow({
 								rowClass,
 							)}
 							style={rowStyle}
+							{...(controls ? { [ROW_ATTR]: "" } : {})}
 						>
 							{cells}
 						</div>

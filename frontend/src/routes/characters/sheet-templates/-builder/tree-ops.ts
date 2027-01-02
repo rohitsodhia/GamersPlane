@@ -32,12 +32,7 @@ import {
 	parentOf,
 	setIn,
 } from "./paths";
-import {
-	canInsert,
-	canOffer,
-	rowRemoveButtonPaths,
-	strandsRowButton,
-} from "./placement";
+import { canInsert, canOffer, strandsRowButton } from "./placement";
 import { followRename, type RenameSummary } from "./rename-refs";
 import { isRequiredField, requiredLoss } from "./required";
 
@@ -620,33 +615,4 @@ export function setLabelPosition(
 		"class",
 		withClassToken(withClassToken(cls, "stacked", stacked), "inline", inline),
 	);
-}
-
-/** Adds a remove button to a repeater's row template, or removes every one it has. */
-export function setRowRemoveButton(
-	layout: Layout,
-	repeaterPath: NodePath,
-	on: boolean,
-): OpResult {
-	const repeater = requireNode(layout, repeaterPath);
-	if (repeater.type !== "repeater")
-		throw new TreeOpError("Only repeating rows have one");
-	const existing = rowRemoveButtonPaths(repeater);
-	let result: OpResult = { schema: layout as SheetSchema, selection: repeaterPath };
-	if (on) {
-		if (existing.length > 0) return result;
-		return {
-			...insert(layout, repeaterPath, "content", repeater.content?.length ?? 0, {
-				type: "button",
-				label: "×",
-				on_click: { row: "remove" },
-			}),
-			selection: repeaterPath,
-		};
-	}
-	// Last first, so earlier paths stay valid as siblings shift.
-	for (const relative of [...existing].reverse()) {
-		result = remove(result.schema, [...repeaterPath, ...relative]);
-	}
-	return { ...result, selection: repeaterPath };
 }

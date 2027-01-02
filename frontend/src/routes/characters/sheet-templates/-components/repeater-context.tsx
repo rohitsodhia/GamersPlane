@@ -57,19 +57,29 @@ export function shouldRenderRowAction(
 }
 
 /**
- * True when the row template (walked recursively) places its own add button, so
- * `Repeater` suppresses the auto-rendered one and its `add_button_pos`.
+ * True when the row template (walked recursively) places its own add or remove
+ * button, so `Repeater` leaves out its own. A nested repeater's buttons act on
+ * its rows, not these.
  */
-export function templatePlacesAddButton(nodes: SheetElement[]): boolean {
+export function templatePlacesRowButton(
+	nodes: SheetElement[],
+	row: "add" | "remove",
+): boolean {
 	return nodes.some((node) => {
+		if (node?.type === "repeater") return false;
 		if (
 			node?.type === "button" &&
 			isRepeaterRowAction(node.on_click) &&
-			node.on_click.row === "add"
+			node.on_click.row === row
 		) {
 			return true;
 		}
-		const children = (node as { content?: SheetElement[] } | null)?.content;
-		return Array.isArray(children) && templatePlacesAddButton(children);
+		const { content, template } = (node ?? {}) as {
+			content?: SheetElement[];
+			template?: SheetElement[];
+		};
+		return [content, template].some(
+			(children) => Array.isArray(children) && templatePlacesRowButton(children, row),
+		);
 	});
 }

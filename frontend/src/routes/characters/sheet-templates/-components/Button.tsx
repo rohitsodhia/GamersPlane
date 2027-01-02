@@ -168,6 +168,7 @@ function RowActionButton({
 			onClick={handleClick}
 			disabled={mode !== "edit"}
 			aria-label={isRemove ? "Remove row" : undefined}
+			data-row-add={isRemove ? undefined : ""}
 		>
 			{label}
 		</button>

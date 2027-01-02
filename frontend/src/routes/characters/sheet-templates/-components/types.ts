@@ -281,11 +281,11 @@ export interface RepeaterElement extends BaseElement {
 	 */
 	name: string;
 	/**
-	 * The row template: rendered once per row. Drop a `button` with an
-	 * `on_click` of `{ "row": "add" }` / `{ "row": "remove" }` anywhere inside it
-	 * to place the add / remove controls precisely (see `RepeaterRowAction`); the
-	 * repeater still owns them (positioning, `min`/`max` gating) — the button only
-	 * marks the spot.
+	 * The row template: rendered once per row. A `button` with an `on_click` of
+	 * `{ "row": "add" }` / `{ "row": "remove" }` anywhere inside it replaces the
+	 * repeater's own add control or row remove control (see `RepeaterRowAction`);
+	 * the repeater still owns it (`min`/`max` gating) — the button only marks the
+	 * spot.
 	 */
 	content: SheetElement[];
 	/**

@@ -422,13 +422,6 @@
 									"type": "checkbox",
 									"name": "career",
 									"id": "b48554c9"
-								},
-								{
-									"type": "button",
-									"label": "×",
-									"on_click": {
-										"row": "remove"
-									}
 								}
 							],
 							"id": "e0cd69b8"
@@ -464,13 +457,6 @@
 									"type": "collapsible-toggle",
 									"target": "notes",
 									"label": "Notes"
-								},
-								{
-									"type": "button",
-									"label": "×",
-									"on_click": {
-										"row": "remove"
-									}
 								},
 								{
 									"type": "collapsible",
@@ -611,13 +597,6 @@
 											"id": "75c39179"
 										}
 									]
-								},
-								{
-									"type": "button",
-									"label": "×",
-									"on_click": {
-										"row": "remove"
-									}
 								}
 							],
 							"id": "2d9f6d12"

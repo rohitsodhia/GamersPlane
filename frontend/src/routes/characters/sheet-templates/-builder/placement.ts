@@ -132,35 +132,9 @@ const ROOT_SLOT_DESCRIPTOR: SlotDescriptor = {
 	accepts: (type) => type === "section" || type === "collapsible",
 };
 
-/** The `on_click` of a button that acts on its row, else `null`. */
-const rowAction = (node: SheetElement) =>
-	node.type === "button" && isRepeaterRowAction(node.on_click) ? node.on_click : null;
-
-const isRowButton = (node: SheetElement) => rowAction(node) !== null;
-
-const isRowRemoveButton = (node: SheetElement) => rowAction(node)?.row === "remove";
-
-/**
- * Paths, relative to a repeater, of the row-remove buttons in its template, in
- * document order. A nested repeater's own template is skipped.
- */
-export function rowRemoveButtonPaths(repeater: SheetElement): NodePath[] {
-	const found: NodePath[] = [];
-	const walk = (node: SheetElement, prefix: NodePath, top: boolean) => {
-		if (!top && node.type === "repeater") return;
-		if (!top && isRowRemoveButton(node)) found.push(prefix);
-		for (const key of CHILD_KEYS) {
-			if (top && key !== "content") continue;
-			const children = (node as unknown as Record<string, unknown>)[key];
-			if (!Array.isArray(children)) continue;
-			children.forEach((child, i) => {
-				walk(child as SheetElement, [...prefix, key, i], false);
-			});
-		}
-	};
-	walk(repeater, [], true);
-	return found;
-}
+/** Whether a button acts on its row. */
+const isRowButton = (node: SheetElement) =>
+	node.type === "button" && isRepeaterRowAction(node.on_click);
 
 function insideRepeaterTemplate(layout: Layout, listPath: NodePath): boolean {
 	return outerLists(listPath).some(

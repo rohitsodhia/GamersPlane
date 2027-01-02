@@ -594,6 +594,7 @@ export function useRepeaterRows(name: string): {
 	rows: ScopeValues[];
 	append: () => void;
 	removeAt: (index: number) => void;
+	move: (from: number, to: number) => void;
 	ensureCount: (count: number) => void;
 	setCount: (count: number) => void;
 } {
@@ -621,6 +622,14 @@ export function useRepeaterRows(name: string): {
 		},
 		[store, path],
 	);
+	const move = useCallback(
+		(from: number, to: number) => {
+			const next = [...((store.get(path) as ScopeValues[] | undefined) ?? [])];
+			next.splice(to, 0, ...next.splice(from, 1));
+			store.set(path, next);
+		},
+		[store, path],
+	);
 	const ensureCount = useCallback(
 		(count: number) => {
 			const cur = (store.get(path) as ScopeValues[] | undefined) ?? [];
@@ -643,7 +652,7 @@ export function useRepeaterRows(name: string): {
 		},
 		[store, path],
 	);
-	return { rows, append, removeAt, ensureCount, setCount };
+	return { rows, append, removeAt, move, ensureCount, setCount };
 }
 
 // Stable empty array so useSyncExternalStore's snapshot doesn't churn when a

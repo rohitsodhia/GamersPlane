@@ -3,7 +3,7 @@
 
 import { CONTROL_TYPES } from "./control-types";
 import { matchHeaderCells, takesColumn, takesHeader } from "./header-match";
-import { templatePlacesAddButton } from "./repeater-context";
+import { templatePlacesRowButton } from "./repeater-context";
 import { isNode, nodeList } from "./scope-keys";
 import type { RollSpec, SheetElement, SheetSize } from "./types";
 import { wholeNumberSize } from "./whole-number";
@@ -224,7 +224,7 @@ export function autoTable(node: SheetElement): AutoTable {
 	if (
 		node.type === "repeater" &&
 		node.add_button_pos === "row-end" &&
-		!templatePlacesAddButton(rows[0])
+		!templatePlacesRowButton(rows[0], "add")
 	) {
 		columns.push(columnOf([{ type: "whole" }], false));
 	}

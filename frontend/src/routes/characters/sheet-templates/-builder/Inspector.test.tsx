@@ -831,50 +831,6 @@ describe("virtual fields", () => {
 
 		expect(screen.queryByLabelText("Label targets this field")).not.toBeInTheDocument();
 	});
-
-	describe("repeater remove button", () => {
-		const REMOVE = { type: "button", label: "×", on_click: { row: "remove" } };
-		const repeater = (...content: object[]) =>
-			layout({ type: "repeater", name: "rows", content });
-		const templateOf = (result: OpResult) =>
-			(result.schema.elements[0] as unknown as { content: object[] }).content;
-		const TOGGLE = "Show a remove button on each row";
-
-		it("adds the button when switched on, not counting an add button or a loop", async () => {
-			const others = [
-				{ type: "input", name: "v" },
-				{ type: "button", label: "Add", on_click: { row: "add" } },
-				{ type: "loop", count: 2, content: [{ type: "text", text: "x" }] },
-			];
-			const { edits, onSetKey, user } = setup(repeater(...others), FIRST);
-			const toggle = screen.getByLabelText(TOGGLE);
-			expect(toggle).not.toBeChecked();
-
-			await user.click(toggle);
-
-			expect(onSetKey).not.toHaveBeenCalled();
-			expect(templateOf(edits[0])).toEqual([...others, REMOVE]);
-		});
-
-		it("reads a hand-placed remove button as on and removes it when switched off", async () => {
-			const { edits, user } = setup(
-				repeater(
-					{ type: "section", content: [{ type: "input", name: "v" }, REMOVE] },
-					{ type: "button", label: "Add", on_click: { row: "add" } },
-				),
-				FIRST,
-			);
-			const toggle = screen.getByLabelText(TOGGLE);
-			expect(toggle).toBeChecked();
-
-			await user.click(toggle);
-
-			expect(templateOf(edits[0])).toEqual([
-				{ type: "section", content: [{ type: "input", name: "v" }] },
-				{ type: "button", label: "Add", on_click: { row: "add" } },
-			]);
-		});
-	});
 });
 
 describe("template grid items", () => {

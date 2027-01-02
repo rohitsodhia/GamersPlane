@@ -100,9 +100,8 @@ the builder.
   group's first existing field. Ticking the box on one field unticks it on the
   group's others in a single undo step. Unticking or removing a field doesn't
   check another one.
-- **Repeating rows** has a "Show a remove button on each row" toggle. Turning
-  it on adds a `button` with `on_click: { "row": "remove" }` to the end of the
-  row template, and turning it off removes every such button.
+- **Repeating rows** need no buttons in their row template: whoever fills in
+  the sheet gets move and remove controls on every row (§5.2).
 - Inside a **Table**, the menu offers **Table row** (a `grid_row`)
   and **Header row** (a `grid_header`, only while the table has none, and always
   placed first). A new row copies the cells of the row it is added beside, with
@@ -481,9 +480,9 @@ different keys, and they combine freely.
 - `"vertical"` (the default): one per line, stacked, each stretched to the
   container's width.
 - `"horizontal"`: side by side, **wrapping onto the next line when there isn't
-  room**. There is no breakpoint and nothing lines up across lines: each item
-  simply takes its place after the previous one, and the ones that don't fit
-  drop underneath.
+  room**. Nothing lines up across lines: each item simply takes its place after
+  the previous one, and the ones that don't fit drop underneath. Sections with
+  header bars stack sooner (see below).
 
 Both orientations use the same `0.75rem` gap. The key is not valid on any other
 type (the API rejects it on save), and any other value is rejected on save. The
@@ -506,6 +505,11 @@ wraps to its own line when the line is full. With the defaults, sections side by
 side share each line equally and wrap beneath each other as the sheet narrows. A
 `width` in a section's `styles` (§8.2), with neither key, fixes its width
 instead.
+
+**Columns with header bars.** When any section in a horizontal section starts
+with a header bar (§3.1), its sections each take a full line on a sheet 52.25rem
+or narrower (about a 900px window). One with a `width` or `grow`, or a `width` in
+its `styles`, isn't widened and wraps as above.
 
 The primary tool is a horizontal section of sections. Give one a `width` or a
 `grow` only where the equal shares aren't what you want:
@@ -834,7 +838,7 @@ is an array of row records, each keyed by its child elements' own `name`s.
 | `row_class` | string | Optional. Extra class or `classes` bundle on each row wrapper. |
 | `add_label` | string | Optional. Text for the auto-rendered add control. Default `"Add"`. |
 | `add_class` | string | Optional. Extra class or `classes` bundle on the add control. |
-| `add_button_pos` | string | Optional. `"top"`, `"bottom"` (default), `"header"` (needs `header`), `"row-end"` (trailing the last row). Ignored when the template places its own add button (§5.2). |
+| `add_button_pos` | string | Optional. `"top"`, `"bottom"` (default), `"header"` (needs `header`), `"row-end"` (trailing the last row). Ignored when the template places its own add button (§5.2), except while there are no rows. |
 | `min` | number | Optional. Minimum rows; remove is hidden at this floor. Default `0`. |
 | `max` | number | Optional. Maximum rows; add is hidden at this ceiling. |
 
@@ -874,26 +878,32 @@ aligned as in §5.5.
 
 ### 5.2 Add / remove controls
 
-The add / remove controls are owned by the repeater — never authorable elements.
-By default the add control auto-renders (position via `add_button_pos`,
-text via `add_label`) and there is no remove control.
+The repeater provides these controls itself. The add control auto-renders
+(position via `add_button_pos`, text via `add_label`). **Row controls** (move
+up, move down, and remove) appear automatically while editing, when a row is
+hovered or focused, or through a **⋮** button after a tap. Remove (**×**) is
+hidden at `min`.
 
-To place either precisely, drop a `button` into the row template with an
-`on_click` of `{ "row": "add" }` or `{ "row": "remove" }`. It binds to the
-enclosing repeater **by position** — no `name` reference — and the repeater still
-owns it:
+To place an add or remove control yourself, drop a `button` into the row
+template with an `on_click` of `{ "row": "add" }` or `{ "row": "remove" }`. It
+binds to the enclosing repeater **by position** — no `name` reference — and the
+repeater still owns it:
 
 - `{ "row": "add" }` — rendered once, on the last row, at the button's spot.
-  Suppresses the auto-rendered add control and `add_button_pos`. Hidden at `max`.
-- `{ "row": "remove" }` — rendered on every row at the button's spot. Hidden at
-  `min`.
+  Replaces the auto-rendered add control and `add_button_pos`, which return
+  while there are no rows. Hidden at `max`.
+- `{ "row": "remove" }` — rendered on every row at the button's spot. Replaces
+  only the **×** in the row controls. Hidden at `min`. Don't put it at the right
+  end of the row, where **⋮** covers it on touch screens.
+
+Only buttons in a repeater's own row template count, not a nested repeater's.
 
 Because it is a real `button` (§9.1) it takes `label`, `class`, `class_when`,
 `style_when`, and is inert in display mode. A `row` action outside a repeater is
 a no-op (DEV-warned).
 
 ```jsonc
-{ "type": "button", "label": "×", "on_click": { "row": "remove" } }
+{ "type": "button", "label": "Delete", "on_click": { "row": "remove" } }
 ```
 
 ### 5.3 `template_grid` and `grid` — fixed tables
@@ -1039,7 +1049,7 @@ tables to line up with each other.
 | `input`, `select`, or computed `text` with a `size` | that size; `full` shares the leftover space like a text `input` |
 | `checkbox` | the box, widened to the header's longest word |
 | Computed `text`, other literal `text` or `label` | its content, up to `10rem` before it wraps |
-| `select` | its control, which fits the longest option, or in display mode the chosen text; up to `10rem` (a longer choice is cut off with an ellipsis). The control doesn't shrink below this, so a crowded table scrolls instead |
+| `select` | its control, which fits the longest option, or in display mode the chosen text; up to `10rem` (a longer choice is cut off with an ellipsis). The control doesn't shrink below this, so a crowded table scrolls instead, except on a sheet 37.5rem or narrower, where it shrinks to as little as `4rem` |
 | `button`, `collapsible-toggle` | its text |
 | `group` with one field and no `label` of its own | as that field |
 | `group` with its own `label`, or several fields | wide enough for all of it, sharing leftover space if it holds a text field |
@@ -1437,8 +1447,10 @@ leave for a roll icon.
 The sheet adapts to the width of **its own box**, not the browser window, so it
 behaves the same on a full page, in the narrow game-bar panel, and on a phone.
 
-- A horizontal `section` has no breakpoint: its items wrap onto the next line
-  whenever the available width runs out (§2.4).
+- A horizontal `section` wraps its items onto the next line whenever the
+  available width runs out (§2.4).
+- At 52.25rem (836px) or narrower, side-by-side sections with header bars stack
+  into one column (§2.4).
 - At 37.5rem (600px) or narrower, `--char-sheet-label-col` shrinks to `7rem`
   (unless an element sets its own, §8.2), content below header bars loses its
   margins (§3.1),
@@ -1855,8 +1867,7 @@ skills repeater, a harm clock, and notes with a GM-only collapsible.
           "add_label": "[ Add Skill ]",
           "content": [
             { "type": "group", "content": [ { "type": "input", "name": "skill" } ] },
-            { "type": "group", "content": [ { "type": "input", "name": "bonus", "maxlength": 3 } ] },
-            { "type": "button", "label": "×", "on_click": { "row": "remove" } }
+            { "type": "group", "content": [ { "type": "input", "name": "bonus", "maxlength": 3 } ] }
           ]
         }
       ]

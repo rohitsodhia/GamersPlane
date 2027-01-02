@@ -3,10 +3,6 @@
 	"classes": {
 		"center": {
 			"text-align": "center"
-		},
-		"row_end": {
-			"margin": "auto 0 0",
-			"height": "2.25rem"
 		}
 	},
 	"elements": [
@@ -93,13 +89,6 @@
 							"maxlength": 2,
 							"id": "0b4b1948",
 							"value_type": "int"
-						},
-						{
-							"type": "button",
-							"label": "×",
-							"on_click": {
-								"row": "remove"
-							}
 						}
 					],
 					"id": "7777ce79"
@@ -480,8 +469,7 @@
 								"minmax(6rem, 1fr)",
 								"2.5rem",
 								"2.75rem",
-								"5rem",
-								"0.875rem"
+								"5rem"
 							],
 							"content": [
 								{
@@ -1398,8 +1386,7 @@
 								"minmax(6rem, 1fr)",
 								"2.5rem",
 								"2.75rem",
-								"5rem",
-								"0.875rem"
+								"5rem"
 							],
 							"header": [
 								{
@@ -1492,13 +1479,6 @@
 										}
 									],
 									"id": "393701f9"
-								},
-								{
-									"type": "button",
-									"label": "×",
-									"on_click": {
-										"row": "remove"
-									}
 								}
 							],
 							"id": "38ebc94e"
@@ -1530,13 +1510,6 @@
 									"type": "collapsible-toggle",
 									"target": "notes",
 									"label": "Notes"
-								},
-								{
-									"type": "button",
-									"label": "×",
-									"on_click": {
-										"row": "remove"
-									}
 								},
 								{
 									"type": "collapsible",
@@ -1655,14 +1628,6 @@
 															"class": "center"
 														}
 													]
-												},
-												{
-													"type": "button",
-													"label": "×",
-													"on_click": {
-														"row": "remove"
-													},
-													"class": "row_end"
 												}
 											]
 										}
@@ -1791,13 +1756,6 @@
 									"type": "collapsible-toggle",
 									"target": "notes",
 									"label": "Notes"
-								},
-								{
-									"type": "button",
-									"label": "×",
-									"on_click": {
-										"row": "remove"
-									}
 								},
 								{
 									"type": "collapsible",
